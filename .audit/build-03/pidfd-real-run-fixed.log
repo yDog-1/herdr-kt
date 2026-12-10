@@ -1,0 +1,19 @@
+Pinned Core real-run verification after same-session observer fix
+
+Command from the BUILD-03 worktree root:
+
+```text
+python3 scripts/build-03/lifecycle.py --ready-timeout 15 --command-timeout 60 -- --version
+```
+
+Output:
+
+```text
+observing server.status PID 1894249
+server.status PID exited after server stop
+hc 0.1.23
+```
+
+Exit status: 0. The runner verified the pinned v0.1.23 Linux x86-64 archive, completed hello readiness, ran the bounded version workload, and observed the exact reported daemon exit via pidfd after `server stop`. `/proc/1894249` was absent after the run. BUILD-03's private root was removed by the runner. The earlier failed run remains preserved separately in `pidfd-real-run.log`.
+
+The target was the distribution pinned in `upstream.lock`: Core v0.1.23, source commit `d21484342a1431b018f41e753b328ad049983649`, Linux x86-64 archive SHA-256 `c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d`.

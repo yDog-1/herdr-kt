@@ -1,0 +1,17 @@
+Pinned Core pidfd observation run
+
+Command from repository root:
+
+```text
+python3 scripts/build-03/lifecycle.py --ready-timeout 15 --command-timeout 60 -- --version
+```
+
+Final run output:
+
+```text
+observing server.status PID 1887891
+cleanup failed for HC_SESSION=build03-43e2dce160697d45356f023f4c85de00; HOME=/tmp/herdr-build-03-n14ohgic/home; XDG_RUNTIME_DIR=/tmp/herdr-build-03-n14ohgic/run; diagnostics preserved at /tmp/herdr-build-03-n14ohgic: server stop returned success but the observed Core PID is still alive
+hc 0.1.23
+```
+
+Exit status: 1. Core readiness and the bounded `--version` workload succeeded. The PID came from `server.status` on one independent session and was confirmed by a second status call on that same session before opening the stop interval. `server stop` returned success, but the pidfd did not become readable within five seconds. The runner did not signal the PID. The private diagnostics directory was retained. BUILD-03 remains incomplete. No process scan or kill was performed.

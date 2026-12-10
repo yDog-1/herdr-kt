@@ -1,0 +1,16 @@
+BUILD-03 regression red
+
+Command:
+
+```text
+cd /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-build && python3 scripts/build-03/test_lifecycle.py -k uses_isolated_environment_and_cleans_only_its_server
+```
+
+Observed failure before the runner fix:
+
+```text
+AssertionError: 'b03o-5ec53d65' != 'build03-5675f7b92910007c24f491040c0f9fab'
+: status observed another isolated Core
+```
+
+The fake Core recorded the `HC_SESSION` used for startup and for `server.status`. The status request was using an independent session, which was not the Core instance the later stop command could terminate. Fixed by querying status through the already-started lifecycle context/session.
