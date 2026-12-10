@@ -63,6 +63,16 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/runtime/tests.rs::adopting_a_holder_announces_a_status_its_tail_changed': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: replays a crashed holder tail containing working then idle status reports and asserts exactly one public status event for the final idle state, with a uint status_ms timestamp. S05 defines status as a subscribed event containing current status facts and timestamp (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); class B for SDK event-stream coverage of the final state and timestamp, not crash-tail replay internals.',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::adopting_a_holder_whose_tail_repeats_the_status_announces_nothing': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: starts with a previously reported working status, adopts a holder tail reporting the same working state, and asserts that subscribers receive no duplicate status event. This is observable event-stream behavior under S05 status notifications and subscription snapshots (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); class B for verifying duplicate suppression via the SDK, without porting the Core adoption mechanism.',
+        ),
         'crates/herdr-core/src/platform/unix_login.rs::login_environment_ignores_profile_chatter_and_preserves_values': (
             '7b9c0c1bcedf039432b962d6c435ec2b8da1d2dd66bfc7ecc0858a802d5f780f',
             'C-reviewed',

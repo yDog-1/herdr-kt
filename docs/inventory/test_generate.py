@@ -1771,6 +1771,63 @@ fn login_environment_ignores_profile_chatter_and_preserves_values() {
                 self.assertIn(name, decisions, name)
                 self.assertEqual(decisions[name][7], cfg, name)
 
+    def test_runtime_crash_adoption_status_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "adopting_a_holder_announces_a_status_its_tail_changed": "one status event for the final word",
+            "adopting_a_holder_whose_tail_repeats_the_status_announces_nothing": "replay of what subscribers already heard",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "runtime" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "B", name)
+                self.assertIn("pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1].lower(), name)
+            self.assertIn("status event", decisions["adopting_a_holder_announces_a_status_its_tail_changed"][1])
+            self.assertIn("status_ms", decisions["adopting_a_holder_announces_a_status_its_tail_changed"][1])
+            self.assertIn("previously reported", decisions["adopting_a_holder_whose_tail_repeats_the_status_announces_nothing"][1])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
 
 if __name__ == "__main__":
     unittest.main()
