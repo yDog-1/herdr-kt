@@ -13,6 +13,11 @@ pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s
 
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/cli/machine.rs::logout_warning_is_human_only_and_requires_observed_false': (
+            '2ce302588b3873766dc2589a4e8ca0b7ab05e9a8a535f89bb69b902f120e5e3b',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/machine.rs: with keeps_running_after_logout false, true, and absent, the test checks that hc machine add prints a human warning and the loginctl enable-linger command only for false, then checks hc machine ls adds the human-only stops-at-logout label only for false. The mocked RPC closure returns the same JSON value; the assertions do not verify RPC method names, parameters, or wire behavior. These are Core CLI presentation rules, outside the SDK API and wire contract (docs/spec/scope.md).',
+        ),
         'crates/ghostty-vt/src/tests.rs::display_changes_report_to_subscribers_and_queries_use_the_latest_facts': (
             'f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd',
             'C-reviewed',

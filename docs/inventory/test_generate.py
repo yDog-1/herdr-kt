@@ -315,5 +315,71 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
 
+    def test_machine_logout_warning_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "logout_warning_is_human_only_and_requires_observed_false"
+        test_source = '''#[test]
+fn logout_warning_is_human_only_and_requires_observed_false() {
+    for state in [json!(false), json!(true), Value::Null] {
+        let remote = json!({"keeps_running_after_logout":state,"logout_linger_user":"-remote-user"});
+        let added = machine(&paths, MachineCmd::Add(params), |_, _| Ok(remote.clone())).unwrap();
+        assert_eq!(added.json, remote);
+        assert_eq!(added.human.contains("warning:"), state == false);
+        if state == false {
+            assert!(added.human.contains("sudo loginctl enable-linger -- -remote-user"));
+        }
+        let listed = machine(&paths, MachineCmd::Ls, |_, _| Ok(json!({"machines":[remote]}))).unwrap();
+        assert_eq!(listed.human.contains("stops at logout"), state == false);
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "cli" / "machine.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "2ce302588b3873766dc2589a4e8ca0b7ab05e9a8a535f89bb69b902f120e5e3b",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-reviewed", name)
+            self.assertIn("prints a human warning", decisions[name][1])
+            self.assertIn("loginctl enable-linger", decisions[name][1])
+            self.assertIn("stops-at-logout", decisions[name][1])
+            self.assertIn("outside the SDK API and wire contract", decisions[name][1])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+
 if __name__ == "__main__":
     unittest.main()
