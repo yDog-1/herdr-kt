@@ -101,5 +101,154 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertEqual(fields[0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", fields[1], name)
 
+    def test_ghostty_vt_decisions_match_the_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "ghostty-vt" / "src" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            test_source = (
+                "#[test] fn display_changes_report_to_subscribers_and_queries_use_the_latest_facts() {}\n"
+                "#[test] fn display_changes_do_not_report_without_a_subscription() {}\n"
+                "#[test] fn parses_reads_and_round_trips_a_snapshot() {}\n"
+                "#[test] fn a_painted_terminal_looks_the_same_on_a_fresh_one() {}\n"
+                "#[test] fn continuation_restores_split_sequences_and_long_strings_resume_at_ground() {}\n"
+                "#[test] fn the_primary_screens_pen_margins_and_charset_stay_out_of_the_alternate_replay() {}\n"
+                "#[test] fn repaint_uses_the_active_screen_not_stale_alternate_screen_modes() {}\n"
+                "#[test] fn program_status_reports_and_title_changes_reach_us() {}\n"
+                "#[test] fn wheel_notches_follow_the_programs_mouse_mode_and_rows_keep_their_width() {}\n"
+                "#[test] fn answers_queries_like_ghostty_with_viewer_facts() {}\n"
+                "#[test] fn grapheme_clustering_is_on_like_ghostty() {}\n"
+                "#[test] fn a_replay_carries_the_text_and_colors_but_not_the_programs_modes_or_title() {}\n"
+                "#[test] fn a_replay_of_a_full_screen_program_keeps_what_it_hid_then_its_last_frame() {}\n"
+                "#[test] fn a_repaint_into_a_dirty_viewer_turns_off_modes_the_screen_no_longer_has() {}\n"
+                "#[test] fn attaching_on_alternate_screen_preserves_primary_when_the_program_exits() {}\n"
+            )
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            expected_classes = {
+                "display_changes_report_to_subscribers_and_queries_use_the_latest_facts": "C-reviewed",
+                "display_changes_do_not_report_without_a_subscription": "C-reviewed",
+                "parses_reads_and_round_trips_a_snapshot": "C-reviewed",
+                "a_painted_terminal_looks_the_same_on_a_fresh_one": "B",
+                "continuation_restores_split_sequences_and_long_strings_resume_at_ground": "C-reviewed",
+                "the_primary_screens_pen_margins_and_charset_stay_out_of_the_alternate_replay": "B",
+                "repaint_uses_the_active_screen_not_stale_alternate_screen_modes": "B",
+                "program_status_reports_and_title_changes_reach_us": "B",
+                "wheel_notches_follow_the_programs_mouse_mode_and_rows_keep_their_width": "C-reviewed",
+                "answers_queries_like_ghostty_with_viewer_facts": "C-reviewed",
+                "grapheme_clustering_is_on_like_ghostty": "B",
+                "a_replay_carries_the_text_and_colors_but_not_the_programs_modes_or_title": "B",
+                "a_replay_of_a_full_screen_program_keeps_what_it_hid_then_its_last_frame": "B",
+                "a_repaint_into_a_dirty_viewer_turns_off_modes_the_screen_no_longer_has": "B",
+                "attaching_on_alternate_screen_preserves_primary_when_the_program_exits": "B",
+            }
+            for name, expected_class in expected_classes.items():
+                self.assertEqual(decisions[name][0], expected_class, name)
+            reviewed_reasons = {name: decisions[name][1] for name in expected_classes}
+            self.assertIn("neither of which S05 or OpenRPC promises", reviewed_reasons["continuation_restores_split_sequences_and_long_strings_resume_at_ground"])
+            self.assertIn("Only the resulting screen text has a public equivalent", reviewed_reasons["grapheme_clustering_is_on_like_ghostty"])
+            self.assertIn("not specified as client-facing guarantees", reviewed_reasons["a_replay_carries_the_text_and_colors_but_not_the_programs_modes_or_title"])
+            self.assertIn("same-scheme foreground and cursor changes", reviewed_reasons["display_changes_report_to_subscribers_and_queries_use_the_latest_facts"])
+            self.assertIn("latest viewer facts", reviewed_reasons["display_changes_report_to_subscribers_and_queries_use_the_latest_facts"])
+            self.assertIn("corrupt bytes `garbage`", reviewed_reasons["parses_reads_and_round_trips_a_snapshot"])
+            self.assertIn("pending escape", reviewed_reasons["parses_reads_and_round_trips_a_snapshot"])
+            self.assertIn("base64-decoded message Apply?", reviewed_reasons["program_status_reports_and_title_changes_reach_us"])
+            self.assertIn("protocol-support query", reviewed_reasons["program_status_reports_and_title_changes_reach_us"])
+            self.assertIn("public title event", reviewed_reasons["program_status_reports_and_title_changes_reach_us"])
+
+            source.write_text(test_source + "// source changed\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected_classes:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_cli_picker_decisions_are_individually_classified_and_fail_closed(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "cli" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            test_source = (
+                "#[test] fn the_picker_orders_by_last_change_by_what_needs_you_and_by_name() {}\n"
+                "#[test] fn picker_rows_narrower_than_the_headings_list_without_a_header() {}\n"
+                "#[test] fn rows_say_where_a_terminal_lives_else_its_folder_and_no_other_labels() {}\n"
+            )
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            expected = (
+                "the_picker_orders_by_last_change_by_what_needs_you_and_by_name",
+                "picker_rows_narrower_than_the_headings_list_without_a_header",
+                "rows_say_where_a_terminal_lives_else_its_folder_and_no_other_labels",
+            )
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-reviewed", name)
+
+            source.write_text(test_source + "// source changed\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
 if __name__ == "__main__":
     unittest.main()
