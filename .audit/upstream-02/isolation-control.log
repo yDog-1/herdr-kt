@@ -1,0 +1,3 @@
+Command: HC_SOCKET=<overlong /tmp path> .audit/upstream-02/verify-openrpc.sh
+Result: exit 0; official schema/discover and all 36 hello methods passed.
+This demonstrates the verifier discards an inherited HC_SOCKET and uses the temporary isolated session instead.
