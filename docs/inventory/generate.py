@@ -88,6 +88,31 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/ghostty-vt/src/tests.rs: its assertions invoke Terminal.replay(), parse into a fresh Ghostty Terminal, and check internal alt_screen/plain_text state, including ordering of retained primary and alternate-screen text. The replay routine and screen-state mechanics are internal; the related public contract is only the text returned by terminal.read after a kept terminal is restored (crates/herdr-core/src/kept.rs, api.rs::terminal_read, runtime.rs::screen_text; pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class B is for a black-box SDK test of returned text, not a requirement to reproduce private replay state transitions.',
         ),
+        'crates/herdr-core/tests/run.rs::initial_size_is_optional_and_applies_before_the_program_starts': (
+            '4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/run.rs: omitting size uses the configured headless 120x200 dimensions; explicit cols=73, rows=19 reach the program before it starts; zero columns, zero rows, and missing rows return invalid_params. These are public terminal.run inputs and errors (pinned schema/hc.openrpc.json, method terminal.run, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); add SDK black-box coverage for defaults, initial size, and invalid size values.',
+        ),
+        'crates/herdr-core/tests/run.rs::initial_display_answers_the_programs_first_color_query': (
+            '4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/run.rs: terminal.run passes the caller display background #fbfcfb into the PTY emulator before the program starts; the program receives the OSC 11 response with doubled RGB components fbfb/fcfc/fbfb. The display parameter and raw terminal response stream are public contract behavior (pinned schema/hc.openrpc.json, method terminal.run, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); add an SDK black-box test for the initial display and returned terminal bytes without implementing OSC parsing.',
+        ),
+        'crates/herdr-core/tests/run.rs::xtversion_matches_the_programs_terminal_identity': (
+            '4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/run.rs: a terminal.run child queries XTVERSION and observes the Core-assigned Ghostty identity by default, a client identity with an empty version when TERM_PROGRAM=client, and the explicit custom version when supplied. The test checks response bytes through terminal.run output, a public RPC result (pinned schema/hc.openrpc.json, method terminal.run, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); add SDK black-box coverage for these returned bytes, not a client-side terminal emulator.',
+        ),
+        'crates/herdr-core/tests/run.rs::callers_use_the_cores_terminal_identity': (
+            '4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/run.rs: the first two assertions exercise CLI hc run identity defaults and are outside the SDK; the final terminal.run RPC assertion verifies explicit TERM, COLORTERM, TERM_PROGRAM, and TERM_PROGRAM_VERSION env values reach the child unchanged. Preserve those explicit RPC environment overrides through the public terminal.run API (pinned schema/hc.openrpc.json, method terminal.run, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); add SDK black-box coverage for the explicit RPC overrides only.',
+        ),
+        'crates/herdr-core/tests/run.rs::a_program_that_says_it_stopped_working_returns_and_a_slow_one_keeps_running': (
+            '4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/run.rs: the CLI assertions include output after a working-to-idle transition, timeout exit status and still-live state, a JSON waited-run result with exit code and output, and a background launch returning an address and live state; terminal.run wait result, timeout, and public terminal state are SDK-facing behavior (pinned schema/hc.openrpc.json, method terminal.run, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Add SDK black-box coverage for wait result, timeout while the terminal remains live, and observed state; CLI --bg syntax and shell command parsing are not SDK requirements.',
+        ),
         'crates/herdr-core/src/cli/tests.rs::the_picker_orders_by_last_change_by_what_needs_you_and_by_name': (
             '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
             'C-reviewed',

@@ -250,5 +250,70 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_run_integration_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        test_names = (
+            "initial_size_is_optional_and_applies_before_the_program_starts",
+            "initial_display_answers_the_programs_first_color_query",
+            "xtversion_matches_the_programs_terminal_identity",
+            "callers_use_the_cores_terminal_identity",
+            "a_program_that_says_it_stopped_working_returns_and_a_slow_one_keeps_running",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "run.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "".join(f"#[test] fn {name}() {{}}\n" for name in test_names),
+                encoding="utf-8",
+            )
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in test_names:
+                self.assertEqual(decisions[name][0], "B", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            self.assertIn("invalid_params", decisions[test_names[0]][1])
+            self.assertIn("raw terminal response", decisions[test_names[1]][1])
+            self.assertIn("XTVERSION", decisions[test_names[2]][1])
+            self.assertIn("explicit RPC environment overrides", decisions[test_names[3]][1])
+            self.assertIn("wait result", decisions[test_names[4]][1])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in test_names:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+
 if __name__ == "__main__":
     unittest.main()
