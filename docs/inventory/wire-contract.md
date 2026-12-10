@@ -1,0 +1,63 @@
+# Pinned wire contract inventory
+
+This inventory is intentionally separate from `official-tests.tsv` and OpenRPC methods. It is derived from Core `schema/README.md` at `d21484342a1431b018f41e753b328ad049983649` (SHA-256 `fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b`), `schema/hc.openrpc.json` at the same commit (SHA-256 `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`), server and App sources at the pinned revisions in `upstream.lock`.
+
+## Frames
+
+Header for all frames: channel `u32 LE`, kind `u8`, payload length `u32 LE`; payload max 16 MiB.
+
+| Kind | Name | Direction | Payload / client behavior | Verification mapping |
+|---:|---|---|---|---|
+| 0 | DATA | Bidirectional | Channel 0 JSON-RPC; other channels opaque stream bytes. Client sends input and receives output. | Pending: codec vectors, routing, stream tests |
+| 1 | CREDIT | Bidirectional | `u32 LE` bytes consumed. Client grants credit after consuming output; tracks received credit as needed. | Pending: bounds/accounting tests |
+| 2 | CLOSE | Bidirectional | Client closes with empty payload; core closes with JSON reason. | Pending: detach and termination tests |
+| 3 | RESIZE | Viewer→core and core→observer | `u16 LE cols`, `u16 LE rows`; observers apply before subsequent DATA when negotiated. | Pending: dimensions/order/negotiation tests |
+| 4 | FOCUS | Viewer→core | One byte: 1 gained, 0 lost focus. | Pending: encoding/ownership tests |
+| 5 | FACTS | Viewer→core | JSON `Display` facts. | Pending: schema serialization tests |
+| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | Pending: capability/fallback tests |
+
+## Events
+
+Every notification is JSON-RPC without an ID. Sequence increments once per event. `heartbeat` carries current sequence; `missed` carries fresh snapshot and sequence. Take a new snapshot after reconnect; sequence restarts with the Core process.
+
+| Type | Data | Client state transition | Verification mapping |
+|---|---|---|---|
+| `created` | full Terminal | Add record | Pending |
+| `lost` | reason, exit_code, signal, finished_ms | Keep live record, clear pid and foreground | Pending |
+| `restarted` | full Terminal | Replace record; reattach | Pending |
+| `keep` | keep | Replace keep flag | Pending |
+| `finished` | reason, exit_code, signal, finished_ms | Mark finished; clear foreground | Pending |
+| `removed` | `{}` | Remove record | Pending |
+| `status` | status, records, reported, status_ms | Replace provided status fields; preserve timestamp for older peers omitting it | Pending |
+| `turn` | turn, state | Replace turn data | Pending |
+| `title` | title | Replace title | Pending |
+| `labels` | labels and optional full record | Replace labels; add newly matching record or remove nonmatching filtered record | Pending |
+| `size` | cols, rows | Replace dimensions | Pending |
+| `foreground` | process identity and cwd, or null | Replace foreground process | Pending |
+| `doc` | name, version; optional machine | Invalidate/refetch document; no value in event | Pending |
+
+Unknown event behavior must be determined from pinned server and client implementation before SDK implementation; do not silently claim support.
+
+## Capabilities and negotiation
+
+| Flag | Advertised / confirmed at | Client rule | Verification mapping |
+|---|---|---|---|
+| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | Pending |
+| `resize_notifications` | hello request/reply and per-attach confirmation | For confirmed observer, apply server RESIZE before following paint DATA; otherwise rely on size events. | Pending |
+
+The pinned Core advertises both hello features as established by `.audit/upstream-01/hello-plain.jsonl` and `hello-framed.jsonl`; per-attach confirmations and stream behavior remain unverified in this inventory run.
+
+## Stream lifecycle and state transitions
+
+| State / transition | Contract | Verification mapping |
+|---|---|---|
+| Plain → framed | Start newline-delimited JSON-RPC. Switch only after successful `hello` with `framed:true`; reply precedes frames. | Pending |
+| Attach pending → active | `terminal.attach` returns channel; reply precedes stream frames, including first paint/data. | Pending |
+| Active → output consumption | Core starts with 256 KiB credit. Client consumes output and sends CREDIT for consumed bytes. | Pending |
+| Slow consumer | More than 4 MiB behind receives fresh repaint; channel 0 and unrelated streams remain unblocked. | Pending |
+| Active → detached | Viewer sends CLOSE; core answers empty CLOSE. | Pending |
+| Active → terminal ended | Core sends CLOSE JSON reason (`exited`, `killed`, `server_stop`, etc.). | Pending |
+| Capable path → capability lost | Close stream after reconnect; reattach and negotiate fallback. | Pending |
+| Observer resize | With confirmed opt-in, RESIZE precedes authoritative repaint; pending output superseded and intermediate grids coalesced. | Pending |
+| Events connected → gap | `missed` replaces terminal snapshot; ignore stale/equal sequence events and refetch documents as applicable. | Pending |
+| Disconnect → reconnect | New session, fresh channel/capabilities/credits; snapshot required; do not replay state blindly. | Pending |

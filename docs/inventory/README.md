@@ -1,0 +1,34 @@
+# Official test inventory
+
+Pinned sources: Herdr-core `d21484342a1431b018f41e753b328ad049983649`; Herdr App `4e6c8b3b3a146925aeae9069d4c06d328c2c44a1`. Their pin details are in [`../../upstream.lock`](../../upstream.lock). `official-tests.tsv` contains one row per individually named Rust `#[test]`/`#[tokio::test]` discovered in Core crate tests and inline `src` tests, plus App `src/hc.rs`. Each row carries the source path and file SHA-256, test ID, cfg, ignored marker, class and per-test action/exclusion rationale, Kotlin mapping, and current status. It is an inventory, not evidence that SDK equivalents already pass.
+
+## Reproduce extraction
+
+Check out the exact pinned revisions, then run from repository root:
+
+```sh
+git clone https://github.com/herdrdev/herdr-core.git /tmp/herdr-core-inventory
+git -C /tmp/herdr-core-inventory checkout d21484342a1431b018f41e753b328ad049983649
+git clone https://github.com/herdrdev/herdr-app.git /tmp/herdr-app-inventory
+git -C /tmp/herdr-app-inventory checkout 4e6c8b3b3a146925aeae9069d4c06d328c2c44a1
+python3 docs/inventory/generate.py \
+  --core /tmp/herdr-core-inventory \
+  --app /tmp/herdr-app-inventory \
+  --output docs/inventory/official-tests.tsv
+```
+
+The generator discovers named synchronous or asynchronous test functions decorated with Rust `#[test]` or `#[tokio::test]` in all Core crate test and source files and App's `src/hc.rs`. It records the whole containing file SHA-256, attributes (`cfg` and `ignore`), and does not attempt to compile or run tests. A regression test for `async fn` discovery is `test_generate.py`. Files with no tests are absent. Core test support files are scanned too, but only test-decorated functions produce rows. Re-run after a source pin change and review classification/reason changes.
+
+## Classification
+
+- **A** means port as an SDK-facing test of the same behavior.
+- **B** means add a black-box SDK test for the public contract; Core server tests do not themselves exercise the Kotlin SDK.
+- **C** means server internals, OS/process/CLI/distribution behavior, or App/UI implementation outside SDK responsibility. `exclusion_or_action_reason` is recorded per test, never inferred as a group-level exemption.
+
+The generator currently emits 698 individually named tests (685 Core and 13 App `src/hc.rs` tests). The output includes 5 A, 251 B, 6 individually reviewed `C-reviewed`, 435 `C-unreviewed` mechanical candidates, and 1 `B-ignored`. Counts are descriptive output from this pinned extraction, not hard-coded gates. `C-unreviewed` is explicitly not an approved exclusion; each row needs assertion-level review. The 13 App tests have individual action/exclusion rationales; the App/CI source audit is in [`app-ci-audit.md`](app-ci-audit.md). All A/B cases remain unverified until a Kotlin test ID and a passing SDK result are recorded. Ignored Rust tests remain listed with their exact ignore reason; they are not treated as passing. The intentionally ignored App integration test requires an isolated `HC_SESSION=test-*`, `XDG_STATE_HOME`, and running `hc`; that environment is not invoked by extraction.
+
+## Scope and evidence
+
+The Core source scan includes every `crates/*/tests/**/*.rs` and `crates/*/src/**/*.rs` test function. App scope includes its complete pinned `src/hc.rs` tests; other App tests are not SDK protocol tests unless a source audit finds communication assertions outside this module. Core CI source is `.github/workflows/ci.yml`; the release workflow is `.github/workflows/release.yml`. The CI test job runs `cargo test --locked --no-fail-fast --target <matrix target> <optional filter> -- --test-threads <matrix threads>`. Review workflow matrix and test commands when establishing upstream baseline runs. Do not confuse running upstream Rust tests with exercising Kotlin SDK.
+
+The separate [`wire-contract.md`](wire-contract.md) inventories frames, events, capabilities and stream transitions, as required by conformance policy. Its mappings are explicitly pending until Kotlin verification is implemented.
