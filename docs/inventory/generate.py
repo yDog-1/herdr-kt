@@ -11,6 +11,23 @@ rows = []
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
 def classify(path, name):
+    audited_core_tests = {
+        'crates/herdr-core/src/api/run.rs::child_env_replaces_herdr_and_preserves_an_explicit_empty_ghostty_version': (
+            'C-reviewed',
+            "Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: child_env turns TERM_PROGRAM=herdr into ghostty with Ghostty's version, but preserves an explicitly empty Ghostty version. This is Core child-process environment policy, not an SDK API contract.",
+        ),
+        'crates/herdr-core/src/api/run.rs::client_environment_cannot_override_the_resume_token': (
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: child_env removes the reserved resume token even when the caller supplies it, including the Windows case-insensitive spelling. The SDK does not spawn Core-managed child processes or own this server trust-boundary policy.',
+        ),
+        'crates/herdr-core/src/api/run.rs::a_long_output_keeps_whole_lines_from_its_end_even_mid_character': (
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: terminal.run keeps a tail of at most 50,000 bytes, aligned to UTF-8 and line boundaries, then adds an hc read continuation hint. Callers observe this RPC result, so add a black-box SDK test against pinned Core.',
+        ),
+    }
+    test_id = f'{path.as_posix()}::{name}'
+    if test_id in audited_core_tests:
+        return audited_core_tests[test_id]
     text = (path.as_posix() + ' ' + name).lower()
     if path.parts[-1] == 'hc.rs':
         app_tests = {
@@ -49,7 +66,7 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
             name = m.group('name')
             ignored = re.search(r'#\[ignore(?:\s*=\s*"([^"]*)")?\]', m.group('attrs'))
             cfg = re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
-            cls, reason = classify(f, name)
+            cls, reason = classify(pathlib.PurePosixPath(rel), name)
             if ignored: reason = 'Ignored upstream test: ' + (ignored.group(1) or 'no reason stated')
             rows.append((label, f'{label}:{rel}::{name}', rel, name, hashlib.sha256(f.read_bytes()).hexdigest(), cls, reason, ';'.join(cfg) or 'none', 'ignored' if ignored else 'not ignored', 'not run; inventory only', 'not yet implemented'))
 
