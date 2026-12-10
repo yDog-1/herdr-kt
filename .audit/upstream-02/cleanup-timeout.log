@@ -1,0 +1,7 @@
+PASS semantic hc schema and rpc.discover match pinned OpenRPC (bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8)
+PASS hello.methods matches all 36 OpenRPC methods
+Source: https://raw.githubusercontent.com/herdrdev/herdr-core/d21484342a1431b018f41e753b328ad049983649/schema/hc.openrpc.json
+graceful_stop_timeout session=upstream02-1700315 live_core_pids=[1700353]
+graceful_stop_timeout session=upstream02-1700315 live_core_pids=[1700353]
+PASS no matching Core process after verifier cleanup fallback
+verifier_exit=124

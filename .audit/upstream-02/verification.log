@@ -1,0 +1,4 @@
+PASS semantic hc schema and rpc.discover match pinned OpenRPC (bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8)
+PASS hello.methods matches all 36 OpenRPC methods
+Source: https://raw.githubusercontent.com/herdrdev/herdr-core/d21484342a1431b018f41e753b328ad049983649/schema/hc.openrpc.json
+PASS official hc 0.1.23 binary; manifest and archive checksums verified

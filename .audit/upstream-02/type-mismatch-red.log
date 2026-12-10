@@ -1,0 +1,3 @@
+before fix: canonical(false) == canonical(0): True
+RED: comparator accepts JSON boolean/number mismatch
+red_exit=1
