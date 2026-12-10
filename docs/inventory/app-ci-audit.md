@@ -1,6 +1,6 @@
 # Pinned Herdr App communication tests and CI audit
 
-Sources: Herdr App `4e6c8b3b3a146925aeae9069d4c06d328c2c44a1` (`v0.1.21`). `src/hc.rs` SHA-256 is `fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d`. CI source is `.github/workflows/ci.yml` at the same commit. Test-by-test decisions and their reasons are recorded in [`official-tests.tsv`](official-tests.tsv).
+Sources: Herdr App `4e6c8b3b3a146925aeae9069d4c06d328c2c44a1` (`v0.1.21`). `src/hc.rs` SHA-256 is `fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d`. CI source is `.github/workflows/ci.yml` at the same commit. Test-by-test decisions and their reasons are recorded in [`official-tests.tsv`](official-tests.tsv). `generate.py` applies these App decisions only when the full `src/hc.rs` SHA-256 matches this value. A changed file moves every App case to `C-unreviewed` until assertion-level review is repeated.
 
 ## Communication cases
 

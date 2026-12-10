@@ -35,6 +35,35 @@ class GenerateInventoryTests(unittest.TestCase):
             rows = output.read_text(encoding="utf-8").splitlines()
             self.assertTrue(any("Core:crates/sample/tests/async.rs::async_contract_case" in row for row in rows))
 
+    def test_stale_app_decisions_are_not_applied_after_source_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            (app / "src").mkdir(parents=True)
+            source = app / "src" / "hc.rs"
+            source.write_text(
+                "#[test] fn the_event_stream_keeps_the_terminals_as_the_core_has_them() {}\n"
+                "#[test] #[ignore] fn two_app_viewers_answer_queries_without_idle_size_theft() {}\n",
+                encoding="utf-8",
+            )
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(GENERATOR), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, fields in decisions.items():
+                self.assertEqual(fields[0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", fields[1], name)
+            self.assertEqual(decisions["two_app_viewers_answer_queries_without_idle_size_theft"][3], "ignored")
+            self.assertIn("Ignored upstream test: no reason stated", decisions["two_app_viewers_answer_queries_without_idle_size_theft"][1])
+
     def test_stale_run_decisions_are_not_applied_after_source_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

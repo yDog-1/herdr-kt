@@ -8,6 +8,7 @@ p.add_argument('--app', type=pathlib.Path, required=True)
 p.add_argument('--output', type=pathlib.Path, required=True)
 a = p.parse_args()
 rows = []
+APP_HC_RS_SHA256 = 'fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d'
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
 def classify(path, name, file_sha256):
@@ -46,6 +47,8 @@ def classify(path, name, file_sha256):
         return classification, reason
     text = (path.as_posix() + ' ' + name).lower()
     if path.parts[-1] == 'hc.rs':
+        if file_sha256 != APP_HC_RS_SHA256:
+            return ('C-unreviewed', 'Audited decision not applied: source SHA-256 changed; individual assertion review required.')
         app_tests = {
             'startup_errors_keep_the_cores_message_and_recovery_hint': ('C-reviewed', 'Reviewed: parsing `hc connect` startup stderr is App process-launch diagnostic behavior, not the SDK wire contract.'),
             'the_event_stream_keeps_the_terminals_as_the_core_has_them': ('A', 'Reviewed: applies public sequenced events and missed-event snapshots; port the observable event behavior to the SDK.'),
@@ -84,7 +87,12 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
             cfg = re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
             file_sha256 = hashlib.sha256(f.read_bytes()).hexdigest()
             cls, reason = classify(pathlib.PurePosixPath(rel), name, file_sha256)
-            if ignored: reason = 'Ignored upstream test: ' + (ignored.group(1) or 'no reason stated')
+            if ignored:
+                ignored_reason = 'Ignored upstream test: ' + (ignored.group(1) or 'no reason stated')
+                if cls == 'C-unreviewed' and 'source SHA-256 changed' in reason:
+                    reason = ignored_reason + '; ' + reason
+                else:
+                    reason = ignored_reason
             rows.append((label, f'{label}:{rel}::{name}', rel, name, file_sha256, cls, reason, ';'.join(cfg) or 'none', 'ignored' if ignored else 'not ignored', 'not run; inventory only', 'not yet implemented'))
 
 a.output.parent.mkdir(parents=True, exist_ok=True)
