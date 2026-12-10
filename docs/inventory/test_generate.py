@@ -1828,6 +1828,76 @@ fn login_environment_ignores_profile_chatter_and_preserves_values() {
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_file_read_lines_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "reads_give_whole_lines_from_an_offset_within_a_byte_cap"
+        test_source = '''#[test]
+fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
+    let r = lines("1\\n2\\n3\\n4", 2, 2, 100).unwrap();
+    assert_eq!((r.text.as_str(), r.first, r.last, r.lines), ("2\\n3\\n", 2, 3, 4));
+    let r = lines("1\\n2\\n3\\n4", 1, usize::MAX, 15).unwrap();
+    assert_eq!((r.text.as_str(), r.last), ("1\\n2\\n", 2), "cut at a line");
+    let r = lines("1\\n\\u{1}\\n", 1, usize::MAX, 9).unwrap();
+    assert_eq!(r.text, "1\\n", "its JSON size counts: \\\\u0001\\n is 12 bytes");
+    assert_eq!(lines("\\u{1}\\u{1}\\n", 1, usize::MAX, 9).err().map(|e| e.kind), Some("invalid_params".into()));
+    let r = lines("", 1, usize::MAX, 100).unwrap();
+    assert_eq!((r.text.as_str(), r.first, r.last, r.lines), ("", 1, 0, 0));
+    assert_eq!(lines("1\\n", 3, 1, 100).err().map(|e| e.kind), Some("invalid_params".into()));
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "files.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "B", name)
+            reason = decisions[name][1]
+            self.assertIn("offset 2 with limit 2", reason)
+            self.assertIn("first=2, last=3, lines=4", reason)
+            self.assertIn("whole lines", reason)
+            self.assertIn("JSON-escaped control bytes", reason)
+            self.assertIn("invalid_params", reason)
+            self.assertIn("first=1, last=0, lines=0", reason)
+            self.assertIn("offset/limit/result", reason)
+            self.assertIn("file.read", reason)
+
+            source.write_text(test_source + "// changed source\\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
 
 if __name__ == "__main__":
     unittest.main()

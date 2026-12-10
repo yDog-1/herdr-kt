@@ -73,6 +73,11 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: starts with a previously reported working status, adopts a holder tail reporting the same working state, and asserts that subscribers receive no duplicate status event. This is observable event-stream behavior under S05 status notifications and subscription snapshots (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); class B for verifying duplicate suppression via the SDK, without porting the Core adoption mechanism.',
         ),
+        'crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap': (
+            '7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/files.rs: asserts offset 2 with limit 2 returns whole lines and reports first=2, last=3, lines=4; a byte cap stops before a partial next line; JSON-escaped control bytes count toward the cap; a single line larger than the cap returns invalid_params; an empty file reports first=1, last=0, lines=0; and an offset past the available lines returns invalid_params. These are caller-visible `file.read` offset/limit/result and bounded whole-line behavior (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8, `file.read`); add SDK black-box coverage through the RPC. This test uses small injected byte caps to exercise the same whole-line and JSON-size behavior, not a separate public 9- or 15-byte limit.',
+        ),
         'crates/herdr-core/src/platform/unix_login.rs::login_environment_ignores_profile_chatter_and_preserves_values': (
             '7b9c0c1bcedf039432b962d6c435ec2b8da1d2dd66bfc7ecc0858a802d5f780f',
             'C-reviewed',
