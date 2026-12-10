@@ -10,24 +10,40 @@ a = p.parse_args()
 rows = []
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
-def classify(path, name):
+def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/addr.rs::names_need_no_quoting_anywhere': (
+            '76e30ebe26b6da08080efcdaf6759820a4a55f3f881122930f3d2408132b301d',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/addr.rs: check_name enforces accepted name characters, length, and terminal-ID exclusions, while clean_name normalizes machine names. These rules gate names supplied to public document and terminal APIs; add SDK black-box validation coverage.',
+        ),
+        'crates/herdr-core/src/addr.rs::local_remote_and_self_addresses': (
+            '76e30ebe26b6da08080efcdaf6759820a4a55f3f881122930f3d2408132b301d',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/addr.rs: local resolves bare terminal names and this Core ID/name prefixes, rejects malformed paths, and returns machine_unknown for another Core. api.rs and remote/run.rs use this to route caller-visible public RPC addresses; cover the behavior through SDK RPCs.',
+        ),
         'crates/herdr-core/src/api/run.rs::child_env_replaces_herdr_and_preserves_an_explicit_empty_ghostty_version': (
+            'f398f02304ee6bed9a301fcfc838b4aa20576798128a4af51b4c941168c777bc',
             'C-reviewed',
             "Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: child_env turns TERM_PROGRAM=herdr into ghostty with Ghostty's version, but preserves an explicitly empty Ghostty version. This is Core child-process environment policy, not an SDK API contract.",
         ),
         'crates/herdr-core/src/api/run.rs::client_environment_cannot_override_the_resume_token': (
+            'f398f02304ee6bed9a301fcfc838b4aa20576798128a4af51b4c941168c777bc',
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: child_env removes the reserved resume token even when the caller supplies it, including the Windows case-insensitive spelling. The SDK does not spawn Core-managed child processes or own this server trust-boundary policy.',
         ),
         'crates/herdr-core/src/api/run.rs::a_long_output_keeps_whole_lines_from_its_end_even_mid_character': (
+            'f398f02304ee6bed9a301fcfc838b4aa20576798128a4af51b4c941168c777bc',
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: terminal.run keeps a tail of at most 50,000 bytes, aligned to UTF-8 and line boundaries, then adds an hc read continuation hint. Callers observe this RPC result, so add a black-box SDK test against pinned Core.',
         ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:
-        return audited_core_tests[test_id]
+        audited_sha, classification, reason = audited_core_tests[test_id]
+        if file_sha256 != audited_sha:
+            return ('C-unreviewed', 'Audited decision not applied: source SHA-256 changed; individual assertion review required.')
+        return classification, reason
     text = (path.as_posix() + ' ' + name).lower()
     if path.parts[-1] == 'hc.rs':
         app_tests = {
@@ -66,9 +82,10 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
             name = m.group('name')
             ignored = re.search(r'#\[ignore(?:\s*=\s*"([^"]*)")?\]', m.group('attrs'))
             cfg = re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
-            cls, reason = classify(pathlib.PurePosixPath(rel), name)
+            file_sha256 = hashlib.sha256(f.read_bytes()).hexdigest()
+            cls, reason = classify(pathlib.PurePosixPath(rel), name, file_sha256)
             if ignored: reason = 'Ignored upstream test: ' + (ignored.group(1) or 'no reason stated')
-            rows.append((label, f'{label}:{rel}::{name}', rel, name, hashlib.sha256(f.read_bytes()).hexdigest(), cls, reason, ';'.join(cfg) or 'none', 'ignored' if ignored else 'not ignored', 'not run; inventory only', 'not yet implemented'))
+            rows.append((label, f'{label}:{rel}::{name}', rel, name, file_sha256, cls, reason, ';'.join(cfg) or 'none', 'ignored' if ignored else 'not ignored', 'not run; inventory only', 'not yet implemented'))
 
 a.output.parent.mkdir(parents=True, exist_ok=True)
 with a.output.open('w') as out:
