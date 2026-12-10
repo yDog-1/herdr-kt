@@ -143,6 +143,246 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/addr.rs: local resolves bare terminal names and this Core ID/name prefixes, rejects malformed paths, and returns machine_unknown for another Core. api.rs and remote/run.rs use this to route caller-visible public RPC addresses; cover the behavior through SDK RPCs.',
         ),
+        'crates/herdr-core/src/relay/graphics.rs::non_kitty_apcs_do_not_affect_answer_correlation': (
+            '0492e75b3182c42cda2c5341fde8547dd79ba584414c3f203941213498d76cec',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay/graphics.rs: adds a pending Kitty `i=31` query, feeds two non-Kitty APC success/error sequences and expects no correlation, then expects the matching Kitty `;OK` response to map to query 1 at byte offset 12. This unit test exercises Core\'s private APC parser and query-key correlation, not SDK behavior; the SDK transports raw bytes (docs/spec/scope.md and protocol.md).',
+        ),
+        'crates/herdr-core/src/relay/graphics.rs::number_answers_can_include_an_allocated_id_and_silent_viewers_use_bounded_memory': (
+            '0492e75b3182c42cda2c5341fde8547dd79ba584414c3f203941213498d76cec',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay/graphics.rs: expects an allocated-ID upload to need an answer, rejects query/feature-query forms, matches case-insensitive `I=3` to an expected `i=3` response, then inserts 9,999 silent queries and asserts the 4,096-entry cap clears pending state and later responses cannot release a wait. This is Core-private answer classification, case-insensitive key matching, and bounded correlation memory; it is not an SDK parser contract. The related multi-viewer duplicate policy remains unresolved in docs/decisions/automatic-input-duplicate-replies.md.',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::removing_or_replacing_a_machine_drops_its_status_poll': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs: creates a connected remote line and pending poll task, removes the machine or replaces its line state, then asserts the task is aborted and no detached poll retains the Line. This tests Core task ownership and resource cleanup, not an RPC or wire promise for the SDK (docs/spec/scope.md; internal Line::hold and forget lifecycle).',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::a_send_on_an_already_closed_line_fails_without_waiting': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs: tests both a closed Line and a closed writer; `terminal.send` must return within 200 ms with a lost-line error and leave no pending request. Prompt failure after remote disconnect is caller-visible error and connection-lifecycle behavior (docs/spec/scope.md and docs/spec/security.md); add SDK black-box coverage for disconnect cleanup.',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::remote_misses_and_renames_keep_subscribers_on_the_current_machine': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs: rewrites a remote missed sequence to local seq 7, respects terminal filtering, produces a renamed/t1 missed snapshot under backpressure, emits removed rohan/t1 then created renamed/t1 with status, rewrites later status events to renamed/t1, and suppresses document events after machine removal. These are caller-visible remote event address, sequence, filtering, snapshot, and removal rules (schema/README.md events and machine-address contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK event integration coverage.',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::the_line_lost_notice_shows_even_if_the_line_dropped_mid_sequence': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs: paints terminal rows into a Ghostty screen, leaves an image sequence open, inserts the line-lost notice, and checks that the notice appears without adding scrollback after repaint. This tests Core renderer output and terminal drawing; the SDK has no GUI or renderer responsibility (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::the_line_lost_notice_fits_narrow_grids_without_changing_autowrap': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs: across widths 11, 4, 1, and 0 with autowrap enabled and disabled, checks the rendered lost notice text, preserves DEC autowrap mode, and adds no scrollback. These assertions cover Ghostty renderer layout and Core notice formatting, outside the SDK protocol surface (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::frames_on_a_local_channel_do_not_wait_for_the_state_lock_when_another_channel_is_relayed': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs: holds Core state lock while another channel is relayed, then asserts CREDIT on a local channel completes within two seconds and is not reported as relayed. This tests Core lock scheduling and channel bookkeeping under a synthetic lock hold, an implementation-level server concurrency guarantee rather than SDK API behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/stitch.rs::similar_screens_tolerate_a_small_changing_region': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: compares equal-length screen pages and expects one changing status row to remain similar, but a shifted page not to. This tests the private `similar` heuristic used by Core history reconstruction; `terminal.read` exposes text and completeness, not a similarity threshold or merge decision (pinned schema/hc.openrpc.json and api.rs::terminal_read; OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Exclude helper behavior; cover the public RPC result separately.',
+        ),
+        'crates/herdr-core/src/stitch.rs::a_scroll_up_adds_only_the_new_rows': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: expects merge_up to return Advanced(2) and append the exact two new rows before the prior page. This directly tests private Core page-overlap reconstruction, not an SDK responsibility; the SDK consumes terminal.read text/result fields without implementing stitch (pinned schema/hc.openrpc.json and api.rs::terminal_read; OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::a_sticky_header_is_not_repeated': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: feeds pages with a repeated sticky header and asserts merge_up adds only the two unseen transcript rows while retaining the header once. This is a private merge algorithm invariant; `terminal.read` exposes the resulting text, not sticky-header detection for SDK implementation (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::text_a_pinned_header_hid_comes_back_on_the_next_page': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: merges four successive page pairs and asserts the final internal history restores rows hidden by a pinned header in their expected order. The test exercises Core reconstruction internals; SDK conformance is to decode the public terminal.read text/result, not reconstruct pages itself (pinned schema/hc.openrpc.json; OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::repeated_continuation_rows_survive_scrolling': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: varies offsets and scroll shifts across repeated continuation rows, then checks Advanced(shift) and exact concatenated rows. This tests Core alignment/anchor logic over screen rows, not an SDK API; terminal.read consumers receive the final text without performing these merges (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::an_appearing_scrollbar_is_ignored_and_rows_are_kept_as_they_were': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: expects a new track/thumb scrollbar not to disrupt a three-row merge, preserves the raw rows, treats an unchanged screen with scrollbar as similar, and remains aligned when the thumb moves. Scrollbar identity and row merging are private Core history heuristics; terminal.read exposes text, not a scrollbar parser (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::a_retained_anchor_still_matches_after_the_thumb_moves': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: inserts repeated rows where the scrollbar thumb moves, expects each page to advance three rows, and verifies the old screen tail remains intact. This isolates a retained unique anchor in private Core stitching; terminal.read exposes only resulting text, not this anchor algorithm (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::scrollbar_handling_never_hides_real_text_or_aligns_unrelated_pages': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: changes real text beside a scrollbar and expects no similarity or merge, preserves history on Unaligned, keeps changed edge text significant, and refuses to strip a box-border track without a thumb. These assert private scrollbar/text identity heuristics, not terminal.read client behavior (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::unchanged_and_unaligned_pages_leave_history_alone': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: expects an identical page pair to yield Merge::Unchanged, unrelated text to yield Merge::Unaligned, and both to leave the private history buffer unchanged. This directly tests internal merge return values and mutation boundaries, which the SDK does not expose or implement (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::at_the_top_a_changing_status_row_still_counts_as_unchanged': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: changes only a `wheels` status row at the top and expects merge_up to report Unchanged without altering history. This tests Core\'s top-page heuristic, not the public meaning or decoding of terminal.read text (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::competing_unique_anchors_do_not_prove_a_distance': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: constructs pages with competing unique row anchors and expects Unaligned while preserving history. Ambiguous-distance rejection is private Core stitching logic, not an SDK algorithm or public terminal.read field (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/stitch.rs::repeated_rows_alone_do_not_prove_a_distance': (
+            '05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/stitch.rs: supplies only repeated `a` and `b` rows and expects no unique alignment distance and no history mutation. This is a Core stitching anchor safeguard; SDK tests should cover terminal.read result text rather than reproduce repeated-row matching (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/status.rs::the_turn_counts_every_way_of_leaving_working': (
+            '7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/status.rs: asserts idle does not end a turn; transitions from working to done, idle, blocked, clear, and reset do; child-record reports do not; turn becomes 5; and reset leaves status empty while reported stays true. Turn count and turn events are public event data (schema/README.md turn event contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box event/state coverage.',
+        ),
+        'crates/herdr-core/src/status.rs::the_status_time_moves_only_when_the_word_changes': (
+            '7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/status.rs: checks status_ms starts absent, is set for the first root word, stays unchanged for the same root word and child reports, advances when the root word changes, and advances when reset clears it. status_ms is a public status-event field described as the last root-state change time (schema/README.md status event contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK event coverage.',
+        ),
+        'crates/herdr-core/src/status.rs::getting_stuck_is_news_even_outside_a_turn': (
+            '7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/status.rs: checks the internal Change.stuck flag becomes true on the first error, stays false for a repeated error, becomes true for blocked, and becomes false after idle. Callers use this flag for Core parent-news bookkeeping in viewers.rs::status_changed; the public SDK contract exposes the status words, not this internal notification trigger (docs/spec/scope.md and schema/README.md status section).',
+        ),
+        'crates/herdr-core/src/status.rs::clear_removes_a_record_and_its_children': (
+            '7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/status.rs: writes records `build`, `build/test`, `buildx`, and `deploy`, clears `build`, and asserts the child path and exact record are removed while the similarly prefixed `buildx` and unrelated `deploy` remain. The resulting records map is caller-visible in the public status event (schema/README.md status event contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box coverage for the resulting event state.',
+        ),
+        'crates/herdr-core/src/status.rs::reports_encode_back_to_what_the_parser_reads': (
+            '7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/status.rs: serializes an internal StatusReport to OSC 7501, feeds it to the Ghostty parser, checks the reconstructed report equality, and checks base64 examples. This is a Core parser/encoder round trip, not an SDK serialization requirement; the SDK transports terminal bytes and consumes typed status from public RPC/events without implementing the Core VT parser (docs/spec/scope.md and schema/README.md status section).',
+        ),
+        'crates/herdr-core/tests/foreground.rs::root_agent_keeps_status_when_a_foreground_tool_returns': (
+            'd11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/foreground.rs: reports working from a root agent, observes a foreground tool, asserts the status remains working, then observes the root process regain foreground after the tool exits and confirms status is still working. These status and foreground record values are caller-visible fields and events (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status/foreground event contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add black-box SDK integration coverage.',
+        ),
+        'crates/herdr-core/tests/foreground.rs::a_shell_that_execs_an_agent_keeps_its_status': (
+            'd11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/foreground.rs: runs an agent through shell exec, waits until its public status is working and its argv appears as foreground, then checks that status remains working across subsequent foreground samples. This exercises caller-visible status and foreground record fields, not a client-side process model (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status/foreground contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK integration coverage.',
+        ),
+        'crates/herdr-core/tests/foreground.rs::a_template_command_wrapper_keeps_live_status': (
+            'd11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/foreground.rs: creates a template command that reports idle, waits until the wrapper is foreground, and asserts the terminal record still reports idle. The status value and foreground record are public API facts (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status/foreground contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK integration coverage without asserting the Core sampling interval.',
+        ),
+        'crates/herdr-core/tests/foreground.rs::child_exit_before_a_foreground_sample_still_clears_status': (
+            'd11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/foreground.rs: starts a short-lived child before the next foreground sample, waits until the record confirms it reported, then asserts the public status is null after the child exits. This covers status-clearing behavior observable through terminal records and status events (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status event contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box integration coverage.',
+        ),
+        'crates/herdr-core/tests/foreground.rs::a_shell_script_root_keeps_its_agents_status': (
+            'd11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/foreground.rs: starts an agent under a shell-script root, observes the agent report working, then confirms the root process is foreground while the public status remains working across samples. These are caller-visible terminal status and foreground values (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status/foreground contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK integration coverage.',
+        ),
+        'crates/herdr-core/tests/foreground.rs::an_app_command_wrapper_clears_status_after_execing_its_interactive_shell': (
+            'd11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/foreground.rs: observes the child agent report working, then waits for the interactive shell to become foreground after the child exits and asserts the status clears to null. Both status and foreground are public terminal facts (pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status/foreground contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box integration coverage.',
+        ),
+        'crates/herdr-core/tests/viewer_activity.rs::automatic_replies_do_not_take_the_size': (
+            '26521a28ffc622f4f9cfb291634cdbff2a1259eab94732beec7778395f3c83f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/viewer_activity.rs: attaches two viewers, sends terminal-generated image replies as AUTOMATIC_INPUT, and asserts those replies do not steal the 100x30 size; sends replies split at every byte boundary, including a delayed ESC, without changing size; confirms typed input, focus, and resize do take size ownership. It also asserts three replies reach the program after six viewer submissions, conflicting with S05\'s explicit duplicate-byte statement; the contradiction is recorded in docs/decisions/automatic-input-duplicate-replies.md and must not be treated as settled. The capability-gated kind 6, raw bytes, and size ownership are public attach contracts (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box frame and size tests.',
+        ),
+        'crates/herdr-core/tests/viewer_activity.rs::image_answers_arrive_before_the_replies_after_them': (
+            '26521a28ffc622f4f9cfb291634cdbff2a1259eab94732beec7778395f3c83f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/viewer_activity.rs: in separate rounds sends a viewer reply as AUTOMATIC_INPUT and as DATA, then asserts the terminal response `;OK` is observed by the program before the Core response DA1 in each case. This is public attach byte-stream ordering and input-kind behavior (schema/README.md automatic input contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box coverage that preserves the ordered bytes.',
+        ),
+        'crates/herdr-core/tests/viewer_activity.rs::two_viewers_reply_once_per_image_query_even_when_one_is_late_or_detaches': (
+            '26521a28ffc622f4f9cfb291634cdbff2a1259eab94732beec7778395f3c83f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/viewer_activity.rs: asserts one image reply followed by DA1, rejects a late prior-query response without releasing the current DA1, then supplies answers from both viewers and expects only one reply before DA1; a partial answer from a viewer that detaches does not block the other viewer. This is public multi-viewer automatic-input correlation/order behavior, but its duplicate suppression conflicts with S05\'s statement that duplicate bytes reach the program unchanged. The mismatch and observed implementation are recorded in docs/decisions/automatic-input-duplicate-replies.md; do not settle SDK expectations from this test alone. Add SDK black-box coverage after upstream contract clarification.',
+        ),
+        'crates/herdr-core/tests/viewer_activity.rs::a_viewer_that_shows_no_images_delays_replies_only_briefly': (
+            '26521a28ffc622f4f9cfb291634cdbff2a1259eab94732beec7778395f3c83f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/viewer_activity.rs: a viewer receives the Kitty image query but sends no answer; the program still receives DA1 within the two-second test bound and receives no synthetic `;OK`. This is an observable attach-stream progress and raw-byte behavior; SDK verification should ensure it receives the pinned Core output without imposing Core\'s internal 100 ms timeout as an SDK timer (schema/README.md attach stream contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/terminals.rs::keep_preserves_losses_without_retention_or_rm_but_exit_and_kill_are_final': (
+            '2c4e7511a48a292f85b01e2a127d6269222c97acd1c89797c071f2cdc7502a06',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/terminals.rs: for both keep settings and holder_lost, stopped_by_restart, host_shutdown, server_stop, signaled, exited, and killed outcomes, asserts which records remain live, expire, and retain a finished_ms. Core exposes kept loss versus final exit/kill through terminal records and lifecycle events (schema/README.md kept-terminal contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box lifecycle coverage, not Registry unit tests.',
+        ),
+        'crates/herdr-core/src/terminals.rs::a_child_is_kept_until_its_live_parent_has_seen_it': (
+            '2c4e7511a48a292f85b01e2a127d6269222c97acd1c89797c071f2cdc7502a06',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/terminals.rs: drives the private Registry::expired selector and asserts a finished child is protected while its live parent has unseen news, ages retention from seen_ms after acknowledgement, and falls back to finished_ms when the parent is no longer live. This retention timing and parent-notification GC policy is not specified by OpenRPC or S05; it is Core record-cleanup behavior, not SDK-owned state (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/terminals.rs::ids_are_never_reused_and_names_follow_their_live_holder': (
+            '2c4e7511a48a292f85b01e2a127d6269222c97acd1c89797c071f2cdc7502a06',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/terminals.rs: asserts duplicate live names fail as name_taken, a finished name resolves to its latest record until another live record takes it, removing a record does not reuse its terminal address, and an unknown address resolves as not_found. Name-to-terminal resolution and stable caller-visible addresses feed public RPCs (pinned schema/hc.openrpc.json and schema/README.md; OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; wire README SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); cover those observable outcomes through SDK RPCs.',
+        ),
+        'crates/herdr-core/src/terminals.rs::ids_count_with_a_digit_then_digits_and_consonants': (
+            '2c4e7511a48a292f85b01e2a127d6269222c97acd1c89797c071f2cdc7502a06',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/terminals.rs: checks exact base-30 address encodings across digit/consonant boundaries, parse_id round trips, invalid and oversized ID-shaped strings, and exhaustion of the u32 allocator. This tests Core internal address encoding/parsing and allocator limits; clients consume the address string as an opaque server-issued identifier, and the public schema does not promise this numeric encoding (pinned schema/hc.openrpc.json, Terminal.address). SDK tests should preserve opaque IDs, not reproduce Core allocation internals.',
+        ),
+        'crates/herdr-core/src/terminals.rs::retention_keeps_a_day_and_at_most_500_finished': (
+            '2c4e7511a48a292f85b01e2a127d6269222c97acd1c89797c071f2cdc7502a06',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/terminals.rs: creates 502 finished Registry entries and one live entry, then asserts the two oldest are eligible above the 500-record cap, 100 aged records expire past a day, and the live record is never expired. This asserts private Registry::expired retention thresholds and cleanup ordering, not an SDK wire or API contract (docs/spec/scope.md; pinned Core terminals.rs RETAIN_MS and MAX_FINISHED).',
+        ),
+        'crates/herdr-core/tests/docs.rs::a_subscription_can_ask_for_documents_by_name': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: asserts a docs-only events.subscribe snapshot has no terminals, an unfiltered snapshot includes the live terminal, a subscriber naming `app` receives that document event but skips `other`, and the unfiltered subscriber receives both document events in order. These are public document filters, snapshots, and event-stream behavior (pinned schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box coverage.',
+        ),
+        'crates/herdr-core/tests/docs.rs::documents_are_versioned_persisted_and_evented': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: checks an unwritten doc is null/version 0, a nested JSON value writes as version 1 and emits a doc event with name/version but no terminal, a stale version conflicts and reports the current version, restart preserves value/version, writing null advances to version 2, and server stop/restart preserves that version. These are the versioned JSON-RPC document contract in pinned schema/hc.openrpc.json and schema/README.md (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; wire README SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box coverage.',
+        ),
+        'crates/herdr-core/tests/docs.rs::corrupt_documents_are_quarantined_without_stopping_the_core': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: directly inspects that corrupt state bytes are renamed from docs.json to docs.json.bad, then confirms doc.get sees empty version 0 and doc.set can write version 1. The public RPC checks only establish Core recovery, while the case is primarily a private state-file quarantine and filesystem recovery test implemented in runtime.rs; the SDK neither owns Core state files nor controls server startup (docs/spec/scope.md, pinned schema/README.md Documents section). Exclude direct quarantine behavior; ordinary doc.get/doc.set behavior remains covered elsewhere.',
+        ),
+        'crates/herdr-core/tests/docs.rs::exactly_one_client_can_write_a_version': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: synchronizes two clients attempting doc.set at version 0 and asserts exactly one returns version 1 while the other receives a conflict. This is observable optimistic concurrency behavior of the public doc.set RPC (pinned schema/hc.openrpc.json and schema/README.md Documents section); add SDK concurrent-call black-box coverage.',
+        ),
+        'crates/herdr-core/tests/docs.rs::terminal_filtered_subscribers_do_not_hear_document_changes': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: subscribes with a terminal filter, writes a document, changes that terminal\'s labels, and asserts the next public event is `labels`, not `doc`. The S05 event-filter contract excludes document events from terminal-only filters (schema/README.md Documents section, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box coverage.',
+        ),
+        'crates/herdr-core/tests/docs.rs::documents_reject_invalid_names_and_oversized_values': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: requires doc.get to reject empty, slash-containing, and terminal-ID names with invalid_params; rejects a one-MiB serialized string value and confirms the failed write leaves version 0. These are public input and error constraints in pinned schema/hc.openrpc.json and schema/README.md Documents section (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; wire README SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box coverage.',
+        ),
+        'crates/herdr-core/tests/docs.rs::reconnecting_a_machine_tells_document_readers_to_refetch': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: subscribes to a remote doc, observes its initial change, disconnects/restarts the remote Core, writes a newer value during the gap, then asserts reconnection produces a missed snapshot with a sequence and that doc.get returns the latest value. This is public remote event-recovery and refetch behavior in schema/README.md (Documents and missed-event sections, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK integration coverage.',
+        ),
+        'crates/herdr-core/tests/docs.rs::documents_work_through_another_core_without_rewriting_json': (
+            'af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/docs.rs: adds and renames a machine, writes a nested opaque JSON value through that machine, reads the same JSON/version back, observes a doc event tagged with the renamed machine, and confirms the local doc remains absent. These are public remote doc routing, opaque JSON, and event attribution behaviors (pinned schema/hc.openrpc.json and schema/README.md Documents section; OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; README SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box integration coverage.',
+        ),
         'crates/herdr-core/src/api/run.rs::child_env_replaces_herdr_and_preserves_an_explicit_empty_ghostty_version': (
             'f398f02304ee6bed9a301fcfc838b4aa20576798128a4af51b4c941168c777bc',
             'C-reviewed',

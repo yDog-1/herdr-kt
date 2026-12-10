@@ -380,6 +380,516 @@ fn logout_warning_is_human_only_and_requires_observed_false() {
             self.assertEqual(decisions[name][0], "C-unreviewed", name)
             self.assertIn("source SHA-256 changed", decisions[name][1])
 
+    def test_document_rpc_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "a_subscription_can_ask_for_documents_by_name": "B",
+            "documents_are_versioned_persisted_and_evented": "B",
+            "corrupt_documents_are_quarantined_without_stopping_the_core": "C-reviewed",
+            "exactly_one_client_can_write_a_version": "B",
+            "terminal_filtered_subscribers_do_not_hear_document_changes": "B",
+            "documents_reject_invalid_names_and_oversized_values": "B",
+            "reconnecting_a_machine_tells_document_readers_to_refetch": "B",
+            "documents_work_through_another_core_without_rewriting_json": "B",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "docs.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("versioned JSON-RPC document contract", reasons["documents_are_versioned_persisted_and_evented"])
+            self.assertIn("renamed from docs.json to docs.json.bad", reasons["corrupt_documents_are_quarantined_without_stopping_the_core"])
+            self.assertIn("exactly one returns version 1", reasons["exactly_one_client_can_write_a_version"])
+            self.assertIn("public remote event-recovery", reasons["reconnecting_a_machine_tells_document_readers_to_refetch"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_terminal_registry_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "keep_preserves_losses_without_retention_or_rm_but_exit_and_kill_are_final": "B",
+            "a_child_is_kept_until_its_live_parent_has_seen_it": "C-reviewed",
+            "ids_are_never_reused_and_names_follow_their_live_holder": "B",
+            "ids_count_with_a_digit_then_digits_and_consonants": "C-reviewed",
+            "retention_keeps_a_day_and_at_most_500_finished": "C-reviewed",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "terminals.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "2c4e7511a48a292f85b01e2a127d6269222c97acd1c89797c071f2cdc7502a06",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("kept loss versus final exit/kill", reasons["keep_preserves_losses_without_retention_or_rm_but_exit_and_kill_are_final"])
+            self.assertIn("not specified by OpenRPC or S05", reasons["a_child_is_kept_until_its_live_parent_has_seen_it"])
+            self.assertIn("latest record until another live record takes it", reasons["ids_are_never_reused_and_names_follow_their_live_holder"])
+            self.assertIn("address encoding", reasons["ids_count_with_a_digit_then_digits_and_consonants"])
+            self.assertIn("retention thresholds", reasons["retention_keeps_a_day_and_at_most_500_finished"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_viewer_activity_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "automatic_replies_do_not_take_the_size": "B",
+            "image_answers_arrive_before_the_replies_after_them": "B",
+            "two_viewers_reply_once_per_image_query_even_when_one_is_late_or_detaches": "B",
+            "a_viewer_that_shows_no_images_delays_replies_only_briefly": "B",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "viewer_activity.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "26521a28ffc622f4f9cfb291634cdbff2a1259eab94732beec7778395f3c83f7",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("AUTOMATIC_INPUT", reasons["automatic_replies_do_not_take_the_size"])
+            self.assertIn("the program before the Core response DA1", reasons["image_answers_arrive_before_the_replies_after_them"])
+            self.assertIn("duplicate bytes reach the program unchanged", reasons["two_viewers_reply_once_per_image_query_even_when_one_is_late_or_detaches"])
+            self.assertIn("two-second test bound", reasons["a_viewer_that_shows_no_images_delays_replies_only_briefly"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_foreground_status_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "root_agent_keeps_status_when_a_foreground_tool_returns": "B",
+            "a_shell_that_execs_an_agent_keeps_its_status": "B",
+            "a_template_command_wrapper_keeps_live_status": "B",
+            "child_exit_before_a_foreground_sample_still_clears_status": "B",
+            "a_shell_script_root_keeps_its_agents_status": "B",
+            "an_app_command_wrapper_clears_status_after_execing_its_interactive_shell": "B",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "foreground.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "d11edcd4be07ccb5c0c39d5682d0961d331f93aa7c0e36eb9f2df940fc2b67c3",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("status remains working", reasons["root_agent_keeps_status_when_a_foreground_tool_returns"])
+            self.assertIn("exec", reasons["a_shell_that_execs_an_agent_keeps_its_status"])
+            self.assertIn("template command", reasons["a_template_command_wrapper_keeps_live_status"])
+            self.assertIn("short-lived child before the next foreground sample", reasons["child_exit_before_a_foreground_sample_still_clears_status"])
+            self.assertIn("shell-script root", reasons["a_shell_script_root_keeps_its_agents_status"])
+            self.assertIn("status clears to null", reasons["an_app_command_wrapper_clears_status_after_execing_its_interactive_shell"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_status_model_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "the_turn_counts_every_way_of_leaving_working": "B",
+            "the_status_time_moves_only_when_the_word_changes": "B",
+            "getting_stuck_is_news_even_outside_a_turn": "C-reviewed",
+            "clear_removes_a_record_and_its_children": "B",
+            "reports_encode_back_to_what_the_parser_reads": "C-reviewed",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "status.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("turn event", reasons["the_turn_counts_every_way_of_leaving_working"])
+            self.assertIn("status_ms", reasons["the_status_time_moves_only_when_the_word_changes"])
+            self.assertIn("parent-news bookkeeping", reasons["getting_stuck_is_news_even_outside_a_turn"])
+            self.assertIn("clears `build`", reasons["clear_removes_a_record_and_its_children"])
+            self.assertIn("parser/encoder round trip", reasons["reports_encode_back_to_what_the_parser_reads"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_stitch_helper_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = (
+            "similar_screens_tolerate_a_small_changing_region",
+            "a_scroll_up_adds_only_the_new_rows",
+            "a_sticky_header_is_not_repeated",
+            "text_a_pinned_header_hid_comes_back_on_the_next_page",
+            "repeated_continuation_rows_survive_scrolling",
+            "an_appearing_scrollbar_is_ignored_and_rows_are_kept_as_they_were",
+            "a_retained_anchor_still_matches_after_the_thumb_moves",
+            "scrollbar_handling_never_hides_real_text_or_aligns_unrelated_pages",
+            "unchanged_and_unaligned_pages_leave_history_alone",
+            "at_the_top_a_changing_status_row_still_counts_as_unchanged",
+            "competing_unique_anchors_do_not_prove_a_distance",
+            "repeated_rows_alone_do_not_prove_a_distance",
+        )
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "stitch.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "05827f26a8f10c6fc468f150e76e82fe33c7772590d4274265b14da0bdf85253",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-reviewed", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("changing status row", reasons[expected[0]])
+            self.assertIn("Advanced(2)", reasons[expected[1]])
+            self.assertIn("sticky header", reasons[expected[2]])
+            self.assertIn("pinned header", reasons[expected[3]])
+            self.assertIn("repeated continuation rows", reasons[expected[4]])
+            self.assertIn("track/thumb", reasons[expected[5]])
+            self.assertIn("retained unique anchor", reasons[expected[6]])
+            self.assertIn("real text", reasons[expected[7]])
+            self.assertIn("Merge::Unchanged", reasons[expected[8]])
+            self.assertIn("status row", reasons[expected[9]])
+            self.assertIn("competing unique row anchors", reasons[expected[10]])
+            self.assertIn("only repeated `a` and `b` rows", reasons[expected[11]])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_remote_state_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "removing_or_replacing_a_machine_drops_its_status_poll": "C-reviewed",
+            "a_send_on_an_already_closed_line_fails_without_waiting": "B",
+            "remote_misses_and_renames_keep_subscribers_on_the_current_machine": "B",
+            "the_line_lost_notice_shows_even_if_the_line_dropped_mid_sequence": "C-reviewed",
+            "the_line_lost_notice_fits_narrow_grids_without_changing_autowrap": "C-reviewed",
+            "frames_on_a_local_channel_do_not_wait_for_the_state_lock_when_another_channel_is_relayed": "C-reviewed",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "remote" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("abort", reasons["removing_or_replacing_a_machine_drops_its_status_poll"])
+            self.assertIn("lost-line error", reasons["a_send_on_an_already_closed_line_fails_without_waiting"])
+            self.assertIn("renamed/t1", reasons["remote_misses_and_renames_keep_subscribers_on_the_current_machine"])
+            self.assertIn("Ghostty screen", reasons["the_line_lost_notice_shows_even_if_the_line_dropped_mid_sequence"])
+            self.assertIn("autowrap", reasons["the_line_lost_notice_fits_narrow_grids_without_changing_autowrap"])
+            self.assertIn("state lock", reasons["frames_on_a_local_channel_do_not_wait_for_the_state_lock_when_another_channel_is_relayed"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_graphics_correlation_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "non_kitty_apcs_do_not_affect_answer_correlation": "C-reviewed",
+            "number_answers_can_include_an_allocated_id_and_silent_viewers_use_bounded_memory": "C-reviewed",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "relay" / "graphics.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "0492e75b3182c42cda2c5341fde8547dd79ba584414c3f203941213498d76cec",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-reviewed", name)
+                self.assertIn("pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1].lower(), name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("non-Kitty APC", reasons["non_kitty_apcs_do_not_affect_answer_correlation"])
+            self.assertIn("4,096-entry cap", reasons["number_answers_can_include_an_allocated_id_and_silent_viewers_use_bounded_memory"])
+            self.assertIn("case-insensitive", reasons["number_answers_can_include_an_allocated_id_and_silent_viewers_use_bounded_memory"])
+            self.assertIn("multi-viewer duplicate policy remains unresolved", reasons["number_answers_can_include_an_allocated_id_and_silent_viewers_use_bounded_memory"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
 
 if __name__ == "__main__":
     unittest.main()
