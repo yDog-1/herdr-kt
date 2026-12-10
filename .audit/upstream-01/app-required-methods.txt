@@ -1,0 +1,9 @@
+terminal.run
+terminal.list
+terminal.kill
+terminal.label
+terminal.attach
+terminal.keep
+doc.get
+doc.set
+events.subscribe
