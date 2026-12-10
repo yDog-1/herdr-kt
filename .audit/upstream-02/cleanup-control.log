@@ -1,0 +1,2 @@
+RED: failed graceful-stop path leaves matching Core process alive
+GREEN: cleanup helper terminates matching session process
