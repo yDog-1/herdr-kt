@@ -12,6 +12,25 @@ APP_HC_RS_SHA256 = 'fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b0
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
 
+def inline_module_cfgs(text, test_start):
+    cfgs = []
+    declaration = re.compile(
+        r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)*)\bmod\s+[A-Za-z_][A-Za-z0-9_]*\s*\{'
+    )
+    for match in declaration.finditer(text, 0, test_start):
+        depth = 1
+        for char in text[match.end():test_start]:
+            if char == '{':
+                depth += 1
+            elif char == '}':
+                depth -= 1
+                if depth == 0:
+                    break
+        if depth:
+            cfgs.extend(re.findall(r'#\[cfg\(([^]]+)\)\]', match.group('attrs')))
+    return cfgs
+
+
 def module_cfgs(base, source):
     src = next((parent for parent in source.parents if parent.name == 'src'), None)
     if src is None:
@@ -31,7 +50,7 @@ def module_cfgs(base, source):
         else:
             candidates = (src / 'lib.rs', src / 'main.rs')
         declaration = re.compile(
-            rf'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)*)\bmod\s+{re.escape(name)}\s*;'
+            rf'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)*)\b(?:pub(?:\([^)]*\))?\s+)?mod\s+{re.escape(name)}\s*;'
         )
         for candidate in candidates:
             if not candidate.is_file():
@@ -198,6 +217,91 @@ def classify(path, name, file_sha256):
             '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: asserts Core CLI picker labels prefer the human-facing where/name values and otherwise use the folder, omitting internal labels. This presentation rule lives in crates/herdr-core/src/cli/output.rs::items and picker::plain; it is not part of the SDK wire or typed RPC contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/environment_tests.rs::a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks': (
+            'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/environment_tests.rs: restored PATH and HC_VALUE stay from the saved environment; launcher HOME, HC_SESSION, and HC_SOCKET replace saved values; HC_RUNTIME is reset to 1; HC_CALLER_ONLY, HC_SCOPE, and launchd flags do not leak; and Linux INVOCATION_ID comes from the launcher. The OpenRPC server.restart environment description (SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8) says replacement settings use normal startup filtering and session paths/service bookkeeping belong to the next launcher; Wire README restart behavior (SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b) confirms preservation/replacement semantics. Class B for caller-visible environment behavior only; HC_SCOPE, HC_RUNTIME, and launch flags are Core lifecycle details, not SDK assertions (platform/mod.rs SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1).',
+        ),
+        'crates/herdr-core/src/platform/environment_tests.rs::a_fresh_ssh_environment_uses_normal_service_filtering_but_direct_keeps_its_session': (
+            'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/environment_tests.rs: on Linux, a direct fresh environment retains SSH_AUTH_SOCK=/forwarded-agent; a systemd-service environment instead uses /manager-agent, retains NO_COLOR and INVOCATION_ID=service, and filters SSH_CONNECTION, XDG_SESSION_ID, XAUTHORITY, and BASH_FUNC_f%%. OpenRPC restart.environment requires normal startup filtering (SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8), and Core documents startup environment ownership (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Class B for the external direct-versus-service environment outcome; this helper test does not invoke systemd or establish the final program environment, so an SDK equivalent must exercise the real Linux Core launcher, not assert an intermediate map (platform/systemd.rs SHA-256 c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864).',
+        ),
+        'crates/herdr-core/src/platform/environment_tests.rs::windows_path_keys_are_matched_without_case': (
+            'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/environment_tests.rs: saved lowercase home cannot override launcher HOME=new, saved hc_scope is removed case-insensitively, and saved Path beats caller Path in this restored map. The public restart contract assigns session paths to the next launcher (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; Wire README SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Class B only for case-insensitive HOME/session-path ownership; Windows later refreshes user/system environment, so do not assert saved Path from a program (platform/mod.rs SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1; platform/windows_env.rs SHA-256 da1f76448e0b961ba533561caf6b200aa565f8770a619c5278d2ab76b1a54f53).',
+        ),
+        'crates/herdr-core/src/platform/environment_tests.rs::a_restart_refreshes_only_a_dead_saved_ssh_agent_socket': (
+            'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/environment_tests.rs: a live saved SSH_AUTH_SOCK wins; once its listener is closed, the launcher /new-agent replaces the stale socket path; a removed path is likewise replaced; a forwarded SSH_CONNECTION prevents adopting the launcher agent; and no launcher agent leaves the key absent. Core documents this macOS restart behavior explicitly (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add a macOS black-box test of the environment seen by a new program, without copying the two-second socket-fixture deadline (platform/mod.rs SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1).',
+        ),
+        'crates/herdr-core/src/platform/environment_tests.rs::xpc_flags_belong_to_neither_a_replacement_core_nor_its_programs': (
+            'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/environment_tests.rs: removes XPC_FLAGS from a restored macOS launcher map even when both saved and current maps provide values, takes XPC_SERVICE_NAME=0 from the launcher, and confirms program_env excludes XPC_FLAGS. OpenRPC restart.environment and schema/README.md discuss generic service bookkeeping but do not name these XPC keys or promise their literal values (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; README SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). This is macOS launcher/program environment policy implemented by Core (platform/mod.rs SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1; platform/macos_launchd.rs SHA-256 7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69), not an SDK contract.',
+        ),
+        'crates/herdr-core/src/sweep.rs::finds_only_processes_carrying_the_token': (
+            '870cf1f63bc4825b6cd6c1dcab1983141b9be09f6426e9ba4a9d82b138e31545',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/sweep.rs: finds the live child carrying the supplied cleanup token but not a child carrying a different token; sweeping ends the matching child and leaves no matching process. This is a black-box equivalent for the public machine.exec promise that processes it starts end with the request lifecycle (schema/README.md machine.exec section, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); test cleanup through SDK requests, not Core token matching or signal sequence.',
+        ),
+        'crates/herdr-core/src/sweep.rs::a_child_that_dropped_the_token_still_counts_while_its_parent_does': (
+            '870cf1f63bc4825b6cd6c1dcab1983141b9be09f6426e9ba4a9d82b138e31545',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/sweep.rs: starts a shell with HC_SCOPE and a sleep descendant after removing HC_SCOPE from the descendant environment; both processes are discovered and terminated by sweep when the parent request is cleaned up. The public machine.exec contract says everything it started ends when it exits, times out, or the caller goes away (schema/README.md machine.exec section, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); add SDK black-box cleanup coverage for descendants without asserting HC_SCOPE.',
+        ),
+        'crates/herdr-core/src/sweep.rs::a_process_older_than_its_token_is_never_read': (
+            '870cf1f63bc4825b6cd6c1dcab1983141b9be09f6426e9ba4a9d82b138e31545',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/sweep.rs: supplies a token with a synthetic future timestamp, confirms a normal fresh token finds its own child, and confirms no process matches the future token. This asserts Core’s private token-age pruning optimization for /proc enumeration, not the external cleanup result promised by machine.exec (schema/README.md machine.exec section, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/sweep.rs::a_fresh_token_finds_its_own_in_a_shifted_time_namespace': (
+            '870cf1f63bc4825b6cd6c1dcab1983141b9be09f6426e9ba4a9d82b138e31545',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/sweep.rs: runs a nested ignored test inside a shifted Linux time namespace and treats only successful namespace execution, explicit unshare restrictions, or missing unshare as expected outcomes. It verifies that Core’s monotonic/boottime timestamp comparison survives a particular host clock offset; this is process-enumeration implementation behavior, not an SDK API or wire contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/sweep.rs::a_fresh_token_finds_its_own': (
+            '870cf1f63bc4825b6cd6c1dcab1983141b9be09f6426e9ba4a9d82b138e31545',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/sweep.rs: the ignored inner test launches a child with the cleanup token, asserts that the private members helper discovers it, then kills and waits for the child itself. It never calls sweep or exercises the public machine.exec lifecycle, so this is Core process-enumeration coverage, not SDK behavior (docs/spec/scope.md). The ignore reason says the test runs inside the shifted-time-namespace wrapper.',
+        ),
+        'crates/herdr-core/src/paths.rs::only_a_missing_state_file_starts_fresh': (
+            'f5be1baeafdc5bc2115f1f02bb0e42b22d68fc0fccc77740d81bd29804e1c48f',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/paths.rs: a nonexistent state file loads the default empty vector; a directory at unreadable.json returns an error naming that path; malformed bytes `[1,` return an error rather than a default; an atomic write of `[1,2]` reads back both values; and the test removes its temporary directory. These assertions cover Core-owned state-file recovery and persistence, not the public file.read/file.write methods, which address caller-selected files (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/paths.rs::a_session_name_is_trimmed_and_must_fit_in_a_path': (
+            'f5be1baeafdc5bc2115f1f02bb0e42b22d68fc0fccc77740d81bd29804e1c48f',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/paths.rs: trims trailing space from `smoke `, defaults absent or all-space session values to `default`, preserves `MyTest`, and rejects forward slash, backslash, colon, `..`, and a tab. HC_SESSION names Core-local state folders/endpoints during process startup; this is Core path/configuration validation, not an SDK request field or transport contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/notes.rs::notes_say_what_happened_and_where_to_look': (
+            'aa860bc7d8f4cc9b1e14763bc3e34ba9a5ac936257dde4553b8b3b73c57b9cf3',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/notes.rs: requires exact parent-note text for blocked (permission), error using only the first `rate limited` line despite a 500-character second line, the empty-error fallback, exit 3 addressed as `rohan/t1`, and a last-lines note retaining `a` and the `b[201~` to `c` tab while dropping blank lines and the ESC control byte. The formatter also synthesizes `<hc>` tags and `hc read` directions for Core agent orchestration. The SDK exposes caller-provided RPC and raw terminal streams; it does not generate this application-level parent/child notification content or Core-managed history text (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/notes.rs::a_kept_parent_without_a_program_takes_no_note_until_it_has_one': (
+            'aa860bc7d8f4cc9b1e14763bc3e34ba9a5ac936257dde4553b8b3b73c57b9cf3',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/notes.rs: a reported live kept parent with a program can take a note; removing the program for both signaled and spawn_pending states makes it ineligible; a recovered shell that has not reported is ineligible; after its new program reports it is eligible again. These assertions exercise the private can_take_note scheduling gate for Core-generated child notifications, not an SDK RPC, wire field, or client state transition (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/machines.rs::a_name_comes_from_the_target_host': (
+            '784021832fa9c227022c95bf162a42b969d83a53d331a2e98153d63a3714c355',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/machines.rs: verifies machine.add target normalization for host:port and user@host:port while preserving bare hosts, explicit ssh://, IPv6-like, and malformed-port inputs; derives lowercase short DNS hostnames, preserves full IPv4, truncates long names, avoids collisions, rejects IPv6 names, and validates SSH targets against leading options/whitespace while allowing a via command. These inputs and generated machine name are observable through machine.add (pinned schema/hc.openrpc.json, method machine.add, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). The uname-to-platform mapping assertions support Core installation internals only and are not an SDK requirement; add black-box SDK machine.add coverage for target/name validation and returned machine data, not a port of helper functions.',
+        ),
+        'crates/herdr-core/src/machines.rs::id_shaped_hosts_get_a_free_name': (
+            '784021832fa9c227022c95bf162a42b969d83a53d331a2e98153d63a3714c355',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/machines.rs: checks t440s, t14, and a maximum-length id-shaped hostname receive a free -2 suffix; names colliding with a caller-reported -2 name receive -3; and an invalid punctuated host yields no default name. These rules determine the public machine.add name when no explicit name is supplied (pinned schema/hc.openrpc.json, method machine.add, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); add black-box coverage for the generated name and collision handling rather than directly testing the helper.',
+        ),
+        'crates/herdr-core/src/machines.rs::a_windows_box_gets_one_line_cmd_and_powershell_read_alike': (
+            '784021832fa9c227022c95bf162a42b969d83a53d331a2e98153d63a3714c355',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/machines.rs: constructs the remote Windows command for the installed herdr-core.exe, includes the requested session, and uses syntax shared by cmd and PowerShell; when the executable is absent it prints the missing-Core marker and exits 127. This supports the public machine.connect/remote-session behavior over SSH, while the literal command string is Core implementation detail. The upstream unit asserts only command construction; it does not connect to Windows or observe a handshake. Class B proposes a separate black-box SDK integration test for a Windows Core and selected session, not proof that this unit exercised that contract.',
         ),
         'crates/herdr-core/src/addr.rs::names_need_no_quoting_anywhere': (
             '76e30ebe26b6da08080efcdaf6759820a4a55f3f881122930f3d2408132b301d',
@@ -506,16 +610,23 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
     for f in sorted(set(candidates)):
         if not f.is_file(): continue
         rel = f.relative_to(base).as_posix()
-        for m in pattern.finditer(f.read_text(errors='replace')):
-            if not re.search(r'#\[(?:tokio::)?test\]', m.group('attrs')): continue
+        source_text = f.read_text(errors='replace')
+        for m in pattern.finditer(source_text):
+            if not re.search(r'#\[(?:tokio::)?test(?:\s*\([^]]*\))?\s*\]', m.group('attrs')): continue
             name = m.group('name')
             ignored = re.search(r'#\[ignore(?:\s*=\s*"([^"]*)")?\]', m.group('attrs'))
-            cfg = module_cfgs(base, f) + re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
+            cfg = (
+                module_cfgs(base, f)
+                + inline_module_cfgs(source_text, m.start())
+                + re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
+            )
             file_sha256 = hashlib.sha256(f.read_bytes()).hexdigest()
             cls, reason = classify(pathlib.PurePosixPath(rel), name, file_sha256)
             if ignored:
                 ignored_reason = 'Ignored upstream test: ' + (ignored.group(1) or 'no reason stated')
-                if cls == 'C-unreviewed' and 'source SHA-256 changed' in reason:
+                if cls in ('A', 'B', 'C-reviewed'):
+                    reason = ignored_reason + '; ' + reason
+                elif cls == 'C-unreviewed' and 'source SHA-256 changed' in reason:
                     reason = ignored_reason + '; ' + reason
                 else:
                     reason = ignored_reason

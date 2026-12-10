@@ -1379,5 +1379,398 @@ fn login_environment_ignores_profile_chatter_and_preserves_values() {
             self.assertEqual(entries["unix_login_case"], "unix")
 
 
+    def test_environment_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks": "B",
+            "a_fresh_ssh_environment_uses_normal_service_filtering_but_direct_keeps_its_session": "B",
+            "windows_path_keys_are_matched_without_case": "B",
+            "a_restart_refreshes_only_a_dead_saved_ssh_agent_socket": "B",
+            "xpc_flags_belong_to_neither_a_replacement_core_nor_its_programs": "C-reviewed",
+        }
+        declarations = {
+            "a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks": "#[test]",
+            "a_fresh_ssh_environment_uses_normal_service_filtering_but_direct_keeps_its_session": '#[cfg(target_os = "linux")]\n#[test]',
+            "windows_path_keys_are_matched_without_case": "#[cfg(windows)]\n#[test]",
+            "a_restart_refreshes_only_a_dead_saved_ssh_agent_socket": '#[cfg(target_os = "macos")]\n#[test]',
+            "xpc_flags_belong_to_neither_a_replacement_core_nor_its_programs": '#[cfg(target_os = "macos")]\n#[tokio::test]',
+        }
+        test_source = "".join(
+            f"{declarations[name]}\n{'async ' if name == 'xpc_flags_belong_to_neither_a_replacement_core_nor_its_programs' else ''}fn {name}() {{}}\n"
+            for name in expected
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "environment_tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("launcher HOME, HC_SESSION, and HC_SOCKET", reasons["a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks"])
+            self.assertIn("HC_SCOPE", reasons["a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks"])
+            self.assertIn("systemd-service environment", reasons["a_fresh_ssh_environment_uses_normal_service_filtering_but_direct_keeps_its_session"])
+            self.assertIn("SSH_AUTH_SOCK", reasons["a_fresh_ssh_environment_uses_normal_service_filtering_but_direct_keeps_its_session"])
+            self.assertIn("case-insensitive HOME", reasons["windows_path_keys_are_matched_without_case"])
+            self.assertIn("live saved SSH_AUTH_SOCK", reasons["a_restart_refreshes_only_a_dead_saved_ssh_agent_socket"])
+            self.assertIn("XPC_FLAGS", reasons["xpc_flags_belong_to_neither_a_replacement_core_nor_its_programs"])
+            self.assertIn("do not name these XPC keys", reasons["xpc_flags_belong_to_neither_a_replacement_core_nor_its_programs"])
+            self.assertEqual(decisions["a_fresh_ssh_environment_uses_normal_service_filtering_but_direct_keeps_its_session"][2], 'target_os = "linux"')
+            self.assertEqual(decisions["windows_path_keys_are_matched_without_case"][2], "windows")
+            self.assertEqual(decisions["a_restart_refreshes_only_a_dead_saved_ssh_agent_socket"][2], 'target_os = "macos"')
+
+            source.write_text(test_source + "// changed source\\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_sweep_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "finds_only_processes_carrying_the_token": "B",
+            "a_child_that_dropped_the_token_still_counts_while_its_parent_does": "B",
+            "a_process_older_than_its_token_is_never_read": "C-reviewed",
+            "a_fresh_token_finds_its_own_in_a_shifted_time_namespace": "C-reviewed",
+            "a_fresh_token_finds_its_own": "C-reviewed",
+        }
+        test_source = "".join(
+            ('#[test] #[ignore = "run by the test above, inside a time namespace"] ' if name == "a_fresh_token_finds_its_own" else "#[test] ")
+            + f"fn {name}() {{}}\n"
+            for name in expected
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "sweep.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "870cf1f63bc4825b6cd6c1dcab1983141b9be09f6426e9ba4a9d82b138e31545",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("matching child", reasons["finds_only_processes_carrying_the_token"])
+            self.assertIn("everything it started ends when it exits", reasons["a_child_that_dropped_the_token_still_counts_while_its_parent_does"])
+            self.assertIn("synthetic future timestamp", reasons["a_process_older_than_its_token_is_never_read"])
+            self.assertIn("shifted Linux time namespace", reasons["a_fresh_token_finds_its_own_in_a_shifted_time_namespace"])
+            self.assertIn("private members helper", reasons["a_fresh_token_finds_its_own"])
+            self.assertIn("never calls sweep", reasons["a_fresh_token_finds_its_own"])
+            self.assertIn("run by the test above", reasons["a_fresh_token_finds_its_own"])
+            self.assertEqual(decisions["a_fresh_token_finds_its_own"][3], "ignored")
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_paths_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "only_a_missing_state_file_starts_fresh": "C-reviewed",
+            "a_session_name_is_trimmed_and_must_fit_in_a_path": "C-reviewed",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "paths.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "f5be1baeafdc5bc2115f1f02bb0e42b22d68fc0fccc77740d81bd29804e1c48f",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("nonexistent state file", reasons["only_a_missing_state_file_starts_fresh"])
+            self.assertIn("unreadable", reasons["only_a_missing_state_file_starts_fresh"])
+            self.assertIn("malformed bytes", reasons["only_a_missing_state_file_starts_fresh"])
+            self.assertIn("atomic write", reasons["only_a_missing_state_file_starts_fresh"])
+            self.assertIn("HC_SESSION", reasons["a_session_name_is_trimmed_and_must_fit_in_a_path"])
+            self.assertIn("trims trailing space", reasons["a_session_name_is_trimmed_and_must_fit_in_a_path"])
+            self.assertIn("forward slash, backslash, colon", reasons["a_session_name_is_trimmed_and_must_fit_in_a_path"])
+            self.assertIn("not an SDK request field", reasons["a_session_name_is_trimmed_and_must_fit_in_a_path"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_notes_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "notes_say_what_happened_and_where_to_look": "C-reviewed",
+            "a_kept_parent_without_a_program_takes_no_note_until_it_has_one": "C-reviewed",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "notes.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "aa860bc7d8f4cc9b1e14763bc3e34ba9a5ac936257dde4553b8b3b73c57b9cf3",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("blocked (permission)", reasons["notes_say_what_happened_and_where_to_look"])
+            self.assertIn("first `rate limited` line", reasons["notes_say_what_happened_and_where_to_look"])
+            self.assertIn("empty-error fallback", reasons["notes_say_what_happened_and_where_to_look"])
+            self.assertIn("exit 3 addressed as `rohan/t1`", reasons["notes_say_what_happened_and_where_to_look"])
+            self.assertIn("`b[201~` to `c` tab", reasons["notes_say_what_happened_and_where_to_look"])
+            self.assertIn("reported live kept parent", reasons["a_kept_parent_without_a_program_takes_no_note_until_it_has_one"])
+            self.assertIn("not an SDK RPC", reasons["a_kept_parent_without_a_program_takes_no_note_until_it_has_one"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_machine_target_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        expected = {
+            "a_name_comes_from_the_target_host": "B",
+            "id_shaped_hosts_get_a_free_name": "B",
+            "a_windows_box_gets_one_line_cmd_and_powershell_read_alike": "B",
+        }
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in expected)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "machines.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "784021832fa9c227022c95bf162a42b969d83a53d331a2e98153d63a3714c355",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name, classification in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in expected}
+            self.assertIn("target normalization", reasons["a_name_comes_from_the_target_host"])
+            self.assertIn("installation internals", reasons["a_name_comes_from_the_target_host"])
+            self.assertIn("id-shaped", reasons["id_shaped_hosts_get_a_free_name"])
+            self.assertIn("cmd and PowerShell", reasons["a_windows_box_gets_one_line_cmd_and_powershell_read_alike"])
+            self.assertIn("machine.connect", reasons["a_windows_box_gets_one_line_cmd_and_powershell_read_alike"])
+            self.assertIn("does not connect to Windows", reasons["a_windows_box_gets_one_line_cmd_and_powershell_read_alike"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_discovers_parameterized_tokio_tests_and_inline_module_cfg(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            runtime = core / "crates" / "herdr-core" / "src" / "runtime" / "tests.rs"
+            systemd = core / "crates" / "herdr-core" / "src" / "platform" / "systemd.rs"
+            sweep = core / "crates" / "herdr-core" / "src" / "sweep.rs"
+            platform = core / "crates" / "herdr-core" / "src" / "platform"
+            platform_module = platform / "mod.rs"
+            for source in (runtime, systemd, sweep):
+                source.parent.mkdir(parents=True, exist_ok=True)
+            runtime.write_text(
+                "#[tokio::test(start_paused = true)]\n"
+                "async fn expiring_an_ended_terminals_image_wait_does_not_recreate_its_gate() {}\n"
+                "#[tokio::test(start_paused = true)]\n"
+                "async fn image_streams_share_one_timer_task_and_keep_the_latest_deadline() {}\n"
+                "#[tokio::test(start_paused = true)]\n"
+                "async fn keys_pressed_during_a_paste_follow_its_submit() {}\n",
+                encoding="utf-8",
+            )
+            systemd.write_text(
+                "#[tokio::test(flavor = \"current_thread\")]\n"
+                "async fn stalled_policy_query_does_not_block_and_is_reaped() {}\n",
+                encoding="utf-8",
+            )
+            platform_module.write_text(
+                '#[cfg(target_os = "linux")]\npub mod systemd;\n',
+                encoding="utf-8",
+            )
+            sweep.write_text(
+                "#[cfg(all(test, unix))]\n"
+                "mod tests {\n"
+                "    #[test] fn finds_only_processes_carrying_the_token() {}\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(GENERATOR), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t") for row in rows[1:]}
+            expected = {
+                "expiring_an_ended_terminals_image_wait_does_not_recreate_its_gate": "none",
+                "image_streams_share_one_timer_task_and_keep_the_latest_deadline": "none",
+                "keys_pressed_during_a_paste_follow_its_submit": "none",
+                "stalled_policy_query_does_not_block_and_is_reaped": 'target_os = "linux"',
+                "finds_only_processes_carrying_the_token": "all(test, unix)",
+            }
+            for name, cfg in expected.items():
+                self.assertIn(name, decisions, name)
+                self.assertEqual(decisions[name][7], cfg, name)
+
+
 if __name__ == "__main__":
     unittest.main()
