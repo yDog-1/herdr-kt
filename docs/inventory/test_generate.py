@@ -890,6 +890,494 @@ fn logout_warning_is_human_only_and_requires_observed_false() {
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_detach_key_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "detach_keys_are_ctrl_chords_only"
+        test_source = '''#[test]
+fn detach_keys_are_ctrl_chords_only() {
+    assert_eq!(Config::default().detach_key().unwrap(), DetachKey { byte: 0x1c, code: 92 });
+    assert_eq!(key("ctrl+]").unwrap(), DetachKey { byte: 0x1d, code: 93 });
+    assert_eq!(key("ctrl+A").unwrap(), DetachKey { byte: 0x01, code: 97 });
+    for bad in ["alt+x", "ctrl+", "ctrl+ab", "ctrl+1", "x"] {
+        assert_eq!(key(bad).unwrap_err().kind, "config", "{bad}");
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "config.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "733e100f5ea7b7466b78772a73dbbe5eb0693902d57a0ca166aa417543ebc31a",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-reviewed", name)
+            reason = decisions[name][1]
+            self.assertIn("default ctrl+\\ maps to byte 0x1c and Kitty key code 92", reason)
+            self.assertIn("ctrl+] maps to byte 0x1d/code 93", reason)
+            self.assertIn("ctrl+A is normalized to byte 0x01/code 97", reason)
+            self.assertIn("alt+x, ctrl+, ctrl+ab, ctrl+1, and x", reason)
+            self.assertIn("CLI detach interaction", reason)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_foreground_shell_flags_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "command_flags_keep_shell_roots_from_clearing_live_status"
+        test_source = '''#[test]
+fn command_flags_keep_shell_roots_from_clearing_live_status() {
+    for shell in ["sh", "bash", "zsh", "fish", "nu", "dash", "ksh", "tcsh"] {
+        let mut root = Foreground { pid: 1, name: shell.into(), argv: vec![shell.into()], cwd: "/".into() };
+        assert!(shell_root(&root), "{shell}");
+        for arg in ["-i", "-li", "--login", "--no-config"] {
+            root.argv = vec![shell.into(), arg.into()];
+            assert!(shell_root(&root), "{shell} {arg}");
+        }
+        for arg in ["-c", "-cecho", "-ic echo", "--command", "--command=echo", "--commands", "--commands=echo"] {
+            root.argv = vec![shell.into(), arg.into()];
+            assert!(!shell_root(&root), "{shell} {arg}");
+        }
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "foreground.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "9313183d00704a596c91d7570f19cf4473e081c61a05e7e9b013ce26f632632b",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "B", name)
+            reason = decisions[name][1]
+            self.assertIn("each of sh, bash, zsh, fish, nu, dash, ksh, and tcsh", reason)
+            self.assertIn("-i, -li, --login, or --no-config", reason)
+            self.assertIn("-c, -cecho, -ic echo, --command, --command=echo, --commands, and --commands=echo", reason)
+            self.assertIn("clear status when the root interactive shell returns", reason)
+            self.assertIn("enabled only where foreground_tracks_jobs() is true (`cfg!(unix)`)", reason)
+            self.assertIn("Unix caller-visible status outcomes", reason)
+            self.assertIn("do not port Core shell-argument parsing or expect this clearing on Windows or Unix PowerShell", reason)
+            self.assertIn("schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b", reason)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_kept_restart_backoff_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "retries_back_off_forever_and_reset_only_after_a_stable_program"
+        test_source = '''#[test]
+fn retries_back_off_forever_and_reset_only_after_a_stable_program() {
+    for delay in [1500, 3000, 6000, 12_000, 30_000, 60_000, 60_000] {
+        t.schedule_restart(100_000);
+        assert_eq!(t.restart_delay_ms, delay);
+        assert_eq!(t.restart_after_ms, 100_000 + delay);
+    }
+    t.program_started_ms = Some(90_001);
+    t.schedule_restart(100_000);
+    assert_eq!(t.restart_delay_ms, 60_000, "a short-lived program does not reset retries");
+    t.program_started_ms = Some(90_000);
+    t.schedule_restart(100_000);
+    assert_eq!(t.restart_delay_ms, 1500);
+    t.schedule_restart(100_000);
+    assert_eq!(t.restart_delay_ms, 3000);
+    assert!(t.is_live());
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "kept.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "9721986dad25185d7d55b0e845ff0a0b527ffce455f1b4806539705622dfca24",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "B", name)
+            reason = decisions[name][1]
+            self.assertIn("repeated restart delays of 1.5, 3, 6, 12, 30, and 60 seconds", reason)
+            self.assertIn("two consecutive 60-second retries and checks both restart deadlines", reason)
+            self.assertIn("10-second stable reset", reason)
+            self.assertIn("restart_after_ms", reason)
+            self.assertIn("verify retry/restarted behavior through SDK events and terminal state", reason)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_named_key_encoding_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "names_encode_like_a_real_terminal_in_the_programs_modes"
+        test_source = '''#[test]
+fn names_encode_like_a_real_terminal_in_the_programs_modes() {
+    assert_eq!(keys(&screen, &["enter", "esc", "tab", "backspace", "a", "shift+a", "7", "ctrl+c", "alt+x", "up", "f1", "space"]),
+        ["\\r", "\\x1b", "\\t", "\\x7f", "a", "A", "7", "\\x03", "\\x1bx", "\\x1b[A", "\\x1bOP", " "]);
+    screen.write(b"\\x1b[?1h");
+    assert_eq!(keys(&screen, &["up", "left"]), ["\\x1bOA", "\\x1bOD"]);
+    screen.write(b"\\x1b[>1u");
+    assert_eq!(keys(&screen, &["esc", "ctrl+backslash"]), ["\\x1b[27u", "\\x1b[92;5u"]);
+    for bad in ["hello", "hyper+x", "f13", "ctrl+", ""] {
+        assert!(encode(&screen, bad).is_err(), "{bad}");
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "keys.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "a8b778e4b203efc00a212b01eec4902c2913f94f96e7d2dc8c5b57cb6eb1d25b",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "B", name)
+            reason = decisions[name][1]
+            self.assertIn("terminal.keys", reason)
+            self.assertIn("enter, esc, tab, backspace", reason)
+            self.assertIn("after DEC application-cursor mode, up/left produce ESC O A/D", reason)
+            self.assertIn("after Kitty keyboard negotiation, esc/ctrl+backslash produce ESC[27u and ESC[92;5u", reason)
+            self.assertIn("hello, hyper+x, f13, ctrl+, and empty names fail", reason)
+            self.assertIn("api.rs SHA-256 3364ed7c1981ec52b5338a82fa290c848d38b9767be3e2991411712c630556e5", reason)
+            self.assertIn("input.rs SHA-256 fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb", reason)
+            self.assertIn("raw-mode child", reason)
+            self.assertIn("attach-stream contract separately", reason)
+            self.assertIn("OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", reason)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_locale_fallback_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "a_missing_locale_comes_from_the_system_else_english"
+        test_source = '''#[test]
+fn a_missing_locale_comes_from_the_system_else_english() {
+    assert_eq!(missing_lang(&env(&[]), Some("tr_TR".into()), all).as_deref(), Some("tr_TR.UTF-8"));
+    assert_eq!(missing_lang(&env(&[]), Some("en_TR".into()), none).as_deref(), Some("en_US.UTF-8"));
+    assert_eq!(missing_lang(&env(&[]), None, all).as_deref(), Some("en_US.UTF-8"));
+    assert_eq!(missing_lang(&env(&[("LANG", "")]), Some("de_DE".into()), all).as_deref(), Some("de_DE.UTF-8"), "empty is missing");
+    for set in ["LANG", "LC_ALL", "LC_CTYPE"] {
+        assert_eq!(missing_lang(&env(&[(set, "C")]), Some("tr_TR".into()), all), None, "{set} chosen by the user");
+    }
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "locale.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "1b9f0dc7d32a45278c4f45b9188830472ab66bea1af60208ace211e29db43fb2",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-reviewed", name)
+            reason = decisions[name][1]
+            self.assertIn("a present tr_TR.UTF-8 locale is selected", reason)
+            self.assertIn("unavailable en_TR and absent system locale fall back to en_US.UTF-8", reason)
+            self.assertIn("absent system locale fall back to en_US.UTF-8", reason)
+            self.assertIn("empty LANG is treated as missing", reason)
+            self.assertIn("any nonempty LANG, LC_ALL, or LC_CTYPE preserves the user setting", reason)
+            self.assertIn("managed child-process environment on macOS", reason)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_macos_appkit_gui_login_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "a_missing_gui_login_is_not_eligible_for_appkit"
+        test_source = '''#[test]
+fn a_missing_gui_login_is_not_eligible_for_appkit() {
+    assert!(!gui_session_usable(u32::MAX));
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "macos_appkit.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "eea5255f1aea49003d1d1bd2694e7e2ad42f4f827a6e3d00f6d948cbc48c5de4",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-reviewed", name)
+            self.assertIn("u32::MAX", decisions[name][1])
+            self.assertIn("launchctl login session", decisions[name][1])
+            self.assertIn("macOS AppKit accessory-app startup", decisions[name][1])
+            self.assertIn("not a public SDK RPC, stream, or client-side OS integration", decisions[name][1])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_unix_login_environment_parser_decision_matches_reviewed_source_and_fails_closed(self):
+        import hashlib
+
+        name = "login_environment_ignores_profile_chatter_and_preserves_values"
+        test_source = '''#[test]
+fn login_environment_ignores_profile_chatter_and_preserves_values() {
+    let vars = parse(b"hello\\n\\0HC_LOGIN_ENV\\0PATH=/home/me/bin:/bin\\0VALUE=one\\ntwo=three\\0\\0HC_LOGIN_END\\0goodbye\\n").unwrap();
+    assert_eq!(vars[std::ffi::OsStr::new("PATH")], "/home/me/bin:/bin");
+    assert_eq!(vars[std::ffi::OsStr::new("VALUE")], "one\\ntwo=three");
+    assert!(parse(b"hello\\n").is_err());
+    assert!(parse(b"\\0HC_LOGIN_ENV\\0PATH=/bin").is_err());
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "unix_login.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "7b9c0c1bcedf039432b962d6c435ec2b8da1d2dd66bfc7ecc0858a802d5f780f",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-reviewed", name)
+            reason = decisions[name][1]
+            self.assertIn("ignores bytes before HC_LOGIN_ENV and after HC_LOGIN_END", reason)
+            self.assertIn("PATH=/home/me/bin:/bin", reason)
+            self.assertIn("VALUE containing the embedded newline", reason)
+            self.assertIn("rejects both missing start and missing end markers", reason)
+            self.assertIn("Core’s Unix login-shell environment capture", reason)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split("\t")[3]: row.split("\t")[5:] for row in rows[1:]}
+            self.assertEqual(decisions[name][0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decisions[name][1])
+
+    def test_external_module_cfg_is_inherited_by_test_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            platform = core / "crates" / "herdr-core" / "src" / "platform"
+            platform.mkdir(parents=True)
+            (platform / "mod.rs").write_text(
+                '#[cfg(target_os = "macos")]\nmod macos_appkit;\n#[cfg(unix)]\nmod unix_login;\n',
+                encoding="utf-8",
+            )
+            (platform / "macos_appkit.rs").write_text(
+                "#[test] fn appkit_case() {}\n",
+                encoding="utf-8",
+            )
+            (platform / "unix_login.rs").write_text(
+                "#[test] fn unix_login_case() {}\n",
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(GENERATOR), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            entries = {row.split(chr(9))[3]: row.split(chr(9))[7] for row in rows[1:]}
+            self.assertEqual(entries["appkit_case"], 'target_os = "macos"')
+            self.assertEqual(entries["unix_login_case"], "unix")
+
 
 if __name__ == "__main__":
     unittest.main()

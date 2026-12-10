@@ -11,8 +11,74 @@ rows = []
 APP_HC_RS_SHA256 = 'fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d'
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
+
+def module_cfgs(base, source):
+    src = next((parent for parent in source.parents if parent.name == 'src'), None)
+    if src is None:
+        return []
+    relative = source.relative_to(src)
+    modules = list(relative.parts[:-1])
+    if relative.name != 'mod.rs':
+        modules.append(source.stem)
+    cfgs = []
+    for index, name in enumerate(modules):
+        parents = modules[:index]
+        if parents:
+            parent = src.joinpath(*parents)
+            parent_name = parents[-1]
+            parent_dir = parent.parent
+            candidates = (parent_dir / f'{parent_name}.rs', parent / 'mod.rs')
+        else:
+            candidates = (src / 'lib.rs', src / 'main.rs')
+        declaration = re.compile(
+            rf'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)*)\bmod\s+{re.escape(name)}\s*;'
+        )
+        for candidate in candidates:
+            if not candidate.is_file():
+                continue
+            match = declaration.search(candidate.read_text(errors='replace'))
+            if match:
+                cfgs.extend(re.findall(r'#\[cfg\(([^]]+)\)\]', match.group('attrs')))
+                break
+    return cfgs
+
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/platform/unix_login.rs::login_environment_ignores_profile_chatter_and_preserves_values': (
+            '7b9c0c1bcedf039432b962d6c435ec2b8da1d2dd66bfc7ecc0858a802d5f780f',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix_login.rs: ignores bytes before HC_LOGIN_ENV and after HC_LOGIN_END, preserves PATH=/home/me/bin:/bin and a VALUE containing the embedded newline `one\\ntwo=three`, and rejects both missing start and missing end markers. This tests the private parser for Core’s Unix login-shell environment capture, which restores process environment for Core-managed programs; no public SDK RPC or wire contract promises this profile-output parsing (docs/spec/scope.md; pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/platform/macos_appkit.rs::a_missing_gui_login_is_not_eligible_for_appkit': (
+            'eea5255f1aea49003d1d1bd2694e7e2ad42f4f827a6e3d00f6d948cbc48c5de4',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_appkit.rs: the sole assertion calls gui_session_usable(u32::MAX) and expects false for a nonexistent macOS launchctl login session. This guards Core’s macOS AppKit accessory-app startup eligibility, not a public SDK RPC, stream, or client-side OS integration (docs/spec/scope.md and architecture.md).',
+        ),
+        'crates/herdr-core/src/locale.rs::a_missing_locale_comes_from_the_system_else_english': (
+            '1b9f0dc7d32a45278c4f45b9188830472ab66bea1af60208ace211e29db43fb2',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/locale.rs: a present tr_TR.UTF-8 locale is selected, unavailable en_TR and absent system locale fall back to en_US.UTF-8, empty LANG is treated as missing, and any nonempty LANG, LC_ALL, or LC_CTYPE preserves the user setting. Core applies this fallback to its managed child-process environment on macOS (crates/herdr-core/src/exec.rs::for_programs and api/run.rs); it is host locale and process-environment policy, not an SDK RPC or wire behavior (docs/spec/scope.md; pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/keys.rs::names_encode_like_a_real_terminal_in_the_programs_modes': (
+            'a8b778e4b203efc00a212b01eec4902c2913f94f96e7d2dc8c5b57cb6eb1d25b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/keys.rs: under default modes, checks exact bytes for enter, esc, tab, backspace, a, shift+a, 7, ctrl+c, alt+x, up, f1, and space; after DEC application-cursor mode, up/left produce ESC O A/D; after Kitty keyboard negotiation, esc/ctrl+backslash produce ESC[27u and ESC[92;5u; hello, hyper+x, f13, ctrl+, and empty names fail. These assertions correspond to the public terminal.keys RPC: api.rs dispatches the method, and input.rs encodes each name for the program’s current mode and writes those bytes to the child before returning status and turn (api.rs SHA-256 3364ed7c1981ec52b5338a82fa290c848d38b9767be3e2991411712c630556e5; input.rs SHA-256 fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb; OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class B: black-box the RPC by checking bytes received by a raw-mode child and invalid_params for rejected names. The attach-stream contract separately says viewers encode their own DATA; this test is not that contract (schema/README.md, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Do not implement Core’s VT screen state in the SDK.',
+        ),
+        'crates/herdr-core/src/kept.rs::retries_back_off_forever_and_reset_only_after_a_stable_program': (
+            '9721986dad25185d7d55b0e845ff0a0b527ffce455f1b4806539705622dfca24',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/kept.rs: checks repeated restart delays of 1.5, 3, 6, 12, 30, and 60 seconds, the computed restart_after_ms for each, no reset after a 9,999 ms program, reset to 1.5 seconds after a program reaches 10 seconds, a following 3-second delay, and that the terminal remains live. The test reaches two consecutive 60-second retries and checks both restart deadlines; the 1.5, 3, 6, 12, 30, then repeated 60-second sequence and 10-second stable reset are documented public kept-terminal behavior (schema/README.md, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b, kept terminal section). Class B: verify retry/restarted behavior through SDK events and terminal state; do not assert Core’s private scheduling fields in SDK tests.',
+        ),
+        'crates/herdr-core/src/foreground.rs::command_flags_keep_shell_roots_from_clearing_live_status': (
+            '9313183d00704a596c91d7570f19cf4473e081c61a05e7e9b013ce26f632632b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/foreground.rs: checks that each of sh, bash, zsh, fish, nu, dash, ksh, and tcsh is recognized as the root shell with no arguments and with -i, -li, --login, or --no-config, while -c, -cecho, -ic echo, --command, --command=echo, --commands, and --commands=echo are not. Core uses this distinction in watch_foreground to clear status when the root interactive shell returns, but retain status for direct commands and shell command/script wrappers. This behavior is enabled only where foreground_tracks_jobs() is true (`cfg!(unix)`); Core documents Unix PowerShell and Windows as not clearing status on shell return (crates/herdr-core/src/platform/mod.rs SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1; crates/herdr-core/src/SKILL.md SHA-256 eb9165f0750b827acfe2a667d5e886ab20cf001a9a4b330fd8c43008b5c81ccf; schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Class B covers only Unix caller-visible status outcomes through SDK RPC/events; do not port Core shell-argument parsing or expect this clearing on Windows or Unix PowerShell.',
+        ),
+        'crates/herdr-core/src/config.rs::detach_keys_are_ctrl_chords_only': (
+            '733e100f5ea7b7466b78772a73dbbe5eb0693902d57a0ca166aa417543ebc31a',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/config.rs: asserts the default ctrl+\\ maps to byte 0x1c and Kitty key code 92, ctrl+] maps to byte 0x1d/code 93, ctrl+A is normalized to byte 0x01/code 97, and alt+x, ctrl+, ctrl+ab, ctrl+1, and x fail with error kind config. The key is consumed by crates/herdr-core/src/attach.rs::run and find_detach to implement the Core `hc attach` CLI detach interaction; it does not assert a public SDK RPC or wire contract. The SDK transports caller bytes and does not own this CLI input mapping (docs/spec/scope.md and docs/spec/architecture.md).',
+        ),
         'crates/herdr-core/src/cli/machine.rs::logout_warning_is_human_only_and_requires_observed_false': (
             '2ce302588b3873766dc2589a4e8ca0b7ab05e9a8a535f89bb69b902f120e5e3b',
             'C-reviewed',
@@ -444,7 +510,7 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
             if not re.search(r'#\[(?:tokio::)?test\]', m.group('attrs')): continue
             name = m.group('name')
             ignored = re.search(r'#\[ignore(?:\s*=\s*"([^"]*)")?\]', m.group('attrs'))
-            cfg = re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
+            cfg = module_cfgs(base, f) + re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
             file_sha256 = hashlib.sha256(f.read_bytes()).hexdigest()
             cls, reason = classify(pathlib.PurePosixPath(rel), name, file_sha256)
             if ignored:
