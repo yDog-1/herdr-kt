@@ -1,0 +1,17 @@
+test_external_workload_timeout_kills_its_child_processes (__main__.LifecycleTests.test_external_workload_timeout_kills_its_child_processes) ... FAIL
+
+======================================================================
+FAIL: test_external_workload_timeout_kills_its_child_processes (__main__.LifecycleTests.test_external_workload_timeout_kills_its_child_processes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 156, in test_external_workload_timeout_kills_its_child_processes
+    self.assertTrue(exited, "timed-out external workload left its child running")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : timed-out external workload left its child running
+
+----------------------------------------------------------------------
+Ran 1 test in 1.186s
+
+FAILED (failures=1)
+
+exit_code=1

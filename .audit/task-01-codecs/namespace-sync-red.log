@@ -1,0 +1,21 @@
+test_run_workload_waits_for_untagged_namespace_child_exit (__main__.LifecycleTests.test_run_workload_waits_for_untagged_namespace_child_exit) ... FAIL
+
+======================================================================
+FAIL: test_run_workload_waits_for_untagged_namespace_child_exit (__main__.LifecycleTests.test_run_workload_waits_for_untagged_namespace_child_exit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 262, in test_run_workload_waits_for_untagged_namespace_child_exit
+    self.assertTrue(
+    ~~~~~~~~~~~~~~~^
+        selector.select(0),
+        ^^^^^^^^^^^^^^^^^^^
+        "run_workload returned before the detached namespace child exited",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: [] is not true : run_workload returned before the detached namespace child exited
+
+----------------------------------------------------------------------
+Ran 1 test in 2.011s
+
+FAILED (failures=1)

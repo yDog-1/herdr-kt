@@ -1,0 +1,38 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs' is dirty
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :detekt UP-TO-DATE
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintCheckOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmMainSourceSet NO-SOURCE
+> Task :ktlintJvmMainSourceSetCheck SKIPPED
+> Task :runKtlintCheckOverJvmTestSourceSet UP-TO-DATE
+> Task :ktlintJvmTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverKotlinScripts UP-TO-DATE
+> Task :ktlintKotlinScriptCheck UP-TO-DATE
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest
+> Task :allTests
+> Task :check
+w: Detected multiple Kotlin daemon sessions at
+
+BUILD SUCCESSFUL in 6s
+16 actionable tasks: 4 executed, 12 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+
+exit_code=0

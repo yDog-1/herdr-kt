@@ -1,0 +1,35 @@
+test_timeout_does_not_wait_for_an_unidentified_pipe_holder (__main__.LifecycleTests.test_timeout_does_not_wait_for_an_unidentified_pipe_holder) ... FAIL
+
+======================================================================
+FAIL: test_timeout_does_not_wait_for_an_unidentified_pipe_holder (__main__.LifecycleTests.test_timeout_does_not_wait_for_an_unidentified_pipe_holder)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 195, in test_timeout_does_not_wait_for_an_unidentified_pipe_holder
+    stdout, stderr = runner.communicate(timeout=2)
+                     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/nix/store/bya4ansy58az5133kryqp2cvrxbnz8qy-python3-3.14.10/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/bya4ansy58az5133kryqp2cvrxbnz8qy-python3-3.14.10/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/bya4ansy58az5133kryqp2cvrxbnz8qy-python3-3.14.10/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/home/ydog-1/.nix-profile/bin/python3', '-c', 'import sys; sys.path.insert(0, \'/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03\'); import lifecycle; raise SystemExit(lifecycle.main([\'--ready-timeout\', \'1\', \'--command-timeout\', \'0.4\', \'--workload-command\', \'/home/ydog-1/.nix-profile/bin/python3\', \'-c\', \'import os, subprocess, sys, time; subprocess.Popen([sys.executable, \\\'-c\\\', "import os, signal, time; open(\\\'/tmp/tmpgkiiyijr/child.pid\\\', \\\'w\\\').write(str(os.getpid())); signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"], env={key: value for key, value in os.environ.items() if key != \\\'HERDR_BUILD03_WORKLOAD_ID\\\'}, start_new_session=True); time.sleep(30)\'], _test_binary=\'/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/fake_core.py\'))']' timed out after 2 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 197, in test_timeout_does_not_wait_for_an_unidentified_pipe_holder
+    self.fail("timeout cleanup waited for an escaped child's inherited output pipes")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: timeout cleanup waited for an escaped child's inherited output pipes
+
+----------------------------------------------------------------------
+Ran 1 test in 2.272s
+
+FAILED (failures=1)
+
+exit_code=1

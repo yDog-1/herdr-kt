@@ -59,7 +59,7 @@ elif args == ["connect"]:
         raise SystemExit("unsupported RPC: " + request.get("method", ""))
 elif args == ["work"]:
     record("work")
-    for name in ("HC_SOCKET", "HC_SESSION", "HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR", "PATH"):
+    for name in ("HC_SOCKET", "HC_SESSION", "HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR", "PATH", "HERDR_CORE_EXECUTABLE"):
         print(f"{name}={os.environ.get(name, '<unset>')}")
 elif args == ["hang"]:
     record("hang")

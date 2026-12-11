@@ -1,0 +1,9 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs' is dirty
+observing server.status PID 3207952
+workload deadline exceeded (7.5s): python3 .audit/task-01-codecs/gradle_timeout_probe.py
+server.status PID exited after server stop
+
+exit_code=1
+observed tagged daemon: org.gradle.launcher.daemon.bootstrap.GradleDaemon
+workload identity: b330cddff7b650d99079fad211e06e1a
+no processes retain the timed-out workload identity

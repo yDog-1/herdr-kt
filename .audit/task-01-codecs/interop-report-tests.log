@@ -1,0 +1,11 @@
+command: python3 scripts/build-03/test_codec_interop.py -v
+test_accepts_exactly_one_executed_interop_test (__main__.InteropReportTests.test_accepts_exactly_one_executed_interop_test) ... ok
+test_rejects_a_missing_report (__main__.InteropReportTests.test_rejects_a_missing_report) ... ok
+test_rejects_a_skipped_interop_test (__main__.InteropReportTests.test_rejects_a_skipped_interop_test) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+
+exit_code=0

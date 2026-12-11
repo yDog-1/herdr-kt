@@ -1,0 +1,21 @@
+test_timeout_kills_child_that_strips_identity_and_starts_new_session (__main__.LifecycleTests.test_timeout_kills_child_that_strips_identity_and_starts_new_session) ... FAIL
+
+======================================================================
+FAIL: test_timeout_kills_child_that_strips_identity_and_starts_new_session (__main__.LifecycleTests.test_timeout_kills_child_that_strips_identity_and_starts_new_session)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 244, in test_timeout_kills_child_that_strips_identity_and_starts_new_session
+    self.assertTrue(
+    ~~~~~~~~~~~~~~~^
+        selector.select(0.5),
+        ^^^^^^^^^^^^^^^^^^^^^
+        "timeout cleanup left an untagged child in a separate session",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: [] is not true : timeout cleanup left an untagged child in a separate session
+
+----------------------------------------------------------------------
+Ran 1 test in 1.240s
+
+FAILED (failures=1)

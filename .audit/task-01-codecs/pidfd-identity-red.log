@@ -1,0 +1,17 @@
+test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity (__main__.LifecycleTests.test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity) ... FAIL
+
+======================================================================
+FAIL: test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity (__main__.LifecycleTests.test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 71, in test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity
+    with self.assertRaises(AssertionError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+
+exit_code=1

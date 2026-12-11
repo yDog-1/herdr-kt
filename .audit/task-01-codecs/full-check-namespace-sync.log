@@ -1,0 +1,48 @@
+GRADLE_USER_HOME=/tmp/herdr-gradle-check-smlIVD
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs' is dirty
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.6.1-bin.zip
+.............10%.............20%..............30%.............40%..............50%.............60%.............70%..............80%.............90%..............100%
+
+Welcome to Gradle 9.6.1!
+
+Here are the highlights of this release:
+ - Improved Configuration Cache hit rates
+ - Additional CLI rendering options
+ - Important project hierarchy lookup deprecations
+
+For more details see https://docs.gradle.org/9.6.1/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest UP-TO-DATE
+> Task :allTests UP-TO-DATE
+> Task :detekt UP-TO-DATE
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintCheckOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmMainSourceSet NO-SOURCE
+> Task :ktlintJvmMainSourceSetCheck SKIPPED
+> Task :runKtlintCheckOverJvmTestSourceSet UP-TO-DATE
+> Task :ktlintJvmTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverKotlinScripts UP-TO-DATE
+> Task :ktlintKotlinScriptCheck UP-TO-DATE
+> Task :check UP-TO-DATE
+
+BUILD SUCCESSFUL in 46s
+16 actionable tasks: 1 executed, 15 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

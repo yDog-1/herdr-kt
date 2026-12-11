@@ -1,0 +1,18 @@
+test_external_workload_runs_inside_the_isolated_lifecycle (__main__.LifecycleTests.test_external_workload_runs_inside_the_isolated_lifecycle) ... FAIL
+
+======================================================================
+FAIL: test_external_workload_runs_inside_the_isolated_lifecycle (__main__.LifecycleTests.test_external_workload_runs_inside_the_isolated_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_lifecycle.py", line 165, in test_external_workload_runs_inside_the_isolated_lifecycle
+    self.assertEqual(gradle_home, str(isolated_home))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '<unset>' != '/tmp/herdr-build-03-o80l1o9o/gradle-home'
+- <unset>
++ /tmp/herdr-build-03-o80l1o9o/gradle-home
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.371s
+
+FAILED (failures=1)

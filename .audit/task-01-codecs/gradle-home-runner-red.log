@@ -1,0 +1,21 @@
+test_accepts_exactly_one_executed_interop_test (__main__.InteropReportTests.test_accepts_exactly_one_executed_interop_test) ... ok
+test_rejects_a_missing_report (__main__.InteropReportTests.test_rejects_a_missing_report) ... ok
+test_rejects_a_skipped_interop_test (__main__.InteropReportTests.test_rejects_a_skipped_interop_test) ... ok
+test_rejects_operator_gradle_home_before_running_gradle (__main__.InteropReportTests.test_rejects_operator_gradle_home_before_running_gradle) ... FAIL
+
+======================================================================
+FAIL: test_rejects_operator_gradle_home_before_running_gradle (__main__.InteropReportTests.test_rejects_operator_gradle_home_before_running_gradle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/scripts/build-03/test_codec_interop.py", line 47, in test_rejects_operator_gradle_home_before_running_gradle
+    gradle.assert_not_called()
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/nix/store/bya4ansy58az5133kryqp2cvrxbnz8qy-python3-3.14.10/lib/python3.14/unittest/mock.py", line 947, in assert_not_called
+    raise AssertionError(msg)
+AssertionError: Expected 'run' to not have been called. Called 1 times.
+Calls: [call(['/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/gradlew', '--no-daemon', '--rerun-tasks', 'jvmTest', '--tests', 'dev.herdr.sdk.protocol.JsonLineCodecCoreInteropTest'], cwd=PosixPath('/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs'), check=False)].
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+FAILED (failures=1)

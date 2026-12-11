@@ -1,0 +1,21 @@
+test_external_workload_runs_inside_the_isolated_lifecycle (__main__.LifecycleTests.test_external_workload_runs_inside_the_isolated_lifecycle) ... FAIL
+
+======================================================================
+FAIL: test_external_workload_runs_inside_the_isolated_lifecycle (__main__.LifecycleTests.test_external_workload_runs_inside_the_isolated_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/codec-red-4SrJJs/scripts/build-03/test_lifecycle.py", line 113, in test_external_workload_runs_inside_the_isolated_lifecycle
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : usage: -c [-h] [--ready-timeout READY_TIMEOUT]
+          [--command-timeout COMMAND_TIMEOUT]
+          ...
+-c: error: unrecognized arguments: --workload-command
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.058s
+
+FAILED (failures=1)
+
+baseline_exit_code=1

@@ -1,0 +1,9 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs' is dirty
+check for merge conflicts................................................Passed
+check yaml...........................................(no files to check)Skipped
+check toml...............................................................Passed
+fix end of files.........................................................Passed
+trim trailing whitespace.................................................Passed
+Kotlin formatting, analysis, and tests...................................Passed
+Nix formatting.......................................(no files to check)Skipped
+Nix static analysis..................................(no files to check)Skipped

@@ -1,0 +1,9 @@
+test_external_workload_timeout_kills_its_child_processes (__main__.LifecycleTests.test_external_workload_timeout_kills_its_child_processes) ... ok
+test_timeout_does_not_wait_for_an_unidentified_pipe_holder (__main__.LifecycleTests.test_timeout_does_not_wait_for_an_unidentified_pipe_holder) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.418s
+
+OK
+
+exit_code=0

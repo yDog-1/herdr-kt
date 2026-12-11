@@ -1,0 +1,8 @@
+test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity (__main__.LifecycleTests.test_pidfd_helper_rejects_a_reused_pid_without_the_fixture_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+
+exit_code=0

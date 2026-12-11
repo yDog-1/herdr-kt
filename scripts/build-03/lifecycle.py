@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import array
 import hashlib
 import json
 import math
@@ -8,6 +9,8 @@ import re
 import shutil
 import signal
 import selectors
+import secrets
+import socket
 import stat
 import subprocess
 import sys
@@ -75,6 +78,20 @@ class PinnedExecutable:
     distribution_sha256: str
 
 
+@dataclass(frozen=True)
+class WorkloadNamespace:
+    init_pidfd: int
+    namespace_fd: int
+
+    def close(self) -> None:
+        os.close(self.init_pidfd)
+        os.close(self.namespace_fd)
+
+
+class WorkloadCleanupError(RuntimeError):
+    pass
+
+
 @dataclass
 class LifecycleContext:
     root: Path
@@ -95,7 +112,9 @@ class LifecycleContext:
             "XDG_CONFIG_HOME": str(self.root / "config"),
             "XDG_CACHE_HOME": str(self.root / "cache"),
             "XDG_DATA_HOME": str(self.root / "data"),
+            "GRADLE_USER_HOME": str(self.root / "gradle-home"),
             "HC_SESSION": self.session,
+            "HERDR_CORE_EXECUTABLE": str(self.executable.path),
         }
         env.update(self.test_environment)
         return env
@@ -176,6 +195,158 @@ def run(context: LifecycleContext, arguments: list[str], timeout: float, input_t
         raise RuntimeError(f"command deadline exceeded ({timeout:g}s): {' '.join(arguments)}") from error
 
 
+WORKLOAD_BOOTSTRAP = """import array, os, socket, sys
+channel = socket.socket(fileno=int(sys.argv[1]))
+init_pidfd = os.pidfd_open(os.getpid())
+namespace_fd = os.open('/proc/self/ns/pid', os.O_RDONLY | os.O_CLOEXEC)
+channel.sendmsg([b'R'], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array('i', [init_pidfd, namespace_fd]))])
+if channel.recv(1) != b'G':
+    raise SystemExit('workload supervisor did not release the namespace init')
+os.close(init_pidfd)
+os.close(namespace_fd)
+channel.close()
+os.execvpe(sys.argv[2], sys.argv[2:], os.environ)
+"""
+
+
+def receive_workload_namespace(channel: socket.socket) -> WorkloadNamespace:
+    message, ancillary, flags, _ = channel.recvmsg(1, socket.CMSG_SPACE(2 * array.array("i").itemsize))
+    if message != b"R" or flags & socket.MSG_CTRUNC:
+        raise RuntimeError("workload namespace bootstrap failed before readiness")
+    received = array.array("i")
+    for level, kind, data in ancillary:
+        if level == socket.SOL_SOCKET and kind == socket.SCM_RIGHTS:
+            received.frombytes(data[: len(data) - len(data) % received.itemsize])
+    if len(received) != 2:
+        for fd in received:
+            os.close(fd)
+        raise RuntimeError("workload namespace bootstrap sent invalid process handles")
+    namespace = WorkloadNamespace(received[0], received[1])
+    if os.fstat(namespace.namespace_fd).st_ino == os.stat("/proc/self/ns/pid").st_ino:
+        namespace.close()
+        raise RuntimeError("workload did not enter a private PID namespace")
+    channel.sendall(b"G")
+    return namespace
+
+
+def namespace_has_processes(namespace_fd: int) -> bool:
+    inode = os.fstat(namespace_fd).st_ino
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdecimal():
+            continue
+        try:
+            if (entry / "ns/pid").stat().st_ino == inode:
+                return True
+        except (FileNotFoundError, PermissionError, ProcessLookupError):
+            continue
+    return False
+
+
+def wait_for_namespace_exit(namespace_fd: int, timeout: float) -> None:
+    deadline = time.monotonic() + timeout
+    empty_scans = 0
+    while time.monotonic() < deadline:
+        if namespace_has_processes(namespace_fd):
+            empty_scans = 0
+        else:
+            empty_scans += 1
+            if empty_scans == 2:
+                return
+        time.sleep(0.01)
+    raise WorkloadCleanupError("workload PID namespace still has processes after its init exited")
+
+
+def kill_workload_group(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def stop_workload(process: subprocess.Popen, namespace: WorkloadNamespace) -> None:
+    try:
+        signal.pidfd_send_signal(namespace.init_pidfd, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired as error:
+        kill_workload_group(process)
+        try:
+            process.wait(timeout=1)
+        except subprocess.TimeoutExpired as cleanup_error:
+            raise WorkloadCleanupError("unshare supervisor did not reap the workload namespace init") from cleanup_error
+    if not wait_process_exit(namespace.init_pidfd, 0):
+        raise WorkloadCleanupError("workload namespace init did not exit")
+    wait_for_namespace_exit(namespace.namespace_fd, 5)
+
+
+def run_workload(context: LifecycleContext, command: list[str], timeout: float):
+    deadline = time.monotonic() + timeout
+    environment = context.environment()
+    environment["HERDR_BUILD03_WORKLOAD_ID"] = secrets.token_hex(16)
+    unshare = trusted_executable("unshare", environment["PATH"])
+    with (
+        tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as stdout,
+        tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as stderr,
+    ):
+        supervisor_channel, init_channel = socket.socketpair()
+        process = None
+        try:
+            contained_command = [
+                unshare,
+                "--user",
+                "--map-root-user",
+                "--pid",
+                "--fork",
+                "--mount-proc",
+                "--kill-child=KILL",
+                "--",
+                sys.executable,
+                "-c",
+                WORKLOAD_BOOTSTRAP,
+                str(init_channel.fileno()),
+                *command,
+            ]
+            process = subprocess.Popen(
+                contained_command,
+                cwd=REPO,
+                env=environment,
+                stdout=stdout,
+                stderr=stderr,
+                pass_fds=(init_channel.fileno(),),
+                start_new_session=True,
+            )
+            init_channel.close()
+            supervisor_channel.settimeout(max(0, deadline - time.monotonic()))
+            try:
+                namespace = receive_workload_namespace(supervisor_channel)
+            except (OSError, RuntimeError) as error:
+                kill_workload_group(process)
+                process.wait(timeout=2)
+                raise RuntimeError(f"could not establish workload PID namespace: {error}") from error
+            try:
+                try:
+                    process.wait(timeout=max(0, deadline - time.monotonic()))
+                except subprocess.TimeoutExpired as error:
+                    stop_workload(process, namespace)
+                    raise RuntimeError(f"workload deadline exceeded ({timeout:g}s): {' '.join(command)}") from error
+                except BaseException:
+                    stop_workload(process, namespace)
+                    raise
+                if not wait_process_exit(namespace.init_pidfd, 0):
+                    raise WorkloadCleanupError("unshare supervisor exited before namespace init")
+                wait_for_namespace_exit(namespace.namespace_fd, 5)
+            finally:
+                namespace.close()
+            stdout.seek(0)
+            stderr.seek(0)
+            return subprocess.CompletedProcess(command, process.returncode, stdout.read(), stderr.read())
+        finally:
+            supervisor_channel.close()
+            init_channel.close()
+
+
 def valid_hello(context: LifecycleContext, timeout: float) -> bool:
     request = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "hello", "params": {}}) + "\n"
     try:
@@ -227,7 +398,7 @@ def wait_ready(context: LifecycleContext, timeout: float) -> None:
 
 
 def make_context(root: Path, executable: PinnedExecutable, test_mode: bool) -> LifecycleContext:
-    for directory in ("home", "run", "state", "config", "cache", "data"):
+    for directory in ("home", "run", "state", "config", "cache", "data", "gradle-home"):
         (root / directory).mkdir(mode=0o700)
     session = "build03-" + os.urandom(16).hex()
     test_environment = {}
@@ -246,11 +417,17 @@ def main(argv=None, *, _test_binary=None) -> int:
     parser = argparse.ArgumentParser(description="Run a bounded workload with isolated pinned Herdr Core v0.1.23")
     parser.add_argument("--ready-timeout", type=float, default=15)
     parser.add_argument("--command-timeout", type=float, default=60)
+    parser.add_argument("--workload-command", nargs=argparse.REMAINDER)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     options = parser.parse_args(argv)
     command = options.command[1:] if options.command[:1] == ["--"] else options.command
-    if not command:
-        parser.error("provide a workload command after --")
+    workload_command = options.workload_command
+    if workload_command is not None:
+        workload_command = workload_command[1:] if workload_command[:1] == ["--"] else workload_command
+        if command or not workload_command:
+            parser.error("provide exactly one workload command after --workload-command")
+    elif not command:
+        parser.error("provide a Core workload command after --")
     if not math.isfinite(options.ready_timeout) or not math.isfinite(options.command_timeout) or options.ready_timeout <= 0 or options.command_timeout <= 0:
         parser.error("deadlines must be finite and positive")
 
@@ -289,18 +466,26 @@ def main(argv=None, *, _test_binary=None) -> int:
             raise RuntimeError("server.status PID exited before shutdown was requested")
         if server_status_pid(context, min(5, options.ready_timeout)) != server_pid:
             raise RuntimeError("server.status PID changed while establishing pidfd identity")
-        result = run(context, command, options.command_timeout)
+        result = (
+            run_workload(context, workload_command, options.command_timeout)
+            if workload_command is not None
+            else run(context, command, options.command_timeout)
+        )
         sys.stdout.write(result.stdout)
         sys.stderr.write(result.stderr)
         status = result.returncode
     except KeyboardInterrupt:
         status = 130
         print("interrupted", file=sys.stderr)
+    except WorkloadCleanupError as error:
+        status = 1
+        preserve_root = True
+        print(f"workload cleanup failed; Core shutdown deferred; diagnostics preserved at {root}: {error}", file=sys.stderr)
     except Exception as error:
         print(str(error), file=sys.stderr)
         status = 1
     finally:
-        if context is not None and context.start_attempted:
+        if context is not None and context.start_attempted and not preserve_root:
             try:
                 stopped = run(context, ["server", "stop"], 5)
                 if stopped.returncode != 0:

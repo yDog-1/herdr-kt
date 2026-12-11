@@ -1,0 +1,8 @@
+test_invoke_timeout_lets_lifecycle_cleanup_core (__main__.LifecycleTests.test_invoke_timeout_lets_lifecycle_cleanup_core) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.287s
+
+OK
+
+exit_code=0

@@ -1,0 +1,8 @@
+test_successful_workload_stops_tagged_children_before_core_shutdown (__main__.LifecycleTests.test_successful_workload_stops_tagged_children_before_core_shutdown) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.443s
+
+OK
+
+exit_code=0

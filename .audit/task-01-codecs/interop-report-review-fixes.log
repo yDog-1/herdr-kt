@@ -1,0 +1,10 @@
+test_accepts_exactly_one_executed_interop_test (__main__.InteropReportTests.test_accepts_exactly_one_executed_interop_test) ... ok
+test_rejects_a_missing_report (__main__.InteropReportTests.test_rejects_a_missing_report) ... ok
+test_rejects_a_skipped_interop_test (__main__.InteropReportTests.test_rejects_a_skipped_interop_test) ... ok
+test_rejects_operator_gradle_home_before_running_gradle (__main__.InteropReportTests.test_rejects_operator_gradle_home_before_running_gradle) ... interop runner refuses a Gradle home outside the BUILD-03 fixture
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK

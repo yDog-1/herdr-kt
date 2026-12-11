@@ -1,0 +1,8 @@
+test_external_workload_timeout_kills_its_child_processes (__main__.LifecycleTests.test_external_workload_timeout_kills_its_child_processes) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.680s
+
+OK
+
+exit_code=0
