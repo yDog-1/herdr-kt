@@ -9,6 +9,52 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_file_edit_preconditions_are_classified_and_fail_closed(self):
+        import hashlib
+
+        name = "edits_each_match_once_in_the_original_and_never_overlap"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "files.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[test] fn {name}() {{}}\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return next(row.split("\t") for row in output.read_text(encoding="utf-8").splitlines()[1:])
+
+            row = generate()
+            self.assertEqual(row[5], "B", name)
+            self.assertIn("each old string occurs exactly once in the file as it was", row[6])
+            self.assertIn("does not independently establish original-text matching", row[6])
+            self.assertIn("checks the overlapping duplicate-match message only", row[6])
+            self.assertIn("edits do not overlap", row[6])
+            self.assertIn("edit_failed", row[6])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row[5], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", row[6])
+
     def test_relay_tests_are_individually_classified_and_fail_closed(self):
         import hashlib
 
