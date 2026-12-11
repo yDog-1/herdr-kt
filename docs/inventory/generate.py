@@ -12,6 +12,12 @@ APP_HC_RS_SHA256 = 'fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b0
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
 
+def file_cfgs(text):
+    prefix = re.match(r'(?:\s|//[^\n]*\n|/\*.*?\*/)*', text, re.S)
+    attrs = re.match(r'(?P<attrs>(?:#!\[[^]]+\]\s*)*)', text[prefix.end():]) if prefix else None
+    return re.findall(r'#!\[cfg\(([^]]+)\)\]', attrs.group('attrs')) if attrs else []
+
+
 def inline_module_cfgs(text, test_start):
     cfgs = []
     declaration = re.compile(
@@ -92,6 +98,16 @@ def classify(path, name, file_sha256):
             '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: starts with a previously reported working status, adopts a holder tail reporting the same working state, and asserts that subscribers receive no duplicate status event. This is observable event-stream behavior under S05 status notifications and subscription snapshots (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); class B for verifying duplicate suppression via the SDK, without porting the Core adoption mechanism.',
+        ),
+        'crates/herdr-core/tests/files.rs::files_are_written_read_and_edited_here_and_on_a_machine': (
+            'ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/files.rs: writes a large payload through stdin and asserts the file.write result path/byte count and created parent directory, reads the same bytes unchanged and reads a requested line range with result boundaries, then applies two exact file.edit replacements and verifies the full resulting file. A later multi-edit request has an ambiguous match and must return edit_failed without changing the file. The test repeats these read/write/edit behaviors locally and through a remote machine. These assertions map to public file.read, file.write, and file.edit RPC outcomes and should be tested through the SDK; exclude CLI argument parsing, stdout/stderr rendering, and exact human-readable error text from the SDK equivalent (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/tests/files.rs::a_write_swaps_the_file_in_whole_and_keeps_what_it_was': (
+            'ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/files.rs: file.write follows an existing symlink, keeps the link and target mode, writes through a dangling link to its target, and leaves no temporary file; the pinned OpenRPC explicitly promises whole-file replacement, mode preservation, and symlink following. It also checks invalid UTF-8 as not_text and the public 8 MiB file.write bound as invalid_params. Class B for SDK black-box coverage of these public file RPC effects and errors. The `nope` case checks only CLI exit status 3; it does not assert a `not_found` RPC kind. Do not port the CLI relative --cwd behavior, its numeric exit codes, or Core-specific FIFO and 64 MiB read guards as SDK contracts (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
         ),
         'crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap': (
             '7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638',
@@ -651,7 +667,8 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
             name = m.group('name')
             ignored = re.search(r'#\[ignore(?:\s*=\s*"([^"]*)")?\]', m.group('attrs'))
             cfg = (
-                module_cfgs(base, f)
+                file_cfgs(source_text)
+                + module_cfgs(base, f)
                 + inline_module_cfgs(source_text, m.start())
                 + re.findall(r'#\[cfg\(([^]]+)\)\]', m.group('attrs'))
             )

@@ -2014,6 +2014,89 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_file_level_cfg_is_recorded_for_core_test_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "sample" / "tests" / "unix.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("//! Unix-only tests.\n#![cfg(unix)]\n#[test] fn unix_case() {}\n", encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(GENERATOR), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            row = output.read_text(encoding="utf-8").splitlines()[1].split(chr(9))
+            self.assertEqual(row[3], "unix_case")
+            self.assertEqual(row[7], "unix")
+
+    def test_file_rpc_integration_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        names = (
+            "files_are_written_read_and_edited_here_and_on_a_machine",
+            "a_write_swaps_the_file_in_whole_and_keeps_what_it_was",
+        )
+        test_source = "#![cfg(unix)]\n" + "".join(f"#[test] fn {name}() {{}}\n" for name in names)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "files.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in names:
+                self.assertEqual(decisions[name][0], "B", name)
+                self.assertEqual(decisions[name][2], "unix", name)
+            first = decisions[names[0]][1]
+            for evidence in ("file.read", "file.write", "file.edit", "remote", "path/byte count", "line range", "edit_failed", "without changing the file"):
+                self.assertIn(evidence, first)
+            second = decisions[names[1]][1]
+            for evidence in ("file.write", "whole-file replacement", "symlink", "target mode", "not_text", "8 MiB", "invalid_params", "only CLI exit status 3", "does not assert a `not_found` RPC kind", "FIFO", "64 MiB"):
+                self.assertIn(evidence, second)
+
+            source.write_text(test_source + "// source changed\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in names:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
 
 if __name__ == "__main__":
     unittest.main()
