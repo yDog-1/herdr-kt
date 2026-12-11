@@ -1,0 +1,15 @@
+JSONL configured-limit overflow regression and verification
+
+TDD Green: `nix develop --command ./gradlew jvmTest --tests 'dev.herdr.sdk.protocol.JsonLineCodecTest.rejectsAByteLimitThatCannotFitTheAppendedLineFeed'` completed with `BUILD SUCCESSFUL` after `JsonLineLimits` began rejecting `Int.MAX_VALUE`. The test confirms `Int.MAX_VALUE - 1` remains valid.
+
+Full gate: `nix develop --command ./gradlew check` completed with `BUILD SUCCESSFUL`. The test reports show 8 `JsonLineCodecTest` cases and 1 `JsonLineCodecAllocationTest` case, 0 failures and 0 skipped. Detekt and ktlint tasks passed. This command does not set the test worker heap to 64 MiB.
+
+The cap is enforced in `JsonLineLimits` before an invalid value can reach `encode`, where `bytes.size + 1` reserves a byte for LF. The default remains 1 MiB. Public KDoc and README document the allowed range and clarify that the Core JSONL specification sets no line-size limit.
+
+`nix flake check` was not rerun. Prior runs evaluated successfully but reported `running 0 flake checks`. Separate bounded-heap run: `nix develop --command ./gradlew -I .audit/task-01-codecs/lowheap.init.gradle jvmTest --tests 'dev.herdr.sdk.protocol.JsonLineCodecAllocationTest.rejectsLargeUtf8InputBeforeAllocatingItsEncodedCopy'` completed with `BUILD SUCCESSFUL`. The init script sets test-worker `maxHeapSize` to `64m`; the same script is available for reproducing the earlier mutation failure recorded in `allocation-red.log`.
+
+Repository hook gate: `nix develop --command pre-commit run --all-files` passed all hooks, including Kotlin formatting, analysis, tests, Nix formatting, and Nix static analysis. `git diff --check` passed. No direct SDK-to-Core test can run from this codec-only branch because it does not yet have a transport or SDK connection layer. Existing pinned Core hello evidence is separate and is not counted as codec interoperability.
+
+Correction after independent review found a second overflow before the final output array allocation. On JDK 17, the UTF-8 encoder's `3 * message.length` temporary capacity estimate overflowed for a message of 715,827,883 U+0100 characters. The earlier `Int.MAX_VALUE - 1` cap did not prevent this. A regression now rejects limits above `Int.MAX_VALUE / 3`; it failed before the change and passed after. See `encoder-sizing-red.log` and `limit-boundary-design.md`.
+
+Final current-tree gates after the corrected cap: `nix develop --command ./gradlew check` passed with 8 common codec tests and 1 JVM allocation test, 0 failures and 0 skipped. The separate 64 MiB allocation test passed with `.audit/task-01-codecs/lowheap.init.gradle`. `nix develop --command pre-commit run --all-files` and `git diff --check` passed. A follow-up independent correctness review found that the exact arithmetic ceiling can still exceed a JVM's maximum array size. The ceiling is an arithmetic guarantee, not an allocation guarantee. README, KDoc, checklist, and this record now state that distinction. Final independent review found no actionable findings. Direct SDK-to-Core integration remains unverified, so CODEC-01 stays open. No commit or push was made.

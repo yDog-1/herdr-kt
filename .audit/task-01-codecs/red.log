@@ -1,0 +1,13 @@
+CODEC-01 TDD Red evidence
+
+Command: nix develop --command ./gradlew jvmTest
+Expected failure before implementation: Kotlin test compilation reports unresolved references to JsonLineCodec and JsonLineLimits in JsonLineCodecTest.kt. The first attempt outside the Nix shell did not find JDK 17 and is not Red evidence.
+
+The initial draft also had a wrong split-input expectation and produced an assertion failure after the implementation existed. The test was corrected to split inside the UTF-8 encoding for 猫, then expect both messages after feeding the remainder. This intermediate failure was a test defect, not evidence of a codec defect.
+
+Follow-up TDD Red: nix develop --command ./gradlew jvmTest failed because JsonLineRead.message and bytesConsumed are absent from the existing feed API. This was the intended API mismatch before implementation.
+
+Follow-up Red: the new boundary tests failed against the old API because JsonLineRead.message and bytesConsumed did not exist.
+
+Review follow-up Red: `nix develop --command ./gradlew jvmTest` failed on valid raw CR whitespace and exposed the mislocated UTF-8 split assertion. The split was corrected to include the JSON string opening quote in the prefix and now asserts that the two halves straddle UTF-8 bytes E7 and 8C.
+Allocation Red: under a 64 MiB jvmTest worker, a temporary mutation that encoded before checking the byte limit failed with OutOfMemoryError during `JsonLineCodec.encode`. See allocation-red.log.

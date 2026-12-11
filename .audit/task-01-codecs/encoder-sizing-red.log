@@ -1,0 +1,13 @@
+TDD regression for UTF-8 encoder intermediate-size overflow
+
+An independent runtime review reproduced the encoder overflow on JDK 17. A string of 715,827,883 copies of U+0100 has 1,431,655,766 UTF-8 bytes and passed the former configured limit of 1,431,655,766. `String.getBytes` then overflowed its `3 * message.length` temporary-buffer estimate and threw `NegativeArraySizeException` before the final `bytes.size + 1` allocation.
+
+Focused constructor regression added first: `JsonLineCodecTest.rejectsAByteLimitThatCanOverflowUtf8EncoderSizing` rejects `Int.MAX_VALUE / 3 + 1` and accepts `Int.MAX_VALUE / 3`.
+
+Before changing the cap, `nix develop --command ./gradlew jvmTest --tests 'dev.herdr.sdk.protocol.JsonLineCodecTest.rejectsAByteLimitThatCanOverflowUtf8EncoderSizing'` failed as expected:
+
+```
+JsonLineCodecTest[jvm] > rejectsAByteLimitThatCanOverflowUtf8EncoderSizing[jvm] FAILED
+    java.lang.AssertionError at JsonLineCodecTest.kt:20
+1 test completed, 1 failed
+```

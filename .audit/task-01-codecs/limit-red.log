@@ -1,0 +1,13 @@
+TDD regression for configured limit arithmetic
+
+Command: `nix develop --command ./gradlew jvmTest --tests 'dev.herdr.sdk.protocol.JsonLineCodecTest.rejectsAByteLimitThatCannotFitTheAppendedLineFeed'`
+
+Before the production change, the test failed as expected:
+
+```
+JsonLineCodecTest[jvm] > rejectsAByteLimitThatCannotFitTheAppendedLineFeed[jvm] FAILED
+    java.lang.AssertionError at JsonLineCodecTest.kt:18
+1 test completed, 1 failed
+```
+
+The test verifies that `Int.MAX_VALUE` is rejected and `Int.MAX_VALUE - 1` remains an accepted configuration. This failure came from the constructor accepting the unsafe value, not an environment or compilation failure.

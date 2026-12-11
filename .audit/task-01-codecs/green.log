@@ -1,0 +1,33 @@
+CODEC-01 verification evidence
+
+Targeted test: nix develop --command ./gradlew jvmTest — BUILD SUCCESSFUL, 5 tests.
+Full Gradle gate: nix develop --command ./gradlew check — BUILD SUCCESSFUL; JVM tests, Detekt, and ktlint passed.
+Repository pre-commit gate: nix develop --command pre-commit run --all-files — all hooks passed, including Kotlin formatting, analysis, and tests.
+Nix gate: nix flake check — all compatible x86_64-linux checks passed; aarch64-darwin and aarch64-linux are unavailable on this host.
+
+The first full Gradle check exposed Detekt magic-number/return-count rules and escaped-string lint, then ktlint style and a line-length issue. The implementation and tests were simplified/formatted, and the final full Gradle check passed.
+
+Post-review final run: nix develop --command ./gradlew check — BUILD SUCCESSFUL.
+Post-review final run: nix develop --command pre-commit run --all-files — all hooks passed.
+
+Correction: nix flake check exited successfully but reported `running 0 flake checks`. Treat this as successful flake evaluation only, not an executed Nix gate.
+Follow-up Green: revised JsonLineRead API and all 7 behavior tests passed under `nix develop --command ./gradlew jvmTest`; final full Gradle and pre-commit reruns pending after the final API review.
+
+Final verification after the read-ahead/API and failure-state fixes: `nix develop --command ./gradlew check` — BUILD SUCCESSFUL, including 7 JVM tests, Detekt, and ktlint.
+Final repository hooks: `nix develop --command pre-commit run --all-files` — all hooks passed. `git diff --check` passed.
+`nix flake check` exited zero but reported `running 0 flake checks`; it is recorded only as successful evaluation, not as a gate that ran.
+
+Final behavior run: 7 common tests and 1 JVM allocation test passed, 0 skipped. The JVM allocation test also passed with a 64 MiB worker heap. A mutation that allocated before validating the size failed with OutOfMemoryError.
+Final full Gradle `check`: BUILD SUCCESSFUL. Final `pre-commit run --all-files`: all hooks passed. `git diff --check`: passed.
+CR handling follows LF-only JSONL framing; raw CR whitespace remains part of the message. Decoding invalid UTF-8 or over-limit input disables that codec instance, and tests verify later feed/EOF calls fail rather than emit a prefix.
+`nix flake check` previously evaluated successfully but ran zero flake checks; it is not claimed as a passed gate.
+
+CORRECTION. This entry supersedes the earlier line stating all compatible x86_64-linux flake checks passed. The command reported `running 0 flake checks`; only flake evaluation succeeded. Do not count it as a test gate.
+
+CORRECTION. The earlier seven behavior tests did not prove that the byte-size guard ran before `encodeToByteArray`. A later JVM-only test under a 64 MiB heap fails with OutOfMemoryError when allocation is moved before validation, and passes with the guard in place. See `allocation-red.log`.
+
+Final current-tree checks after the last KDoc and decoder-state test changes: `nix develop --command ./gradlew check` succeeded with 8 tests and 0 skips. `nix develop --command pre-commit run --all-files` passed all hooks. `git diff --check` passed. The JVM allocation test passed separately with the 64 MiB worker cap.
+
+CORRECTION. This entry supersedes the earlier statement that all compatible flake checks passed. `nix flake check` ran zero checks and only evaluated the flake. Do not count it as an executed gate.
+
+Final current-tree run after the KDoc and invalid-UTF-8 follow-up assertion changes: Gradle check passed with 8 tests and 0 skips. Pre-commit passed all hooks. Diff check passed. The bounded-heap allocation test passed.

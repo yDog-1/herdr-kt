@@ -1,0 +1,7 @@
+Allocation-boundary regression test evidence
+
+Test: `JsonLineCodecAllocationTest.rejectsLargeUtf8InputBeforeAllocatingItsEncodedCopy` creates a 10,000,000-character BMP string. Its source `String` fits in the JVM test worker heap capped at 64 MiB. The codec limit is 1 byte.
+
+Expected red mutation: move `message.encodeToByteArray()` before `utf8LengthWithinLimit(message)`. Under `nix develop --command ./gradlew -I /tmp/herdr-kt-lowheap.init.gradle jvmTest --tests 'dev.herdr.sdk.protocol.JsonLineCodecAllocationTest.rejectsLargeUtf8InputBeforeAllocatingItsEncodedCopy'`, the test failed with `OutOfMemoryError` at `JsonLineCodecAllocationTest`'s `encode` call. The failure occurred in `JsonLineCodec.encode` while creating the UTF-8 copy, not while constructing the source string. The mutation was reverted immediately.
+
+With the size check first, the same constrained-heap test passed. The 64 MiB heap is a regression-test condition, not a performance measurement. It is small enough for the prepared Unicode source and too small for the additional UTF-8 copy, as confirmed by the mutation result.

@@ -20,6 +20,18 @@ the pinned versions in [gradle/libs.versions.toml](gradle/libs.versions.toml).
 Without Nix, install a JDK 17 and point `JAVA_HOME` to it. Run the same
 Gradle commands. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
+## JSONL codec limits
+
+`JsonLineCodec` defaults to a configurable maximum of 1 MiB of UTF-8 bytes per
+message. Set `JsonLineLimits(maxLineBytes = ...)` when constructing the codec to
+choose a different bound from 1 through `Int.MAX_VALUE / 3`. The codec caps the
+limit to keep UTF-8 encoder size calculations and the appended LF length within
+`Int`. This arithmetic bound does not guarantee that the runtime can allocate a line
+of that size. The pinned Core JSONL specification defines message boundaries but no
+line-length limit, so this SDK default is a local resource policy, not an upstream
+protocol guarantee. The codec frames UTF-8 text and leaves JSON parsing
+to its caller.
+
 ## Run the development checks
 
 From the repository root, run these commands inside the Nix shell:
