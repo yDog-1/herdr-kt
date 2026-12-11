@@ -2867,5 +2867,87 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
 
+    def test_issue3_settings_and_exec_boundaries_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "headless_size_and_history_come_from_config": ("B", ("Core TOML `headless = \"wide\"`", "without a size argument", "error kind `config`", "Core configuration policy, not SDK guarantees")),
+            "long_session_names_fit_in_a_socket_path_or_say_so": ("C-reviewed", ("HC_SESSION length", "Unix-socket path limits", "CLI wording")),
+            "the_socket_can_live_elsewhere": ("C-reviewed", ("override branch asserts the configured socket exists and the default socket does not", "TOML-config branch asserts only that the configured socket exists", "Core server endpoint configuration")),
+            "a_shell_looking_at_the_wrong_socket_is_told_where_the_core_is": ("C-reviewed", ("another XDG_RUNTIME_DIR", "two-second bound", "CLI diagnostics")),
+            "a_core_with_other_state_leaves_a_running_core_and_its_programs_alone": ("C-reviewed", ("different state root", "original PID and terminal remain live", "single-server ownership")),
+            "a_label_filtered_subscriber_hears_a_terminal_leave_its_filter": ("B", ("matching terminal", 'labels.team == "blue"', "and no record", "full record/name", "public filtered event-stream")),
+            "configured_shell_runs_its_arguments_and_leaves_explicit_programs_alone": ("B", ("`terminal.run` argv parameter shapes", "`config` and `spawn_failed` error kinds", "Core default-shell selection and TOML validation remain server policy")),
+            "exec_returns_exactly_what_the_program_wrote_here_and_on_a_machine": ("B", ("including NUL and invalid UTF-8", "remote `line` and `env` inputs", "remote stdout is `Rohan\\n<remote HOME>\\n`", "no `cwd` argument", 'local `cwd="/"` call', '`code == 0`', 'stdout `Lwo=`', '`timed_out=false`', '`truncated=false`', "`spawn_failed`", "when Rohan targets the originating Core ID", "Core reverse-peer routing policy")),
+            "a_relative_folder_there_starts_in_its_home_never_where_its_core_runs": ("B", ("machine.exec, terminal.run, and file.read", "`caller` and `wait=true`", "Core prefixes relative cwd under remote HOME only when `caller` is present", "Core CLI option parsing")),
+            "exec_feeds_what_is_piped_with_stdin_flag_and_nothing_without": ("B", ("300,000 bytes containing every byte value", "successful exit", "zero input", "`code == 0` result", "SDK black-box coverage")),
+            "exec_ends_everything_it_started_when_it_exits_or_times_out": ("B", ("normal successful result (output and code 0)", "partial output plus `timed_out`", "CLI synthesizes process exit status 124", "process-group cleanup are Core process-supervision invariants")),
+            "exec_ends_when_its_caller_goes_away_here_or_across_a_line": ("C-reviewed", ("plain and framed client connections", "notifications sent without request IDs", "server-side child-lifetime policy")),
+            "a_stop_right_after_an_exec_was_given_up_waits_for_its_cleanup": ("C-reviewed", ("detached child is gone before Core stop returns", "Core shutdown ordering")),
+            "exec_left_by_a_crashed_core_ends_at_its_next_start": ("C-reviewed", ("Core reaps the orphan", "server crash-recovery", "process ownership")),
+        }
+        sources = {
+            "crates/herdr-core/tests/settings.rs": (
+                "df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703",
+                tuple(name for name in decisions if name in {
+                    "headless_size_and_history_come_from_config",
+                    "long_session_names_fit_in_a_socket_path_or_say_so",
+                    "the_socket_can_live_elsewhere",
+                    "a_shell_looking_at_the_wrong_socket_is_told_where_the_core_is",
+                    "a_core_with_other_state_leaves_a_running_core_and_its_programs_alone",
+                    "a_label_filtered_subscriber_hears_a_terminal_leave_its_filter",
+                    "configured_shell_runs_its_arguments_and_leaves_explicit_programs_alone",
+                }),
+            ),
+            "crates/herdr-core/tests/exec.rs": (
+                "6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7",
+                tuple(name for name in decisions if name.startswith("exec_") or name.startswith("a_relative_folder") or name.startswith("a_stop_right")),
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            replacements = {}
+            for relative, (pinned_sha, names) in sources.items():
+                source = core / relative
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text("#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n", encoding="utf-8")
+                replacements[pinned_sha] = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator_text = GENERATOR.read_text(encoding="utf-8")
+            for pinned_sha, fixture_sha in replacements.items():
+                generator_text = generator_text.replace(pinned_sha, fixture_sha)
+            generator = root / "generate.py"
+            generator.write_text(generator_text, encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["class"], classification, name)
+                self.assertEqual(row["cfg"], "unix", name)
+                for assertion_scope in evidence:
+                    self.assertIn(assertion_scope, row["exclusion_or_action_reason"], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+            for relative, (_, names) in sources.items():
+                source = core / relative
+                source.write_text(source.read_text(encoding="utf-8") + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
+
 if __name__ == "__main__":
     unittest.main()

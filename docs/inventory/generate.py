@@ -904,6 +904,76 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: checks that `rvw` matches `reviewer` as an ordered subsequence, `REV` matches `Reviewer` case-insensitively, `rt` does not match `t3  reviewer` because no `t` follows the matched `r`, and the empty query matches the example label `anything`. This is the Core CLI picker fuzzy matching rule, not a public RPC, protocol, or SDK operation (docs/spec/scope.md). Class C-reviewed; do not implement CLI search semantics in the SDK.'
         ),
+        'crates/herdr-core/tests/settings.rs::headless_size_and_history_come_from_config': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs::headless_size_and_history_come_from_config: the test sets Core TOML `headless = "wide"`, then invokes `run --bg true` without a size argument and asserts RPC error kind `config`. Classify B for SDK `terminal.run` error decoding when the server rejects invalid configuration; do not misstate this as an invalid RPC size parameter. The separate configured-dimensions and history-retention assertions are Core configuration policy, not SDK guarantees (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/tests/settings.rs::long_session_names_fit_in_a_socket_path_or_say_so': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs: starts and stops Core for one HC_SESSION length, then asserts a longer session fails through the `hc ls` CLI with a socket-path diagnostic. Session-to-socket naming and platform Unix-socket path limits are Core endpoint provisioning behavior, not an SDK API or stream contract (docs/spec/scope.md and transports.md). Exclude Core path-length policy and CLI wording.',
+        ),
+        'crates/herdr-core/tests/settings.rs::the_socket_can_live_elsewhere': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs::the_socket_can_live_elsewhere: the `HC_SOCKET` override branch asserts the configured socket exists and the default socket does not; the TOML-config branch asserts only that the configured socket exists. This is Core server endpoint configuration and process startup; the SDK receives an already-established byte stream and does not choose or create Core\'s local socket (docs/spec/transports.md and scope.md).',
+        ),
+        'crates/herdr-core/tests/settings.rs::a_shell_looking_at_the_wrong_socket_is_told_where_the_core_is': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs: starts Core, invokes the `hc ls` CLI with another XDG_RUNTIME_DIR, and checks the user-facing socket path plus a two-second bound. Socket discovery and fast CLI diagnostics are Core command behavior, not a Kotlin SDK RPC, byte transport, or connection guarantee (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/settings.rs::a_core_with_other_state_leaves_a_running_core_and_its_programs_alone': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs: starts a terminal, launches a second Core with a different state root against the same socket, and asserts the second process exits while the original PID and terminal remain live. This protects Core single-server ownership, state-root checks, and process lifecycle; it is not behavior implemented by an SDK client merely because status and terminal records are readable through RPC (issue #3; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/settings.rs::a_label_filtered_subscriber_hears_a_terminal_leave_its_filter': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs::a_label_filtered_subscriber_hears_a_terminal_leave_its_filter: an events.subscribe snapshot includes the matching terminal; after it leaves the filter, the labels event carries `labels.team == "blue"` and no record; when another terminal enters the filter, the event carries its address and full record/name. These are public filtered event-stream payloads that should be asserted through the SDK (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/tests/settings.rs::configured_shell_runs_its_arguments_and_leaves_explicit_programs_alone': (
+            'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/settings.rs::configured_shell_runs_its_arguments_and_leaves_explicit_programs_alone: the no-argument and explicit-program cases exercise `terminal.run` argv parameter shapes; the invalid and unspawnable shell cases assert the public `config` and `spawn_failed` error kinds. These parameter/error results need SDK serialization and decoding coverage. Core default-shell selection and TOML validation remain server policy, not SDK behavior (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/exec.rs::exec_returns_exactly_what_the_program_wrote_here_and_on_a_machine': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs::exec_returns_exactly_what_the_program_wrote_here_and_on_a_machine: asserts local and remote machine.exec preserve large stdout and stderr byte-for-byte, including NUL and invalid UTF-8, and return the child exit code. It also exercises remote `line` and `env` inputs and asserts remote stdout is `Rohan\\n<remote HOME>\\n` with no `cwd` argument, checking both the supplied environment and the remote default working directory; a local `cwd="/"` call asserts `code == 0`, stdout `Lwo=` (base64 for slash plus newline), `timed_out=false`, and `truncated=false`; further assertions cover `spawn_failed`, no terminal record, and `machine_unknown` when Rohan targets the originating Core ID. Cover those public request/result fields and error kinds through an SDK black-box test; exclude the CLI heuristic that adapts a single argument into `line` and Core reverse-peer routing policy (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/tests/exec.rs::a_relative_folder_there_starts_in_its_home_never_where_its_core_runs': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs::a_relative_folder_there_starts_in_its_home_never_where_its_core_runs: with a remote Core cwd different from HOME, relative `cwd=app` is exercised for machine.exec, terminal.run, and file.read, and the resulting cwd/file output is observed. The terminal.run case is specifically issued through the CLI with `caller` and `wait=true`; Core prefixes relative cwd under remote HOME only when `caller` is present, so the SDK equivalent must include those public parameters to assert the same result. These public target/working-directory parameters and results need SDK black-box coverage; do not generalize this to calls that omit `caller`, or assert Core CLI option parsing (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/tests/exec.rs::exec_feeds_what_is_piped_with_stdin_flag_and_nothing_without': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs::exec_feeds_what_is_piped_with_stdin_flag_and_nothing_without: sends 300,000 bytes containing every byte value to local and remote machine.exec, asserting exact stdin-to-stdout preservation and successful exit when stdin forwarding is enabled, and zero input when disabled. These caller-visible request/input and binary result fields need SDK black-box coverage; cover the `code == 0` result as well as the bytes, without treating the CLI pipe implementation as an SDK contract (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/tests/exec.rs::exec_ends_everything_it_started_when_it_exits_or_times_out': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs::exec_ends_everything_it_started_when_it_exits_or_times_out: the CLI test includes a normal successful result (output and code 0) and a timeout result with partial output. Through machine.exec, the SDK-facing result is partial output plus `timed_out`; the CLI synthesizes process exit status 124 from that field, so 124 is not an RPC contract. Cover the successful result and timeout result fields through the SDK. Detached-descendant discovery/termination, helper-held-output handling, and process-group cleanup are Core process-supervision invariants, not independent SDK obligations (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/exec.rs::exec_ends_when_its_caller_goes_away_here_or_across_a_line': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs: drops plain and framed client connections while local or remote machine.exec is active, then asserts Core terminates detached child processes, including notifications sent without request IDs. This verifies Core cancellation and process cleanup on peer disconnect; SDK connection closing is covered separately, but the server-side child-lifetime policy is outside the SDK contract (issue #3; docs/spec/scope.md and protocol.md).',
+        ),
+        'crates/herdr-core/tests/exec.rs::a_stop_right_after_an_exec_was_given_up_waits_for_its_cleanup': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs: abandons an in-flight machine.exec, invokes server.stop, and asserts the detached child is gone before Core stop returns. This is Core shutdown ordering and process cleanup, not an SDK RPC encoding or client lifecycle acceptance requirement (issue #3; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/exec.rs::exec_left_by_a_crashed_core_ends_at_its_next_start': (
+            '6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs: kills Core while machine.exec owns a detached child, starts Core again, and asserts that Core reaps the orphan. This tests server crash-recovery and process ownership; the SDK does not implement or promise Core child-process recovery (issue #3; docs/spec/scope.md and security.md).',
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:
