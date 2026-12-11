@@ -139,6 +139,16 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/files.rs: asserts offset 2 with limit 2 returns whole lines and reports first=2, last=3, lines=4; a byte cap stops before a partial next line; JSON-escaped control bytes count toward the cap; a single line larger than the cap returns invalid_params; an empty file reports first=1, last=0, lines=0; and an offset past the available lines returns invalid_params. These are caller-visible `file.read` offset/limit/result and bounded whole-line behavior (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8, `file.read`); add SDK black-box coverage through the RPC. This test uses small injected byte caps to exercise the same whole-line and JSON-size behavior, not a separate public 9- or 15-byte limit.',
         ),
+        'crates/herdr-core/src/wait.rs::what_ends_a_wait': (
+            'b393cd26fd8b0107e80ca6de223e2278a692e0d3521038d8f651e478f3021e13',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/wait.rs: `working` ends on done, blocked, idle, error, or a cleared status; a repeated idle status does not end the wait, returning from idle to working does not end it, and a later done status does. These assertions map to the public `terminal.wait` rule that any status other than `working` ends the wait and already-not-working returns at once (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; S05 status events SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Class B for SDK black-box terminal.wait coverage of status transitions; do not port the private `ends` helper.',
+        ),
+        'crates/herdr-core/src/wait.rs::a_character_cut_between_chunks_is_matched_whole': (
+            'b393cd26fd8b0107e80ca6de223e2278a692e0d3521038d8f651e478f3021e13',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/wait.rs: splits valid multibyte text containing Latin, Korean, checkmark, and emoji at every byte boundary, then one byte at a time, and requires the decoded text to remain intact; byte sequences that cannot become valid UTF-8 produce replacement text immediately. The public `terminal.wait` output filter matches the requested plain text after terminal escape sequences are stripped (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); class B for an SDK black-box that delivers split terminal output and checks the observable output-match result, not a port of Core’s private `text_of` or chunk decoder.',
+        ),
         'crates/herdr-core/src/platform/unix_login.rs::login_environment_ignores_profile_chatter_and_preserves_values': (
             '7b9c0c1bcedf039432b962d6c435ec2b8da1d2dd66bfc7ecc0858a802d5f780f',
             'C-reviewed',

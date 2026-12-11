@@ -189,6 +189,60 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_wait_tests_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "what_ends_a_wait": ("B", "cleared status", "repeated idle status does not end"),
+            "a_character_cut_between_chunks_is_matched_whole": ("B", "one byte at a time", "cannot become valid UTF-8"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "wait.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "b393cd26fd8b0107e80ca6de223e2278a692e0d3521038d8f651e478f3021e13",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return {row[3]: row[5:7] for row in csv.reader(
+                    output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t"
+                )}
+
+            decisions = generate()
+            for name, (classification, *phrases) in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                for phrase in phrases:
+                    self.assertIn(phrase, decisions[name][1], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            self.assertIn("already-not-working returns at once", decisions["what_ends_a_wait"][1])
+            self.assertIn("output filter", decisions["a_character_cut_between_chunks_is_matched_whole"][1])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decisions = generate()
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_registry_persistence_tests_are_individually_classified_and_fail_closed(self):
         import hashlib
 
