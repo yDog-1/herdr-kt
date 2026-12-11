@@ -2488,6 +2488,166 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
             self.assertEqual(row["class"], "C-unreviewed")
             self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
 
+    def test_provisional_remote_run_grant_decision_matches_source_and_fails_closed(self):
+        import csv
+        import hashlib
+
+        name = "provisional_grants_survive_only_successful_or_ambiguous_launches"
+        test_id = f"Core:crates/herdr-core/src/remote/run/tests.rs::{name}"
+        test_source = f"#[tokio::test] async fn {name}() {{}}\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "remote" / "run" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "a3490b79cdb1c7021127c7703b1f518e7530ebde5c7dd02b6e521ae8621ccf2d",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}[test_id]
+
+            row = generate()
+            self.assertEqual(row["function"], name)
+            self.assertEqual(row["file_sha256"], source_sha256)
+            self.assertEqual(row["class"], "C-reviewed")
+            for evidence in (
+                "private provisional remote-run grant", "concurrent private provisional",
+                "After the first guard resolves, the assertions keep the shared grant while the second launch is pending",
+                "cancellation by dropping a grant", "another `spawn_failed` with `the holder did not answer`",
+                "only the pair of `spawn_failed`/`bad program` outcomes revokes it",
+                "a third `RunGrant::start` returns `None`", "The test does not assert whether that RPC is forwarded",
+                "each row ends with `afar_runs` empty",
+                "OpenRPC defines remote `terminal.run`", "not Core parent authorization bookkeeping",
+                "public remote-run and parent/child behavior are classified as separate B cases",
+            ):
+                self.assertIn(evidence, row["exclusion_or_action_reason"], name)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed")
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+    def test_remote_parent_child_interoperability_decisions_match_source_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "failed_or_detached_remote_runs_do_not_grant_access_to_the_caller": (
+                "`terminal.run.parent` is null for `--no-parent`",
+                "`rohan/<remote-parent-id>` for explicit `--parent`",
+                "missing program returns `spawn_failed`",
+                "a remote Core `terminal.get` callback to the local parent address returns `denied`",
+            ),
+            "a_failed_remote_launch_preserves_a_concurrent_and_then_established_grant": (
+                "keeps the original remote child pending during the first failed sibling launch",
+                "then waits for the foreground run to finish before issuing the second failed launch",
+                "`terminal.get` reports the parent as live both times",
+                "foreground `terminal.run` with wait enabled returns `wait.exit_code` 0",
+            ),
+            "a_child_on_another_machine_reports_back_to_its_parent": (
+                "remote `terminal.run` result names the local parent",
+                "remote parent address ends with the same parent ID",
+                "parent `terminal.read` result contains `hi-parent` marked with the child address",
+                "rejects a send to an unrelated terminal with `denied`",
+                "exit notice includes the child address and exit code 3",
+            ),
+            "a_send_from_a_plain_shell_on_another_machine_arrives_as_is": (
+                "remote `terminal.send`",
+                "through `terminal.read`",
+                "without an `<hc` message wrapper",
+            ),
+            "a_remote_templates_readiness_wait_leaves_its_child_able_to_report_back": (
+                "`first_message.sent` is false with a `never reported` reason",
+                "`first_message.sent` is true for a slow template",
+                "each returned child address is prefixed with `rohan/`",
+                "obtains each child’s parent through `terminal.get`",
+                "sends a message back with `terminal.send`",
+                "parent `terminal.read` result includes each machine-qualified child address and message for both outcomes",
+            ),
+            "waiting_on_children_counts_the_ones_on_other_machines": (
+                "first `terminal.wait` with children=all returns ended=false and includes the remote child address",
+                "children=any wait then returns ended=true with parent and child addresses; it does not assert the parent process exited",
+                "final children=all wait returns ended=true and the child status idle",
+            ),
+            "a_child_ends_with_its_parent_on_another_machine_too": (
+                "starts a remote child under an `--rm` parent",
+                "observes through `terminal.get` that the remote child is finished",
+                "schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8",
+            ),
+        }
+        source_text = "#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n"
+        test_id_prefix = "Core:crates/herdr-core/tests/remote.rs::"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "remote.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, evidence in decisions.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], "B", name)
+                self.assertEqual(row["cfg"], "unix", name)
+                self.assertIn("black-box SDK", row["exclusion_or_action_reason"], name)
+                for detail in evidence:
+                    self.assertIn(detail, row["exclusion_or_action_reason"], name)
+
+            wrong_path = source.with_name("other.rs")
+            source.rename(wrong_path)
+            rows = generate()
+            for name in decisions:
+                row = rows[f"Core:crates/herdr-core/tests/other.rs::{name}"]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+
+            wrong_path.rename(source)
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
 
 if __name__ == "__main__":
     unittest.main()

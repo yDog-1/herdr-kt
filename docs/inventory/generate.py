@@ -749,6 +749,46 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/viewers/tests.rs: holds the private Core state lock to stand in for output parsing, calls prepare_repaints with no pending repaint, and expects the writer thread to finish within two seconds. The assertions cover Core-owned repaint scheduling and lock behavior, not an SDK RPC, frame, or attach result. SDK scope carries the protocol and does not own Core scheduling or lock-contention behavior (docs/spec/scope.md). Classify C-reviewed as Core concurrency behavior outside the SDK contract.'
         ),
+        'crates/herdr-core/tests/remote.rs::failed_or_detached_remote_runs_do_not_grant_access_to_the_caller': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: checks `terminal.run.parent` is null for `--no-parent` and `rohan/<remote-parent-id>` for explicit `--parent`, that a missing program returns `spawn_failed`, then verifies that in all three cases a remote Core `terminal.get` callback to the local parent address returns `denied`. These public remote-run results and the callback authorization outcome need black-box SDK coverage; do not port the hc CLI or Core grant implementation (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_failed_remote_launch_preserves_a_concurrent_and_then_established_grant': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: keeps the original remote child pending during the first failed sibling launch, then waits for the foreground run to finish before issuing the second failed launch. `terminal.get` reports the parent as live both times, and the original foreground `terminal.run` with wait enabled returns `wait.exit_code` 0. These public RPC results require black-box SDK coverage; do not reproduce provisional grant counters or Core synchronization (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_child_on_another_machine_reports_back_to_its_parent': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: checks the remote `terminal.run` result names the local parent, and that the remote parent address ends with the same parent ID. A remote child sends `hi-parent`; the parent `terminal.read` result contains `hi-parent` marked with the child address. The test rejects a send to an unrelated terminal with `denied` and checks the exit notice includes the child address and exit code 3. These remote run, send, authorization, and read results need black-box SDK coverage; the SDK need not create or parse Core message tags (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_send_from_a_plain_shell_on_another_machine_arrives_as_is': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: sends plain text to a reporting terminal on another machine, then observes it through `terminal.read` without an `<hc` message wrapper. This is remote `terminal.send` and terminal-text interoperability; add a black-box SDK test without implementing terminal rendering or agent parsing (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_remote_templates_readiness_wait_leaves_its_child_able_to_report_back': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: checks `first_message.sent` is false with a `never reported` reason for a mute template and `first_message.sent` is true for a slow template. It checks each returned child address is prefixed with `rohan/`, obtains each child’s parent through `terminal.get`, and sends a message back with `terminal.send`. The parent `terminal.read` result includes each machine-qualified child address and message for both outcomes. These caller-visible results need black-box SDK coverage without implementing template parsing or readiness timers (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/remote.rs::waiting_on_children_counts_the_ones_on_other_machines': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: checks the first `terminal.wait` with children=all returns ended=false and includes the remote child address. The children=any wait then returns ended=true with parent and child addresses; it does not assert the parent process exited. The final children=all wait returns ended=true and the child status idle. These typed wait results and addresses need black-box SDK coverage; do not port Core child tracking (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_child_ends_with_its_parent_on_another_machine_too': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: starts a remote child under an `--rm` parent, ends that parent, then observes through `terminal.get` that the remote child is finished. This caller-visible cross-machine terminal lifecycle needs black-box SDK coverage; parent termination propagation remains Core behavior, not SDK bookkeeping (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/remote/run/tests.rs::provisional_grants_survive_only_successful_or_ambiguous_launches': (
+            'a3490b79cdb1c7021127c7703b1f518e7530ebde5c7dd02b6e521ae8621ccf2d',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/run/tests.rs: starts two concurrent private provisional remote-run grants for one parent. Across the seven rows it passes success, two `spawn_failed` errors with `bad program`, cancellation by dropping a grant, `unavailable`, another `spawn_failed` with `the holder did not answer`, and `internal`. After the first guard resolves, the assertions keep the shared grant while the second launch is pending; only the pair of `spawn_failed`/`bad program` outcomes revokes it in this matrix. For every retained outcome, a third `RunGrant::start` returns `None`, and the existing grant remains; each row ends with `afar_runs` empty. The test does not assert whether that RPC is forwarded. `remote/run.rs` owns this reference-counted Core grant lifecycle. OpenRPC defines remote `terminal.run` and its result but no provisional-grant operation or result; SDK scope implements typed RPC and byte transport, not Core parent authorization bookkeeping (docs/spec/scope.md). Class C-reviewed for this server-internal coordination test only; public remote-run and parent/child behavior are classified as separate B cases. Do not port private grant state or this cleanup matrix into the SDK.'
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:
