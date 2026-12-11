@@ -364,6 +364,56 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/addr.rs: local resolves bare terminal names and this Core ID/name prefixes, rejects malformed paths, and returns machine_unknown for another Core. api.rs and remote/run.rs use this to route caller-visible public RPC addresses; cover the behavior through SDK RPCs.',
         ),
+        'crates/herdr-core/src/relay.rs::strips_only_the_queries_the_screen_answered': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: in unsplit and bytewise input, the viewer stream retains an XTGETTCAP query the screen did not answer and all ordinary text/title changes, while dropping answered DA1, OSC 11, and cursor-position queries; the Core still replies to the program and changes its title. S05 says attach output omits only terminal queries answered by Core and carries raw output (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Class B for SDK black-box attach-stream filtering and response preservation, not VT query parsing.',
+        ),
+        'crates/herdr-core/src/relay.rs::images_are_answered_by_viewers_only': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: in combined and bytewise output, the Kitty query and upload reach the viewer, the answered cursor query is stripped, and the screen response contains no Kitty acknowledgement. The test sends no viewer answer and does not exercise AUTOMATIC_INPUT. Class B for black-box attach output and Core-response handling; viewer-to-program forwarding is covered by separate tests (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::replies_after_an_image_wait_for_a_viewer_to_answer': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: the no-viewer path returns both program replies and no wait; with a viewer, the cursor reply passes immediately, DA1 waits for the image answer or expiry, the unanswered feature probe does not hold DA1, and expiry after a successful answer emits nothing. This is observable pinned-Core stream behavior, but S05 does not specify the exact DA1 waiting policy. Class B as a black-box candidate for the public attach path; do not treat Core timing as an SDK timer (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::recovery_finds_ground_between_images_even_when_every_read_ends_mid_image': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: for APC, OSC, DCS, and PM strings over 70,000 bytes and split or unsplit terminators, the relay returns the entire prefix and tail. The recovering viewer instead gets CAN, a fresh paint, and only bytes after the recovery offset; assertions require before/after text to remain visible, image payload not to leak into screen text, and no Kitty acknowledgement. The test also asserts the screen has no replayable continuation before recovery and that ground is found within the read, even though the read ends inside the next image. S05 promises a fresh repaint instead of a lagging viewer\'s backlog, but not this parser recovery point, continuation state, or full-output reconstruction (schema/README.md attach contract SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). Class B only for black-box paint and ordered-stream delivery; do not port parser offsets or assert these internal recovery details as SDK contracts.',
+        ),
+        'crates/herdr-core/src/relay.rs::only_da1_waits_and_answers_must_be_complete_and_correlated': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: cursor and status replies do not wait; incomplete, pasted, arbitrary, malformed (`i=31,a=q;OK`), and partial Kitty answers do not release the first DA1; a complete correlated answer does, and expiry after that answered wait emits nothing. On a second query reusing image ID 31, an old answer from the prior query does not release the new wait; the matching answer does, and expiry after that answered wait emits nothing. A third unanswered ID 31 query expires and emits DA1. Its late answer does not release DA1 for a fourth query using image ID 32; the matching ID 32 answer does. The test does not inspect whether a second viewer\'s duplicate bytes reach the program, so it does not establish the duplicate-forwarding conflict. Exact DA1 waiting and correlation are pinned-Core observations, not rules stated by S05. Class B for black-box behavior on the public attach path, without elevating implementation timing into SDK policy (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::no_viewer_preserves_reply_order_even_when_prompt_queries_follow_da1': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: with no answering viewer, the test asserts the image-related DA1, later cursor report, and status report reach the program in order and no wait is scheduled. This is observable pinned-Core attach behavior; S05 does not specify this exact DA1 fallback ordering. Class B as a black-box candidate for the public attach path, without reproducing Core relay state (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::coalesced_queries_need_each_answer_but_skipped_feature_probes_do_not': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: after two Kitty graphics queries and a feature query, answering only the first leaves DA1 pending; an error answer for the second releases it, and expiry after both answers emits nothing. These are observable pinned-Core attach outcomes; S05 does not specify the exact per-query DA1 wait policy. Class B as a black-box candidate for the public attach path, without adopting Core parser mechanics or timers as SDK rules (schema/README.md attach contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::animation_frame_replies_with_an_assigned_number_are_forwarded_once': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: the program sends an animation-frame command for image ID 31; a simulated viewer reply adds frame number `r=2`, is forwarded intact, and releases DA1. A second identical viewer reply is dropped, directly conflicting with S05\'s promise to forward duplicate automatic-input bytes unchanged; track this assertion in docs/decisions/automatic-input-duplicate-replies.md and do not adopt it as SDK policy before resolution. The test checks pinned Core\'s DA1 wait and release, not an S05 timing guarantee. Class B for public first-reply and attach behavior, with only duplicate forwarding held unresolved (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::payload_free_commands_wait_regardless_of_parameter_order': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: Kitty payload-free placement commands with action and image ID in either parameter order cause DA1 to wait; a matching `ENOENT` image answer releases it. There is no second-viewer duplicate assertion in this test. These are observable pinned-Core attach outcomes, but S05 does not set this exact DA1 wait policy. Class B as a black-box candidate for the public attach path, not as an SDK parameter-parsing or timer requirement (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b).',
+        ),
+        'crates/herdr-core/src/relay.rs::long_strings_pass_through_untouched': (
+            'aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/relay.rs: feeds program output containing a 2,000-character OSC 52 string one byte at a time and asserts the full sequence and trailing text are returned unchanged. S05\'s arbitrary-split clause applies to viewer-generated replies, not this program-output test; the raw attach-output clause independently supports black-box byte-preservation coverage (schema/README.md attach contract, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). The Core\'s 512-byte query-inspection threshold is not an SDK limit.',
+        ),
         'crates/herdr-core/src/relay/graphics.rs::non_kitty_apcs_do_not_affect_answer_correlation': (
             '0492e75b3182c42cda2c5341fde8547dd79ba584414c3f203941213498d76cec',
             'C-reviewed',

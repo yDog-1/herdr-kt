@@ -9,6 +9,88 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_relay_tests_are_individually_classified_and_fail_closed(self):
+        import hashlib
+
+        test_names = (
+            "strips_only_the_queries_the_screen_answered",
+            "images_are_answered_by_viewers_only",
+            "replies_after_an_image_wait_for_a_viewer_to_answer",
+            "recovery_finds_ground_between_images_even_when_every_read_ends_mid_image",
+            "only_da1_waits_and_answers_must_be_complete_and_correlated",
+            "no_viewer_preserves_reply_order_even_when_prompt_queries_follow_da1",
+            "coalesced_queries_need_each_answer_but_skipped_feature_probes_do_not",
+            "animation_frame_replies_with_an_assigned_number_are_forwarded_once",
+            "payload_free_commands_wait_regardless_of_parameter_order",
+            "long_strings_pass_through_untouched",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "relay.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in test_names) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return {row.split("\t")[3]: row.split("\t")[5:] for row in output.read_text(encoding="utf-8").splitlines()[1:]}
+
+            decisions = generate()
+            for name in test_names:
+                self.assertEqual(decisions[name][0], "B", name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            reasons = {name: decisions[name][1] for name in test_names}
+            self.assertIn("raw attach-output clause", reasons["long_strings_pass_through_untouched"])
+            self.assertIn("byte at a time", reasons["long_strings_pass_through_untouched"])
+            self.assertIn("does not inspect whether a second viewer's duplicate bytes reach the program", reasons["only_da1_waits_and_answers_must_be_complete_and_correlated"])
+            self.assertIn("expiry after that answered wait emits nothing", reasons["only_da1_waits_and_answers_must_be_complete_and_correlated"])
+            self.assertIn("A third unanswered ID 31 query expires and emits DA1", reasons["only_da1_waits_and_answers_must_be_complete_and_correlated"])
+            self.assertIn("fourth query using image ID 32", reasons["only_da1_waits_and_answers_must_be_complete_and_correlated"])
+            self.assertIn("directly conflicting with S05", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("r=2", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("sends an animation-frame command for image ID 31", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("not an S05 timing guarantee", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("docs/decisions/automatic-input-duplicate-replies.md", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("with only duplicate forwarding held unresolved", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("do not adopt it as SDK policy before resolution", reasons["animation_frame_replies_with_an_assigned_number_are_forwarded_once"])
+            self.assertIn("no replayable continuation", reasons["recovery_finds_ground_between_images_even_when_every_read_ends_mid_image"])
+            self.assertIn("PM strings", reasons["recovery_finds_ground_between_images_even_when_every_read_ends_mid_image"])
+            self.assertNotIn("SOS strings", reasons["recovery_finds_ground_between_images_even_when_every_read_ends_mid_image"])
+            self.assertIn("ground is found within the read", reasons["recovery_finds_ground_between_images_even_when_every_read_ends_mid_image"])
+            self.assertIn("does not exercise AUTOMATIC_INPUT", reasons["images_are_answered_by_viewers_only"])
+            self.assertIn("feature probe does not hold DA1", reasons["replies_after_an_image_wait_for_a_viewer_to_answer"])
+            self.assertIn("two Kitty graphics queries and a feature query", reasons["coalesced_queries_need_each_answer_but_skipped_feature_probes_do_not"])
+            self.assertIn("expiry after both answers emits nothing", reasons["coalesced_queries_need_each_answer_but_skipped_feature_probes_do_not"])
+            self.assertIn("only bytes after the recovery offset", reasons["recovery_finds_ground_between_images_even_when_every_read_ends_mid_image"])
+            self.assertIn("S05's arbitrary-split clause applies to viewer-generated replies", reasons["long_strings_pass_through_untouched"])
+            self.assertIn("no wait is scheduled", reasons["no_viewer_preserves_reply_order_even_when_prompt_queries_follow_da1"])
+            self.assertIn("There is no second-viewer duplicate assertion", reasons["payload_free_commands_wait_regardless_of_parameter_order"])
+            self.assertIn("does not specify the exact DA1 waiting policy", reasons["replies_after_an_image_wait_for_a_viewer_to_answer"])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decisions = generate()
+            for name in test_names:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_discovers_async_tokio_test(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
