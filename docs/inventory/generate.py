@@ -89,6 +89,26 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/client.rs: reads /proc/self/exe, requires a GNU linker build-id, checks the parsed identifier against the ELF note byte length and first byte, and rejects a shell-script byte string. This tests Linux ELF note parsing and Core build identity; build_id is sent only on the private Core-holder protocol (holder_proto.rs) to decide which holder accepts new terminals. OpenRPC exposes the resulting current-holder boolean, not ELF identifiers or parsing, and SDK clients do not parse Core executables (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed for the OS-specific Core process/holder implementation; public holder lifecycle behavior remains covered separately through SDK-facing black-box tests.',
         ),
+        'crates/herdr-core/src/runtime/persistence.rs::a_slow_write_keeps_only_the_newest_pending_snapshot_and_drop_flushes_it': (
+            'cefd3c2e28e817d80d22e398d70fa78fa757681a5d83fff7294c2609a1cf04f9',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/persistence.rs: blocks the first private registry write, queues snapshots [2] and [3], and asserts Drop waits for the active write, writes only the newest pending bytes [3], waits for that write, then exits with no further write. This verifies RegistryWriter queue coalescing and destructor draining, not a public RPC, frame, event, or SDK-owned persistence contract; the helper is private to Core runtime registry storage (runtime.rs SHA-256 cc403f03f099c00e0c281faff1628705ad28490967d2b5cbbfec32bb4de13756; schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed for server-internal disk persistence; SDK coverage should target public protocol behavior, not the Core writer queue.',
+        ),
+        'crates/herdr-core/src/runtime/persistence.rs::flush_waits_for_the_atomic_replacement': (
+            'cefd3c2e28e817d80d22e398d70fa78fa757681a5d83fff7294c2609a1cf04f9',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/persistence.rs: submits registry bytes `first` then `last`, awaits the private writer flush, and asserts the file contains exactly `last` and its temporary sibling is absent. This is Core filesystem persistence; the assertions check flush completion and final on-disk state, not atomic visibility to a concurrent reader. It does not exercise an SDK call or public protocol result, and OpenRPC exposes no registry file or temporary-file contract (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed as Core storage implementation, not SDK scope.',
+        ),
+        'crates/herdr-core/src/runtime/persistence.rs::a_flush_does_not_wait_for_later_snapshots': (
+            'cefd3c2e28e817d80d22e398d70fa78fa757681a5d83fff7294c2609a1cf04f9',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/persistence.rs: starts a blocked write for snapshot [1], begins flush for that submitted version, confirms it remains pending, then submits [2] and verifies flush completes after [1] finishes even while [2] is still blocked. The assertions specify a private RegistryWriter version-watermark rule, not a public RPC, event, or stream guarantee; runtime.rs calls the helper for Core-owned registry shutdown persistence (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed for internal disk-write scheduling; do not port its private flush timing into the SDK.',
+        ),
+        'crates/herdr-core/src/runtime/persistence.rs::a_failed_flush_reports_the_error_and_retries_the_newest_snapshot': (
+            'cefd3c2e28e817d80d22e398d70fa78fa757681a5d83fff7294c2609a1cf04f9',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/persistence.rs: blocks snapshot [1], starts its flush, queues [2] then [3], returns a disk error for [1] and asserts that flush reports `disk failed`; the worker then writes [3], and a later flush succeeds. This tests RegistryWriter error propagation, pending-snapshot replacement, and retry internals. It does not exercise the public server.restart RPC or a client-visible JSON-RPC error, and OpenRPC does not expose Core registry disk failures (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed for Core persistence implementation, outside the SDK contract.',
+        ),
         'crates/herdr-core/src/runtime/tests.rs::adopting_a_holder_announces_a_status_its_tail_changed': (
             '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
             'B',

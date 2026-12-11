@@ -137,6 +137,62 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_registry_persistence_tests_are_individually_classified_and_fail_closed(self):
+        import hashlib
+
+        test_names = (
+            "a_slow_write_keeps_only_the_newest_pending_snapshot_and_drop_flushes_it",
+            "flush_waits_for_the_atomic_replacement",
+            "a_flush_does_not_wait_for_later_snapshots",
+            "a_failed_flush_reports_the_error_and_retries_the_newest_snapshot",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "runtime" / "persistence.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in test_names) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "cefd3c2e28e817d80d22e398d70fa78fa757681a5d83fff7294c2609a1cf04f9",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return {row.split("\t")[3]: row.split("\t")[5:] for row in output.read_text(encoding="utf-8").splitlines()[1:]}
+
+            decisions = generate()
+            expected_reasons = {
+                "a_slow_write_keeps_only_the_newest_pending_snapshot_and_drop_flushes_it": "Drop waits for the active write, writes only the newest pending bytes [3]",
+                "flush_waits_for_the_atomic_replacement": "assertions check flush completion and final on-disk state, not atomic visibility",
+                "a_flush_does_not_wait_for_later_snapshots": "flush completes after [1] finishes even while [2] is still blocked",
+                "a_failed_flush_reports_the_error_and_retries_the_newest_snapshot": "flush reports `disk failed`; the worker then writes [3]",
+            }
+            for name, phrase in expected_reasons.items():
+                self.assertEqual(decisions[name][0], "C-reviewed", name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+                self.assertIn(phrase, decisions[name][1], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decisions = generate()
+            for name in test_names:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_discovers_async_tokio_test(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
