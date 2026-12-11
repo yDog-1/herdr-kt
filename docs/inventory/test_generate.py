@@ -2440,6 +2440,54 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
             self.assertEqual(row[0], "C-unreviewed", name)
             self.assertIn("source SHA-256 changed", row[1])
 
+    def test_viewer_repaint_lock_test_is_classified_and_fails_closed(self):
+        import csv
+        import hashlib
+
+        name = "a_writer_with_no_repaint_waiting_does_not_wait_for_the_state_lock"
+        test_id = f"Core:crates/herdr-core/src/viewers/tests.rs::{name}"
+        test_source = f"#[test] fn {name}() {{}}\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "viewers" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "72684d361ae51c63f36363e3764c397d2c0391cf1e46f7610700885af4bc8332",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}[test_id]
+
+            row = generate()
+            self.assertEqual(row["function"], name)
+            self.assertEqual(row["file_sha256"], source_sha256)
+            self.assertEqual(row["class"], "C-reviewed")
+            self.assertIn("holds the private Core state lock", row["exclusion_or_action_reason"])
+            self.assertIn("no pending repaint", row["exclusion_or_action_reason"])
+            self.assertIn("not an SDK RPC, frame, or attach result", row["exclusion_or_action_reason"])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed")
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
 
 if __name__ == "__main__":
     unittest.main()
