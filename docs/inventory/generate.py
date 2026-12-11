@@ -739,6 +739,11 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/api/run.rs: terminal.run keeps a tail of at most 50,000 bytes, aligned to UTF-8 and line boundaries, then adds an hc read continuation hint. Callers observe this RPC result, so add a black-box SDK test against pinned Core.',
         ),
+        'crates/herdr-core/src/server.rs::a_disk_under_another_machine_id_is_a_new_machine_without_the_old_ones_life': (
+            '79d46f30ddf530ca956909b70adcf74a495026cb041f5476829bea778822155a',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/server.rs: the test calls private load_identity with injected machine IDs and checks same-machine and missing-ID identity retention, clone detection, legacy core.json migration, and deletion or retention of Core state files. The clone-reset trigger comes from the OS machine ID, and none of these setup or file effects can be exercised through an SDK RPC. OpenRPC CoreInfo.id says the permanent random ID resets only when state is wiped. S05 says documents in docs.json persist in core state and disappear when that state is wiped (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b). This test asserts docs.json survives the clone reset, but server.rs resets the ID on an OS machine-ID mismatch; the implementation therefore resets the ID without a state wipe under the S05 definition. Record this direct conflict in docs/decisions/core-info-clone-identity.md and make no SDK promise about clone resets until upstream reconciles it. Pinned crates/herdr-core/tests/m0.rs::autostarts_and_keeps_its_identity_across_restarts verifies ordinary restart persistence through server.status; its SDK equivalent remains open. This helper test does not call an RPC (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; CoreInfo). Class C-reviewed for Core-private clone identity and state-cleanup policy; do not require the SDK to detect machine IDs, migrate core.json, or manipulate terminals.json, peers.json, screens, files, execs, machines.json, or docs.json.'
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:

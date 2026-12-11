@@ -2387,6 +2387,59 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_cloned_machine_identity_is_classified_and_fails_closed(self):
+        import hashlib
+
+        name = "a_disk_under_another_machine_id_is_a_new_machine_without_the_old_ones_life"
+        test_source = f"#[test] fn {name}() {{}}\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "server.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "79d46f30ddf530ca956909b70adcf74a495026cb041f5476829bea778822155a",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                return {row.split("\t")[3]: row.split("\t")[5:] for row in output.read_text(encoding="utf-8").splitlines()[1:]}
+
+            decisions = generate()
+            row = decisions[name]
+            self.assertEqual(row[0], "C-reviewed", name)
+            for evidence in (
+                "private load_identity", "injected machine IDs", "OS machine ID", "none of these setup or file effects",
+                "CoreInfo.id says the permanent random ID resets only when state is wiped",
+                "S05 says documents in docs.json persist in core state",
+                "This test asserts docs.json survives the clone reset", "direct conflict",
+                "docs/decisions/core-info-clone-identity.md",
+                "crates/herdr-core/tests/m0.rs::autostarts_and_keeps_its_identity_across_restarts",
+                "server.status", "This helper test does not call an RPC", "Core-private clone identity",
+            ):
+                self.assertIn(evidence, row[1], name)
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            row = generate()[name]
+            self.assertEqual(row[0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", row[1])
+
 
 if __name__ == "__main__":
     unittest.main()

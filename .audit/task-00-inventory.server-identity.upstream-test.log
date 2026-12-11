@@ -1,0 +1,7 @@
+Command:
+
+cargo test -p herdr-core --lib server::tests::a_disk_under_another_machine_id_is_a_new_machine_without_the_old_ones_life -- --exact
+
+Result: INCONCLUSIVE. The pinned Core test did not compile because the `ghostty-vt` build script requires Zig 0.16 and no `zig` executable is available.
+
+The test remains classified from its pinned assertions, not from a claimed passing Rust test run. SDK inventory regression tests and pinned source generation are verified separately.
