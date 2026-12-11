@@ -9,6 +9,58 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_cli_helper_tests_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "human_folders_follow_the_foreground_but_json_keeps_the_launch_folder": ("C-reviewed", "picker row and describe output"),
+            "get_keeps_an_unsent_first_message_visible_to_people": ("C-reviewed", "first message NOT sent"),
+            "every_api_method_has_a_command_or_is_api_only": ("C-reviewed", "membership in the `API_ONLY` list"),
+            "a_command_line_becomes_the_api_request": ("B", "serialized send parameters"),
+            "a_wait_prints_what_happened": ("C-reviewed", "formats timeout, exit code"),
+            "older_compares_versions_as_numbers": ("C-reviewed", "checks numeric ordering"),
+            "labels_need_a_key": ("B", "parameter map only"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "cli" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row[5:7] for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            decisions = generate()
+            for name, (classification, reason) in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                self.assertIn(reason, decisions[name][1], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            self.assertIn("`if`/force/wait/timeout/caller", decisions["a_command_line_becomes_the_api_request"][1])
+            self.assertIn("The last repeated `--label` key wins in this CLI adapter and is not an SDK contract", decisions["a_command_line_becomes_the_api_request"][1])
+            self.assertIn("a full RPC request or removal effect", decisions["labels_need_a_key"][1])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\\n", encoding="utf-8")
+            decisions = generate()
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_file_edit_preconditions_are_classified_and_fail_closed(self):
         import hashlib
 

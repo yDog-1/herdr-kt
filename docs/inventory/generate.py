@@ -174,6 +174,41 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/config.rs: asserts the default ctrl+\\ maps to byte 0x1c and Kitty key code 92, ctrl+] maps to byte 0x1d/code 93, ctrl+A is normalized to byte 0x01/code 97, and alt+x, ctrl+, ctrl+ab, ctrl+1, and x fail with error kind config. The key is consumed by crates/herdr-core/src/attach.rs::run and find_detach to implement the Core `hc attach` CLI detach interaction; it does not assert a public SDK RPC or wire contract. The SDK transports caller bytes and does not own this CLI input mapping (docs/spec/scope.md and docs/spec/architecture.md).',
         ),
+        'crates/herdr-core/src/cli/tests.rs::human_folders_follow_the_foreground_but_json_keeps_the_launch_folder': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: uses a string foreground cwd when present and falls back to launch cwd for null foreground cwd or a null foreground record. It checks the picker row and describe output use the selected folder, the short JSON summary retains launch cwd, and the input get record stays unchanged. These are Core CLI presentation rules; SDK clients return typed `terminal.get` data and do not choose human-facing working-directory labels (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/cli/tests.rs::get_keeps_an_unsent_first_message_visible_to_people': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: checks the human-readable `hc get` description omits a first-message notice when absent and renders `first message NOT sent: output did not settle` when `sent` is false. This is CLI presentation text over a Core record, not an SDK RPC or wire guarantee (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/cli/tests.rs::every_api_method_has_a_command_or_is_api_only': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: clap validates the Core CLI command tree, each API method must have either a command entry or membership in the `API_ONLY` list, and every declared command path must exist. This is Core CLI command-surface completeness; SDK scope requires typed RPC methods, not CLI commands or `API_ONLY` list membership (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/cli/tests.rs::a_command_line_becomes_the_api_request': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: besides parsing CLI syntax, asserts the serialized send parameters contain terminal/text/`if`/force/wait/timeout/caller fields and deserialize as SendParams; wait serializes the `output` filter; run emits `argv` as an array and `labels` as an object with values containing `=`. The last repeated `--label` key wins in this CLI adapter and is not an SDK contract. These assertions define concrete RPC parameter shapes that typed SDK serialization should cover against pinned OpenRPC; do not port the CLI flags or command parser (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/cli/tests.rs::a_wait_prints_what_happened': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: formats timeout, exit code, child completion, no working children, incoming message, and interrupted wait cases into human-readable strings. The SDK exposes structured wait results and does not own this CLI prose or formatting (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/cli/tests.rs::older_compares_versions_as_numbers': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: checks numeric ordering (`0.1.9 < 0.2.0 < 0.10.0`) and, in one conjunction, asserts equal versions, reverse ordering, and `hc dev` are not considered older. Core uses this comparator for update/restart decisions; this is not an SDK RPC, protocol, or version-negotiation contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/cli/tests.rs::labels_need_a_key': (
+            '2791e5cb85c10cc84c23bf3900567d3d0e8ff09471349d41cc1d30083211929e',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: rejects `nokey` (no `=` separator) and `=v` (empty key), then serializes `gone=` as `params.labels == {"gone":""}`. This assertion checks the parameter map only, not a full RPC request or removal effect. Pinned OpenRPC `terminal.label` documents that an empty string removes a label (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); retain B for SDK serialization coverage of this public parameter shape, not the CLI parser (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
         'crates/herdr-core/src/cli/machine.rs::logout_warning_is_human_only_and_requires_observed_false': (
             '2ce302588b3873766dc2589a4e8ca0b7ab05e9a8a535f89bb69b902f120e5e3b',
             'C-reviewed',
