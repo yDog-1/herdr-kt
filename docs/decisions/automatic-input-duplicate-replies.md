@@ -15,8 +15,8 @@ Core is pinned to `d21484342a1431b018f41e753b328ad049983649` in `upstream.lock`.
 
 The disputed behavior is public attach-stream input. It affects whether clients may forward every terminal-generated response independently or whether Core suppresses later answers for the same image query. The SDK transports these bytes and must not invent a policy that hides the conflict.
 
-The tests remain class B because they exercise public attach behavior. Their duplicate-forwarding assertions are not approved as SDK expectations yet. Add black-box coverage for reply ordering, framing, and size ownership separately. Hold duplicate-specific assertions until upstream clarifies whether S05 or the tests define the contract.
+Verify capability negotiation, `AUTOMATIC_INPUT` framing, byte preservation, ordering, and fallback at the SDK boundary. Test interoperability with the pinned official Core binary where relevant. The SDK must not deduplicate replies. Core's duplicate-suppression algorithm is not an independent SDK guarantee. Reassess each test by assertion and retain class B only for SDK-relevant coverage.
 
 ## Resolution needed
 
-Update the pinned wire specification or the official tests so they state one duplicate policy. Then rerun the affected pinned Core tests, update this record with the chosen evidence, and add the matching SDK black-box test. INVENTORY-01 remains open meanwhile.
+Ask upstream to reconcile the wire specification and Core behavior. Record its answer and any version-specific limitation. Complete the SDK boundary and interoperability tests independently. The documentation discrepancy does not block unrelated SDK work or release claims that do not depend on it. Do not mark mandatory SDK checks as passed without their evidence.
