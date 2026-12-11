@@ -63,6 +63,26 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/platform/session.rs::only_a_new_gui_login_repairs_an_old_gui_core': (
+            '5c2a9b92be4e02f9ce6c87a3e21ba397cc41d9c42ee7debd1bfea01d0cf64ab8',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/session.rs: a different session repairs only when both the new and old identities are GUI sessions for the same user; it does not repair for no old session, the same session ID, an old non-GUI/unknown session, a new non-GUI/unknown session, or a different user. macos_session.rs::connect/repair consumes this predicate to refresh the Core after a new macOS login (macos_session.rs SHA-256 e2d658c8c9cd29664449177c3e6783d01648031c517f96e2113c0c4a4fea2355). This is macOS login-domain/Core process recovery, not an SDK connection or RPC responsibility (docs/spec/scope.md; schema LoginSession SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed for the platform lifecycle predicate; public Core restart and connection behavior remains separate integration scope.',
+        ),
+        'crates/herdr-core/src/platform/session.rs::a_holder_needs_the_build_session_and_no_prior_drain': (
+            '5c2a9b92be4e02f9ce6c87a3e21ba397cc41d9c42ee7debd1bfea01d0cf64ab8',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/session.rs: holder_current is true for matching builds with no drain and equal known login-session id/user; it is false for a different build, a draining holder, or a known session mismatch (including a non-GUI holder session). The assertions also explicitly treat an absent (`None`) core or holder login-session identity as compatible, so `current` remains true when either identity is missing and build/drain checks pass. runtime.rs uses this value for each HolderInfo.current and api.rs returns it in server.status (runtime.rs SHA-256 cc403f03f099c00e0c281faff1628705ad28490967d2b5cbbfec32bb4de13756; OpenRPC StatusResult/HolderInfo SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class B for black-box SDK assertions on server.status holder selection and current flags; the SDK transports the server result and does not implement Core build or login-session matching.',
+        ),
+        'crates/herdr-core/src/client.rs::the_package_manager_is_read_from_the_path': (
+            '2d7c12982274ab8bbff342c3ce0610a1c54eba6e711d3677a92ba1706b0328eb',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/client.rs: maps paths containing /Cellar/, /nix/store/, and /mise/installs/ to homebrew, nix, and mise, while a replaceable local binary path yields no package manager. Core exposes installed_by in the public server status result and the OpenRPC StatusResult schema describes its package-manager values and null for a replaceable install (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class B for black-box status-result coverage of installed_by; test the public result rather than Core path helper internals.',
+        ),
+        'crates/herdr-core/src/client.rs::the_build_is_named_by_the_linkers_build_id': (
+            '2d7c12982274ab8bbff342c3ce0610a1c54eba6e711d3677a92ba1706b0328eb',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/client.rs: reads /proc/self/exe, requires a GNU linker build-id, checks the parsed identifier against the ELF note byte length and first byte, and rejects a shell-script byte string. This tests Linux ELF note parsing and Core build identity; build_id is sent only on the private Core-holder protocol (holder_proto.rs) to decide which holder accepts new terminals. OpenRPC exposes the resulting current-holder boolean, not ELF identifiers or parsing, and SDK clients do not parse Core executables (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class C-reviewed for the OS-specific Core process/holder implementation; public holder lifecycle behavior remains covered separately through SDK-facing black-box tests.',
+        ),
         'crates/herdr-core/src/runtime/tests.rs::adopting_a_holder_announces_a_status_its_tail_changed': (
             '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
             'B',

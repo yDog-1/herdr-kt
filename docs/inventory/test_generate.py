@@ -1898,6 +1898,122 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
             self.assertEqual(decisions[name][0], "C-unreviewed", name)
             self.assertIn("source SHA-256 changed", decisions[name][1])
 
+    def test_client_metadata_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        test_source = (
+            "#[test] fn the_package_manager_is_read_from_the_path() {}\n"
+            "#[test] fn the_build_is_named_by_the_linkers_build_id() {}\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "client.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "2d7c12982274ab8bbff342c3ce0610a1c54eba6e711d3677a92ba1706b0328eb",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            self.assertEqual(decisions["the_package_manager_is_read_from_the_path"][0], "B")
+            self.assertIn("installed_by", decisions["the_package_manager_is_read_from_the_path"][1])
+            self.assertIn("public server status result", decisions["the_package_manager_is_read_from_the_path"][1])
+            self.assertEqual(decisions["the_build_is_named_by_the_linkers_build_id"][0], "C-reviewed")
+            self.assertIn("GNU linker build-id", decisions["the_build_is_named_by_the_linkers_build_id"][1])
+            self.assertIn("private Core-holder protocol", decisions["the_build_is_named_by_the_linkers_build_id"][1])
+
+            source.write_text(test_source + "// changed source\\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in ("the_package_manager_is_read_from_the_path", "the_build_is_named_by_the_linkers_build_id"):
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
+    def test_platform_session_decisions_match_reviewed_source_and_fail_closed(self):
+        import hashlib
+
+        names = (
+            "only_a_new_gui_login_repairs_an_old_gui_core",
+            "a_holder_needs_the_build_session_and_no_prior_drain",
+        )
+        test_source = "".join(f"#[test] fn {name}() {{}}\n" for name in names)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "session.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "5c2a9b92be4e02f9ce6c87a3e21ba397cc41d9c42ee7debd1bfea01d0cf64ab8",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            self.assertEqual(decisions[names[0]][0], "C-reviewed")
+            self.assertIn("new macOS login", decisions[names[0]][1])
+            self.assertIn("same user", decisions[names[0]][1])
+            self.assertIn("old non-GUI/unknown session", decisions[names[0]][1])
+            self.assertIn("new non-GUI/unknown session", decisions[names[0]][1])
+            self.assertEqual(decisions[names[1]][0], "B")
+            self.assertIn("HolderInfo.current", decisions[names[1]][1])
+            self.assertIn("server.status", decisions[names[1]][1])
+            self.assertIn("absent (`None`) core or holder login-session identity", decisions[names[1]][1])
+            self.assertIn("current` remains true when either identity is missing", decisions[names[1]][1])
+
+            source.write_text(test_source + "// changed source\n", encoding="utf-8")
+            subprocess.run(
+                [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            rows = output.read_text(encoding="utf-8").splitlines()
+            decisions = {row.split(chr(9))[3]: row.split(chr(9))[5:] for row in rows[1:]}
+            for name in names:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
 
 if __name__ == "__main__":
     unittest.main()
