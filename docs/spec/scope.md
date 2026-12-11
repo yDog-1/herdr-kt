@@ -15,6 +15,8 @@ The SDK handles JSON-RPC messages, request IDs, binary frames, event subscriptio
 
 Represent restrictions specific to a connection mode, OS, server capability, or permission in the types, errors, documentation, and tests.
 
+SDK conformance means that the SDK exposes the supported contract for the pinned Core version correctly. It does not certify Core's internal behavior or freedom from defects. Test an observable Core behavior when it is needed to prove an SDK operation or interoperability, not merely because an RPC or stream exposes it. Record version-specific limitations and unresolved upstream differences without inventing SDK guarantees or changing Core behavior.
+
 ## Out of scope
 
 The SDK does not contain a GUI, Jetpack Compose, ViewModels, application-specific repositories, terminal rendering, a complete VT emulator, a custom server, or a custom authentication scheme. Raw terminal I/O, display facts, and the ability to send terminal-generated responses are in scope for integration with external emulators.

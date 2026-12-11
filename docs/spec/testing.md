@@ -35,11 +35,13 @@ Record the upstream test ID, SHA, file, function, behavior, classification, Kotl
 
 | Class | Required action |
 | --- | --- |
-| A | Port the test to an equivalent test that exercises the Kotlin SDK. |
-| B | Add an equivalent black-box test for the external contract. |
-| C | Record why the case is outside SDK responsibility, such as server internals or GUI drawing. Review each case for assertions about public SDK behavior. Do not exclude groups without reviewing their cases. |
+| A | Port the SDK-relevant assertions to a test that exercises the Kotlin SDK. |
+| B | Add a black-box test for the SDK-relevant assertions needed to establish SDK behavior or interoperability. |
+| C | Record an individual reason that the assertions are outside SDK responsibility, such as Core-only invariants or GUI drawing. |
 
-Verify every A and B case. Running the official Rust tests does not count as SDK verification unless the tests actually exercise the Kotlin SDK. A separate upstream baseline job may run the Rust tests. For example, run the following if the pinned release has that crate and test target:
+Review each upstream test by assertion. For a mixed test, cover its SDK-relevant assertions and record which Core-only assertions are excluded. An observable RPC or stream result alone does not make a Core invariant an SDK acceptance requirement. Do not exclude groups without reviewing their cases. Verify every applicable A and B assertion; do not weaken SDK checks to bypass a defect.
+
+Running official Rust tests is useful diagnostic evidence, but is not a universal prerequisite or a substitute for SDK verification. A separate upstream baseline job may run the Rust tests. For example, run the following if the pinned release has that crate and test target:
 
 ```bash
 cargo test -p herdr-core --test m0
@@ -55,7 +57,7 @@ Running upstream Rust tests does not add a Rust dependency to the SDK. If upstre
 | Protocol conformance | Independent reference vectors, split input, consecutive frames, malformed input, and capability negotiation |
 | RPC coverage | All methods, public types, serialization, results, and real-server behavior |
 | Upstream tests | All applicable upstream cases |
-| Integration | The SDK and pinned `hc`, events, multiple channels, and transfers |
+| Integration | The SDK and pinned official `hc` binary, events, multiple channels, and transfers |
 | E2E | Dedicated SSH server and real Core, key authentication, host keys, and disconnection |
 | Android | Public SDK and SSH connections on a device or emulator, beyond compilation |
 | Failure and load | EOF, delays, cancellation, concurrent RPCs, flow control, cleanup, and invalid lengths |

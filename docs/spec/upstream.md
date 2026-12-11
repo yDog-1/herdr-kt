@@ -1,8 +1,8 @@
 # Upstream source policy
 
-Use S03 for the public RPC methods and types, S05 for wire behavior, and S06 and S07 for SSH and the trust boundary. Cross-check these contracts against the pinned server's behavior and official tests. Use S11 to inform the client implementation, but never let it override the official contract.
+Use S03 for the public RPC methods and types, S05 for wire behavior, and S06 and S07 for SSH and the trust boundary. Treat the pinned schema, wire specification, implementation, official tests, and official binary as evidence of the SDK-facing contract. Use S11 to inform the client implementation, but never let it override the official contract.
 
-If documentation, schema, implementation, and tests disagree, record the difference, reproduction steps, observed results, and adopted interpretation in `docs/decisions/`. Do not resolve discrepancies silently. A material unresolved difference blocks completion.
+If these sources disagree, record the pinned evidence, reproduction steps or unrun status, observed results, and any supported interpretation in `docs/decisions/`. Record version-specific limitations. Do not silently invent guarantees or change upstream behavior in the SDK. An unresolved difference blocks the affected SDK contract or release claim when its required behavior cannot be established. It does not block unrelated, sufficiently specified SDK work. Do not mark an unresolved mandatory SDK check as passing.
 
 ## Source catalog
 

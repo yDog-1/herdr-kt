@@ -1,6 +1,6 @@
 # RPC and protocol conformance
 
-These checks are mandatory for release. Derive the expected contract from the pinned official schema and specification, not an SDK-maintained selection of supported methods.
+These checks are mandatory for release. Derive the SDK-facing contract from the pinned official schema and specification, cross-checked against the pinned implementation, tests, and official binary. Do not substitute an SDK-maintained selection of supported methods. Conformance is version-scoped SDK correctness and interoperability, not a certification of Core internals. Record discrepancies and version-specific limitations as described in the [upstream source policy](upstream.md). An unresolved discrepancy blocks only the affected contract or release claim, not independent work. Mandatory checks that remain unresolved do not pass.
 
 ## Public typed RPC bindings
 
@@ -32,7 +32,7 @@ Use independent extraction or validators so the generator and tests cannot pass 
 
 ## Real-server RPC behavior
 
-Exercise every RPC through its public SDK binding against the pinned Core in at least one integration test. Include successful and relevant failure cases as a rule. Verify results, required side effects, and state changes. The existence of a response or absence of an exception is not sufficient.
+Exercise every RPC through its public SDK binding against the pinned official Core binary in at least one integration test. Include successful and relevant failure cases as a rule. Verify results, required side effects, and state changes needed to prove SDK behavior and interoperability. The existence of a response or absence of an exception is not sufficient. Do not require a test to independently prove a Core-only invariant merely because an RPC exposes it.
 
 Prepare any prerequisite sessions, terminals, files, or channels. For a method gated by an OS or capability, test success in a supported environment and the error separately in an unsupported one. An unavailable environment leaves the supported case unverified. An explicit unsupported error is not the same as an unimplemented SDK method.
 
@@ -46,6 +46,10 @@ Maintain a separate inventory under `conformance/` for client-applicable frame k
 
 Map every entry to tests for direction, payload format, bounds, negotiation, state transitions, backward compatibility, and unsupported behavior. Update the inventory using specification, code, and test diffs when changing the pin. Do not compare hard-coded totals instead of checking the entries.
 
+For [issue #1](https://github.com/yDog-1/herdr-kt/issues/1), verify capability negotiation, `AUTOMATIC_INPUT` framing, byte preservation, ordering, and fallback at the SDK boundary. Test interoperability with the pinned official Core binary where relevant. The SDK must not deduplicate replies. Core's duplicate-suppression algorithm is not an SDK guarantee. Track the upstream documentation discrepancy separately.
+
+For [issue #2](https://github.com/yDog-1/herdr-kt/issues/2), decode `CoreInfo.id` faithfully as an opaque string without assumptions about clone or reset triggers. If the SDK implements identity-dependent caching or reconnection, test its response to a changed ID. Core's machine-ID detection, state cleanup, and ID generation are not SDK acceptance criteria. Neither issue blocks unrelated SDK work.
+
 ## Coverage and reporting
 
 Derive denominators from the pinned schema or audited inventory. Do not hard-code counts.
@@ -58,7 +62,7 @@ Derive denominators from the pinned schema or audited inventory. Do not hard-cod
 | Client-applicable frame contract coverage | 100% |
 | Event type support and verification | 100% |
 | Client-applicable capability contract coverage | 100% |
-| Applicable official tests, classes A and B | 100% pass |
+| SDK-relevant assertions in applicable official tests, classes A and B | 100% pass |
 | Failed, unrun, or skipped mandatory tests | 0 |
 
 For example, real-server RPC coverage is the number of unique official methods that passed their required real-server checks divided by the total number of official methods, multiplied by 100. Record whether each method passed its required checks, including required failure cases.

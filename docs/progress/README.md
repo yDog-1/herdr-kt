@@ -4,9 +4,9 @@ The linked checklists record project progress. The [specifications](../../AGENTS
 
 ## Phases
 
-Select the initial upstream target before other development. Within a phase, work on independent checklists in parallel after their prerequisites are met. Start the next phase after all checklists in the current phase pass. Add real-server integration tests as you implement each RPC.
+Select the initial upstream target before other development. Work on independent checklists after their actual prerequisites are met, even when an unrelated checklist or upstream-only discrepancy remains open. A phase may have work in progress while an earlier phase remains incomplete. Do not close a phase or claim release conformance until its required checks and prerequisites pass. An unresolved upstream discrepancy blocks only the affected SDK contract or release claim. Record it without marking mandatory checks as passing. Add real-server integration tests as you implement each RPC.
 
-Before closing phase 4, verify every entry in the [wire contract inventory](../spec/conformance.md#frame-event-and-capability-contracts). The applicable upstream stream and event tests and the load tests must pass. Phase 6 audits these results as part of full conformance.
+Before closing phase 4, verify every entry in the [wire contract inventory](../spec/conformance.md#frame-event-and-capability-contracts). The SDK tests for applicable upstream stream and event assertions and the load tests must pass. Phase 6 audits these results as part of full conformance.
 
 | Phase | Checklists |
 | --- | --- |
