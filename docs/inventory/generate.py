@@ -789,6 +789,41 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/run/tests.rs: starts two concurrent private provisional remote-run grants for one parent. Across the seven rows it passes success, two `spawn_failed` errors with `bad program`, cancellation by dropping a grant, `unavailable`, another `spawn_failed` with `the holder did not answer`, and `internal`. After the first guard resolves, the assertions keep the shared grant while the second launch is pending; only the pair of `spawn_failed`/`bad program` outcomes revokes it in this matrix. For every retained outcome, a third `RunGrant::start` returns `None`, and the existing grant remains; each row ends with `afar_runs` empty. The test does not assert whether that RPC is forwarded. `remote/run.rs` owns this reference-counted Core grant lifecycle. OpenRPC defines remote `terminal.run` and its result but no provisional-grant operation or result; SDK scope implements typed RPC and byte transport, not Core parent authorization bookkeeping (docs/spec/scope.md). Class C-reviewed for this server-internal coordination test only; public remote-run and parent/child behavior are classified as separate B cases. Do not port private grant state or this cleanup matrix into the SDK.'
         ),
+        'crates/herdr-core/src/picker.rs::a_narrow_screen_shows_the_short_form_and_keeps_the_status': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: checks the `hc ls`/interactive picker row layout: wide output uses the full label, narrow output has the requested width, uses the short form and ellipsis while preserving the tail, and search includes the short form. These are Core CLI picker presentation and search behaviors, not RPC parameter/result, wire, or SDK behavior; the SDK has no CLI or UI responsibility (docs/spec/scope.md). Class C-reviewed for row formatting and UI filtering; do not implement a terminal picker in the SDK.'
+        ),
+        'crates/herdr-core/src/picker.rs::one_read_can_hold_many_keys': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: checks the Core picker input parser maps combined text, Tab, Enter, arrow sequences, lone Escape, UTF-8, Backspace, and other escape sequences into UI key events. This parser serves the Core interactive CLI picker, not the SDK byte-stream transport or any public RPC/wire contract (docs/spec/scope.md). Class C-reviewed for CLI key handling; the SDK does not own terminal UI input parsing.'
+        ),
+        'crates/herdr-core/src/picker.rs::children_sit_under_their_parent_with_guide_lines': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: asserts `hc ls` table layout indents children with guide characters, nests a grandchild, orders top-level rows, and presents an item whose parent is absent as a root. Terminal records and parent addresses may be returned through RPC, but the SDK does not own their CLI tree presentation (docs/spec/scope.md). Class C-reviewed for Core row ordering and tree layout, not SDK behavior.'
+        ),
+        'crates/herdr-core/src/picker.rs::many_children_fold_until_opened': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: asserts the folded layout contains the parent, its first two children, and `Row::More { parent: 0, hidden: 4 }`, counting the grandchild among the four hidden items. After opening the parent, it checks only that the layout row count equals the item count; it does not assert the rendered `4 more` text or each reopened row. This is interactive picker folding and row-count presentation, not an RPC or wire behavior (docs/spec/scope.md). Class C-reviewed; the SDK has no terminal picker UI.'
+        ),
+        'crates/herdr-core/src/picker.rs::colors_are_kept_but_never_matched_or_counted': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: verifies the CLI label formatter strips ANSI color codes for visible text, does not match escape-code digits as search content, and clips the label while retaining its color prefix. These assertions concern terminal UI rendering and search, not SDK data encoding or wire behavior (docs/spec/scope.md). Class C-reviewed; do not reproduce Core CLI ANSI formatting in the SDK.'
+        ),
+        'crates/herdr-core/src/picker.rs::a_match_keeps_its_parents_on_screen': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: asserts that filtering for a matching child retains its ancestors and that an empty query shows all rows. This is Core CLI picker filtering; the SDK may expose the underlying records but does not choose which ancestors a user interface displays (docs/spec/scope.md). Class C-reviewed for UI filtering, not SDK contract behavior.'
+        ),
+        'crates/herdr-core/src/picker.rs::fuzzy_matching_is_an_ordered_subsequence': (
+            '1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: checks that `rvw` matches `reviewer` as an ordered subsequence, `REV` matches `Reviewer` case-insensitively, `rt` does not match `t3  reviewer` because no `t` follows the matched `r`, and the empty query matches the example label `anything`. This is the Core CLI picker fuzzy matching rule, not a public RPC, protocol, or SDK operation (docs/spec/scope.md). Class C-reviewed; do not implement CLI search semantics in the SDK.'
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:

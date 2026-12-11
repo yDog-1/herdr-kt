@@ -540,6 +540,71 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_core_picker_tests_are_individually_classified_and_fail_closed(self):
+        import hashlib
+
+        test_names = (
+            "a_narrow_screen_shows_the_short_form_and_keeps_the_status",
+            "one_read_can_hold_many_keys",
+            "children_sit_under_their_parent_with_guide_lines",
+            "many_children_fold_until_opened",
+            "colors_are_kept_but_never_matched_or_counted",
+            "a_match_keeps_its_parents_on_screen",
+            "fuzzy_matching_is_an_ordered_subsequence",
+        )
+        expected_ids = {f"Core:crates/herdr-core/src/picker.rs::{name}" for name in test_names}
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "picker.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "".join(f"#[test] fn {name}() {{}}\n" for name in test_names),
+                encoding="utf-8",
+            )
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "1928b6241a51cfb405937d71a4f48938fa18f7564ad94aa8f20d22ff4851d3c7",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+            command = [
+                sys.executable,
+                str(generator),
+                "--core",
+                str(core),
+                "--app",
+                str(app),
+                "--output",
+                str(output),
+            ]
+
+            subprocess.run(command, check=True, capture_output=True, text=True)
+            rows = [line.split("\t") for line in output.read_text(encoding="utf-8").splitlines()[1:]]
+            self.assertEqual(len(rows), len(expected_ids))
+            self.assertEqual({row[1] for row in rows}, expected_ids)
+            for row in rows:
+                self.assertEqual(row[4], source_sha256, row[1])
+                self.assertEqual(row[5], "C-reviewed", row[1])
+                self.assertTrue(row[6].strip(), row[1])
+                self.assertIn("docs/spec/scope.md", row[6], row[1])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// source changed\n", encoding="utf-8")
+            subprocess.run(command, check=True, capture_output=True, text=True)
+            rows = [line.split("\t") for line in output.read_text(encoding="utf-8").splitlines()[1:]]
+            self.assertEqual(len(rows), len(expected_ids))
+            self.assertEqual({row[1] for row in rows}, expected_ids)
+            for row in rows:
+                self.assertEqual(row[5], "C-unreviewed", row[1])
+                self.assertIn("source SHA-256 changed", row[6], row[1])
+
     def test_run_integration_decisions_match_reviewed_source_and_fail_closed(self):
         import hashlib
 
