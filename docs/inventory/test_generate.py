@@ -2811,5 +2811,61 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
 
+    def test_macos_launchd_tests_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "startup_command_timeout_reaps_only_its_child": ("TimedOut", "Duration::from_secs(2)", "child.try_wait()", "libc::kill(pid as i32, 0)"),
+            "job_diagnostics_report_spawn_state_without_environment": ("spawn scheduled", "runs = 0", "pid = 42", "last exit code = 1", "SECRET", "no spawn state reported"),
+            "one_shot_job_waits_for_demand_and_starts_once": ("launchctl print gui/<uid>", "A failed GUI-domain `launchctl print` returns early", "any `launchctl bootstrap` error prints a skip message and returns", "runs = 0", "one kickstart yields `runs = 1` with `pid =` absent, a later check still reports one run", "job.request(\"print\", deadline).is_err()"),
+            "job_preserves_the_command_and_never_relaunches": ("--hc-launchd", "serve", "KeepAlive", "AbandonProcessGroup", "Umask", "StandardErrorPath", "LESS_TERMCAP_md", "HOME"),
+            "environment_transfer_preserves_arbitrary_unix_bytes_and_removals": ("RLIMIT_NOFILE", "LESS_TERMCAP_md", "HOME", "DETACH", "DIRECT", "XPC_FLAGS", "XPC_SERVICE_NAME"),
+            "an_implicit_launch_overlays_the_launchd_environment": ("MANAGER_ONLY", "login-editor", "HC_SOCKET", "SSH_CONNECTION", "REMOVE_ME"),
+            "only_old_finished_core_jobs_are_removed": ("`-\\t0\\t{PREFIX}1.{old}`", "`42\\t0\\t{PREFIX}2.{old}`", "`-\\t0\\t{PREFIX}3.{recent}`", "`-\\t0\\tother.4.{old}`", "vec![label.as_str()]"),
+            "stale_directories_need_a_dead_starter_and_never_follow_symlinks": ("dead-starter path", "recent path", "live-pid path", "symlink plus target"),
+            "an_older_target_rejects_the_job_instead_of_starting_a_default_core": ("HC_OLD_BIN is unset", "launchctl print gui/<uid>", "returns early when HC_OLD_BIN is unset or the GUI-domain `launchctl print` fails; after launch, it skips only if `error.to_string().contains(\"launchctl bootstrap\")`; it does not check `error.kind()` or require PermissionDenied", "TimedOut", "older binary", "SENTINEL", "launchctl list"),
+            "unrepresentable_paths_require_direct_spawn": ("`xml` directly", "asserts `xml(value).is_err()` for invalid UTF-8 (`OsStr::from_bytes(b\"bad\\xff\")`), an embedded carriage return (`OsStr::new(\"line\\rbreak\")`), and ESC (`OsStr::new(\"\\x1b[0m\")`)", "OsStr::from_bytes(b\"bad\\xff\")", "embedded carriage return (`OsStr::new(\"line\\rbreak\")`)", "ESC (`OsStr::new(\"\\x1b[0m\")`)", "&lt;&amp;&gt;&quot;'\\t\\n"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "macos_launchd.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, evidence in decisions.items():
+                self.assertEqual(rows[name]["class"], "C-reviewed", name)
+                self.assertEqual(rows[name]["file_sha256"], source_sha256, name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", rows[name]["exclusion_or_action_reason"], name)
+                for detail in evidence:
+                    self.assertIn(detail, rows[name]["exclusion_or_action_reason"], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
+
 if __name__ == "__main__":
     unittest.main()

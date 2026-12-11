@@ -154,6 +154,56 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix_login.rs: ignores bytes before HC_LOGIN_ENV and after HC_LOGIN_END, preserves PATH=/home/me/bin:/bin and a VALUE containing the embedded newline `one\\ntwo=three`, and rejects both missing start and missing end markers. This tests the private parser for Core’s Unix login-shell environment capture, which restores process environment for Core-managed programs; no public SDK RPC or wire contract promises this profile-output parsing (docs/spec/scope.md; pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
         ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::startup_command_timeout_reaps_only_its_child': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: wait_startup_command returns TimedOut after its loop observes the deadline; separately, the test asserts elapsed time is less than Duration::from_secs(2), child.try_wait() returns Some, and libc::kill(pid as i32, 0) returns -1. The timeout and child cleanup belong to Core\'s launchd command helper; the SDK does not supervise this Core-owned startup process (docs/spec/scope.md and transports.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::job_diagnostics_report_spawn_state_without_environment': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: job_state formats `spawn scheduled`, `runs = 0`, `pid = 42`, and `last exit code = 1` while omitting the nested SECRET environment, and returns the exact `no spawn state reported` message for an empty job state. No public SDK result exposes this Core-only launchd diagnostic formatting (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::one_shot_job_waits_for_demand_and_starts_once': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: this test reaches its assertions only if `launchctl print gui/<uid>` succeeds and bootstrap succeeds. A failed GUI-domain `launchctl print` returns early; any `launchctl bootstrap` error prints a skip message and returns. Then job_state reports `runs = 0` before demand, one kickstart yields `runs = 1` with `pid =` absent, a later check still reports one run, and `job.request("print", deadline).is_err()` after removal. This is Core daemon registration and one-shot lifecycle, outside client connection behavior (docs/spec/scope.md and transports.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::job_preserves_the_command_and_never_relaunches': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: plist generation keeps the executable and internal --hc-launchd sentinel but omits serve, LESS_TERMCAP_md, and HOME; it encodes the KeepAlive and AbandonProcessGroup plist keys as false/true, the `Umask` key as 23, and the StandardErrorPath. The SDK does not construct the Core service\'s launchd plist (docs/spec/scope.md and transports.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::environment_transfer_preserves_arbitrary_unix_bytes_and_removals': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: private Inherited serialization round-trips resource limits whose count exceeds RLIMIT_NOFILE and a non-UTF-8 LESS_TERMCAP_md value, filters HOME/DETACH/DIRECT/XPC_FLAGS, and supplies XPC_SERVICE_NAME=0. This is Core\'s handoff state between macOS launch processes; the SDK byte-stream transport does not own it (docs/spec/scope.md and transports.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::an_implicit_launch_overlays_the_launchd_environment': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: environment_changes preserves MANAGER_ONLY, replaces EDITOR with `login-editor` from the launch environment, and removes HC_SOCKET, SSH_CONNECTION, and REMOVE_ME for an implicit Core launch. This controls programs launched by Core rather than parameters or environment supplied by an SDK caller (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::only_old_finished_core_jobs_are_removed': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: stale_labels receives `-\\t0\\t{PREFIX}1.{old}`, `42\\t0\\t{PREFIX}2.{old}`, `-\\t0\\t{PREFIX}3.{recent}`, and `-\\t0\\tother.4.{old}`; it returns `vec![label.as_str()]` with only the first label. The selected jobs are Core\'s private launchd registrations, not SDK-managed processes (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::stale_directories_need_a_dead_starter_and_never_follow_symlinks': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: remove_stale_dirs removes the dead-starter path and preserves the recent path, live-pid path, and symlink plus target. These temporary directories belong to Core\'s launchd recovery path, not SDK file operations (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::an_older_target_rejects_the_job_instead_of_starting_a_default_core': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: the test reaches its launch assertions only when HC_OLD_BIN is set and `launchctl print gui/<uid>` succeeds. It returns early when HC_OLD_BIN is unset or the GUI-domain `launchctl print` fails; after launch, it skips only if `error.to_string().contains("launchctl bootstrap")`; it does not check `error.kind()` or require PermissionDenied. It then requires TimedOut, `older binary` in the error, SENTINEL in the child log, and no process-prefixed job in `launchctl list`. This checks Core\'s old-binary startup handoff; SDK hello/version negotiation is a separate contract (docs/spec/scope.md and transports.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_launchd.rs::unrepresentable_paths_require_direct_spawn': (
+            '7a06f88b4413af45b32cd9ad4e140613b681192392d6f84780c568b54fa0be69',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_launchd.rs: calls `xml` directly and asserts `xml(value).is_err()` for invalid UTF-8 (`OsStr::from_bytes(b"bad\\xff")`), an embedded carriage return (`OsStr::new("line\\rbreak")`), and ESC (`OsStr::new("\\x1b[0m")`). It expects `&lt;&amp;&gt;&quot;\'\\t\\n` for the representable XML-escaped value. This tests Core launchd plist conversion, not filesystem paths, direct spawning, or the SDK RPC/frame format (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/macos_responsibility.rs::disclaimer_failure_falls_back_to_plain_exec': (
             '719ced71a6f944722a705b75b7a7d51c578368f1a7282052492e5abd781a5e43',
             'C-reviewed',
