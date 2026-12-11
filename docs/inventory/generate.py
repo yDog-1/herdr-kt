@@ -154,6 +154,36 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix_login.rs: ignores bytes before HC_LOGIN_ENV and after HC_LOGIN_END, preserves PATH=/home/me/bin:/bin and a VALUE containing the embedded newline `one\\ntwo=three`, and rejects both missing start and missing end markers. This tests the private parser for Core’s Unix login-shell environment capture, which restores process environment for Core-managed programs; no public SDK RPC or wire contract promises this profile-output parsing (docs/spec/scope.md; pinned OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
         ),
+        'crates/herdr-core/src/platform/macos_responsibility.rs::disclaimer_failure_falls_back_to_plain_exec': (
+            '719ced71a6f944722a705b75b7a7d51c578368f1a7282052492e5abd781a5e43',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_responsibility.rs: the injected callback checks that its disclaimer enable argument equals 1 and returns EPERM; the test then asserts the ordinary `/nonexistent/hc-disclaim-test` exec fallback reports NotFound. This exercises Core’s macOS responsibility-disclaimer error fallback, not an SDK RPC, transport, or client process-launch contract (docs/spec/scope.md; public OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/platform/macos_responsibility.rs::missing_spi_uses_the_previous_exec_path': (
+            '719ced71a6f944722a705b75b7a7d51c578368f1a7282052492e5abd781a5e43',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_responsibility.rs: calls the Core helper with no responsibility SPI callback and asserts the prior ordinary exec path is attempted and returns NotFound for the nonexistent executable. The assertion protects Core’s fallback when a macOS private SPI is absent; it is not SDK-visible RPC or wire behavior (docs/spec/scope.md; public OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/platform/macos_responsibility.rs::c_arguments_reject_embedded_nuls': (
+            '719ced71a6f944722a705b75b7a7d51c578368f1a7282052492e5abd781a5e43',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_responsibility.rs: passes the byte string `bad\\0arg` into Core’s private OsStr-to-CString adapter and asserts it returns InvalidInput because C arguments cannot contain embedded NUL bytes. This is an internal macOS posix_spawn argument-conversion guard, not SDK RPC parameter validation or transport behavior (docs/spec/scope.md; public OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).'
+        ),
+        'crates/herdr-core/src/platform/macos_session.rs::audit_identity_is_readable_without_privileged_process_inspection': (
+            'e2d658c8c9cd29664449177c3e6783d01648031c517f96e2113c0c4a4fea2355',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_session.rs: calls macOS `getaudit_addr` and asserts only that the returned session ID is nonzero. This checks Core’s OS-specific login identity lookup; it does not assert privilege behavior, SDK RPC behavior, or a wire guarantee (docs/spec/scope.md; OpenRPC LoginSession SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8).',
+        ),
+        'crates/herdr-core/src/platform/macos_session.rs::a_graphic_core_remains_repairable_after_its_login_domain_is_gone': (
+            'e2d658c8c9cd29664449177c3e6783d01648031c517f96e2113c0c4a4fea2355',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_session.rs: constructs a synthetic GUI LoginSession with ID `u32::MAX - 1`, asserts `usable(stale.id)` is false, confirms `stale.gui == Some(true)`, then builds a local session from `audit().session` and asserts `local.replaces(Some(stale))` is true. The test does not perform a logout; these assertions test Core’s macOS login-domain eligibility and automatic-repair predicate; the SDK exposes LoginSession data but does not decide which Core process to restart (OpenRPC LoginSession SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/macos_session.rs::the_last_repair_is_observed_after_interrupted_handshakes': (
+            'e2d658c8c9cd29664449177c3e6783d01648031c517f96e2113c0c4a4fea2355',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_session.rs: a fake Core listener observes two peers that close during `hello`, then three handshakes reporting stale login session 10 each followed by a `server.restart` request; the fourth reports the local session 20 and is not restarted, and the test writes `app bytes\\n` to the returned stream while the fake server reads and asserts that first line; it does not inspect later stream bytes. This exercises Core’s own macOS login-repair loop over its local control socket, not the Kotlin SDK’s transport or client lifecycle contract. The SDK still needs separate typed `hello` and `server.restart` RPC verification; this client-side repair sequence is not their acceptance test (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/transports.md).',
+        ),
         'crates/herdr-core/src/platform/macos_appkit.rs::a_missing_gui_login_is_not_eligible_for_appkit': (
             'eea5255f1aea49003d1d1bd2694e7e2ad42f4f827a6e3d00f6d948cbc48c5de4',
             'C-reviewed',

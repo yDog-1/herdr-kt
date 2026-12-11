@@ -2713,6 +2713,103 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(row["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
+    def test_macos_responsibility_helpers_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "disclaimer_failure_falls_back_to_plain_exec": ("disclaimer enable argument equals 1", "returns EPERM", "ordinary `/nonexistent/hc-disclaim-test` exec fallback reports NotFound"),
+            "missing_spi_uses_the_previous_exec_path": ("no responsibility SPI callback", "prior ordinary exec path", "macOS private SPI"),
+            "c_arguments_reject_embedded_nuls": ("`bad\\0arg`", "InvalidInput", "posix_spawn argument-conversion guard"),
+        }
+        names = tuple(decisions)
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "macos_responsibility.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "719ced71a6f944722a705b75b7a7d51c578368f1a7282052492e5abd781a5e43",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, evidence in decisions.items():
+                self.assertEqual(rows[name]["class"], "C-reviewed", name)
+                self.assertEqual(rows[name]["file_sha256"], source_sha256, name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", rows[name]["exclusion_or_action_reason"], name)
+                for detail in evidence:
+                    self.assertIn(detail, rows[name]["exclusion_or_action_reason"], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
+    def test_macos_login_repair_tests_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "audit_identity_is_readable_without_privileged_process_inspection": ("calls macOS `getaudit_addr`", "session ID is nonzero", "does not assert privilege behavior"),
+            "a_graphic_core_remains_repairable_after_its_login_domain_is_gone": ("synthetic GUI LoginSession with ID `u32::MAX - 1`", "`usable(stale.id)` is false", "`stale.gui == Some(true)`", "`local.replaces(Some(stale))` is true", "does not perform a logout"),
+            "the_last_repair_is_observed_after_interrupted_handshakes": ("two peers that close during `hello`", "three handshakes reporting stale login session 10", "`server.restart` request", "fourth reports the local session 20", "writes `app bytes\\n` to the returned stream while the fake server reads and asserts that first line", "does not inspect later stream bytes", "Core’s own macOS login-repair loop over its local control socket"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "macos_session.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "e2d658c8c9cd29664449177c3e6783d01648031c517f96e2113c0c4a4fea2355",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, evidence in decisions.items():
+                self.assertEqual(rows[name]["class"], "C-reviewed", name)
+                self.assertEqual(rows[name]["file_sha256"], source_sha256, name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", rows[name]["exclusion_or_action_reason"], name)
+                for detail in evidence:
+                    self.assertIn(detail, rows[name]["exclusion_or_action_reason"], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
 
 if __name__ == "__main__":
     unittest.main()
