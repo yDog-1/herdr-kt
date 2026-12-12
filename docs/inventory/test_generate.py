@@ -3553,6 +3553,81 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(row["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
+    def test_issue3_template_parser_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "crlf_frontmatter_and_body_match_lf": (
+                "C-reviewed",
+                (
+                    "LF input yields body `First line.\\nSecond line.`",
+                    "CRLF input and a mixed-ending input produce the same parsed Template",
+                    "private template frontmatter parsing and line-ending normalization",
+                    "SDK callers consume those RPCs and do not parse Core configuration files",
+                ),
+            ),
+            "frontmatter_and_body_parse_like_the_spec_example": (
+                "C-reviewed",
+                (
+                    "the spec-shaped file parses its command and description",
+                    "combines the instruction body with the task using a blank line",
+                    "defaults readiness to report mode",
+                    "rejects missing frontmatter",
+                    "rejects an absent command",
+                    "Core private template parsing and message composition",
+                    "Core configuration files an SDK responsibility",
+                ),
+            ),
+        }
+        test_id_prefix = "Core:crates/herdr-core/src/templates.rs::"
+        source_text = "\n".join(
+            f"#[test] fn {name}() {{}}" for name in expected
+        ) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "templates.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "0ba2e3c9aa33b8fbfab6682f66d2193b316def8c0854a0e230844f6f11e10269",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in expected.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], classification, name)
+                for fragment in evidence:
+                    self.assertIn(fragment, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
 
 if __name__ == "__main__":
     unittest.main()

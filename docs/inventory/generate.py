@@ -69,6 +69,16 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/templates.rs::crlf_frontmatter_and_body_match_lf': (
+            '0ba2e3c9aa33b8fbfab6682f66d2193b316def8c0854a0e230844f6f11e10269',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/templates.rs: LF input yields body `First line.\\nSecond line.`; CRLF input and a mixed-ending input produce the same parsed Template. This exercises Core private template frontmatter parsing and line-ending normalization, not a Kotlin encoder, decoder, transport, or independently callable SDK operation. Core exposes `templates.list` and accepts templates through `terminal.run`, but SDK callers consume those RPCs and do not parse Core configuration files (docs/spec/scope.md; schema/hc.openrpc.json methods `templates.list` and `terminal.run`, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Public RPC arguments and results remain in scope for separate SDK tests.',
+        ),
+        'crates/herdr-core/src/templates.rs::frontmatter_and_body_parse_like_the_spec_example': (
+            '0ba2e3c9aa33b8fbfab6682f66d2193b316def8c0854a0e230844f6f11e10269',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/templates.rs: the spec-shaped file parses its command and description, combines the instruction body with the task using a blank line, defaults readiness to report mode, rejects missing frontmatter, and rejects an absent command. These assertions target Core private template parsing and message composition; `terminal.run` and `templates.list` expose the results of Core behavior but do not make parsing Core configuration files an SDK responsibility (docs/spec/scope.md; schema/hc.openrpc.json methods `templates.list` and `terminal.run`, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Public RPC serialization and result decoding remain separate SDK test targets.',
+        ),
         'crates/herdr-core/src/platform/session.rs::only_a_new_gui_login_repairs_an_old_gui_core': (
             '5c2a9b92be4e02f9ce6c87a3e21ba397cc41d9c42ee7debd1bfea01d0cf64ab8',
             'C-reviewed',
