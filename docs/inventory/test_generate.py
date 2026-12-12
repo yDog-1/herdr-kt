@@ -2997,6 +2997,63 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(rows[name]["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
+    def test_issue3_machine_registration_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "a_machine_is_added_renamed_kept_and_forgotten": (
+                "B",
+                ("opaque Core ID", "machine.rename", "machine.list` exposes that name after server restart", "machine.rm` leaves an empty machine list", "does not define SSH transport bytes"),
+            ),
+            "long_host_labels_get_short_names_and_numbered_collisions": (
+                "B",
+                ("original untruncated `target`", "requested `session`", "declared `name_taken` RPC error", "exact shortened and numbered names", "error decoding are SDK-facing black-box coverage", "contains three entries is also SDK-facing coverage of visible add/list state"),
+            ),
+            "concurrent_machine_adds_allocate_names_from_the_registered_machines": (
+                "C-reviewed",
+                ("starts two concurrent Core CLI `machine add` operations", "checks distinct numbered-name allocation under a controlled process schedule", "SDK concurrency and machine.add result handling remain independent SDK coverage"),
+            ),
+        }
+        pinned_sha = "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "machines.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(pinned_sha, source_sha256), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["class"], classification, name)
+                self.assertEqual(row["cfg"], "unix", name)
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                for assertion_scope in evidence:
+                    self.assertIn(assertion_scope, row["exclusion_or_action_reason"], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
     def test_environment_restart_assertions_are_source_bound_and_fail_closed(self):
         import csv
         import hashlib

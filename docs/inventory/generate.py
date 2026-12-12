@@ -1184,6 +1184,21 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/picker.rs: checks that `rvw` matches `reviewer` as an ordered subsequence, `REV` matches `Reviewer` case-insensitively, `rt` does not match `t3  reviewer` because no `t` follows the matched `r`, and the empty query matches the example label `anything`. This is the Core CLI picker fuzzy matching rule, not a public RPC, protocol, or SDK operation (docs/spec/scope.md). Class C-reviewed; do not implement CLI search semantics in the SDK.'
         ),
+        'crates/herdr-core/tests/machines.rs::a_machine_is_added_renamed_kept_and_forgotten': (
+            '6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/machines.rs: `machine.add` returns the registered machine name, opaque Core ID, target, `via`, and `temporary` values; `machine.rename` changes its public name, `machine.list` exposes that name after server restart, and `machine.rm` leaves an empty machine list. Class B for SDK black-box coverage of these public machine RPC parameters/results and list/remove behavior. Exclude the CLI invocation, fake-SSH setup, and Core restart/persistence mechanism; the test does not define SSH transport bytes or a Kotlin guarantee about Core-managed storage (OpenRPC schema/hc.openrpc.json methods `machine.add`, `machine.rename`, `machine.list`, and `machine.rm`, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/machines.rs::long_host_labels_get_short_names_and_numbered_collisions': (
+            '6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/machines.rs: asserts `machine.add` returns the original untruncated `target` and requested `session`, and that an explicit duplicate produces the declared `name_taken` RPC error; these fields and error decoding are SDK-facing black-box coverage. The assertion that `machine.list` contains three entries is also SDK-facing coverage of visible add/list state. Only the exact shortened and numbered names and the policies that derive and allocate them from long labels and collisions are Core behavior not promised by OpenRPC and must not be reimplemented as SDK guarantees (schema/hc.openrpc.json method `machine.add`, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/machines.rs::concurrent_machine_adds_allocate_names_from_the_registered_machines': (
+            '6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/machines.rs: starts two concurrent Core CLI `machine add` operations behind gated fake SSH and asserts Core allocates distinct numbered names from the registered machines. The test checks distinct numbered-name allocation under a controlled process schedule, not an SDK transport or request-concurrency rule; SDK concurrency and machine.add result handling remain independent SDK coverage (schema/hc.openrpc.json method `machine.add` describes the public arguments and result but does not promise this allocator policy, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
         'crates/herdr-core/tests/settings.rs::headless_size_and_history_come_from_config': (
             'df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703',
             'B',
