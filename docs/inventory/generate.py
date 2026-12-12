@@ -889,6 +889,51 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: starts a remote child under an `--rm` parent, ends that parent, then observes through `terminal.get` that the remote child is finished. This caller-visible cross-machine terminal lifecycle needs black-box SDK coverage; parent termination propagation remains Core behavior, not SDK bookkeeping (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md).',
         ),
+        'crates/herdr-core/tests/remote.rs::two_machines_that_added_each_other_list_at_once': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: adds a reciprocal machine and checks each Core CLI `ls` completes under two seconds and lists its own local terminal plus the peer terminal once, with no relayed duplicate; it then removes the reverse machine solely to avoid redialing a stopped test Core. These assertions exercise Core machine federation and CLI listing/timing, not an SDK RPC or client wire behavior. The SDK exposes terminal and machine data but does not own Core-to-Core connection topology or CLI enumeration (docs/spec/scope.md; issue #3). Exclude the CLI/federation policy; do not implement cross-Core discovery in the SDK.',
+        ),
+        'crates/herdr-core/tests/remote.rs::terminals_on_another_machine_work_like_local_ones': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: asserts remote `terminal.run` returns `rohan/t1`; terminal records are visible from the peer and local Core; `terminal.read` yields startup output and the reply to `terminal.send`; `terminal.get` preserves the name; remote `terminal.wait` returns the address and exit code 3; `terminal.kill` reports finished; `terminal.rm` removes it; and `terminal.read` on an unknown machine returns `machine_unknown`. These public method parameters, results, bytes, and errors merit SDK black-box coverage across a remote Core; CLI `--on` syntax, remote restart/reconnect implementation, and process lifecycle machinery are not SDK-owned (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_first_foreground_remote_child_can_reach_only_its_parent': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: the foreground remote `terminal.run` succeeds, returns wait exit code 0 and output containing the parent record state `live`; a callback `terminal.get` from the remote child reads that parent, while a request for an unrelated terminal returns `denied`. Keep SDK black-box coverage for run/get request and result/error handling. The callback credential/grant rule that authorizes only the reported parent is Core process-security policy, not an SDK mechanism or guarantee (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md and security.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::the_picker_starts_a_shell_on_another_machine': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: types into the interactive Core picker, waits for a human-selected shell on `rohan`, and checks rendered shell output containing that machine\'s terminal ID. This is Core CLI picker interaction, remote shell launch presentation, and terminal rendering; it does not call an SDK RPC binding or assert a wire frame (docs/spec/scope.md; issue #3). Exclude the interactive terminal UI and do not add picker behavior to the SDK.',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_shell_or_a_shell_line_there_uses_that_machines_own_shell': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: the direct `terminal.run` call with `on` returns the remote shell in `argv`; the line+wait request returns output containing `42` and argv `sh -c <line>`; supplying both `argv` and `line` returns `invalid_params`. These request/result/error shapes merit SDK RPC coverage. The remote machine\'s configured SHELL and macOS login-shell choice are Core execution policy; the SDK must pass caller parameters and decode results without selecting or launching a shell itself (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::returning_viewers_keep_the_last_active_viewers_size': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: after eight Core viewers attach, one viewer resizes to 109x33; following remote-line restart/reconnect, all receive restored screen output and Core terminal state remains 109x33 rather than adopting a hidden viewer\'s size. This verifies Core viewer arbitration and remote-session recovery, not SDK frame encoding or a client-side resize result; SDK attach frame transport still requires separate black-box verification (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; docs/spec/scope.md; issue #3). Class C-reviewed for Core-owned size arbitration and recovery policy.',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_viewer_back_after_a_dropped_line_does_not_take_the_size': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: the original viewer sets 120x40, the remote Core line drops, a local viewer sets 80x24, and reconnecting the original remote viewer restores output without taking size; after the local viewer detaches, the remaining viewer\'s 120x40 becomes active. These assertions verify Core active-viewer selection across federation reconnect, not SDK-owned resize arbitration or frame parsing (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; docs/spec/scope.md; issue #3). Class C-reviewed; cover SDK attach frame transport independently.',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_run_or_wait_there_rides_out_a_dropped_line': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: a remote `terminal.run` remains observable after the machine line drops and returns its later output plus exit code 3; a separate `terminal.wait` then returns reason `exit` after another line drop. These are public RPC wait/result values and reconnect-spanning response delivery that need SDK black-box coverage; Core machine reconnection and remote process continuation remain server behavior (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_machine_that_drops_off_is_shown_not_waited_on_and_comes_back': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: public observations show machine state connected then unreachable then connected; `terminal.list` has no remote terminal while unreachable and restores `rohan/t1` after reconnect; `terminal.read` returns `unavailable` during the outage. These machine/terminal list, state, and typed error results merit SDK black-box coverage. The restart, reconnect scheduling, and decision not to wait on the remote process are Core responsibilities rather than SDK reconnection logic (OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
         'crates/herdr-core/src/remote/run/tests.rs::provisional_grants_survive_only_successful_or_ambiguous_launches': (
             'a3490b79cdb1c7021127c7703b1f518e7530ebde5c7dd02b6e521ae8621ccf2d',
             'C-reviewed',

@@ -3228,5 +3228,94 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(row["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
+    def test_issue3_remote_boundary_cases_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "two_machines_that_added_each_other_list_at_once": (
+                "C-reviewed",
+                ("Core CLI `ls`", "under two seconds", "peer terminal once", "no relayed duplicate", "does not own Core-to-Core connection topology"),
+            ),
+            "terminals_on_another_machine_work_like_local_ones": (
+                "B",
+                ("terminal.run", "terminal.send", "terminal.wait", "terminal.kill", "machine_unknown", "terminal records are visible from the peer and local Core", "startup output", "reply to `terminal.send`", "terminal.get` preserves the name", "address and exit code 3"),
+            ),
+            "a_first_foreground_remote_child_can_reach_only_its_parent": (
+                "B",
+                ("foreground remote `terminal.run`", "wait exit code 0", "parent record state `live`", "unrelated terminal returns `denied`", "Core process-security policy"),
+            ),
+            "the_picker_starts_a_shell_on_another_machine": (
+                "C-reviewed",
+                ("interactive Core picker", "human-selected shell", "rendered shell output", "does not call an SDK RPC binding"),
+            ),
+            "a_shell_or_a_shell_line_there_uses_that_machines_own_shell": (
+                "B",
+                ("direct `terminal.run` call with `on`", "returns the remote shell in `argv`", "output containing `42`", "invalid_params", "configured SHELL"),
+            ),
+            "returning_viewers_keep_the_last_active_viewers_size": (
+                "C-reviewed",
+                ("eight Core viewers attach", "109x33", "rather than adopting a hidden viewer's size", "Core viewer arbitration", "still requires separate black-box verification"),
+            ),
+            "a_viewer_back_after_a_dropped_line_does_not_take_the_size": (
+                "C-reviewed",
+                ("sets 120x40", "sets 80x24", "without taking size", "remaining viewer's 120x40"),
+            ),
+            "a_run_or_wait_there_rides_out_a_dropped_line": (
+                "B",
+                ("remote `terminal.run` remains observable", "later output plus exit code 3", "`terminal.wait` then returns reason `exit`", "machine line drops"),
+            ),
+            "a_machine_that_drops_off_is_shown_not_waited_on_and_comes_back": (
+                "B",
+                ("state connected then unreachable then connected", "`terminal.list` has no remote terminal", "`terminal.read` returns `unavailable`", "restores `rohan/t1`"),
+            ),
+        }
+        source_text = "#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n"
+        test_id_prefix = "Core:crates/herdr-core/tests/remote.rs::"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "remote.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in decisions.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], classification, name)
+                self.assertEqual(row["cfg"], "unix", name)
+                for assertion_scope in evidence:
+                    self.assertIn(assertion_scope, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
 if __name__ == "__main__":
     unittest.main()
