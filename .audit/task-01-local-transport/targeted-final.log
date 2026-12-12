@@ -1,0 +1,54 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport' is dirty
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintFormatOverKotlinScripts UP-TO-DATE
+> Task :runKtlintFormatOverCommonTestSourceSet UP-TO-DATE
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :ktlintCommonTestSourceSetFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintKotlinScriptFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :runKtlintFormatOverCommonMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintCommonMainSourceSetFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintFormatOverJvmMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintFormatOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmMainSourceSetFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmTestSourceSetFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintFormat
+> Task :compileTestKotlinJvm
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+
+BUILD SUCCESSFUL in 4s
+16 actionable tasks: 13 executed, 3 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

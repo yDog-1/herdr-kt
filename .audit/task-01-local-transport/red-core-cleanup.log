@@ -1,0 +1,5 @@
+Observed failing state for pinned-Core fixture cleanup
+
+The cross-model trail auditor reported two `herdr-core serve` processes left by the final isolated Core tests (PIDs 209726 and 211149), both still mapped to the deleted test executable under `/tmp/herdr-build-03-local-transport.kWHNvT`. I independently reproduced the live state with `ps` and `readlink /proc/<pid>/exe` before cleanup. The current tests verified RPC results but did not assert that Core's auto-started local server stopped.
+
+The process observations and exact Core test timestamps are in `/home/ydog-1/.pi/agent/pstack/1e304ff3-2a0b-48c4-9a66-f2269483c5af/agents/2026-12-12T04-58-51-790Z_0e0aaea2-82ea-4d11-bc32-a2bc01aec48e.jsonl`. The PIDs were later terminated and confirmed gone; see `process-cleanup.txt`.

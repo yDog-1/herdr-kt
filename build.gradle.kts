@@ -9,6 +9,10 @@ kotlin {
     jvm()
 
     sourceSets {
+        jvmMain.dependencies {
+            implementation(libs.coroutines.core)
+        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
         }

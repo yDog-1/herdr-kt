@@ -1,0 +1,50 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport' is dirty
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.6.1-bin.zip
+.............10%.............20%..............30%.............40%..............50%.............60%.............70%..............80%.............90%..............100%
+
+Welcome to Gradle 9.6.1!
+
+Here are the highlights of this release:
+ - Improved Configuration Cache hit rates
+ - Additional CLI rendering options
+ - Important project hierarchy lookup deprecations
+
+For more details see https://docs.gradle.org/9.6.1/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :jvmTestClasses UP-TO-DATE
+
+> Task :jvmTest FAILED
+
+JsonLineCodecCoreInteropTest[jvm] > exchangesFramedTerminalListWithThePinnedCoreUsingTheBinaryCodec[jvm] FAILED
+    java.io.IOException at JsonLineCodecCoreInteropTest.kt:76
+
+JsonLineCodecCoreInteropTest[jvm] > exchangesPlainHelloWithThePinnedCoreUsingTheSdkCodec[jvm] FAILED
+    java.lang.AssertionError at JsonLineCodecCoreInteropTest.kt:42
+
+2 tests completed, 2 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 38s
+5 actionable tasks: 2 executed, 3 up-to-date

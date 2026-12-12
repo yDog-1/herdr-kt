@@ -1,5 +1,6 @@
 package dev.herdr.sdk.protocol
 
+import dev.herdr.sdk.stopIsolatedCoreServer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
@@ -56,6 +57,7 @@ class JsonLineCodecCoreInteropTest {
                 process.destroyForcibly()
                 process.waitFor(1, TimeUnit.SECONDS)
             }
+            stopIsolatedCoreServer(pinnedExecutable, System.getenv())
         }
     }
 
@@ -109,6 +111,7 @@ class JsonLineCodecCoreInteropTest {
                 process.destroyForcibly()
                 process.waitFor(1, TimeUnit.SECONDS)
             }
+            stopIsolatedCoreServer(pinnedExecutable, System.getenv())
         }
     }
 }

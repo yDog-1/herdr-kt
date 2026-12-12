@@ -1,0 +1,12 @@
+Task resumption verification, 2026-12-12T10:32:15Z
+
+Worktree: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport
+HEAD: 91194feaecd87006fd9f22913e56518391c5d5c0
+
+- `git diff --check`: passed.
+- Initial `./gradlew check --rerun-tasks` with the shell's default Java 21 failed before test execution because Gradle could not locate the project's required Java 17 toolchain. This was an environment/toolchain-selection failure, not a test failure.
+- Reran `JAVA_HOME=/nix/store/3wjagmg92qd8i4sn8qqgv74781iwgag7-openjdk-17.0.21.1+2 PATH=/nix/store/3wjagmg92qd8i4sn8qqgv74781iwgag7-openjdk-17.0.21.1+2/bin:$PATH ./gradlew --no-daemon check --rerun-tasks`: BUILD SUCCESSFUL, 18 tasks executed. Core-dependent integration tests were not enabled in this invocation; their separate final pinned-Core run is recorded in `core-cleanup-green.log` and `core-evidence.txt`.
+- Fresh independent correctness review: no actionable findings. Transcript: `/home/ydog-1/.pi/agent/pstack/cd136e06-24d9-4945-a598-2976064386a2/agents/2026-12-12T10-29-45-398Z_58d9d846-56d3-40c1-a0e8-1034cec94d8e.jsonl`.
+- Fresh comment audit: no actionable findings. Transcript: `/home/ydog-1/.pi/agent/pstack/cd136e06-24d9-4945-a598-2976064386a2/agents/2026-12-12T10-31-58-989Z_8106b81a-fa68-42dc-b651-079c9ab4e0c7.jsonl`.
+- The pinned Core v0.1.23 integration evidence covers 2 codec/Core tests and 19 local-process tests with zero skips/failures, verifies `hello` over `hc connect`, and confirms no fixture-executable process remained. Tested on Linux x86-64 only.
+- No commit was created. No files were changed outside this assigned worktree. Existing unrelated worktree/process state was left untouched.

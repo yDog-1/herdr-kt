@@ -1,0 +1,34 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileTestKotlinJvm FAILED
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/commonTest/kotlin/dev/herdr/sdk/transport/ByteStreamTransportTest.kt:13:19 Unresolved reference 'writeFully' on receiver of type 'PartialWriteTransport'.
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestKotlinJvm' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'writeFully' on receiver of type 'PartialWriteTransport'.
+         Location: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/commonTest/kotlin/dev/herdr/sdk/transport/ByteStreamTransportTest.kt line 13
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1s
+4 actionable tasks: 2 executed, 2 up-to-date

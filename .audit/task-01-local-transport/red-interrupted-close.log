@@ -1,0 +1,41 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileTestKotlinJvm FAILED
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:370:51 Unresolved reference 'DEFAULT_MAX_PENDING_READS'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:371:52 Unresolved reference 'DEFAULT_MAX_PENDING_WRITES'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:372:48 Unresolved reference 'DEFAULT_MAX_READ_BYTES'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:373:49 Unresolved reference 'DEFAULT_MAX_WRITE_BYTES'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:381:13 No parameter with name 'maxPendingReads' found.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:382:13 No parameter with name 'maxPendingWrites' found.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:383:13 No parameter with name 'maxReadBytes' found.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:384:13 No parameter with name 'maxWriteBytes' found.
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestKotlinJvm' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'DEFAULT_MAX_PENDING_READS'.
+         Location: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt line 370
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 963ms
+4 actionable tasks: 2 executed, 2 up-to-date

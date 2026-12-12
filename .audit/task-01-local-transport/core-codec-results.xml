@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="JsonLineCodecCoreInteropTest[jvm]" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-12T05:18:23.062Z" hostname="nixos" time="0.515">
+  <properties/>
+  <testcase name="exchangesFramedTerminalListWithThePinnedCoreUsingTheBinaryCodec[jvm]" classname="dev.herdr.sdk.protocol.JsonLineCodecCoreInteropTest" time="0.433"/>
+  <testcase name="exchangesPlainHelloWithThePinnedCoreUsingTheSdkCodec[jvm]" classname="dev.herdr.sdk.protocol.JsonLineCodecCoreInteropTest" time="0.079"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

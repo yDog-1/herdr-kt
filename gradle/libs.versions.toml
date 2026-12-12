@@ -4,6 +4,7 @@ ktlint-engine = "2.0.0"
 ktlint-gradle = "15.0.0"
 detekt = "2.0.0-alpha.7"
 serialization-json = "1.9.0"
+coroutines = "1.10.2"
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
@@ -12,3 +13,4 @@ detekt = { id = "dev.detekt", version.ref = "detekt" }
 
 [libraries]
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization-json" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="LocalProcessTransportTest[jvm]" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-12T05:18:23.585Z" hostname="nixos" time="8.228">
+  <properties/>
+  <testcase name="preservesShortReadsWhenTheChildEmitsAByteBeforeWaitingForInput[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.12"/>
+  <testcase name="cancellationOfBlockedReadTerminatesOwnedChild[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.225"/>
+  <testcase name="interruptedCloseForcesTerminationBeforeClosingBlockedPipes[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.311"/>
+  <testcase name="continuouslyDrainsStderrWithoutGrowingDiagnosticTail[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.125"/>
+  <testcase name="reportsEofAndPreservesNonzeroProcessExitStatus[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.095"/>
+  <testcase name="blockedReadsOnOtherConnectionsCannotStarveAWrite[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="4.931"/>
+  <testcase name="cancellationDoesNotMutateCallerBufferWhenShutdownProducesOutput[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.189"/>
+  <testcase name="rejectsMissingExecutableWithoutLeakingConfiguration[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.018"/>
+  <testcase name="concurrentExitWaitersDoNotConsumeTheIoWorkerPool[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.292"/>
+  <testcase name="stalledChildCannotAccumulateUnboundedWriteCopies[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.209"/>
+  <testcase name="validatesCommandAndZeroLengthRangesAtBoundary[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.018"/>
+  <testcase name="preservesByteStreamAcrossReadsAndWritesAndRetainsStartupOutput[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.088"/>
+  <testcase name="closeCompletesQueuedReadsInsteadOfAbandoningTheirContinuations[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.186"/>
+  <testcase name="readByteAndPendingOperationLimitsAreEnforced[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.185"/>
+  <testcase name="closeEscalatesWithoutWaitingForBlockedProcessPipeWrites[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.334"/>
+  <testcase name="closeIsIdempotentAndClosesBlockedRead[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.187"/>
+  <testcase name="snapshotsMutableConfigurationBeforeValidationCanBeBypassed[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.002"/>
+  <testcase name="timeoutOfBlockedReadTerminatesOwnedChild[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.288"/>
+  <testcase name="exchangesHelloWithPinnedCoreOverLocalConnect[jvm]" classname="dev.herdr.sdk.transport.LocalProcessTransportTest" time="0.424"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

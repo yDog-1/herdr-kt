@@ -1,0 +1,5 @@
+Pinned-Core fixture process cleanup
+
+At 2026-12-12T05:01:45Z, the cross-model audit reported two surviving processes from the isolated Core run: PIDs 209726 and 211149, both `herdr-core serve` children loaded from the deleted `/tmp/herdr-build-03-local-transport.kWHNvT/herdr-core` fixture. I independently checked `ps` and `/proc/<pid>/exe`; both processes were present and their executable links pointed to that deleted test fixture. Sent SIGTERM to only those two PIDs. A subsequent `/proc/<pid>/stat` check reported both gone. No transport-owned/shared server process was targeted.
+
+Audit report: `/home/ydog-1/.pi/agent/pstack/1e304ff3-2a0b-48c4-9a66-f2269483c5af/agents/2026-12-12T04-58-51-790Z_0e0aaea2-82ea-4d11-bc32-a2bc01aec48e.jsonl`.

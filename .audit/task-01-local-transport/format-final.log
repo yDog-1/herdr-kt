@@ -1,0 +1,16 @@
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintFormatOverKotlinScripts UP-TO-DATE
+> Task :runKtlintFormatOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetFormat UP-TO-DATE
+> Task :runKtlintFormatOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetFormat UP-TO-DATE
+> Task :runKtlintFormatOverJvmMainSourceSet UP-TO-DATE
+> Task :ktlintJvmMainSourceSetFormat UP-TO-DATE
+> Task :runKtlintFormatOverJvmTestSourceSet UP-TO-DATE
+> Task :ktlintJvmTestSourceSetFormat UP-TO-DATE
+> Task :ktlintKotlinScriptFormat UP-TO-DATE
+> Task :ktlintFormat UP-TO-DATE
+
+BUILD SUCCESSFUL in 566ms
+11 actionable tasks: 11 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

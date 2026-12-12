@@ -1,0 +1,25 @@
+# Independent review summary
+
+Base: `91194feaecd87006fd9f22913e56518391c5d5c0`.
+
+A correctness/security review by `pstack:thermo-nuclear-review-subagent` (`openai/gpt-6.2-sol`) and a comment review by `pstack:comment-sicko` (`openai/gpt-6-luna`) examined the current transport candidate.
+
+## Correctness findings
+
+1. High. `Process.destroy()` may block closing Java process pipes before its timeout/escalation path. A TERM-ignoring child plus blocked stdin write can hang `close()` and synchronous cancellation cleanup.
+2. High. A cancelled read can keep writing into the caller's destination after cancellation returns. Pending writes can likewise keep accessing caller-owned arrays.
+3. Medium. Interrupted shutdown sets the terminal `closed` flag before cleanup, preventing a later close from retrying process termination.
+4. Medium. The shared bounded I/O executor can be exhausted by blocked `awaitExit()` calls or contending read/write tasks, rejecting an operation needed for progress.
+5. Medium. `LocalProcessConfig` retains mutable argument and environment collections after validation. Later mutation can bypass checks and expose invalid values through unsanitized setup exceptions. A current redaction assertion supplied no secret canary.
+6. Low. The close test cancels its blocked reader before checking that close released it.
+
+The reviewer reported reproductions for findings 1, 2, 4, and 5 on Linux/JDK 17. A fresh fix round is in progress in an isolated worktree. The assigned branch remains uncommitted.
+
+## Comment findings
+
+- `ByteStreamTransport` KDoc promises cancellation and cleanup that the current close failure path can violate.
+- `LocalProcessConfig` KDoc repeats constructor validation.
+- `ProcessTransportException` KDoc understates the lifecycle and executor failures represented by the type.
+- `LocalProcessTransport.start` overstates control of the child environment and credentials.
+
+The comment reviewer found the stream/range, exit-status, stderr-tail, and explicit error-stream closure docs accurate. No files were edited during review.

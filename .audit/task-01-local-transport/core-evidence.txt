@@ -1,0 +1,18 @@
+Pinned Core transport evidence
+
+Pinned source
+- Core: herdr-core v0.1.23, commit d21484342a1431b018f41e753b328ad049983649.
+- Upstream test: S08, crates/herdr-core/tests/m0.rs::connect_carries_the_protocol_over_stdio.
+- Upstream test source SHA-256: 823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86.
+- Official Linux x86_64 archive: https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz.
+- Archive SHA-256: c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d.
+- Extracted executable SHA-256: 10efdba04b80f46be9c13a68fc28f9293084456f778f60c49f1ed0e4e6eedbee.
+- Executable output: hc 0.1.23.
+
+Execution
+- OS: Linux 6.18.64 x86_64.
+- JDK: OpenJDK 17.0.21.1.
+- Environment: isolated temporary HOME, XDG runtime/state/config/cache/data directories, Gradle user home, and HC_SESSION=build03-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. No inherited HC_SOCKET.
+- Command: ./gradlew jvmTest --tests 'dev.herdr.sdk.protocol.JsonLineCodecCoreInteropTest' --tests 'dev.herdr.sdk.transport.LocalProcessTransportTest'.
+- Result: BUILD SUCCESSFUL. JsonLineCodecCoreInteropTest ran 2 tests with zero skips, failures, or errors. LocalProcessTransportTest ran 19 tests with zero skips, failures, or errors. The local transport test started the pinned executable with `connect`, exchanged `hello`, and checked version 0.1.23 and protocol generation 1. Each Core integration test now stops and awaits the isolated server it caused Core to auto-start. The final run's `/proc` scan found no processes using its temporary Core executable.
+- Detailed Gradle output: .audit/task-01-local-transport/core-cleanup-green.log. Preserved JUnit results: core-codec-results.xml and core-process-results.xml.

@@ -1,0 +1,61 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileKotlinJvm
+Caught exception: Already watching path: /tmp/herdr-kt-local-process-impl
+
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm FAILED
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:54:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:56:24 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:56:75 'operator' modifier is required on 'fun <T> Comparable<T>.compareTo(other: T): Int'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:68:24 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:68:75 'operator' modifier is required on 'fun <T> Comparable<T>.compareTo(other: T): Int'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:77:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:77:69 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:77:71 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:81:24 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:81:75 'operator' modifier is required on 'fun <T> Comparable<T>.compareTo(other: T): Int'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:89:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:91:53 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:99:33 Unresolved reference 'ProcessTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:99:60 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:100:21 Unresolved reference 'LocalProcessTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:100:49 Unresolved reference 'LocalProcessConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:102:44 Unresolved reference 'message'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:108:57 Unresolved reference 'LocalProcessConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:119:20 Unresolved reference 'ByteStreamTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:124:25 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:124:62 Unresolved reference 'read'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:125:30 'operator' modifier is required on 'fun <T> Comparable<T>.compareTo(other: T): Int'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:134:9 Unresolved reference 'LocalProcessTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:135:9 Unresolved reference 'LocalProcessConfig'.
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestKotlinJvm' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: CANNOT_INFER_PARAMETER_TYPE
+       Kotlin compiler error
+         Cannot infer type for type parameter 'T'. Specify it explicitly.
+         Location: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-local-transport/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt line 54
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 3s
+4 actionable tasks: 4 executed
