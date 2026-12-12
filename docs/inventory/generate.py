@@ -69,6 +69,51 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/tests/resume.rs::a_shared_state_directory_disables_resume_without_changing_its_mode': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: checks Core disables private OSC 7577 resume records when its state directory is shared, leaves the directory permissions unchanged, removes the resume field, omits the private token from a child environment, and logs one warning. These assertions establish Core security and state-directory policy, not an SDK RPC or stream guarantee; public terminal.run `keep` behavior under ordinary loss remains a separate SDK black-box target (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/resume.rs::a_pane_discards_its_resume_record_when_state_becomes_shared': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: changes the private state-directory mode while a kept pane is active, verifies its resume record is cleared, restores permissions, kills the holder, and observes a shell without the saved program or a replacement Core PID. The decision to discard OSC 7577 state after a permissions change is Core security policy; the private record and holder PID are not SDK contract. Public `terminal.run` keep/recovery behavior remains a distinct SDK target (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/resume.rs::a_surviving_owner_is_not_started_a_second_time': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: deliberately leaves the original process owner alive across holder loss and checks it exits after release, no resumed process proof appears, and the attached terminal has a shell. Whether Core detects and avoids duplicating a still-live owner is a private process-ownership invariant; the terminal stream result does not make owner detection an SDK responsibility (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/resume.rs::a_first_process_resume_survives_shutdown_signals_only': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: sends SIGKILL, SIGTERM, and SIGHUP to the kept terminal process; after each it waits for a replacement, then checks a usable shell for SIGKILL or fixture-reported recovery for SIGTERM/SIGHUP. Class B for SDK black-box checks of the public kept terminal state, cwd, and usable reattachment after loss, as promised by `terminal.run.keep`; the Rust test polls and attaches, but does not assert event ordering. Do not make the Core-specific signal-to-recovery choice an SDK guarantee. Exclude the signal-mask probe, PIDs, OSC 7577 token, and helper argv (schema/README.md and schema/hc.openrpc.json, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b and bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).' ,
+        ),
+        'crates/herdr-core/tests/resume.rs::shell_profiles_supply_path_and_the_helper_restores_cwd_and_exact_arguments': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: across available shells, holder loss is followed by a recoverable terminal that accepts input and reports its public cwd. Class B for SDK black-box verification of the kept terminal state, cwd, reattachment, and I/O after recovery, as described by `terminal.run.keep` and S05; this Rust test polls and attaches rather than asserting the loss/restarted event sequence. Exclude shell-profile PATH lookup, physical-cwd bytes, OSC 7577 token, and exact helper argv as Core recovery mechanics (schema/README.md and schema/hc.openrpc.json, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b and bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).' ,
+        ),
+        'crates/herdr-core/tests/resume.rs::restart_preserves_the_program_and_stop_restores_a_first_process': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: calls JSON-RPC `server.restart`, observes the kept terminal still live, then calls server.stop/server.start and verifies recovery, cwd, input, output, and ordinary-exit finality. Class B for SDK black-box coverage of `server.restart` success and kept-terminal continuity, including `terminal.get.cwd`; the unchanged PID is test evidence of continuity, not a numeric PID promise. The saved OSC token and `hc exec` output check Core token retention/isolation, not a private environment snapshot contract. The Rust test does not assert event ordering; SDK checks should verify public state/events and usable reattachment without requiring the exact Core recovery mechanism (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; wire schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; issue #3).' ,
+        ),
+        'crates/herdr-core/tests/resume.rs::explicit_clear_and_unseen_clear_on_adoption_remove_the_resume_command': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: sends explicit and delayed OSC 7577 clear reports, kills/restarts the holder, and confirms Core starts a shell without replaying the cleared private resume command. The OSC report parser, persistence across a Core outage, and resume-command deletion are Core implementation invariants, not public SDK RPC behavior; they do not establish a separate promise about client framing or terminal decoding (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/tests/resume.rs::owner_exit_grace_and_rapid_resume_loss': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: after a foreground child exits, the test causes holder loss, waits for the fixture-reported OSC process to rearm, then causes another holder loss and verifies an attachable shell with no stale proof. Class B for black-box checks that the kept terminal remains usable after loss and reattachment, including its public cwd and I/O; `verify_resume` checks `terminal.get.cwd`. This test polls and attaches rather than asserting event order. Do not require the SDK to reproduce Core owner-grace, OSC rearm, or signal choices. The OSC-reported foreground command is distinct from the original `terminal.run` argv, which S05 says is not rerun; do not require the SDK to reproduce that Core recovery mechanism. The proof file and recovery scheduling are fixture/Core internals, not SDK contracts (schema/README.md and schema/hc.openrpc.json, SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b and bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).' ,
+        ),
+        'crates/herdr-core/tests/resume.rs::long_gone_owner_missing_cwd_missing_executable_and_kill': (
+            '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: the long-gone owner, missing-cwd, and missing-executable cases recover to an attachable shell without stale fixture proof; the separate kill case asserts public reason `killed` and then reads the private registry to check `resume` is null. Class B for public terminal.kill result decoding and kept-terminal usability after recovery; test state/events and reattachment rather than local process or registry internals. The Rust fixture polls and attaches, not event ordering. Exclude owner-grace expiry, missing-path probes, and private resume-record cleanup (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; issue #3).' ,
+        ),
         'crates/herdr-core/src/templates.rs::crlf_frontmatter_and_body_match_lf': (
             '0ba2e3c9aa33b8fbfab6682f66d2193b316def8c0854a0e230844f6f11e10269',
             'C-reviewed',

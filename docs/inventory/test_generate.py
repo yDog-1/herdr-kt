@@ -3629,5 +3629,94 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
 
+    def test_issue3_resume_recovery_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "a_shared_state_directory_disables_resume_without_changing_its_mode": (
+                "C-reviewed",
+                ("state directory is shared", "Core security and state-directory policy", "private OSC 7577"),
+            ),
+            "a_pane_discards_its_resume_record_when_state_becomes_shared": (
+                "C-reviewed",
+                ("private state-directory mode", "Core security policy", "private record"),
+            ),
+            "a_surviving_owner_is_not_started_a_second_time": (
+                "C-reviewed",
+                ("original process owner alive", "private process-ownership invariant", "terminal stream result"),
+            ),
+            "a_first_process_resume_survives_shutdown_signals_only": (
+                "B",
+                ("SIGTERM", "SIGKILL", "public kept terminal state, cwd", "does not assert event ordering", "signal-mask probe"),
+            ),
+            "shell_profiles_supply_path_and_the_helper_restores_cwd_and_exact_arguments": (
+                "B",
+                ("across available shells", "public cwd", "physical-cwd", "exact helper argv"),
+            ),
+            "restart_preserves_the_program_and_stop_restores_a_first_process": (
+                "B",
+                ("JSON-RPC `server.restart`", "success and kept-terminal continuity", "server.stop/server.start", "terminal.get.cwd", "token retention/isolation", "unchanged PID"),
+            ),
+            "explicit_clear_and_unseen_clear_on_adoption_remove_the_resume_command": (
+                "C-reviewed",
+                ("explicit and delayed OSC 7577 clear reports", "private resume command", "not public SDK RPC behavior"),
+            ),
+            "owner_exit_grace_and_rapid_resume_loss": (
+                "B",
+                ("after a foreground child exits", "another holder loss", "terminal.get.cwd", "original `terminal.run` argv", "owner-grace"),
+            ),
+            "long_gone_owner_missing_cwd_missing_executable_and_kill": (
+                "B",
+                ("missing-cwd", "attachable shell", "reason `killed`", "private registry", "event ordering"),
+            ),
+        }
+        test_id_prefix = "Core:crates/herdr-core/tests/resume.rs::"
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "resume.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in expected.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], classification, name)
+                for fragment in evidence:
+                    self.assertIn(fragment, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
+
 if __name__ == "__main__":
     unittest.main()
