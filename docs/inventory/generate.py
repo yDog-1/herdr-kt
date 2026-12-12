@@ -629,6 +629,11 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: apply_session replaces SSH_AUTH_SOCK with the manager value while leaving PATH and DISPLAY unchanged. This asserts which manager-owned variables Core applies to programs in a systemd session, not an SDK RPC, caller environment override, or wire guarantee (docs/spec/scope.md).',
         ),
+        'crates/herdr-core/src/platform/windows_env.rs::path_expands_user_and_late_added_system_variables': (
+            'da1f76448e0b961ba533561caf6b200aa565f8770a619c5278d2ab76b1a54f53',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_env.rs: the test first requires opening the current process token, then calls Core’s private ExpandEnvironmentStringsForUserW helper with a path containing %ProgramFiles% and %APPDATA% and asserts those resolve to the current user/system values while %HC_UNKNOWN_WINPATH_VAR% remains literal. platform/mod.rs uses windows_env::refresh when Core prepares a Windows process environment (SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1). This tests Core-owned Windows environment construction, not SDK RPC serialization or transport behavior. The public terminal.run env field overrides the Core process environment (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8), but does not assign this Core PATH-expansion policy to the SDK (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/environment_tests.rs::a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks': (
             'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
             'B',

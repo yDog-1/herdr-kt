@@ -9,6 +9,47 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_windows_path_expansion_is_classified_and_fails_closed(self):
+        import csv
+        import hashlib
+
+        name = "path_expands_user_and_late_added_system_variables"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "windows_env.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f'#[cfg(windows)]\n#[test]\nfn {name}() {{}}\n', encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "da1f76448e0b961ba533561caf6b200aa565f8770a619c5278d2ab76b1a54f53",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                rows = csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")
+                return {row[3]: row[5:] for row in rows}
+
+            decision = generate()[name]
+            self.assertEqual(decision[0], "C-reviewed", name)
+            for marker in ("ExpandEnvironmentStringsForUserW", "ProgramFiles", "APPDATA", "HC_UNKNOWN_WINPATH_VAR", "does not assign this Core PATH-expansion policy to the SDK"):
+                self.assertIn(marker, decision[1], name)
+            self.assertEqual(decision[2], "windows")
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decision = generate()[name]
+            self.assertEqual(decision[0], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", decision[1], name)
+
     def test_resume_protocol_parser_assertions_are_individually_classified_and_fail_closed(self):
         import csv
         import hashlib
