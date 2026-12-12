@@ -829,6 +829,31 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/viewers/tests.rs: holds the private Core state lock to stand in for output parsing, calls prepare_repaints with no pending repaint, and expects the writer thread to finish within two seconds. The assertions cover Core-owned repaint scheduling and lock behavior, not an SDK RPC, frame, or attach result. SDK scope carries the protocol and does not own Core scheduling or lock-contention behavior (docs/spec/scope.md). Classify C-reviewed as Core concurrency behavior outside the SDK contract.'
         ),
+        'crates/herdr-core/tests/remote.rs::remote_sends_outlive_a_draft_but_not_a_lost_or_frozen_line': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: individual assertions show a remote `terminal.send` waits for the target draft to finish; cancelling the forward caller does not type its pending text; removing the machine or losing/freezing the SSH line makes pending sends fail with the public unavailable/lost-line error within a bounded time; reconnect does not deliver abandoned text. The `--wait` case also checks the send request fails on line loss while waiting for its turn. The test configures Core draft, heartbeat, and timeout values and uses process signals to create failures, but does not make those timing values or SSH process management SDK guarantees. Add black-box coverage through public `terminal.send`, its wait result, errors, and remote terminal state; do not port CLI behavior or Core reconnection internals (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_reverse_send_waits_for_a_draft_but_bounds_a_stuck_peer': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: assertions verify reverse `terminal.send` observes the parent-side draft wait and succeeds after that draft, fails with the public lost-line error when the transport drops, fails with the timeout error when the target Core is frozen, and does not type text from a timed-out request after the draft clears. The configured `draft_wait`, heartbeat intervals, process freeze, and elapsed-time bounds create the scenario; they are not promises for exact Core scheduling constants or reverse SSH implementation. Test the public send result/error and absence of an unintended write through the SDK black box, not Core draft-lock internals (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_frozen_machine_never_freezes_hc': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: checks a run request to a frozen remote returns the public `unavailable` error, the silent machine transitions away from connected, another call during redial returns within a bounded time, and the machine becomes usable again after the peer resumes. The 2-second machine timeout, six/eight-second test deadlines, signal handling, heartbeat, and reconnect mechanics are scenario controls, not SDK timing guarantees. Add an SDK black-box over public `terminal.run` error and the caller-visible machine state/recovery (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_big_answer_on_a_slow_link_is_not_mistaken_for_a_frozen_machine': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: sends `machine.exec` for 750000 zero bytes through a throttled remote link and asserts the successful RPC result stdout string has length 1000000; the test does not compare its contents. Heartbeats and the configured timeout must not turn this still-progressing response into a frozen-machine failure. The bandwidth emulation and 2-second timeout are test setup, not SDK-owned SSH or Core liveness policy. Add SDK black-box coverage for a large result over a slow byte stream, including separate content assertions; do not reproduce the fake SSH script or Core heartbeat algorithm (pinned schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/remote.rs::a_note_made_while_the_line_is_down_arrives_when_it_is_back': (
+            'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/remote.rs: asserts a remote child finishes while its parent machine line is down, then restarts the remote Core and observes that the parent terminal later receives the caller-visible exit note after reconnection. It does not assert the child remains finished across that restart. Remote restart and note queue storage are Core-owned mechanisms; the SDK obligation is to preserve and surface the public terminal stream/event data after reconnect, not implement or dictate the queue. Add an SDK black-box for remote terminal output/events and reconnect delivery (pinned schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; docs/spec/scope.md and conformance.md; issue #3).',
+        ),
         'crates/herdr-core/tests/remote.rs::failed_or_detached_remote_runs_do_not_grant_access_to_the_caller': (
             'c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027',
             'B',

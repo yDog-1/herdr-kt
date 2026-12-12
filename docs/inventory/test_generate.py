@@ -3155,5 +3155,78 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(rows[name]["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
+    def test_issue3_remote_send_outage_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "remote_sends_outlive_a_draft_but_not_a_lost_or_frozen_line": (
+                "B",
+                ("waits for the target draft", "does not type its pending text", "unavailable/lost-line", "send request fails on line loss while waiting for its turn"),
+            ),
+            "a_reverse_send_waits_for_a_draft_but_bounds_a_stuck_peer": (
+                "B",
+                ("parent-side draft wait", "lost-line error", "timeout error", "does not type text"),
+            ),
+            "a_frozen_machine_never_freezes_hc": (
+                "B",
+                ("public `unavailable` error", "away from connected", "usable again"),
+            ),
+            "a_big_answer_on_a_slow_link_is_not_mistaken_for_a_frozen_machine": (
+                "B",
+                ("750000 zero bytes", "stdout string has length 1000000", "does not compare its contents", "still-progressing response"),
+            ),
+            "a_note_made_while_the_line_is_down_arrives_when_it_is_back": (
+                "B",
+                ("finishes while its parent machine line is down", "parent terminal later receives the caller-visible exit note", "does not assert the child remains finished across that restart"),
+            ),
+        }
+        source_text = "#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n"
+        test_id_prefix = "Core:crates/herdr-core/tests/remote.rs::"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "remote.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in decisions.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], classification, name)
+                self.assertEqual(row["cfg"], "unix", name)
+                for assertion_scope in evidence:
+                    self.assertIn(assertion_scope, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
 if __name__ == "__main__":
     unittest.main()
