@@ -1,0 +1,18 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :compileTestKotlinJvm
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+
+BUILD SUCCESSFUL in 2s
+5 actionable tasks: 5 executed

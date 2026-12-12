@@ -1,0 +1,26 @@
+test_cli_rejects_binary_substitution (__main__.LifecycleTests.test_cli_rejects_binary_substitution) ... ok
+test_download_disables_user_curl_configuration (__main__.LifecycleTests.test_download_disables_user_curl_configuration) ... ok
+test_external_workload_runs_inside_the_isolated_lifecycle (__main__.LifecycleTests.test_external_workload_runs_inside_the_isolated_lifecycle) ... ok
+test_external_workload_timeout_kills_its_child_processes (__main__.LifecycleTests.test_external_workload_timeout_kills_its_child_processes) ... ok
+test_failed_start_attempt_still_invokes_cleanup (__main__.LifecycleTests.test_failed_start_attempt_still_invokes_cleanup) ... ok
+test_inherited_path_cannot_select_curl (__main__.LifecycleTests.test_inherited_path_cannot_select_curl) ... ok
+test_invoke_timeout_lets_lifecycle_cleanup_core (__main__.LifecycleTests.test_invoke_timeout_lets_lifecycle_cleanup_core) ... ok
+test_readiness_timeout_still_cleans_server (__main__.LifecycleTests.test_readiness_timeout_still_cleans_server) ... ok
+test_rejects_non_finite_deadlines (__main__.LifecycleTests.test_rejects_non_finite_deadlines) ... ok
+test_rejects_wrong_core_version_without_starting_server (__main__.LifecycleTests.test_rejects_wrong_core_version_without_starting_server) ... ok
+test_run_workload_waits_for_untagged_namespace_child_exit (__main__.LifecycleTests.test_run_workload_waits_for_untagged_namespace_child_exit) ... ok
+test_stop_failure_is_reported_and_preserves_diagnostics (__main__.LifecycleTests.test_stop_failure_is_reported_and_preserves_diagnostics) ... ok
+test_successful_workload_stops_untagged_children_before_core_shutdown (__main__.LifecycleTests.test_successful_workload_stops_untagged_children_before_core_shutdown) ... ok
+test_termination_signal_still_cleans_server (__main__.LifecycleTests.test_termination_signal_still_cleans_server) ... ok
+test_timeout_does_not_wait_for_an_unidentified_pipe_holder (__main__.LifecycleTests.test_timeout_does_not_wait_for_an_unidentified_pipe_holder) ... ok
+test_timeout_kills_child_that_strips_identity_and_starts_new_session (__main__.LifecycleTests.test_timeout_kills_child_that_strips_identity_and_starts_new_session) ... ok
+test_trusted_executable_rejects_writable_parent (__main__.LifecycleTests.test_trusted_executable_rejects_writable_parent) ... ok
+test_trusted_executable_rejects_writable_store_file (__main__.LifecycleTests.test_trusted_executable_rejects_writable_store_file) ... ok
+test_uses_isolated_environment_and_cleans_only_its_server (__main__.LifecycleTests.test_uses_isolated_environment_and_cleans_only_its_server) ... ok
+test_workload_has_a_finite_deadline_and_still_cleans_server (__main__.LifecycleTests.test_workload_has_a_finite_deadline_and_still_cleans_server) ... ok
+test_workload_receives_the_pinned_executable_path (__main__.LifecycleTests.test_workload_receives_the_pinned_executable_path) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 8.148s
+
+OK

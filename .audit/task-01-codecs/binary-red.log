@@ -1,0 +1,11 @@
+CODEC-02 TDD Red
+
+Requirement: Core commit `d21484342a1431b018f41e753b328ad049983649`, `schema/README.md` SHA-256 `fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b`, and `crates/herdr-core/src/wire.rs` define a 9-byte `[u32 LE channel][u8 kind][u32 LE payload length]` header and a 16 MiB payload ceiling.
+
+The first direct `./gradlew jvmTest --tests dev.herdr.sdk.protocol.BinaryFrameCodecTest` attempt failed before evaluating tests because the host had JDK 21 and Gradle requires JDK 17. This was an environment failure, not Red evidence.
+
+Command: `nix develop --command ./gradlew jvmTest --tests dev.herdr.sdk.protocol.BinaryFrameCodecTest --no-configuration-cache`
+
+Before `BinaryFrameCodec` existed, `:compileTestKotlinJvm` failed on unresolved `BinaryFrame`, `BinaryFrameCodec`, `BinaryFrameLimits`, and `BinaryFrameException` references in `BinaryFrameCodecTest.kt`. This was the expected failure for the absent CODEC-02 API.
+
+The report is from the initial Red run before implementation. A later early Green run exposed a test comparing two `BinaryFrame` objects by identity; it was corrected to compare channel, kind, and payload bytes as observable outputs.

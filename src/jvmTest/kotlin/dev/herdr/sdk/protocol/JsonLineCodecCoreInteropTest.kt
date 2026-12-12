@@ -6,6 +6,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeTrue
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -57,6 +58,59 @@ class JsonLineCodecCoreInteropTest {
             }
         }
     }
+
+    @Test
+    fun exchangesFramedTerminalListWithThePinnedCoreUsingTheBinaryCodec() {
+        val executable = System.getenv("HERDR_CORE_EXECUTABLE")
+        assumeTrue("Run this test through scripts/build-03/lifecycle.py", executable != null)
+        val pinnedExecutable = requireIsolatedCoreExecutable(System.getenv())
+        val process = ProcessBuilder(pinnedExecutable, "connect").start()
+        val reader =
+            java.util.concurrent.Executors
+                .newSingleThreadExecutor()
+        try {
+            val input = process.inputStream
+            val output = process.outputStream
+            val helloRequest = """{"jsonrpc":"2.0","id":71,"method":"hello","params":{"framed":true}}"""
+            output.write(JsonLineCodec().encode(helloRequest))
+            output.flush()
+            val hello = reader.submit<String> { input.readLineBytes() }.get(5, TimeUnit.SECONDS)
+            assertCoreHelloResponse(hello, expectedFramed = true)
+
+            val request = """{"jsonrpc":"2.0","id":72,"method":"terminal.list","params":{}}""".encodeToByteArray()
+            output.write(BinaryFrameCodec().encode(BinaryFrame(0u, 0u, request)))
+            output.flush()
+            val responseBytes =
+                reader
+                    .submit<ByteArray> {
+                        val header = input.readExact(9)
+                        val announcedLength =
+                            (header[5].toUByte().toUInt()) or
+                                (header[6].toUByte().toUInt() shl 8) or
+                                (header[7].toUByte().toUInt() shl 16) or
+                                (header[8].toUByte().toUInt() shl 24)
+                        check(announcedLength <= BinaryFrameLimits.CORE_MAX_PAYLOAD_BYTES.toUInt())
+                        header + input.readExact(announcedLength.toInt())
+                    }.get(5, TimeUnit.SECONDS)
+            val reply = BinaryFrameCodec().feed(responseBytes).single()
+            assertEquals(0u, reply.channel)
+            assertEquals(0u.toUByte(), reply.kind)
+            val envelope = Json.parseToJsonElement(reply.payload.decodeToString()).jsonObject
+            assertTrue("error" !in envelope, "terminal.list reply must not contain an error")
+            assertEquals(72, envelope.getValue("id").jsonPrimitive.int)
+            assertTrue("terminals" in envelope.getValue("result").jsonObject)
+
+            output.close()
+            assertTrue(process.waitFor(5, TimeUnit.SECONDS), "pinned Core connect exceeded 5 seconds")
+            assertEquals(0, process.exitValue(), process.errorStream.bufferedReader().use { it.readText() })
+        } finally {
+            reader.shutdownNow()
+            if (process.isAlive) {
+                process.destroyForcibly()
+                process.waitFor(1, TimeUnit.SECONDS)
+            }
+        }
+    }
 }
 
 class JsonLineCodecCoreInteropResponseTest {
@@ -77,7 +131,10 @@ class JsonLineCodecCoreInteropResponseTest {
     }
 }
 
-private fun assertCoreHelloResponse(response: String) {
+private fun assertCoreHelloResponse(
+    response: String,
+    expectedFramed: Boolean = false,
+) {
     val envelope = Json.parseToJsonElement(response).jsonObject
     assertTrue("error" !in envelope, "successful response must not contain an error")
     val id = envelope.getValue("id").jsonPrimitive
@@ -97,8 +154,29 @@ private fun assertCoreHelloResponse(response: String) {
     assertEquals(1, generation.int)
     val framed = result.getValue("framed").jsonPrimitive
     assertTrue(!framed.isString, "framed must be a JSON boolean, not a string")
-    assertEquals("false", framed.content)
-    assertEquals(false, framed.boolean)
+    assertEquals(expectedFramed.toString(), framed.content)
+    assertEquals(expectedFramed, framed.boolean)
+}
+
+private fun java.io.InputStream.readLineBytes(): String {
+    val bytes = ByteArrayOutputStream()
+    while (true) {
+        val byte = read()
+        if (byte < 0) throw java.io.EOFException("EOF before newline")
+        if (byte == '\n'.code) return bytes.toByteArray().decodeToString()
+        bytes.write(byte)
+    }
+}
+
+private fun java.io.InputStream.readExact(size: Int): ByteArray {
+    val bytes = ByteArray(size)
+    var offset = 0
+    while (offset < size) {
+        val read = read(bytes, offset, size - offset)
+        if (read < 0) throw java.io.EOFException("Expected $size bytes, received $offset")
+        offset += read
+    }
+    return bytes
 }
 
 class JsonLineCodecCoreInteropEnvironmentTest {

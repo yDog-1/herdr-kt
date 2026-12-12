@@ -1,0 +1,11 @@
+CODEC-02 independent review record
+
+Scope: current uncommitted `task/01-codecs` diff at base HEAD `9c80e0e236faad81a1bbafbb11bd59c4780fd665`; pinned Core commit `d21484342a1431b018f41e753b328ad049983649`.
+
+Correctness reviewer: `pstack:thermo-nuclear-review-subagent`, session `2026-12-12T00-12-15-321Z_ab20f985-e1a5-4b05-a8c6-8d0bfc9de6a0`.
+
+Verdict: no actionable correctness, safety, test-validity, or scope findings. The reviewer confirmed the 9-byte little-endian framing, unsigned channel/kind, limit-before-allocation, exact boundaries, partial/consecutive frames, truncation rejection, and terminal decoder states. It found opaque unknown-kind handling consistent with pinned `wire.rs` and judged the independent byte vector valid. The runner requires the two exact Core interop test cases with zero skips or failures. The reviewer independently checked the pinned source hashes and ran extra probes for all 256 kind values, unsigned channel boundaries, every split position, bytewise consecutive frames, truncations, and oversized unsigned lengths. The reviewer inspected, but did not rerun, the recorded full Gradle and real-Core runs.
+
+Comment reviewer: `pstack:comment-sicko`, session `2026-12-12T00-12-15-328Z_f3e1802d-fb3c-4d89-9bd8-b2e3a12639d5`.
+
+Finding: `BinaryFrameException` documentation called it an invalid/incomplete-input error even though it also reports size-limit and decoder-state errors. Updated the KDoc to `Binary framing, payload-limit, or decoder-state error.` No other actionable comment or documentation findings. No reviewer edited project files.

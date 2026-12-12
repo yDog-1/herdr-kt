@@ -1,0 +1,9 @@
+BUILD-03 framed-interoperability report-guard TDD Red
+
+Command: `python3 scripts/build-03/test_codec_interop.py`
+
+After the test fixture was changed to expect both plain and framed Core cases, the unchanged report validator failed `test_accepts_both_executed_interop_tests` with:
+
+`RuntimeError: expected exactly one executed pinned-Core interop test with no skips or failures; got tests/skipped/failures/errors=(2, 0, 0, 0)`
+
+The fixture test was then green after `run_codec_interop.py` validated both exact testcase names and zero skips/failures/errors. Passing output is in `binary-report-tests.log`.

@@ -7,7 +7,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 TEST_ID = "dev.herdr.sdk.protocol.JsonLineCodecCoreInteropTest"
-TEST_NAME = "exchangesPlainHelloWithThePinnedCoreUsingTheSdkCodec[jvm]"
+TEST_NAMES = {
+    "exchangesPlainHelloWithThePinnedCoreUsingTheSdkCodec[jvm]",
+    "exchangesFramedTerminalListWithThePinnedCoreUsingTheBinaryCodec[jvm]",
+}
 REPORT = REPO / "build/test-results/jvmTest/TEST-dev.herdr.sdk.protocol.JsonLineCodecCoreInteropTest.xml"
 
 
@@ -21,13 +24,13 @@ def validate_report(report: Path) -> tuple[int, int, int, int]:
     counts = tuple(int(suite.get(name, "-1")) for name in ("tests", "skipped", "failures", "errors"))
     cases = suite.findall("testcase")
     if (
-        counts != (1, 0, 0, 0)
-        or len(cases) != 1
-        or cases[0].get("classname") != TEST_ID
-        or cases[0].get("name") != TEST_NAME
+        counts != (2, 0, 0, 0)
+        or len(cases) != 2
+        or {case.get("classname") for case in cases} != {TEST_ID}
+        or {case.get("name") for case in cases} != TEST_NAMES
     ):
         raise RuntimeError(
-            "expected exactly one executed pinned-Core interop test with no skips or failures; "
+            "expected exactly two executed pinned-Core interop tests with no skips or failures; "
             f"got tests/skipped/failures/errors={counts}"
         )
     return counts
