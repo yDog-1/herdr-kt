@@ -1,0 +1,52 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-02-session' is dirty
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest
+> Task :allTests
+> Task :detekt UP-TO-DATE
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintCheckOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmMainSourceSet UP-TO-DATE
+> Task :ktlintJvmMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmTestSourceSet UP-TO-DATE
+> Task :runKtlintCheckOverKotlinScripts UP-TO-DATE
+> Task :ktlintKotlinScriptCheck UP-TO-DATE
+
+> Task :ktlintJvmTestSourceSetCheck FAILED
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-02-session/src/jvmTest/kotlin/dev/herdr/sdk/session/HerdrSessionCoreInteropTest.kt:48:53 Expected newline before '.'
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-02-session/src/jvmTest/kotlin/dev/herdr/sdk/session/HerdrSessionCoreInteropTest.kt:48:73 Expected newline before '.'
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':ktlintJvmTestSourceSetCheck' (registered by plugin 'org.jlleitschuh.gradle.ktlint').
+> A failure occurred while executing org.jlleitschuh.gradle.ktlint.worker.ConsoleReportWorkAction
+   > KtLint found code style violations. Please see the following reports:
+     - /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-02-session/build/reports/ktlint/ktlintJvmTestSourceSetCheck/ktlintJvmTestSourceSetCheck.txt
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 14s
+18 actionable tasks: 4 executed, 14 up-to-date

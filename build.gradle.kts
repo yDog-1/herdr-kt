@@ -9,16 +9,13 @@ kotlin {
     jvm()
 
     sourceSets {
-        jvmMain.dependencies {
+        commonMain.dependencies {
             implementation(libs.coroutines.core)
+            api(libs.serialization.json)
         }
 
         commonTest.dependencies {
             implementation(kotlin("test"))
-        }
-
-        jvmTest.dependencies {
-            implementation(libs.serialization.json)
         }
     }
 }

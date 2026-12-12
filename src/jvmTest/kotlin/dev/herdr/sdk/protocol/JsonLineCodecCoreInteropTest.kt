@@ -219,7 +219,7 @@ class JsonLineCodecCoreInteropEnvironmentTest {
         )
 }
 
-private fun requireIsolatedCoreExecutable(environment: Map<String, String>): String {
+internal fun requireIsolatedCoreExecutable(environment: Map<String, String>): String {
     val executable = checkNotNull(environment["HERDR_CORE_EXECUTABLE"])
     val home = File(checkNotNull(environment["HOME"]))
     val root = checkNotNull(home.parentFile)
