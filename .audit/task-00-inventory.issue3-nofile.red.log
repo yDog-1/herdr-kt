@@ -1,0 +1,18 @@
+.....................................F........................
+======================================================================
+FAIL: test_nofile_startup_test_is_source_bound_and_fail_closed (docs.inventory.test_generate.GenerateInventoryTests.test_nofile_startup_test_is_source_bound_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/docs/inventory/test_generate.py", line 3989, in test_nofile_startup_test_is_source_bound_and_fail_closed
+    self.assertEqual(row["class"], "C-reviewed", name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'C-unreviewed' != 'C-reviewed'
+- C-unreviewed
+?   --
++ C-reviewed
+ : low_nofile_startup_can_hold_one_hundred_terminals
+
+----------------------------------------------------------------------
+Ran 62 tests in 6.867s
+
+FAILED (failures=1)

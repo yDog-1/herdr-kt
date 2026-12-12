@@ -3941,5 +3941,112 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
 
+    def test_nofile_startup_test_is_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        name = "low_nofile_startup_can_hold_one_hundred_terminals"
+        expected_evidence = (
+            "`RLIMIT_NOFILE` soft limit 256",
+            "successful `server status` JSON and a numeric Core PID",
+            "launches 100 background terminals",
+            "`hc exec` output to parse as an unsigned soft limit of at least 1024",
+            "numeric holder PID",
+            "/proc` descriptor counts are logged, not asserted",
+            "Core startup resource sizing and child limits",
+        )
+        source_text = f"#![cfg(unix)]\n#[test] fn {name}() {{}}\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "nofile.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "b083b23277b9b1169e41f7456dea02a449de1c54492746be3ee34ef765ef0176",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            test_id = f"Core:crates/herdr-core/tests/nofile.rs::{name}"
+            row = generate()[test_id]
+            self.assertEqual(row["file_sha256"], source_sha256)
+            self.assertEqual(row["class"], "C-reviewed", name)
+            for fragment in expected_evidence:
+                self.assertIn(fragment, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            row = generate()[test_id]
+            self.assertEqual(row["class"], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
+    def test_restart_environment_key_validation_is_core_private_and_fails_closed(self):
+        import csv
+        import hashlib
+
+        name = "inherited_keys_that_cannot_be_unset_are_skipped"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "restart.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[test] fn {name}() {{}}\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "62798ce3b964189272e11294682ae8aaf17013395a58123331d80a9eb54ad1ff",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return next(csv.DictReader(manifest, delimiter="\t"))
+
+            row = generate()
+            self.assertEqual(row["class"], "C-reviewed", name)
+            for marker in (
+                "`valid_key` rejects the empty key",
+                "`=C:`",
+                "`=::`",
+                "`BAD=KEY`",
+                "`BAD\\0KEY`",
+                "accepts `PATH`",
+                "Core private environment-restoration filter",
+                "does not exercise the separate public replacement-environment RPC behavior",
+            ):
+                self.assertIn(marker, row["exclusion_or_action_reason"], name)
+            self.assertIn("d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed", name)
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

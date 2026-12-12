@@ -69,6 +69,16 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     audited_core_tests = {
+        'crates/herdr-core/src/restart.rs::inherited_keys_that_cannot_be_unset_are_skipped': (
+            '62798ce3b964189272e11294682ae8aaf17013395a58123331d80a9eb54ad1ff',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/restart.rs: `valid_key` rejects the empty key, `=C:`, `=::`, `BAD=KEY`, and `BAD\\0KEY`, and accepts `PATH`. This test calls the Core private environment-restoration filter; it does not exercise the separate public replacement-environment RPC behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/nofile.rs::low_nofile_startup_can_hold_one_hundred_terminals': (
+            'b083b23277b9b1169e41f7456dea02a449de1c54492746be3ee34ef765ef0176',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/nofile.rs: starts Core with `RLIMIT_NOFILE` soft limit 256; parses successful `server status` JSON and a numeric Core PID; launches 100 background terminals; and requires successful `hc exec` output to parse as an unsigned soft limit of at least 1024. Diagnostic status calls also require a numeric holder PID; `/proc` descriptor counts are logged, not asserted. This test covers Core startup resource sizing and child limits, not SDK behavior under issue #3 (docs/spec/scope.md and docs/spec/security.md).',
+        ),
         'crates/herdr-core/tests/resume.rs::a_shared_state_directory_disables_resume_without_changing_its_mode': (
             '6ac07ba725e430d74512296f2743c945f6818b29bc823e205bf94df7df522a4b',
             'C-reviewed',

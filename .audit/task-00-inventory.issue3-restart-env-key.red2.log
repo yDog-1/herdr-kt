@@ -1,0 +1,19 @@
+F
+======================================================================
+FAIL: test_restart_environment_key_validation_is_core_private_and_fails_closed (docs.inventory.test_generate.GenerateInventoryTests.test_restart_environment_key_validation_is_core_private_and_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/herdr-kt-restart-red.qioluy/docs/inventory/test_generate.py", line 4029, in test_restart_environment_key_validation_is_core_private_and_fails_closed
+    self.assertEqual(row["class"], "C-reviewed", name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'C-unreviewed' != 'C-reviewed'
+- C-unreviewed
+?   --
++ C-reviewed
+ : inherited_keys_that_cannot_be_unset_are_skipped
+
+----------------------------------------------------------------------
+Ran 1 test in 0.060s
+
+FAILED (failures=1)
+baseline HEAD generator test exit=1
