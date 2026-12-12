@@ -9,6 +9,55 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_resume_protocol_parser_assertions_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "authenticates_the_published_reports": ("C-reviewed", "authenticate", "60-second", "61 seconds", "wrong token", "action: None` on Windows", "does not assert the decoded cwd value"),
+            "frames_at_every_split_and_restarts_after_an_unterminated_string": ("C-reviewed", "split", "8192-byte", "interrupted OSC", "cancelled"),
+            "authenticated_malformed_reports_reject_but_untrusted_ones_are_ignored": ("C-reviewed", "authenticated report with `action: None`", "conflicting PID fields", "overflowed timestamp make authentication return `None`", "unpadded base64", "empty trailing argument", "ignored unknown field", "exactly 64 and return `action: None` at 65"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "resume" / "protocol.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "801b8d1018d33ae3335613c29a325ccd55268b90b46c21a8b0c5eb95e4187192",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row[5:7] for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            decisions = generate()
+            for name, (classification, *markers) in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                for marker in markers:
+                    self.assertIn(marker, decisions[name][1], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+            self.assertIn("Core-private report authentication", decisions["authenticates_the_published_reports"][1])
+            self.assertIn("SDK preserves the raw terminal stream", decisions["frames_at_every_split_and_restarts_after_an_unterminated_string"][1])
+            self.assertIn("does not parse or authenticate", decisions["authenticated_malformed_reports_reject_but_untrusted_ones_are_ignored"][1])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\\n", encoding="utf-8")
+            decisions = generate()
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_cli_helper_tests_are_individually_classified_and_fail_closed(self):
         import csv
         import hashlib

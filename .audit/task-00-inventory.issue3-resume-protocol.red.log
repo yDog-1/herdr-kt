@@ -1,0 +1,18 @@
+F
+======================================================================
+FAIL: test_resume_protocol_parser_assertions_are_individually_classified_and_fail_closed (docs.inventory.test_generate.GenerateInventoryTests.test_resume_protocol_parser_assertions_are_individually_classified_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/docs/inventory/test_generate.py", line 47, in test_resume_protocol_parser_assertions_are_individually_classified_and_fail_closed
+    self.assertEqual(decisions[name][0], classification, name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'C-unreviewed' != 'C-reviewed'
+- C-unreviewed
+?   --
++ C-reviewed
+ : authenticates_the_published_reports
+
+----------------------------------------------------------------------
+Ran 1 test in 0.059s
+
+FAILED (failures=1)
