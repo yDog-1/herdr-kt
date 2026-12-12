@@ -22,6 +22,15 @@
 - Full `nix develop --command ./gradlew check --no-daemon` passed after formatting the added test; `.audit/task-02-session/current-session-check.log` is its saved output. The unconfigured full-suite Core interop entry is skipped by design; the isolated lifecycle invocation and XML report above are the Core evidence.
 - Independent review identified and corrected the original notification test's timing weakness. It now proves notification delivery before the RPC response. The correctness review found no blocking regression in the discovery assertion, then confirmed the remaining SESSION-02 capability and `hello.methods` comparison gap; the checklist stays open. A separate comment-slop review found no actionable findings.
 
+## SESSION-02 advertised capability and method evidence
+
+- Upstream contract: Core `d21484342a1431b018f41e753b328ad049983649`; `crates/herdr-core/tests/m0.rs` SHA-256 `823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86` (`plain_mode_speaks_json_rpc_lines`, `hello_switches_to_framed_mode`, `connect_carries_the_protocol_over_stdio`); `schema/README.md` SHA-256 `fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b`.
+- Both real-Core tests assert `framed`, `automatic_input`, and `resize_notifications` in `hello.features`. The plain and framed tests compare `hello.methods`, `rpc.discover.methods`, and pinned schema method names in order. Each also compares the complete discovery response with the pinned schema.
+- Red: not claimed. The work adds missing regression coverage for behavior already supported by the SDK. The first lifecycle attempt ran inside nested `nix develop` and failed because the temporary socket path exceeded the platform limit. The successful command ran the lifecycle wrapper with system `python3` and invoked `nix develop` only for Gradle.
+- Green: `python3 scripts/build-03/lifecycle.py --ready-timeout 15 --command-timeout 180 --workload-command nix develop --command ./gradlew jvmTest --tests dev.herdr.sdk.session.HerdrSessionCoreInteropTest --no-daemon` passed against official Core v0.1.23. The JUnit report records two tests, zero skipped, failures, or errors. The lifecycle runner observed the Core PID exit after shutdown. See `hello-discovery-core.log` and `hello-discovery-core.xml`.
+- Full verification: `nix develop --command ./gradlew check --no-daemon` passed. See `hello-discovery-check.log`.
+- Independent review of the final diff found no issues. The reviewer confirmed that plain-mode discovery uses the same session whose hello response reports `framed: false`, and that both modes compare against the pinned schema.
+
 ## Still unverified
 
 - SESSION-03's full acceptance remains open: fresh reconnect state, remote cancellation behavior, and state-changing unknown-outcome behavior are not established here. The current `HerdrSession` has no reconnect API and does not automatically retry; it does not expose a typed unknown-outcome result for an RPC that may have reached Core.
