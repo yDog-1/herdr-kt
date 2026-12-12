@@ -3390,6 +3390,169 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(row["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
+    def test_issue3_login_environment_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "ssh_start_loads_login_exports_once_and_keeps_them_across_restart": (
+                "B",
+                (
+                    "CLI `server.restart` call succeeds without a replacement environment",
+                    "next `LOGIN_TEST` probe prints `login value`",
+                    "omitting the optional environment preserves the Core environment",
+                    "SDK black-box verification of restart success and environment preservation",
+                    "CLI ignores the `StopResult` payload",
+                    "Exclude profile chatter, login-export capture, and profile-edit non-reload",
+                ),
+            ),
+            "a_login_profile_running_hc_captures_only_once": (
+                "C-reviewed",
+                (
+                    "invokes `hc ls` while Core is capturing",
+                    "capture marker was written once",
+                ),
+            ),
+            "failed_login_profile_cleans_up_its_background_child": (
+                "C-reviewed",
+                (
+                    "`LOGIN_TEST` probe prints empty output",
+                    "any read error occurs",
+                    "child state is `Z`",
+                ),
+            ),
+            "login_profile_exit_chatter_preserves_exports": (
+                "C-reviewed",
+                (
+                    "login profile EXIT trap prints `goodbye`",
+                    "`LOGIN_TEST` probe still prints `loaded`",
+                ),
+            ),
+            "holder_recaptures_login_environment_after_a_crash": (
+                "C-reviewed",
+                (
+                    "BIRTH_ONLY prints `inherited` before the crash",
+                    "After replacement it prints `unset`",
+                    "replacement also prints LOGIN_TEST=`y`",
+                    "including a missing PID",
+                ),
+            ),
+            "local_autostart_uses_login_exports_and_keeps_caller_tools_after_the_login_path": (
+                "C-reviewed",
+                (
+                    "PROFILE_CWD canonicalizes to the test HOME",
+                    "LOGIN_TEST is `profile`",
+                    "FOO_LEAK probe prints `unset`",
+                    "`onlycaller` prints `caller`",
+                    "login `collision` prints `login`",
+                    "`cwd-only` fails from `elsewhere`",
+                ),
+            ),
+            "failing_login_profile_falls_back_and_logs_the_shell_and_reason": (
+                "C-reviewed",
+                (
+                    "LOGIN_TEST prints empty output rather than `inherited`",
+                    "`hc exec onlycaller` succeeds",
+                    "stdout is exactly b\"caller\"",
+                    "log contains `/bin/bash` and `17`",
+                    "excludes `private-profile-output`",
+                ),
+            ),
+            "a_stale_login_capture_marker_does_not_block_a_new_start": (
+                "C-reviewed",
+                (
+                    "first exec prints `unset` for HC_LOGIN_CAPTURE",
+                    "`server.stop` then runs",
+                    "later exec prints `loaded`",
+                ),
+            ),
+            "systemd_autostart_overlays_login_exports_on_the_user_manager_environment": (
+                "C-reviewed",
+                (
+                    "cgroup contains `/hc-serve-`",
+                    "`hc exec env` succeeds",
+                    "stdout contains the whole lines",
+                    "`HC_MANAGER_ONLY_<test-pid>=manager`",
+                    "`HC_MANAGER_COLLISION_<test-pid>=login`",
+                    "in either order",
+                    "does not contain HC_TEST_CALLER_ONLY=",
+                    "suffix is the test process PID",
+                ),
+            ),
+            "a_login_profile_cannot_block_machine_start_forever": (
+                "C-reviewed",
+                (
+                    "full `LOGIN_TEST` probe prints empty output",
+                    "completes in under 10 seconds",
+                    "log contains `/bin/bash` and `exceeded 5 s`",
+                ),
+            ),
+        }
+        ignored_id = "systemd_autostart_overlays_login_exports_on_the_user_manager_environment"
+        linux_only = {
+            "failed_login_profile_cleans_up_its_background_child",
+            ignored_id,
+        }
+        test_id_prefix = "Core:crates/herdr-core/tests/login_environment.rs::"
+        source_text = "#![cfg(unix)]\n" + "\n".join(
+            (('#[cfg(target_os = "linux")]\n' if name in linux_only else "")
+             + ('#[ignore = "requires a disposable systemd user manager"]\n' if name == ignored_id else "")
+             + f"#[test] fn {name}() {{}}")
+            for name in expected
+        ) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "login_environment.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, reason_fragments) in expected.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], classification, name)
+                expected_cfg = 'unix;target_os = "linux"' if name in linux_only else "unix"
+                self.assertEqual(row["cfg"], expected_cfg, name)
+                if name == ignored_id:
+                    self.assertEqual(row["ignored"], "ignored", name)
+                    self.assertEqual(
+                        row["exclusion_or_action_reason"].count("requires a disposable systemd user manager"),
+                        1,
+                        name,
+                    )
+                for fragment in reason_fragments:
+                    self.assertIn(fragment, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
 
 if __name__ == "__main__":
     unittest.main()

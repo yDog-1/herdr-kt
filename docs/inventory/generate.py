@@ -149,6 +149,56 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/wait.rs: splits valid multibyte text containing Latin, Korean, checkmark, and emoji at every byte boundary, then one byte at a time, and requires the decoded text to remain intact; byte sequences that cannot become valid UTF-8 produce replacement text immediately. The public `terminal.wait` output filter matches the requested plain text after terminal escape sequences are stripped (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8); class B for an SDK black-box that delivers split terminal output and checks the observable output-match result, not a port of Core’s private `text_of` or chunk decoder.',
         ),
+        'crates/herdr-core/tests/login_environment.rs::a_login_profile_running_hc_captures_only_once': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: a fake login shell invokes `hc ls` while Core is capturing its environment, then asserts the profile capture marker was written once. This tests Core startup reentrancy and login-hook execution count, not an SDK RPC or connection guarantee (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::failed_login_profile_cleans_up_its_background_child': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: on Linux, a login profile starts `sleep 60` in the background and exits 17; the `LOGIN_TEST` probe prints empty output. The test polls `/proc/<pid>/stat` and passes if any read error occurs or the child state is `Z`; otherwise it kills the child and fails. This checks Core login-capture fallback and child cleanup, not SDK transport or RPC behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::login_profile_exit_chatter_preserves_exports': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: the login profile EXIT trap prints `goodbye`, and the `LOGIN_TEST` probe still prints `loaded`. This checks Core-managed login-profile export behavior, not an SDK API or wire promise (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::holder_recaptures_login_environment_after_a_crash': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: BIRTH_ONLY prints `inherited` before the crash. After replacement it prints `unset`. The replacement also prints LOGIN_TEST=`y`. The readiness predicate accepts any status whose PID differs from the old PID, including a missing PID. These assertions cover Core holder crash recovery and process-environment handoff, not SDK restart guarantees (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::ssh_start_loads_login_exports_once_and_keeps_them_across_restart': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: the CLI `server.restart` call succeeds without a replacement environment, and the next `LOGIN_TEST` probe prints `login value`. Pinned OpenRPC says omitting the optional environment preserves the Core environment (schema/hc.openrpc.json `server.restart`, SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8). Class B for SDK black-box verification of restart success and environment preservation. The CLI ignores the `StopResult` payload. Exclude profile chatter, login-export capture, and profile-edit non-reload from the SDK contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::local_autostart_uses_login_exports_and_keeps_caller_tools_after_the_login_path': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: PROFILE_CWD canonicalizes to the test HOME, LOGIN_TEST is `profile`, the FOO_LEAK probe prints `unset`, `onlycaller` prints `caller`, the login `collision` prints `login`, and `cwd-only` fails from `elsewhere`. These are Core implicit-start process-environment behaviors, not caller-supplied SDK RPC or transport behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::failing_login_profile_falls_back_and_logs_the_shell_and_reason': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: after a profile writes private stderr and exits 17, LOGIN_TEST prints empty output rather than `inherited`; `hc exec onlycaller` succeeds and its stdout is exactly b"caller". The log contains `/bin/bash` and `17` and excludes `private-profile-output`. These assertions check Core startup fallback and log contents, not an SDK RPC error or logging contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::a_stale_login_capture_marker_does_not_block_a_new_start': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: the first exec prints `unset` for HC_LOGIN_CAPTURE; `server.stop` then runs, and a later exec prints `loaded`. This checks Core startup-marker handling and login-profile capture, not SDK start or stop RPC semantics (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::systemd_autostart_overlays_login_exports_on_the_user_manager_environment': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: the test asserts the server PID cgroup contains `/hc-serve-`; `hc exec env` succeeds; its stdout contains the whole lines `HC_MANAGER_ONLY_<test-pid>=manager` and `HC_MANAGER_COLLISION_<test-pid>=login` in either order. It does not contain HC_TEST_CALLER_ONLY=. The variable suffix is the test process PID. These assertions cover Core systemd autostart and environment precedence, not an SDK RPC or transport contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/login_environment.rs::a_login_profile_cannot_block_machine_start_forever': (
+            '214bd4bce895bd1b0aedb2617cc56339f30b690662bc73eb9777c56f2aa2f681',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/login_environment.rs: a login profile sleeps for 30 seconds; the full `LOGIN_TEST` probe prints empty output and completes in under 10 seconds. The Core log contains `/bin/bash` and `exceeded 5 s`. This verifies Core login-capture timeout and fallback, not SDK connection timeouts or RPC behavior (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/unix_login.rs::login_environment_ignores_profile_chatter_and_preserves_values': (
             '7b9c0c1bcedf039432b962d6c435ec2b8da1d2dd66bfc7ecc0858a802d5f780f',
             'C-reviewed',

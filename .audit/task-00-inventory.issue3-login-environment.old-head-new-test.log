@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_issue3_login_environment_assertions_are_source_bound_and_fail_closed (docs.inventory.test_generate.GenerateInventoryTests.test_issue3_login_environment_assertions_are_source_bound_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/herdr-kt-inventory-oldhead.QctX87/docs/inventory/test_generate.py", line 3536, in test_issue3_login_environment_assertions_are_source_bound_and_fail_closed
+    self.assertEqual(row["class"], classification, name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'C-unreviewed' != 'B'
+- C-unreviewed
++ B
+ : ssh_start_loads_login_exports_once_and_keeps_them_across_restart
+
+----------------------------------------------------------------------
+Ran 1 test in 0.060s
+
+FAILED (failures=1)
