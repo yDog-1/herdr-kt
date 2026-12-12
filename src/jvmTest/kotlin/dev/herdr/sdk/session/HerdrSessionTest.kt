@@ -79,6 +79,60 @@ class HerdrSessionTest {
         }
 
     @Test
+    fun receivesPlainNotificationWithoutCompletingAnRpcCall(): Unit =
+        runBlocking {
+            val requestId = CompletableDeferred<Long>()
+            val transport =
+                ScriptedTransport { request, _ ->
+                    val id =
+                        request
+                            .getValue("id")
+                            .jsonPrimitive.content
+                            .toLong()
+                    when (request.getValue("method").jsonPrimitive.content) {
+                        "hello" -> {
+                            plainResult(id, """{"generation":1,"framed":false}""")
+                        }
+
+                        "server.status" -> {
+                            requestId.complete(id)
+                            jsonLine("""{"jsonrpc":"2.0","method":"event","params":{"seq":7}}""")
+                        }
+
+                        else -> {
+                            error("unexpected RPC method")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport)
+            try {
+                val status = async { session.call("server.status") }
+                val notification = withTimeout(1_000) { session.receiveNotification() }
+                assertFalse(status.isCompleted)
+                assertEquals("event", notification.getValue("method").jsonPrimitive.content)
+                assertEquals(
+                    "7",
+                    notification
+                        .getValue("params")
+                        .jsonObject
+                        .getValue("seq")
+                        .jsonPrimitive.content,
+                )
+                transport.respond(plainResult(requestId.await(), """{"pid":42}"""))
+                assertEquals(
+                    "42",
+                    status
+                        .await()
+                        .jsonObject
+                        .getValue("pid")
+                        .jsonPrimitive.content,
+                )
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
     fun switchesAfterHelloAndProcessesBufferedFramedNotification(): Unit =
         runBlocking {
             val transport =

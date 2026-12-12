@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="HerdrSessionTest[jvm]" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-12T19:18:04.572Z" hostname="nixos" time="0.215">
+  <properties/>
+  <testcase name="timeoutAndCancellationReleaseSlotsAndLateRepliesAreIgnored[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.129"/>
+  <testcase name="duplicateHelloIdInReadAheadDoesNotReuseTheSwitchMarker[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.01"/>
+  <testcase name="rejectsConnectionStateChangingMethodsBeforeSendingThem[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.002"/>
+  <testcase name="matchesConcurrentOutOfOrderAndDuplicateResponsesByRequestId[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.005"/>
+  <testcase name="aPartialWriteFailureClosesTheConnection[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.004"/>
+  <testcase name="switchesAfterHelloAndProcessesBufferedFramedNotification[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.003"/>
+  <testcase name="disconnectDuringCallFailsTheWaiter[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.003"/>
+  <testcase name="rejectsUnsupportedProtocolGenerationBeforeUsingReadAheadFrames[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.003"/>
+  <testcase name="rejectsMalformedErrorFieldTypesAtTheRpcBoundary[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.003"/>
+  <testcase name="receivesPlainNotificationWithoutCompletingAnRpcCall[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.002"/>
+  <testcase name="rejectsNonIntegerJsonNumberTokensForIdsErrorsAndGeneration[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.011"/>
+  <testcase name="requestDeadlineIncludesWaitingToRegister[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.034"/>
+  <testcase name="reportsRpcErrorsWithoutClosingTheSession[jvm]" classname="dev.herdr.sdk.session.HerdrSessionTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
