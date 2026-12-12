@@ -2948,6 +2948,212 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(rows[name]["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
+    def test_environment_restart_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "fresh_restart_replaces_the_base_without_losing_live_programs": (
+                'B',
+                (
+                    'output `1|dirty`',
+                    'final terminal PID assertion is after both',
+                    '`--fresh` is not an SDK RPC parameter',
+                ),
+            ),
+            "fresh_restart_without_a_running_core_uses_the_caller_environment": (
+                'C-reviewed',
+                (
+                    'no Core running',
+                    'current caller environment',
+                    'remains a separate SDK black-box test target',
+                ),
+            ),
+            "a_holder_winning_the_restart_race_restores_the_callers_environment": (
+                'B',
+                (
+                    'JSON-RPC `server.restart`',
+                    'live terminal PID',
+                    'holder-election race',
+                ),
+            ),
+            "the_install_restart_starts_a_missing_core_without_the_callers_environment": (
+                'C-reviewed',
+                (
+                    '`scripts/restart-core.sh`',
+                    'started Core program',
+                    'build shell',
+                ),
+            ),
+            "the_install_restart_keeps_a_running_cores_environment": (
+                'C-reviewed',
+                (
+                    'install restart script',
+                    'script shell environment',
+                    'installation restart lifecycle',
+                ),
+            ),
+            "fresh_restart_refuses_a_core_without_environment_handoff_support": (
+                'C-reviewed',
+                (
+                    '`features: []`',
+                    'without sending a restart request',
+                    'does not prove the peer process remains alive',
+                    '`restart_environment` hello feature',
+                ),
+            ),
+            "fresh_restart_refuses_an_in_progress_handoff_without_a_socket": (
+                'C-reviewed',
+                (
+                    'private lock',
+                    'without a socket',
+                    'CLI startup reporting',
+                ),
+            ),
+            "fresh_restart_warns_inside_a_herdr_terminal": (
+                'C-reviewed',
+                (
+                    'HC_TERMINAL_ID',
+                    'human warning text',
+                    'outside Herdr',
+                ),
+            ),
+            "a_replacement_environment_is_validated_before_restarting": (
+                'B',
+                (
+                    'JSON-RPC `server.restart`',
+                    '`invalid_params`',
+                    'leaves the Core PID unchanged',
+                ),
+            ),
+            "inherited_drive_entries_do_not_break_saving_or_restoring_environment": (
+                'C-reviewed',
+                (
+                    'raw Unix `execve` environment',
+                    'HC_RESTART_VALUE survives Core save/restore',
+                    'Core conversion and persistence',
+                ),
+            ),
+            "a_restart_does_not_inherit_a_parent_panes_resume_token": (
+                'C-reviewed',
+                (
+                    'OSC7577_TOKEN is absent from the Core process',
+                    'stale token value does not appear in the child output',
+                    'not that the variable is absent from its environment',
+                ),
+            ),
+            "a_core_started_directly_restores_the_snapshot_before_adopting_holders": (
+                'C-reviewed',
+                (
+                    'starts `serve` directly',
+                    'private restart snapshot',
+                    'holder adoption',
+                ),
+            ),
+            "invalid_or_stale_snapshots_leave_the_fresh_environment_intact": (
+                'C-reviewed',
+                (
+                    'private restart snapshots',
+                    'machine/boot IDs',
+                    'directory fixture is removed by the test itself',
+                ),
+            ),
+            "a_failed_or_competing_start_does_not_consume_a_valid_snapshot": (
+                'C-reviewed',
+                (
+                    'startup fails',
+                    'snapshot remains',
+                    'deliberate stop removes it',
+                ),
+            ),
+            "stop_while_down_and_startup_remove_abandoned_environment_files": (
+                'C-reviewed',
+                (
+                    'private restart snapshot',
+                    'abandoned temporary file',
+                    'Core filesystem recovery cleanup',
+                ),
+            ),
+            "an_unsavable_environment_never_blocks_restart_or_sigterm": (
+                'C-reviewed',
+                (
+                    'private snapshot path a directory',
+                    'SIGTERM',
+                    'Core process resilience',
+                ),
+            ),
+            "sigterm_leaves_no_environment_for_the_next_fresh_start": (
+                'C-reviewed',
+                (
+                    'SIGTERM',
+                    'no snapshot remains',
+                    'fresh value',
+                ),
+            ),
+            "a_program_gets_no_display_whose_server_is_gone": (
+                'C-reviewed',
+                (
+                    'DISPLAY=:99999',
+                    'Core child-process environment filtering',
+                    'SDK display-facts negotiation',
+                ),
+            ),
+            "a_display_on_another_machine_stays": (
+                'C-reviewed',
+                (
+                    'DISPLAY=otherhost:0',
+                    'Remote X display environment policy',
+                    'SDK display-facts',
+                ),
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "environment.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in decisions) + "\n",
+                encoding="utf-8",
+            )
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc", source_sha256
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["class"], classification, name)
+                self.assertEqual(row["cfg"], "unix", name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                for assertion_scope in evidence:
+                    self.assertIn(assertion_scope, row["exclusion_or_action_reason"], name)
+
+            source.write_text(
+                source.read_text(encoding="utf-8") + "#[test] fn changed_source() {}\n",
+                encoding="utf-8",
+            )
+            rows = generate()
+            for name in decisions:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
 if __name__ == "__main__":
     unittest.main()

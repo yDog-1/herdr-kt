@@ -974,6 +974,228 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/exec.rs: kills Core while machine.exec owns a detached child, starts Core again, and asserts that Core reaps the orphan. This tests server crash-recovery and process ownership; the SDK does not implement or promise Core child-process recovery (issue #3; docs/spec/scope.md and security.md).',
         ),
+        'crates/herdr-core/tests/environment.rs::fresh_restart_replaces_the_base_without_losing_live_programs': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'B',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: the '
+                'ordinary `server.restart` is followed by output `1|dirty`, confirming the inherited FOO environment '
+                'is preserved when `environment` is omitted, as the pinned schema specifies. The final terminal PID assertion is '
+                'after both ordinary and CLI fresh restarts; it does not separately prove survival immediately after '
+                'the ordinary call. The later CLI `server restart --fresh` replaces the environment while the '
+                'program survives, but `--fresh` is not an SDK RPC parameter. Class B for the public omitted-'
+                'environment result; exclude caller-shell capture and CLI fresh-restart policy (OpenRPC '
+                'SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::fresh_restart_without_a_running_core_uses_the_caller_environment': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: saves a '
+                'Core restart snapshot, removes the caller variable, invokes the CLI `server restart --fresh` with no '
+                'Core running, and checks the newly launched program sees the current caller environment. This covers '
+                'Core startup and CLI fresh-restart handoff, not SDK parameters or RPC framing; public server.restart '
+                'replacement-environment behavior remains a separate SDK black-box test target and is not verified '
+                'in this inventory run (OpenRPC SHA-256 '
+                'bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_holder_winning_the_restart_race_restores_the_callers_environment': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'B',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: sends '
+                'JSON-RPC `server.restart` with an explicit environment, expects no RPC error, observes a replacement '
+                'server PID, verifies the live terminal PID is unchanged, and checks the new program sees the '
+                'supplied HC_CALLER_ONLY value rather than the old HC_RESTART_VALUE. These assertions map to the '
+                'public replacement-environment parameter and planned restart keeping programs alive; the '
+                'holder-election race and successor launch mechanism are Core internals and are not SDK guarantees '
+                '(OpenRPC SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::the_install_restart_starts_a_missing_core_without_the_callers_environment': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: runs the '
+                'packaged `scripts/restart-core.sh` with FOO_LEAK in the build shell, then asserts the started Core '
+                'program does not inherit it and gets the test HOME. These are installation-script and Core '
+                'child-process environment rules, not SDK RPC behavior (docs/spec/scope.md and transports.md; issue '
+                '#3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::the_install_restart_keeps_a_running_cores_environment': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: runs the '
+                'install restart script after changing the script shell environment, expects a replacement Core PID, '
+                'and checks an existing-Core variable survives while FOO_LEAK does not reach the child. The '
+                'script-selected Core environment and installation restart lifecycle are outside SDK responsibility; '
+                'server.restart RPC environment behavior remains a separate SDK test target (docs/spec/scope.md; '
+                'issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::fresh_restart_refuses_a_core_without_environment_handoff_support': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: a fake old '
+                'Core replies to `hello` with `features: []`, after which the fake peer asserts the CLI closes '
+                'without sending a restart request. This proves the CLI `server restart --fresh` refusal and '
+                'diagnostic only; it does not prove the peer process remains alive. Core also advertises the '
+                '`restart_environment` hello feature in a separate handshake contract; preserve that SDK capability '
+                'mapping without porting CLI refusal policy (crates/herdr-core/src/api.rs; issue #3; '
+                'docs/spec/scope.md).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::fresh_restart_refuses_an_in_progress_handoff_without_a_socket': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: holds '
+                'Core’s private lock without a socket and expects the CLI `server restart --fresh` to fail with a '
+                'startup/restart diagnostic. Lock ownership and user-facing CLI startup reporting are Core process '
+                'behavior, not SDK contract (docs/spec/scope.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::fresh_restart_warns_inside_a_herdr_terminal': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: runs CLI '
+                '`server restart --fresh` with HC_TERMINAL_ID and asserts success plus human warning text about '
+                'restarting outside Herdr. This is terminal-context CLI guidance, not an SDK RPC result or transport '
+                'behavior (docs/spec/scope.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_replacement_environment_is_validated_before_restarting': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'B',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: directly '
+                'calls JSON-RPC `server.restart` with an empty map, missing PATH, invalid key, and NUL value; each '
+                'returns the public `invalid_params` error kind and leaves the Core PID unchanged. Verify request '
+                'serialization, error decoding, and absence of a successful restart through the SDK; do not port '
+                'Core’s environment validator implementation (schema/hc.openrpc.json SHA-256 '
+                'bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::inherited_drive_entries_do_not_break_saving_or_restoring_environment': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: builds a '
+                'raw Unix `execve` environment containing Windows-style `=C:` entries, verifies Core does not panic '
+                'at startup, and checks HC_RESTART_VALUE survives Core save/restore. The decisive assertions concern '
+                'Core conversion and persistence of unusual OS environment entries; the empty restart RPC is only '
+                'setup, so this is not an SDK acceptance test for ordinary server.restart environment semantics '
+                '(issue #3; docs/spec/scope.md).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_restart_does_not_inherit_a_parent_panes_resume_token': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: asserts '
+                'OSC7577_TOKEN is absent from the Core process, saved restart snapshot, and holder process; the '
+                'terminal-output assertion checks only that the stale token value does not appear in the child '
+                'output, not that the variable is absent from its environment. This is Core-owned token filtering '
+                'and process-isolation policy; the SDK neither '
+                'launches Core-managed programs nor promises to remove that variable from server state '
+                '(docs/spec/security.md and scope.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_core_started_directly_restores_the_snapshot_before_adopting_holders': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: edits the '
+                'private restart snapshot to add a non-UTF-8 variable, starts `serve` directly, and checks restored '
+                'program environment, raw holder environment, live state, stop cleanup, and snapshot deletion. These '
+                'assertions target Core startup ordering, OS environment conversion, holder adoption, and snapshot '
+                'lifecycle; they are not SDK RPC implementation requirements (docs/spec/scope.md and security.md; '
+                'issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::invalid_or_stale_snapshots_leave_the_fresh_environment_intact': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: mutates '
+                'private restart snapshots to broken JSON, a directory, mismatched machine/boot IDs, expired/future '
+                'timestamps, missing metadata, invalid keys/values, or duplicate keys; fresh startup uses the new '
+                'environment. For non-directory invalid snapshots it asserts Core removes the rejected file; the '
+                'directory fixture is removed by the test itself after execution. Snapshot parsing and recovery are '
+                'Core storage policy, not '
+                'SDK contract (docs/spec/scope.md and security.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_failed_or_competing_start_does_not_consume_a_valid_snapshot': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: corrupts '
+                'the Core registry so direct `serve` startup fails and checks the snapshot remains; then verifies a '
+                'successful start consumes it, a competing starter does not, and deliberate stop removes it. These '
+                'are private Core startup race and handoff-file lifecycle assertions, not client RPC behavior '
+                '(docs/spec/scope.md and security.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::stop_while_down_and_startup_remove_abandoned_environment_files': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: places '
+                'saved bytes in the private restart snapshot and abandoned temporary file; stop while down removes '
+                'both, and next startup removes a recreated temporary file. This is Core filesystem recovery cleanup, '
+                'not SDK file RPC or transport behavior (docs/spec/scope.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::an_unsavable_environment_never_blocks_restart_or_sigterm': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: makes the '
+                'private snapshot path a directory and checks Core restart still changes the PID, or SIGTERM still '
+                'exits. Snapshot write failure handling and Unix signal shutdown are Core process resilience, not SDK '
+                'error contract; public server.restart RPC behavior must be tested independently under ordinary valid '
+                'state (docs/spec/scope.md and security.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::sigterm_leaves_no_environment_for_the_next_fresh_start': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: sends '
+                'SIGTERM, waits for the Core process to exit, checks no snapshot remains, then starts Core with a '
+                'fresh value and verifies a program sees it. Signal handling and snapshot cleanup are Core lifecycle '
+                'internals; the test does not exercise the SDK RPC path (docs/spec/scope.md and security.md; issue '
+                '#3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_program_gets_no_display_whose_server_is_gone': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: passes '
+                'DISPLAY=:99999 to Core and checks `hc exec` removes it before launching a child because the display '
+                'server is gone. This is Core child-process environment filtering; it is distinct from SDK '
+                'display-facts negotiation and does not establish a client RPC or frame guarantee (docs/spec/scope.md '
+                'and conformance.md; issue #3).'
+            ),
+        ),
+        'crates/herdr-core/tests/environment.rs::a_display_on_another_machine_stays': (
+            '4ed040f0b98c671d403c0fc1f7ef7d83d74ad409b7caa2af45e1a07f6a830afc',
+            'C-reviewed',
+            (
+                'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/environment.rs: passes '
+                'DISPLAY=otherhost:0 and checks the Core-launched program receives it unchanged. Remote X display '
+                'environment policy belongs to Core and the host process; it is not the SDK display-facts or terminal '
+                'stream contract (docs/spec/scope.md and conformance.md; issue #3).'
+            ),
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:
