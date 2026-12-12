@@ -1491,6 +1491,46 @@ def classify(path, name, file_sha256):
                 'stream contract (docs/spec/scope.md and conformance.md; issue #3).'
             ),
         ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::the_legacy_notice_reaches_stderr_once_even_before_the_core_has_started': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: calls the private legacy_notice_once helper twice with a Vec sink, checks one exact legacy upgrade notice in the captured output bytes and a Core state marker file. It does not capture process stderr. This is Core installer CLI output and local state bookkeeping, not SDK output or RPC behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::only_the_exact_bundle_executable_has_a_bundle_root': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: recognizes the exact `Herdr Core.app/Contents/MacOS/herdr-core` layout and rejects `/bin/herdr-core`, a mismatched executable filename, and paths with missing bundle components. This is Core installer bundle executable path recognition, not SDK path handling or a remote RPC contract (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::only_missing_processes_or_executables_are_safe_to_skip': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: permits skipping process executable lookup only for ESRCH and ENOENT, and rejects EPERM, EACCES, EIO, and an unknown error. This protects Core macOS process inventory before bundle reclamation; it does not define SDK transport or RPC error handling (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::live_paths_include_this_process': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: enumerates macOS live executable paths and asserts the canonical current executable is present. This is Core installer process enumeration, not SDK behavior or an application-owned process API (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::another_vendor_is_not_a_core_release': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: rejects `/bin/ls` as a signed Core app even when local-build allowance is enabled. This checks Core bundle code-signing identity, not SDK trust validation for the byte-stream connection (docs/spec/scope.md and security.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::bundle_base_is_shared_by_active_retained_and_legacy_paths': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: maps active, version-retained, and legacy app bundle paths to their shared installation base. This is Core bundle installation directory selection, not SDK filesystem behavior (docs/spec/scope.md and transports.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::atomic_activation_preserves_old_inodes_and_recovers_interrupted_slots': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: swaps staged and active bundle contents atomically, preserves the old inode in the staging slot, leaves active content unchanged after a failed activation, and retains or reclaims prior versions according to process-inventory results, including unreadable inventory. This is Core macOS bundle replacement and live process retention, not SDK update behavior or RPC semantics (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_bundle.rs::reclaim_keeps_live_bundles_and_removes_unused_ones': (
+            '633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: keeps a bundle containing a live executable path and removes an unused bundle directory. This is Core installer bundle reclamation, not SDK cleanup behavior or client-visible stream state (docs/spec/scope.md; issue #3).',
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:

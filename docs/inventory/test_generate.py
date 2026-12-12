@@ -3823,6 +3823,82 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(row["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
+    def test_macos_bundle_tests_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "the_legacy_notice_reaches_stderr_once_even_before_the_core_has_started": (
+                "C-reviewed", ("legacy upgrade notice", "Vec sink", "does not capture process stderr", "Core state marker", "not SDK output"),
+            ),
+            "only_the_exact_bundle_executable_has_a_bundle_root": (
+                "C-reviewed", ("bundle executable path recognition", "Core installer bundle", "not SDK path handling"),
+            ),
+            "only_missing_processes_or_executables_are_safe_to_skip": (
+                "C-reviewed", ("macOS process inventory", "ESRCH", "ENOENT", "SDK transport"),
+            ),
+            "live_paths_include_this_process": (
+                "C-reviewed", ("Core installer process enumeration", "current executable", "not SDK behavior"),
+            ),
+            "another_vendor_is_not_a_core_release": (
+                "C-reviewed", ("Core bundle code-signing identity", "not SDK trust validation"),
+            ),
+            "bundle_base_is_shared_by_active_retained_and_legacy_paths": (
+                "C-reviewed", ("Core bundle installation directory", "not SDK filesystem behavior"),
+            ),
+            "atomic_activation_preserves_old_inodes_and_recovers_interrupted_slots": (
+                "C-reviewed", ("Core macOS bundle replacement", "live process retention", "not SDK update behavior"),
+            ),
+            "reclaim_keeps_live_bundles_and_removes_unused_ones": (
+                "C-reviewed", ("Core installer bundle reclamation", "live executable", "not SDK cleanup behavior"),
+            ),
+        }
+        test_id_prefix = "Core:crates/herdr-core/src/platform/macos_bundle.rs::"
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "macos_bundle.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "633a5b7ab0ce123255b05c7d6a2d07753e88852bc3b78b808a78f0c0be4ff800",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, evidence) in expected.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], classification, name)
+                for fragment in evidence:
+                    self.assertIn(fragment, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
 
 if __name__ == "__main__":
     unittest.main()
