@@ -1526,6 +1526,16 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: recognizes the exact `Herdr Core.app/Contents/MacOS/herdr-core` layout and rejects `/bin/herdr-core`, a mismatched executable filename, and paths with missing bundle components. This is Core installer bundle executable path recognition, not SDK path handling or a remote RPC contract (docs/spec/scope.md; issue #3).',
         ),
+        'crates/herdr-core/tests/cli_docs.rs::help_reference_and_examples_are_current': (
+            'c6805696625a837f7ab35654562ef6f297b50b2a570f18055d08d3f546b45759',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/cli_docs.rs: invokes the built Core CLI help, compares the generated command reference with docs/commands.md, and checks Markdown command examples against the discovered CLI commands and flags. These assertions verify generated CLI documentation stays synchronized with shipped help; they do not test RPC serialization, results, or wire behavior exposed by the SDK (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/tests/cli_docs.rs::checker_catches_drift_without_treating_program_arguments_as_hc_flags': (
+            'c6805696625a837f7ab35654562ef6f297b50b2a570f18055d08d3f546b45759',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/cli_docs.rs: supplies valid and invalid command-line text to the Markdown checker, including unknown subcommands and flags, and verifies quoted payloads and program arguments are treated as opaque rather than parsed as `hc` flags. This tests Core CLI documentation-checker behavior, not an SDK operation, RPC mapping, or wire contract (docs/spec/scope.md; issue #3).',
+        ),
         'crates/herdr-core/tests/update.rs::an_up_to_date_binary_restarts_only_an_older_running_core': (
             '4523edc9f8f6471eb63ba884f8f89d755db6480409cb3dbf8b441e28e139361e',
             'C-reviewed',

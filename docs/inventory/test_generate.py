@@ -439,6 +439,60 @@ class GenerateInventoryTests(unittest.TestCase):
                 self.assertEqual(decisions[name][0], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", decisions[name][1], name)
 
+    def test_cli_documentation_tests_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "help_reference_and_examples_are_current": (
+                "generated CLI documentation stays synchronized with shipped help",
+                "checks Markdown command examples against the discovered CLI commands and flags",
+                "do not test RPC serialization, results, or wire behavior exposed by the SDK",
+            ),
+            "checker_catches_drift_without_treating_program_arguments_as_hc_flags": (
+                "supplies valid and invalid command-line text",
+                "unknown subcommands and flags",
+                "program arguments are treated as opaque",
+                "not an SDK operation, RPC mapping, or wire contract",
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "cli_docs.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "c6805696625a837f7ab35654562ef6f297b50b2a570f18055d08d3f546b45759",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row[5:7] for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            decisions = generate()
+            for name, markers in expected.items():
+                self.assertEqual(decisions[name][0], "C-reviewed", name)
+                for marker in markers:
+                    self.assertIn(marker, decisions[name][1], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decisions = generate()
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_discovers_async_tokio_test(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
