@@ -3317,5 +3317,79 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(row["class"], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
 
+    def test_systemd_platform_assertions_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        evidence = {
+            "linger_marker_is_rechecked_after_admin_changes": ("false before", "true after creating", "false after removing"),
+            "escaped_account_marker_is_rechecked": ("account name DOMAIN", "false before", "true after creating", "false after removing"),
+            "stalled_policy_query_does_not_block_and_is_reaped": ("sleeps 30 seconds", "250 ms setup deadline", "100 logout_linger calls", "child PID is gone"),
+            "missing_linger_warns_only_with_a_known_finite_stop_delay": ("finite and zero delays", "disabled linger returns Some(false)", "enabled linger still returns Some(true)"),
+            "linger_does_not_wait_for_loginctl": ("under 500 ms", "joins its worker"),
+            "missing_loginctl_is_best_effort": ("nonexistent executable", "worker creation and join"),
+            "a_service_keeps_the_callers_paths_but_not_its_ssh_login": ("SSH_CONNECTION", "SSH_AUTH_SOCK", "INVOCATION_ID", "DISPLAY"),
+            "a_service_command_line_holds_no_values_and_no_expansions": ("omits secret-canary", "includes EnvironmentFile=", "UnsetEnvironment=HC_SCOPE", "OOMPolicy=continue", "excludes ManagedOOM", "changes `/run/${USER}.sock` to `/run/$${USER}.sock`"),
+            "el8_services_keep_the_callers_directory_without_newer_options": ("cwd containing spaces", "OOMPolicy", "simple service type", "journal stderr"),
+            "restart_unsets_each_environment_name_only_once": ("versions 239 and 252", "UnsetEnvironment=HC_SCOPE SSH_CONNECTION"),
+            "newer_systemd_keeps_direct_exec_and_append_logging": ("versions 240, 243, and 259", "OOMPolicy only from 243", "service_command_args"),
+            "older_systemd_appends_logs_without_changing_the_main_pid": ("main child PID", "empty captured stderr", "prior line"),
+            "shutdown_stops_every_core_before_its_holders_even_after_a_restart": ("After shutdown guard", "Before dependency", "distinct guard", "checks generated unit ordering dependencies"),
+            "environment_file_quotes_values_without_shell_expansion": ("empty value", "dollar signs", "backticks", "carriage returns"),
+            "environment_file_and_directory_are_private": ("mode 0700", "mode 0600", "secret-canary", "rejects reuse"),
+            "manager_environment_decodes_busctl_strings_without_evaluating_values": ("escaped quote/backslash/dollar/backtick", "UTF-8 octal bytes", "empty array"),
+            "manager_environment_rejects_malformed_or_partial_replies": ("wrong D-Bus types", "unterminated strings", "out-of-range bytes", "NUL"),
+            "programs_get_the_desktop_the_manager_has_now": ("SSH_AUTH_SOCK", "manager value", "PATH and DISPLAY"),
+        }
+        source_text = "#[cfg(test)]\nmod tests {\n" + "".join(
+            f"#[test] fn {name}() {{}}\n" for name in evidence
+        ) + "}\n"
+        test_id_prefix = "Core:crates/herdr-core/src/platform/systemd.rs::"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "systemd.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            self.assertEqual(len(rows), len(evidence))
+            for name, assertions in evidence.items():
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["file_sha256"], source_sha256)
+                self.assertEqual(row["class"], "C-reviewed", name)
+                for assertion in assertions:
+                    self.assertIn(assertion, row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in evidence:
+                row = rows[test_id_prefix + name]
+                self.assertEqual(row["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+
+
 if __name__ == "__main__":
     unittest.main()

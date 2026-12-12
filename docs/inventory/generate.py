@@ -419,6 +419,96 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/cli/tests.rs: asserts Core CLI picker labels prefer the human-facing where/name values and otherwise use the folder, omitting internal labels. This presentation rule lives in crates/herdr-core/src/cli/output.rs::items and picker::plain; it is not part of the SDK wire or typed RPC contract (docs/spec/scope.md).',
         ),
+        'crates/herdr-core/src/platform/systemd.rs::linger_marker_is_rechecked_after_admin_changes': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: checks that linger_enabled reads false before the account marker exists, true after creating it, and false after removing it. This is Core systemd service-retention policy and a local marker lookup, not an SDK RPC, wire, or client-transport behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::escaped_account_marker_is_rechecked': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: uses the account name DOMAIN\\\\o\'né, checks linger_enabled is false before its escaped marker exists, true after creating the marker, and false after removing it. The assertions cover Core systemd account-marker path encoding and rereading, not a public SDK or protocol contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::stalled_policy_query_does_not_block_and_is_reaped': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: starts a fake busctl process that sleeps 30 seconds, requires it to start within the 250 ms setup deadline, runs 100 logout_linger calls within another 250 ms, expects stop_delay_command to return None, and asserts the child PID is gone. This verifies Core systemd policy-query timeout, executor responsiveness, and child reaping, not SDK transport or RPC behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::missing_linger_warns_only_with_a_known_finite_stop_delay': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: for finite and zero delays, checks disabled linger returns Some(false) and enabled linger returns Some(true); unknown linger returns None. For overflow, malformed, or missing delays, checks disabled or unknown linger returns None while enabled linger still returns Some(true). These are Core logout-survival warning and systemd policy calculations, not an SDK result or guarantee (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::linger_does_not_wait_for_loginctl': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: passes a one-second shell command to enable_linger, joins its worker, and requires enable_linger itself to return in under 500 ms. This is Core startup delegation for loginctl and does not exercise a public SDK operation or connection (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::missing_loginctl_is_best_effort': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: invokes enable_linger with a nonexistent executable and requires that worker creation and join succeed. This is best-effort Core loginctl/service setup, not a public SDK error or transport contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::a_service_keeps_the_callers_paths_but_not_its_ssh_login': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: service_env keeps HC_SESSION and PATH while filtering SSH_CONNECTION, SSH_AUTH_SOCK, INVOCATION_ID, RUNTIME_DIRECTORY, and BASH_FUNC_f%%; a desktop environment retains DISPLAY. These assertions specify Core systemd service-environment construction, not caller-supplied terminal.run environment or SDK transport behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::a_service_command_line_holds_no_values_and_no_expansions': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: unit_args omits secret-canary, includes EnvironmentFile=/run/user/1/hc-hold-1/environment, RuntimeDirectory=hc-hold-1, RuntimeDirectoryMode=0700, RuntimeDirectoryPreserve=restart, UnsetEnvironment=HC_SCOPE, OOMPolicy=continue, WorkingDirectory=/, --service-type=exec, and StandardError=append:/s/x.log, and excludes ManagedOOM; literal changes `/run/${USER}.sock` to `/run/$${USER}.sock` so systemd does not expand `$USER`. These are Core unit-file security and compatibility settings, not SDK parameters or guarantees (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::el8_services_keep_the_callers_directory_without_newer_options': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: for systemd 239, preserves a cwd containing spaces and percent text, omits OOMPolicy and newer working-directory options, selects simple service type and journal stderr, and excludes exec/append-stderr settings. This is Core compatibility across systemd versions, outside the SDK RPC and wire contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::restart_unsets_each_environment_name_only_once': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: for systemd versions 239 and 252, duplicate SSH_CONNECTION and HC_SCOPE inputs produce one UnsetEnvironment=HC_SCOPE SSH_CONNECTION argument. This checks Core unit-argument deduplication during restart setup, not SDK request serialization (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::newer_systemd_keeps_direct_exec_and_append_logging': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: for versions 240, 243, and 259, expects direct exec and append logging, enables OOMPolicy only from 243, and preserves the executable plus argv in service_command_args. These are Core-owned version-dependent systemd launch settings, not an SDK or RPC contract (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::older_systemd_appends_logs_without_changing_the_main_pid': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: launches the legacy stderr-forwarding command, requires success and empty captured stderr, and checks the log keeps its prior line followed by the main child PID and a literal argument containing shell metacharacters. This validates Core systemd log appending and command escaping, not SDK byte-stream or RPC behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::shutdown_stops_every_core_before_its_holders_even_after_a_restart': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: serve units share the same After shutdown guard across restart, hold units receive the matching Before dependency, and another session gets a distinct guard. The test checks generated unit ordering dependencies, not units actually stopping. This tests Core service shutdown ordering and unit naming, not client-visible server.restart behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::environment_file_quotes_values_without_shell_expansion': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: environment_file serializes an empty value and a value containing whitespace, newlines, quotes, backslashes, dollar signs, backticks, and carriage returns into systemd environment-file syntax. This is Core service environment-file escaping, not SDK serialization or JSON-RPC behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::environment_file_and_directory_are_private': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: write_environment creates a directory with mode 0700 and a file with mode 0600, writes the secret-canary value, rejects reuse of the same directory name, and leaves the original file unchanged. This covers private Core launcher files and filesystem permissions, not SDK file RPC or transport behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::manager_environment_decodes_busctl_strings_without_evaluating_values': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: parses busctl arrays with empty values, spaces, escaped quote/backslash/dollar/backtick, newline/carriage-return/tab, UTF-8 octal bytes, control escapes, and raw UTF-8, and recognizes an empty array. This tests Core D-Bus manager-environment parsing for process startup, not the SDK JSON-RPC or stream parser (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::manager_environment_rejects_malformed_or_partial_replies': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: rejects wrong D-Bus types, invalid/missing array counts, unterminated strings, count mismatches, extra values, adjacent unseparated strings, unknown or malformed octal escapes, out-of-range bytes, and NUL. These are Core-private busctl environment parser errors, not SDK input validation or protocol errors (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/platform/systemd.rs::programs_get_the_desktop_the_manager_has_now': (
+            'c90384b27da19fd4ad9f03d06c088bdff4141b411eb84dddad9685bd686bc864',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: apply_session replaces SSH_AUTH_SOCK with the manager value while leaving PATH and DISPLAY unchanged. This asserts which manager-owned variables Core applies to programs in a systemd session, not an SDK RPC, caller environment override, or wire guarantee (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/environment_tests.rs::a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks': (
             'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
             'B',
