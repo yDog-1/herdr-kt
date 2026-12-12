@@ -9,6 +9,56 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_windows_foreground_tests_are_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "the_newest_program_the_shell_started_is_in_front": (
+                "C-reviewed", "shell with no child", "newest direct child", "conhost.exe", "grandchild helper", "public Foreground record"
+            ),
+            "a_direct_program_keeps_its_place_when_it_starts_a_helper": (
+                "C-reviewed", "direct `node.exe` root", "cmd.exe", "PwSh.EXE", "powershell.exe", "nu.exe", "bash", "sh.exe"
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "windows_foreground.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "beba0bc34d0b385b65e2b1f00d3a6022f32a5b7b2afe982ec815eb0f98b74d38",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                rows = csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")
+                return {row[3]: row[5:7] for row in rows}
+
+            decisions = generate()
+            for name, (classification, *markers) in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                for marker in markers:
+                    self.assertIn(marker, decisions[name][1], name)
+                self.assertIn("Core's Windows foreground-selection policy", decisions[name][1], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decisions = generate()
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_windows_path_expansion_is_classified_and_fails_closed(self):
         import csv
         import hashlib

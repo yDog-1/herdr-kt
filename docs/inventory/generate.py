@@ -639,6 +639,16 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/systemd.rs: apply_session replaces SSH_AUTH_SOCK with the manager value while leaving PATH and DISPLAY unchanged. This asserts which manager-owned variables Core applies to programs in a systemd session, not an SDK RPC, caller environment override, or wire guarantee (docs/spec/scope.md).',
         ),
+        'crates/herdr-core/src/platform/windows_foreground.rs::the_newest_program_the_shell_started_is_in_front': (
+            'beba0bc34d0b385b65e2b1f00d3a6022f32a5b7b2afe982ec815eb0f98b74d38',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_foreground.rs: asserts that a shell with no child has no selected foreground child, then chooses the newest direct child of a known shell, excludes `conhost.exe`, and ignores a grandchild helper started by the selected program. This is Core\'s Windows foreground-selection policy. The public Foreground record carries the resulting pid, name, argv, and cwd, but OpenRPC does not make Core\'s child-selection algorithm a client responsibility (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/scope.md). SDK coverage should verify decoding and delivery of Foreground records, not port this Core process heuristic.',
+        ),
+        'crates/herdr-core/src/platform/windows_foreground.rs::a_direct_program_keeps_its_place_when_it_starts_a_helper': (
+            'beba0bc34d0b385b65e2b1f00d3a6022f32a5b7b2afe982ec815eb0f98b74d38',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_foreground.rs: asserts that a direct `node.exe` root does not gain a foreground child when it starts `ping.exe`, while `cmd.exe`, `PwSh.EXE`, `powershell.exe`, `nu.exe`, `bash`, and `sh.exe` roots select their direct child. This is Core\'s Windows foreground-selection policy, including its shell-name recognition list. The test does not assert SDK serialization or decoding behavior (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/windows_env.rs::path_expands_user_and_late_added_system_variables': (
             'da1f76448e0b961ba533561caf6b200aa565f8770a619c5278d2ab76b1a54f53',
             'C-reviewed',
