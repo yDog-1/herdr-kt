@@ -4097,6 +4097,135 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
             self.assertEqual(row["class"], "C-unreviewed", name)
             self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
 
+    def test_update_and_upgrade_tests_are_classified_per_assertion_and_fail_closed(self):
+        import csv
+        import hashlib
+        import json
+
+        expected = {
+            "update.rs": {
+                "an_up_to_date_binary_restarts_only_an_older_running_core": (
+                    "C-reviewed", "local release manifest", "equal-version update", "absent Core", "unknown", "latest status", "without `--version`", "both `0.0.0` cases", "must request restart", "`restarted: true`", "current package version", "Core updater version-selection"
+                ),
+                "an_install_in_a_read_only_folder_explains_how_to_update_it": (
+                    "B", "server.status.installed_by", "public nullable/string field", "read-only directory", "error.kind == refused", "exact message that `<canonical-dir>` is not writable by you", "exact hint `update herdr-core the way it was installed (package manager, or sudo)`", "CLI stderr JSON", "skips when run as root"
+                ),
+                "update_from_a_file_swaps_hc_and_keeps_everything_running": (
+                    "B", "terminal.run", "terminal `send` and `terminal.read` results", "ENV:unset|original|unset", "ENV:1|override|unset", "canonical executable path", "`was`/`now` prefixes", "symlink", "older/junk executables", "absence of `.new` files", "tests/common/mod.rs::text", "SHA-256 a0571f23b160eb1cf42095d43ad2c2fdc6e304d408cdb50ce58c052b0fa3b4ae"
+                ),
+            },
+            "upgrade.rs": {
+                "draft_handover_works_with_a_previous_core_in_both_directions": (
+                    "B", "terminal.get.screen", "screen-fidelity metadata", "sends `x`", "sending `y`", "within two seconds", "terminal.read", "does not assert a new attach after restart", "legacy draft field", "`HC_OLD_BIN` is absent", "tests/common/mod.rs::text", "SHA-256 a0571f23b160eb1cf42095d43ad2c2fdc6e304d408cdb50ce58c052b0fa3b4ae"
+                ),
+                "an_old_retained_holder_restores_the_new_cores_environment_after_raw_restart": (
+                    "B", "`server.restart` through raw JSON-RPC", "reply has no `error` member", "does not validate the result object", "exact inherited environment equality", "existing terminal accepts input", "CLI `read` output contains `got-after`", "does not exercise an SDK reconnect", "`HC_OLD_BIN` is absent", "tests/common/mod.rs::text", "SHA-256 a0571f23b160eb1cf42095d43ad2c2fdc6e304d408cdb50ce58c052b0fa3b4ae"
+                ),
+                "a_materialized_or_replaced_executable_can_start_its_first_holder": (
+                    "C-reviewed", "both iterations install a replacement", "original Core PID remains current", "holder.current == true", "first-holder output", "SIGKILL", "new PID", "/proc/", "terminal state as `live`", "host-process supervision"
+                ),
+                "an_update_keeps_terminals_and_machines_running": (
+                    "B", "checks local terminal `state: live`, `name: echo`", "finished terminal has `state: finished`, exit code 5", "finished-early", "Remote assertions run only", "machine.list", "`hc machine ls`", "remains in the list", "Remote assertions run only when old CLI help advertises `machine add`", "`run` warning is checked only when the older Core lacks `--bg`", "`put`/`needs_update` assertion runs only when the older CLI lacks `put`", "`HC_OLD_BIN` is absent", "tests/common/mod.rs::text", "SHA-256 a0571f23b160eb1cf42095d43ad2c2fdc6e304d408cdb50ce58c052b0fa3b4ae"
+                ),
+            },
+        }
+        pinned_sha256 = {
+            "update.rs": "4523edc9f8f6471eb63ba884f8f89d755db6480409cb3dbf8b441e28e139361e",
+            "upgrade.rs": "d12c20a44db89747258b7fdcb34f35121a75700b5bb94dd45cc5e8ec9f8f6fec",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8"), encoding="utf-8")
+            sources = {}
+            fixture_hashes = {}
+            fixture_contents = {}
+            for filename, tests in expected.items():
+                source = core / "crates" / "herdr-core" / "tests" / filename
+                source.parent.mkdir(parents=True, exist_ok=True)
+                cfg = "#![cfg(unix)]\n"
+                functions = []
+                for name in tests:
+                    test_cfg = '#[cfg(target_os = "linux")]\n' if name == "a_materialized_or_replaced_executable_can_start_its_first_holder" else ""
+                    functions.append(f"{test_cfg}#[test] fn {name}() {{}}")
+                source_text = cfg + "\n".join(functions) + "\n"
+                source.write_text(source_text, encoding="utf-8")
+                fixture_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+                fixture_hashes[filename] = fixture_hash
+                fixture_contents[filename] = source_text
+                sources[filename] = source
+                generator.write_text(
+                    generator.read_text(encoding="utf-8").replace(pinned_sha256[filename], fixture_hash),
+                    encoding="utf-8",
+                )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["test_id"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            self.assertEqual(len(rows), sum(map(len, expected.values())))
+            for filename, tests in expected.items():
+                for name, (classification, *evidence) in tests.items():
+                    test_id = f"Core:crates/herdr-core/tests/{filename}::{name}"
+                    row = rows[test_id]
+                    self.assertEqual(row["file_sha256"], fixture_hashes[filename], test_id)
+                    self.assertEqual(row["class"], classification, test_id)
+                    expected_cfg = 'unix;target_os = "linux"' if name == "a_materialized_or_replaced_executable_can_start_its_first_holder" else "unix"
+                    self.assertEqual(row["cfg"], expected_cfg, test_id)
+                    reason = row["exclusion_or_action_reason"]
+                    for marker in evidence:
+                        self.assertIn(marker, reason, test_id)
+                    self.assertIn("d21484342a1431b018f41e753b328ad049983649", reason)
+                    if classification == "B":
+                        self.assertIn("schema/hc.openrpc.json", reason, test_id)
+                        self.assertIn("SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", reason, test_id)
+                        self.assertIn("docs/spec/scope.md", reason, test_id)
+                        if name != "an_install_in_a_read_only_folder_explains_how_to_update_it":
+                            self.assertIn("schema/README.md", reason, test_id)
+                            self.assertIn("SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b", reason, test_id)
+
+            draft_reason = rows["Core:crates/herdr-core/tests/upgrade.rs::draft_handover_works_with_a_previous_core_in_both_directions"]["exclusion_or_action_reason"]
+            self.assertIn("not an assertion that displayed text equals `exact`", draft_reason)
+            self.assertNotIn("requires the displayed text to remain `exact`", draft_reason)
+            self.assertNotIn("attach recovery across Core restarts", draft_reason)
+            update_reason = rows["Core:crates/herdr-core/tests/update.rs::update_from_a_file_swaps_hc_and_keeps_everything_running"]["exclusion_or_action_reason"]
+            self.assertNotIn("terminal stream I/O", update_reason)
+            remote_reason = rows["Core:crates/herdr-core/tests/upgrade.rs::an_update_keeps_terminals_and_machines_running"]["exclusion_or_action_reason"]
+            self.assertNotIn("remote event", remote_reason)
+            self.assertNotIn("stream I/O", remote_reason)
+
+            schema_path = pathlib.Path(__file__).resolve().parents[2] / "schema" / "hc.openrpc.json"
+            schema_bytes = schema_path.read_bytes()
+            self.assertEqual(hashlib.sha256(schema_bytes).hexdigest(), "bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8")
+            methods = {method["name"] for method in json.loads(schema_bytes)["methods"]}
+            self.assertIn("machine.list", methods)
+            self.assertNotIn("machine.ls", methods)
+
+            for changed_filename, source in sources.items():
+                for filename, original in fixture_contents.items():
+                    sources[filename].write_text(original, encoding="utf-8")
+                source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+                rows = generate()
+                for filename, tests in expected.items():
+                    for name, (classification, *_) in tests.items():
+                        row = rows[f"Core:crates/herdr-core/tests/{filename}::{name}"]
+                        if filename == changed_filename:
+                            self.assertEqual(row["class"], "C-unreviewed", name)
+                            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"], name)
+                        else:
+                            self.assertEqual(row["class"], classification, name)
+                            self.assertEqual(row["file_sha256"], fixture_hashes[filename], name)
+
 
 if __name__ == "__main__":
     unittest.main()
