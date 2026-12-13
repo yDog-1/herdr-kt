@@ -2,6 +2,7 @@ package dev.herdr.sdk.conformance
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
@@ -29,11 +30,14 @@ class PinnedCoreFixture private constructor(
     private val environment: Map<String, String>,
 ) : AutoCloseable {
     private val connections = mutableListOf<Connection>()
+    private var serverStopped = false
 
     fun connect(): Connection {
         val stderr = root.resolve("connect-stderr-${connections.size}.log")
         val builder =
-            ProcessBuilder(binary.toString(), "connect")
+            // A JVM launcher can inherit SIGHUP as SIG_IGN, which survives fork and exec, so a
+            // polite kill would escalate to TERM. Reset it so terminal signal results match Core's.
+            ProcessBuilder("env", "--default-signal=HUP", binary.toString(), "connect")
                 .directory(root.toFile())
                 .redirectError(stderr.toFile())
         builder.environment().clear()
@@ -50,6 +54,7 @@ class PinnedCoreFixture private constructor(
         private val output: OutputStream = process.outputStream
         private val stashedLines = ArrayDeque<JsonObject>()
         private val stashedFrames = ArrayDeque<Frame>()
+        private var framed = false
 
         /** Sends one JSON line and returns the reply with the matching ID, stashing notices. */
         fun callJson(
@@ -60,7 +65,11 @@ class PinnedCoreFixture private constructor(
             writeLine("""{"jsonrpc":"2.0","id":$id,"method":"$method","params":$params}""")
             while (true) {
                 val reply = readNewJsonLine()
-                if (reply.intValue("id") == id) return reply
+                if (reply.intValue("id") == id) {
+                    val framedReply = reply.objectValue("result")?.get("framed")
+                    if (method == "hello" && framedReply?.jsonPrimitive?.boolean == true) framed = true
+                    return reply
+                }
                 stashedLines.addLast(reply)
             }
         }
@@ -76,6 +85,7 @@ class PinnedCoreFixture private constructor(
         }
 
         fun writeLine(line: String) {
+            check(!framed) { "a plain JSON line after a framed hello is a malformed frame; use callFramed" }
             try {
                 synchronized(output) {
                     output.write((line + "\n").toByteArray())
@@ -167,6 +177,16 @@ class PinnedCoreFixture private constructor(
             },
         )
 
+        fun sendFocus(
+            channel: Int,
+            focused: Boolean,
+        ) = writeFrame(channel, FOCUS, byteArrayOf(if (focused) 1 else 0))
+
+        fun sendFacts(
+            channel: Int,
+            facts: String,
+        ) = writeFrame(channel, FACTS, facts.toByteArray())
+
         fun sendClose(channel: Int) = writeFrame(channel, CLOSE, ByteArray(0))
 
         private fun littleEndian(
@@ -244,8 +264,9 @@ class PinnedCoreFixture private constructor(
 
         private fun readLine(): String {
             val bytes = ByteArrayOutputStream()
+            val deadline = deadlineIn(REPLY_TIMEOUT_SECONDS * 1000)
             while (true) {
-                awaitByte(deadlineIn(REPLY_TIMEOUT_SECONDS * 1000))
+                awaitByte(deadline)
                 val next = input.read()
                 if (next < 0) throw IllegalStateException("core closed its stream for session $session")
                 if (next == '\n'.code) return bytes.toString(Charsets.UTF_8.name())
@@ -297,7 +318,12 @@ class PinnedCoreFixture private constructor(
         }
     }
 
-    private fun stopServer() {
+    /**
+     * Stops this session's daemon, once. A later call, including the one in [close], does nothing,
+     * because a second `server stop` finds no running core and reports `stopped:false`.
+     */
+    fun stopServer() {
+        if (serverStopped) return
         val builder =
             ProcessBuilder(binary.toString(), "server", "stop")
                 .directory(root.toFile())
@@ -313,6 +339,7 @@ class PinnedCoreFixture private constructor(
         check(output.contains("\"stopped\":true")) {
             "server stop did not report stopped: $output"
         }
+        serverStopped = true
     }
 
     companion object {
@@ -321,6 +348,8 @@ class PinnedCoreFixture private constructor(
         const val CREDIT = 1
         const val CLOSE = 2
         const val RESIZE = 3
+        const val FOCUS = 4
+        const val FACTS = 5
         const val FRAME_HEADER = 9
         private const val REPLY_TIMEOUT_SECONDS = 20L
         private const val POLL_MILLIS = 2L

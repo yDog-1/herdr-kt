@@ -250,6 +250,212 @@ class PinnedCoreAttachContractTest {
         }
     }
 
+    /** `tests/m2.rs::size_follows_the_last_active_typing_viewer`. */
+    @Test
+    fun focusAndTypingDecideWhichViewerLeads() {
+        PinnedCoreFixture.start().use { core ->
+            val control = core.connect()
+            val address = run(control, 1, """{"argv":["sleep","60"]}""")
+
+            val aConn = framedConnection(core)
+            val a = Stream(aConn, attachChannel(aConn, 2, attachParams(address, 100, 30)))
+            a.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals(100 to 30, awaitSize(control, 2, address, 100, 30), "the first active viewer leads")
+
+            val bConn = framedConnection(core)
+            val b = Stream(bConn, attachChannel(bConn, 2, attachParams(address, 80, 24)))
+            b.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals(80 to 24, awaitSize(control, 3, address, 80, 24), "the newest active viewer leads")
+
+            val watchConn = framedConnection(core)
+            val watch =
+                Stream(watchConn, attachChannel(watchConn, 2, attachParams(address, 50, 10, ""","observe":true""")))
+            watch.awaitKind(PinnedCoreFixture.DATA)
+            assertSizeStays(control, 4, address, 80, 24, "an observer never leads the size")
+            watchConn.sendClose(watch.channel)
+            watch.awaitClose()
+
+            aConn.sendFocus(a.channel, true)
+            assertEquals(100 to 30, awaitSize(control, 5, address, 100, 30), "focus returns leadership")
+
+            bConn.sendData(b.channel, "x".toByteArray())
+            assertEquals(80 to 24, awaitSize(control, 6, address, 80, 24), "typing returns leadership")
+
+            bConn.sendClose(b.channel)
+            b.awaitClose()
+            assertEquals(100 to 30, awaitSize(control, 7, address, 100, 30), "a is the last active viewer")
+
+            aConn.sendClose(a.channel)
+            a.awaitClose()
+            assertEquals(200 to 120, awaitSize(control, 8, address, 200, 120), "no viewer leaves the headless size")
+        }
+    }
+
+    /** `tests/m2.rs::display_facts_do_not_take_size_leadership_from_an_active_viewer`. */
+    @Test
+    fun displayFactsNeverTakeSizeLeadership() {
+        PinnedCoreFixture.start().use { core ->
+            val control = core.connect()
+            val address = run(control, 1, """{"argv":["sleep","60"]}""")
+
+            val aConn = framedConnection(core)
+            val a = Stream(aConn, attachChannel(aConn, 2, attachParams(address, 100, 30)))
+            a.awaitKind(PinnedCoreFixture.DATA)
+            val bConn = framedConnection(core)
+            val b = Stream(bConn, attachChannel(bConn, 2, attachParams(address, 80, 24)))
+            b.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals(80 to 24, awaitSize(control, 2, address, 80, 24), "b leads after it attaches")
+
+            aConn.sendFacts(a.channel, """{"bg":"#ffffff"}""")
+            assertSizeStays(control, 3, address, 80, 24, "display facts never take leadership")
+
+            aConn.sendFacts(a.channel, """{"fg":"#010203","bg":"#000000","cell":[9,18]}""")
+            assertSizeStays(control, 4, address, 80, 24, "a cell fact never takes leadership")
+
+            aConn.sendFocus(a.channel, true)
+            assertEquals(
+                100 to 30,
+                awaitSize(control, 5, address, 100, 30),
+                "the same stream's FOCUS does lead, so the open stream is not why facts were ignored",
+            )
+
+            val echoConn = framedConnection(core)
+            val echoAddress = runFramed(echoConn, 2, """{"argv":["cat"]}""")
+            val echo = Stream(echoConn, attachChannel(echoConn, 2, attachParams(echoAddress, 80, 24)))
+            echo.awaitKind(PinnedCoreFixture.DATA)
+            echoConn.sendFacts(echo.channel, """{"bg":"#ffffff"}""" + '\n')
+            assertNoText(control, 3, echoAddress, "bg", "a FACTS payload never reaches the program as input")
+            echoConn.sendData(echo.channel, ("""{"bg":"#ffffff"}""" + '\r').toByteArray())
+            awaitReadText(control, 4, echoAddress, "bg")
+        }
+    }
+
+    /** `tests/m2.rs::first_paint_then_live_bytes_and_typing`, the `resumed` viewer case. */
+    @Test
+    fun resumedViewerRejoinsWithoutSizeLeadership() {
+        PinnedCoreFixture.start().use { core ->
+            val control = core.connect()
+            val address = run(control, 1, """{"argv":["sleep","60"]}""")
+
+            val aConn = framedConnection(core)
+            val a = Stream(aConn, attachChannel(aConn, 2, attachParams(address, 100, 30)))
+            a.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals(100 to 30, awaitSize(control, 2, address, 100, 30), "the active viewer leads")
+
+            val resumedConn = framedConnection(core)
+            val resumed =
+                Stream(resumedConn, attachChannel(resumedConn, 2, attachParams(address, 70, 20, ""","resumed":true""")))
+            val paint = resumed.awaitKind(PinnedCoreFixture.DATA)
+            assertTrue(paint.payload.isNotEmpty(), "a resumed viewer still gets a first paint")
+            assertEquals(100 to 30, awaitSize(control, 3, address, 100, 30), "a resumed viewer never leads")
+
+            val cConn = framedConnection(core)
+            val c = Stream(cConn, attachChannel(cConn, 2, attachParams(address, 70, 20)))
+            c.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals(70 to 20, awaitSize(control, 4, address, 70, 20), "without resumed the viewer leads")
+        }
+    }
+
+    /** `tests/m2.rs::first_paint_then_live_bytes_and_typing`, the `history` scrollback case. */
+    @Test
+    fun historyPrependsScrollbackToTheFirstPaint() {
+        PinnedCoreFixture.start().use { core ->
+            val control = core.connect()
+            val program = "i=0; while [ \$i -lt 300 ]; do i=\$((i+1)); echo line-\$i; done; sleep 60"
+            val address = run(control, 1, """{"argv":["sh","-c","$program"]}""")
+            awaitReadText(control, 2, address, "line-300")
+
+            val plain = paintLineNumbers(core, address, "")
+            val withHistory = paintLineNumbers(core, address, ""","history":8""")
+            assertEquals(
+                plain.first() - 8,
+                withHistory.first(),
+                "history replays the eight lines before the paint: $plain vs $withHistory",
+            )
+            assertEquals(
+                plain.size + 8,
+                withHistory.size,
+                "history adds exactly eight lines: $plain vs $withHistory",
+            )
+            assertEquals(
+                (plain.first() - 8 until plain.first()).toSet(),
+                withHistory - plain,
+                "the second paint adds only the older lines",
+            )
+            assertEquals(emptySet(), plain - withHistory, "history only prepends lines")
+            assertFalse(1 in plain, "a paint without history stops above line 1: $plain")
+            assertTrue(1 in paintLineNumbers(core, address, ""","history":300"""), "history=300 reaches line 1")
+        }
+    }
+
+    /** `tests/m2.rs::viewers_learn_when_the_program_ends`, the `killed` case. */
+    @Test
+    fun killedProgramClosesWithItsSignal() {
+        PinnedCoreFixture.start().use { core ->
+            val conn = framedConnection(core)
+            val address = runFramed(conn, 2, """{"argv":["sleep","60"]}""")
+            val attach = conn.callFramed(3, "terminal.attach", attachParams(address, 80, 24))
+            val stream = Stream(conn, attach.objectValue("result")!!.intValue("channel")!!)
+            stream.awaitKind(PinnedCoreFixture.DATA)
+
+            val killed = conn.callFramed(4, "terminal.kill", terminalParams(address)).objectValue("result")!!
+            assertEquals("finished", killed.textValue("state"))
+            assertEquals("killed", killed.textValue("reason"))
+            assertEquals(1, killed.intValue("signal"), "a polite kill hangs up first: $killed")
+            assertEquals("null", killed["exit_code"]!!.jsonPrimitive.content, "a signalled exit has no code")
+
+            val close = stream.awaitClose()
+            val reason = assertNotNull(stream.closeReason, "CLOSE payload: ${close.payload}")
+            assertEquals("killed", reason.textValue("reason"))
+            assertEquals("null", reason["exit_code"]!!.jsonPrimitive.content)
+            assertEquals(1, reason.intValue("signal"))
+            assertTrue(reason.longValue("finished_ms")!! > 0)
+        }
+    }
+
+    /** `tests/m2.rs::viewers_learn_when_the_program_ends`, the `server_stop` case. */
+    @Test
+    fun serverStopClosesViewersWithServerStop() {
+        PinnedCoreFixture.start().use { core ->
+            val conn = framedConnection(core)
+            val address = runFramed(conn, 2, """{"argv":["sleep","60"]}""")
+            val attach = conn.callFramed(3, "terminal.attach", attachParams(address, 80, 24))
+            val stream = Stream(conn, attach.objectValue("result")!!.intValue("channel")!!)
+            stream.awaitKind(PinnedCoreFixture.DATA)
+
+            core.stopServer()
+
+            val close = stream.awaitClose()
+            val reason = assertNotNull(stream.closeReason, "CLOSE payload: ${close.payload}")
+            assertEquals("server_stop", reason.textValue("reason"))
+            assertEquals("null", reason["exit_code"]!!.jsonPrimitive.content)
+            assertTrue(reason.longValue("finished_ms")!! > 0)
+            core.stopServer()
+        }
+    }
+
+    /** `tests/m1.rs::spawn_failure_is_reported_and_leaves_nothing_running`. */
+    @Test
+    fun spawnFailureLeavesNoTerminalBehind() {
+        PinnedCoreFixture.start().use { core ->
+            val conn = core.connect()
+            val before = conn.callJson(1, "terminal.list", """{"all":true}""").objectValue("result")!!
+            val beforeCount = before.arrayValue("terminals")!!.size
+
+            val failed = conn.callJson(2, "terminal.run", """{"argv":["/no/such/program"]}""")
+            assertEquals(-32000, failed.errorCode())
+            assertEquals("spawn_failed", failed.errorKind())
+
+            val after = conn.callJson(3, "terminal.list", """{"all":true}""").objectValue("result")!!
+            val terminals = after.arrayValue("terminals")!!.map { it.jsonObject }
+            assertEquals(beforeCount, terminals.size, "a failed spawn leaves no terminal: $after")
+            assertTrue(
+                terminals.none { argvOf(it).contains("/no/such/program") },
+                "no record names the failed program: $after",
+            )
+        }
+    }
+
     /** A reading view over one attach channel: DATA, RESIZE, and CLOSE, with the bytes it saw. */
     private class Stream(
         private val conn: PinnedCoreFixture.Connection,
@@ -295,6 +501,14 @@ class PinnedCoreAttachContractTest {
 
         fun awaitClose(millis: Long = DEFAULT_MILLIS) = awaitKind(PinnedCoreFixture.CLOSE, millis)
 
+        fun awaitQuiet(millis: Long = SLOW_MILLIS) {
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
+            while (true) {
+                check(System.nanoTime() < deadline) { "channel $channel never went quiet after $bytes bytes" }
+                if (readWithin(QUIET_MILLIS) == null) return
+            }
+        }
+
         private fun record(frame: PinnedCoreFixture.Frame) {
             if (frame.channel != channel) return
             frames += frame
@@ -319,6 +533,70 @@ class PinnedCoreAttachContractTest {
 
     private fun framedConnection(core: PinnedCoreFixture): PinnedCoreFixture.Connection =
         core.connect().also { it.callJson(1, "hello", """{"framed":true}""") }
+
+    private fun attachChannel(
+        conn: PinnedCoreFixture.Connection,
+        id: Int,
+        params: String,
+    ): Int = conn.callFramed(id, "terminal.attach", params).objectValue("result")!!.intValue("channel")!!
+
+    private fun assertSizeStays(
+        conn: PinnedCoreFixture.Connection,
+        id: Int,
+        address: String,
+        cols: Int,
+        rows: Int,
+        why: String,
+        millis: Long = SETTLE_MILLIS,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
+        var reads = 0
+        while (true) {
+            val record = get(conn, id, address)
+            assertEquals(cols to rows, sizeOf(record), "$why: $record")
+            assertEquals("live", record.textValue("state"), "$why: $record")
+            reads++
+            if (System.nanoTime() >= deadline) break
+            Thread.sleep(POLL_MILLIS)
+        }
+        assertTrue(reads > 1, "$why: read only $reads times in $millis ms")
+    }
+
+    private fun assertNoText(
+        conn: PinnedCoreFixture.Connection,
+        id: Int,
+        address: String,
+        needle: String,
+        why: String,
+        millis: Long = SETTLE_MILLIS,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
+        do {
+            val text =
+                conn.callJson(id, "terminal.read", terminalParams(address)).objectValue("result")!!.textValue("text")!!
+            assertFalse(text.contains(needle), "$why: $text")
+            Thread.sleep(POLL_MILLIS)
+        } while (System.nanoTime() < deadline)
+    }
+
+    private fun paintLineNumbers(
+        core: PinnedCoreFixture,
+        address: String,
+        extra: String,
+    ): Set<Int> {
+        val conn = framedConnection(core)
+        val stream = Stream(conn, attachChannel(conn, 2, attachParams(address, 80, 24, ""","observe":true$extra""")))
+        stream.awaitKind(PinnedCoreFixture.DATA)
+        stream.awaitQuiet()
+        conn.sendClose(stream.channel)
+        stream.awaitClose()
+        return LINE_NUMBER.findAll(stream.data).map { it.groupValues[1].toInt() }.toSortedSet()
+    }
+
+    private fun argvOf(record: JsonObject): List<String> {
+        val argv = record.arrayValue("argv") ?: return emptyList()
+        return argv.map { it.jsonPrimitive.content }
+    }
 
     private fun run(
         conn: PinnedCoreFixture.Connection,
@@ -385,5 +663,7 @@ class PinnedCoreAttachContractTest {
         const val SLOW_MILLIS = 15_000L
         const val QUIET_MILLIS = 400L
         const val POLL_MILLIS = 100L
+        const val SETTLE_MILLIS = 300L
+        val LINE_NUMBER = Regex("""line-(\d+)""")
     }
 }
