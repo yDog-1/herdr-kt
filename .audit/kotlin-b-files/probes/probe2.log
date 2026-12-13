@@ -1,0 +1,14 @@
+edit-as-was {'id': 3, 'jsonrpc': '2.0', 'result': {'bytes': 10, 'path': '/tmp/hcf-probe2-m0tt594g/t.txt'}}
+on-disk 'b x\nd b e\n'
+edit-ambiguous2 {'error': {'code': -32000, 'data': {'hint': 'read it again: exact text', 'kind': 'edit_failed'}, 'message': 'edit 1 is not in the file'}, 'id': 4, 'jsonrpc': '2.0'}
+edit-overlap {'error': {'code': -32000, 'data': {'hint': 'read it again: exact text', 'kind': 'edit_failed'}, 'message': 'edit 1 is not in the file'}, 'id': 5, 'jsonrpc': '2.0'}
+edit-empty-old {'error': {'code': -32602, 'data': {'hint': 'see `hc schema`', 'kind': 'invalid_params'}, 'message': 'the old text: old is empty'}, 'id': 6, 'jsonrpc': '2.0'}
+edit-missing {'error': {'code': -32000, 'data': {'hint': 'read it again: exact text', 'kind': 'edit_failed'}, 'message': 'the old text is not in the file'}, 'id': 7, 'jsonrpc': '2.0'}
+read-empty {'id': 9, 'jsonrpc': '2.0', 'result': {'first': 1, 'last': 0, 'lines': 0, 'text': ''}}
+read-offset-3 {'error': {'code': -32602, 'data': {'hint': 'see `hc schema`', 'kind': 'invalid_params'}, 'message': 'offset 3: the file has 1 lines'}, 'id': 11, 'jsonrpc': '2.0'}
+run-many live
+many-file-size 9000000
+read-many {'first': 1, 'last': 79137, 'lines': 89109, 'json_len': 8072029, 'ends_with_nl': True}
+onebig-size 9000000
+read-onebig {'error': {'code': -32602, 'data': {'hint': 'see `hc schema`', 'kind': 'invalid_params'}, 'message': 'line 1 is over 8 MB'}, 'id': 399, 'jsonrpc': '2.0'}
+server-stop 0 {"stopped":true}

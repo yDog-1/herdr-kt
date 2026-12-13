@@ -1,0 +1,22 @@
+hello {"id": 1, "jsonrpc": "2.0", "result": {"core": {"id": "b20d3435fa602e646d91027c18427880", "name": "nixos"}, "features": ["framed", "attach", "events", "status", "shell", "resize_notifications", "automatic_input", "restart_environment", "put_chunks"], "framed": false, "generation": 1, "keeps_running_after_logout": null, "logout_linger_user": null, "methods": ["hello", "server.status", "server.stop", "server.restart", "terminal.run", "templates.list", "terminal.list", "terminal.get", "terminal.kill", "terminal.rm", "terminal.keep", "terminal.label", "terminal.read", "terminal.attach", "terminal.
+write {"id": 2, "jsonrpc": "2.0", "result": {"bytes": 183786, "path": "/tmp/hcf-probe-2rr5reim/src/lib.rs"}}
+read-all {"first": 1, "last": 18000, "lines": 18000, "len": 183786, "head": "fn f1() -> u32 {\n    1\n}\nfn f2() -> u32 "}
+read-part {"id": 4, "jsonrpc": "2.0", "result": {"first": 4, "last": 6, "lines": 18000, "text": "fn f2() -> u32 {\n    2\n}\n"}}
+edit-ok {"id": 5, "jsonrpc": "2.0", "result": {"bytes": 183816, "path": "/tmp/hcf-probe-2rr5reim/src/lib.rs"}}
+edit-ambiguous {"error": {"code": -32000, "data": {"hint": "add lines around it", "kind": "edit_failed"}, "message": "edit 2 is in the file 6001 times"}, "id": 6, "jsonrpc": "2.0"}
+read-missing {"error": {"code": -32000, "data": {"hint": "check the path, or hc exec ls", "kind": "not_found"}, "message": "no file /tmp/hcf-probe-2rr5reim/nope"}, "id": 7, "jsonrpc": "2.0"}
+write-link {"id": 8, "jsonrpc": "2.0", "result": {"bytes": 10, "path": "/tmp/hcf-probe-2rr5reim/w/run.sh"}}
+link-islink True mode 0o750 names ['link', 'run.sh']
+target-content '#!/bin/sh\n'
+write-dangling {"id": 9, "jsonrpc": "2.0", "result": {"bytes": 1, "path": "/tmp/hcf-probe-2rr5reim/w/later.sh"}}
+dangling 'x' True
+read-relcwd {"error": {"code": -32000, "data": {"hint": "check the path, or hc exec ls", "kind": "not_found"}, "message": "no file /tmp/hcf-probe-2rr5reim/src/src/lib.rs"}, "id": 10, "jsonrpc": "2.0"}
+read-abs {"id": 11, "jsonrpc": "2.0", "result": {"first": 1, "last": 18004, "lines": 18004, "text": "fn f1() -> u32 {\n    1\n}\nfn f2() -> u32 {\n    2\n}\nfn f3() -> u32 {\n    3\n}\nfn f4() -> u32 {\n    4\n}\nfn f5() -> u32 {\n    5\n}\nfn f6() -> u32 {\n    6\n}\nfn f7() -> u32 {\n    70\n}\nfn f8() -> u32 {\n    8\n}\nfn f9() -> u32 {\n    9\n}\nfn f10() -> u32 {\n    10\n}\nfn f11() -> u32 {\n    11\n}\nfn f12() -> u32 {\n    12\n}\nfn f13() -> u32 {\n    13\n}\nfn f14() -> u32 {\n    14\n}\nfn f15() -> u32 {\n    15\n}\nfn f16() -> u32 {\n    16\n}\nfn f17() -> u32 {\n    17\n}\nfn f18() -> u32
+read-not-text {"error": {"code": -32000, "data": {"hint": "for bytes: hc exec cat", "kind": "not_text"}, "message": "/tmp/hcf-probe-2rr5reim/w/bin is not UTF-8 text"}, "id": 12, "jsonrpc": "2.0"}
+read-fifo {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "/tmp/hcf-probe-2rr5reim/w/fifo is not a regular file"}, "id": 13, "jsonrpc": "2.0"}
+read-huge {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "/tmp/hcf-probe-2rr5reim/w/huge is over 64 MB"}, "id": 14, "jsonrpc": "2.0"}
+write-over-8mb {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "at most 8 MB per write"}, "id": 15, "jsonrpc": "2.0"}
+edit-empty {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "no edits"}, "id": 16, "jsonrpc": "2.0"}
+read-offset-0 {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "offset 0: the file has 18004 lines"}, "id": 17, "jsonrpc": "2.0"}
+read-offset-past {"id": 18, "jsonrpc": "2.0", "result": {"first": 18001, "last": 18004, "lines": 18004, "text": "}\nfn f6000() -> u32 {\n    6000\n}\n"}}
+server-stop 0 {"stopped":true}

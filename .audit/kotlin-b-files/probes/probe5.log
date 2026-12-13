@@ -1,0 +1,5 @@
+distinguish {'error': {'code': -32000, 'data': {'hint': 'read it again: exact text', 'kind': 'edit_failed'}, 'message': 'edit 2 is not in the file'}, 'id': 3, 'jsonrpc': '2.0'}
+on-disk 'a'
+two-edits {'id': 5, 'jsonrpc': '2.0', 'result': {'bytes': 12, 'path': '/tmp/hcf-probe5-vz57s2kj/two.txt'}}
+on-disk2 'A b c\nd b E\n'
+server-stop 0 {"stopped":true}

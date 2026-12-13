@@ -1,0 +1,37 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm NO-SOURCE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/src/jvmTest/kotlin/dev/herdr/sdk/conformance/PinnedCoreEventsContractTest.kt:126:58 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Long'.
+
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+
+> Task :jvmCoreTest FAILED
+
+PinnedCoreFileContractTest > editRefusalsLeaveTheFileUntouched FAILED
+    java.lang.AssertionError at PinnedCoreFileContractTest.kt:249
+
+1 test completed, 1 failed
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmCoreTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/build/reports/tests/jvmCoreTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2s
+4 actionable tasks: 4 executed

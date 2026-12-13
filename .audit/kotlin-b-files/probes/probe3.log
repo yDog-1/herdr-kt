@@ -1,0 +1,6 @@
+ambiguous {'error': {'code': -32000, 'data': {'hint': 'add lines around it', 'kind': 'edit_failed'}, 'message': 'edit 2 is in the file 2 times'}, 'id': 3, 'jsonrpc': '2.0'}
+on-disk-unchanged 'a b c\nd b e\n'
+overlap {'error': {'code': -32000, 'data': {'hint': 'make them one edit', 'kind': 'edit_failed'}, 'message': 'edits 1 and 2 overlap'}, 'id': 5, 'jsonrpc': '2.0'}
+dup-aaa {'error': {'code': -32000, 'data': {'hint': 'add lines around it', 'kind': 'edit_failed'}, 'message': 'the old text is in the file 2 times'}, 'id': 7, 'jsonrpc': '2.0'}
+on-disk-dup 'a b c\nd b e\n'
+server-stop 0 {"stopped":true}

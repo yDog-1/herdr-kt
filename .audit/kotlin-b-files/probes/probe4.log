@@ -1,0 +1,4 @@
+exec {"id": 2, "jsonrpc": "2.0", "result": {"code": 0, "ms": 70, "signal": null, "stderr": "", "stdout": "L3RtcC9oY2YtcHJvYmU0LXMwcTdydWg2Cg==", "timed_out": false, "truncated": false}}
+cwd-file True
+exec-rm {"id": 3, "jsonrpc": "2.0", "result": {"code": 0, "ms": 68, "signal": null, "stderr": "", "stdout": "", "timed_out": false, "truncated": false}}
+server-stop 0 {"stopped":true}
