@@ -52,23 +52,54 @@ schema. The manifest preserves method, parameter, and result schema definitions.
 
 The generator derives models, decoders, method objects, and parameter encoders
 from schema descriptors: each model property and method parameter carries its
-exact JSON name, Kotlin type, requiredness, and nullability. It renders a bounded
-set of methods listed in `BOUND_METHODS`: `templates.list`, `server.status`,
-`doc.get`, `file.read`, and `file.write`. Models are generated only for the
-schemas those methods reach, so the remaining 31 methods and their schemas cannot
-silently change the output. Call them through `HerdrSession`: for example
-`TemplatesRpc.list(session)`, `ServerStatusRpc.status(session)`,
-`DocGetRpc.get(session, name)`, `FileReadRpc.read(session, path)`, or
-`FileWriteRpc.write(session, path = path, data = data)`.
+exact JSON name, Kotlin type, requiredness, and nullability. It renders the
+methods listed in `BOUND_METHODS` (23 of the pinned 36): `templates.list`,
+`server.status`, `doc.get`, `doc.set`, `file.read`, `file.write`, `file.edit`,
+`machine.list`, `machine.exec`, `terminal.list`, `terminal.get`, `terminal.read`,
+`terminal.label`, `terminal.keys`, `terminal.keep`, `terminal.kill`,
+`terminal.rm`, `terminal.run`, `terminal.send`, `terminal.wait`,
+`terminal.interrupt`, `terminal.put`, and `rpc.discover`. Models, enums, and
+encoders are generated only for the schemas those methods reach, so the other
+methods and their schemas cannot silently change the output. Call them through
+`HerdrSession`: for example `TemplatesRpc.list(session)`,
+`DocSetRpc.set(session, name, value, version)`,
+`FileEditRpc.edit(session, edits, path)`, or
+`TerminalRunRpc.run(session, argv = Optional.Value(listOf("sh", "-c", line)))`.
 
-Generated models retain unknown JSON fields, reject missing required fields and
-null for non-nullable required values, check numeric ranges and token spelling,
-and distinguish omitted, null, and supplied optional nullable values. Optional
-parameters use the same three states in requests. The generator rejects schema
-constructs it does not model, with a located error, rather than guessing: enums,
-`oneOf`, dictionaries, inline objects, optional non-null fields, and non-scalar
-parameters. Remaining binding and conformance requirements stay open in the
-[phase 3 checklist](docs/progress/03-typed-rpc.md).
+The other 13 methods stay out of `BOUND_METHODS` for these reasons.
+`hello`, `events.subscribe`, `terminal.attach`, and the `terminal.put_begin` /
+`put_chunk` / `put_finish` / `put_abort` transfer calls are session-managed, and
+`HerdrSession.call` refuses them. `server.stop` and `server.restart` would end
+the Core the calling session uses, so they need a dedicated lifecycle workload.
+`machine.add`, `machine.connect`, `machine.rename`, and `machine.rm` need a
+registered or SSH-reachable machine, which the isolated test harness does not
+provide until the SSH phase; `machine.add` also passes a parameter named
+`session`, which the generator reserves.
+
+The generator models every schema construct the pinned contract uses and fails
+with a located error on any it does not recognize:
+
+- scalars: strings, booleans, `uint`/`uint32`/`uint64`/`uint16`/`uint8`,
+  `int32`, and `double`, each decoded from exact JSON tokens with its range
+  checked; a `double` parameter is rejected before sending unless it is finite;
+- arrays with `minItems`/`maxItems`, arrays of references, and objects with
+  `additionalProperties` as `Map<String, T>`;
+- enums as a sealed interface with one object per listed word plus
+  `Unknown(value)`, so an unlisted server word survives decode and re-encode;
+- inline objects, named from their containing model or method, with a collision
+  check against component names;
+- `anyOf` and `oneOf` in their one-value-plus-null form;
+- schemaless values as `JsonElement`.
+
+Generated models retain unknown JSON fields, reject missing required fields,
+reject null for non-nullable members, check numeric ranges and token spelling,
+and distinguish omitted, null, and supplied values. Optional nullable members use
+`OptionalNullable<T>` (`Omitted` / `Null` / `Value`); optional non-nullable
+members use `Optional<T>` (`Omitted` / `Value`), so an explicit null in a
+response is rejected instead of coerced. A schema `default` is documentation
+only: it never becomes a Kotlin default argument, so omission still reaches the
+wire as omission. Remaining coverage and conformance requirements stay open in
+the [phase 3 checklist](docs/progress/03-typed-rpc.md).
 
 ## Run the development checks
 

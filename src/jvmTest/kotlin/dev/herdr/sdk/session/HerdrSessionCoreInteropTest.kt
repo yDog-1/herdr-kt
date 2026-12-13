@@ -1,12 +1,34 @@
 package dev.herdr.sdk.session
 
 import dev.herdr.sdk.protocol.requireIsolatedCoreExecutable
+import dev.herdr.sdk.rpc.generated.Display
 import dev.herdr.sdk.rpc.generated.DocGetRpc
+import dev.herdr.sdk.rpc.generated.DocSetRpc
+import dev.herdr.sdk.rpc.generated.Edit
+import dev.herdr.sdk.rpc.generated.FileEditRpc
 import dev.herdr.sdk.rpc.generated.FileReadRpc
 import dev.herdr.sdk.rpc.generated.FileWriteRpc
+import dev.herdr.sdk.rpc.generated.InitialSize
+import dev.herdr.sdk.rpc.generated.MachineExecRpc
+import dev.herdr.sdk.rpc.generated.MachineListRpc
+import dev.herdr.sdk.rpc.generated.Optional
 import dev.herdr.sdk.rpc.generated.OptionalNullable
+import dev.herdr.sdk.rpc.generated.RpcDiscoverRpc
 import dev.herdr.sdk.rpc.generated.ServerStatusRpc
 import dev.herdr.sdk.rpc.generated.TemplatesRpc
+import dev.herdr.sdk.rpc.generated.TerminalGetRpc
+import dev.herdr.sdk.rpc.generated.TerminalInterruptRpc
+import dev.herdr.sdk.rpc.generated.TerminalKeepRpc
+import dev.herdr.sdk.rpc.generated.TerminalKeysRpc
+import dev.herdr.sdk.rpc.generated.TerminalKillRpc
+import dev.herdr.sdk.rpc.generated.TerminalLabelRpc
+import dev.herdr.sdk.rpc.generated.TerminalListRpc
+import dev.herdr.sdk.rpc.generated.TerminalPutRpc
+import dev.herdr.sdk.rpc.generated.TerminalReadRpc
+import dev.herdr.sdk.rpc.generated.TerminalRmRpc
+import dev.herdr.sdk.rpc.generated.TerminalRunRpc
+import dev.herdr.sdk.rpc.generated.TerminalSendRpc
+import dev.herdr.sdk.rpc.generated.TerminalWaitRpc
 import dev.herdr.sdk.transport.ByteStreamTransport
 import dev.herdr.sdk.transport.LocalProcessConfig
 import dev.herdr.sdk.transport.LocalProcessTransport
@@ -167,8 +189,223 @@ class HerdrSessionCoreInteropTest {
                 val discovered = session.call("rpc.discover")
                 val pinnedSchema = Json.parseToJsonElement(Files.readString(Path.of("schema/hc.openrpc.json")))
                 assertEquals(pinnedSchema, discovered, "rpc.discover differs from the pinned OpenRPC schema")
+                assertEquals(pinnedSchema, RpcDiscoverRpc.discover(session), "typed rpc.discover differs")
                 assertAdvertisedHelloMatchesDiscovery(session.hello, discovered, pinnedSchema)
             } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun docSetAndFileEditBindingsDecodeAgainstThePinnedCore() =
+        runBlocking {
+            val core = pinnedCoreConfig()
+            val home = Path.of(core.environment.getValue("HOME"))
+            val directory = Files.createTempDirectory(home, "rpc03-set-")
+            val path = directory.resolve("edited.txt")
+            val session = connectToPinnedCore(framed = false)
+            try {
+                val content = "alpha beta\n"
+                val written =
+                    FileWriteRpc.write(
+                        session,
+                        path = path.toString(),
+                        data =
+                            java.util.Base64
+                                .getEncoder()
+                                .encodeToString(content.encodeToByteArray()),
+                    )
+                assertEquals(content.encodeToByteArray().size.toULong(), written.bytes)
+
+                val edited =
+                    FileEditRpc.edit(
+                        session,
+                        path = path.toString(),
+                        edits = listOf(Edit(old = "beta", new = "gamma")),
+                    )
+                assertEquals(path.toString(), edited.path)
+                assertEquals(
+                    Files
+                        .readString(path)
+                        .encodeToByteArray()
+                        .size
+                        .toULong(),
+                    edited.bytes,
+                )
+                assertTrue(FileReadRpc.read(session, path = path.toString()).text.contains("alpha gamma"))
+
+                val name = "rpc03typed"
+                val value = buildJsonObject { put("kept", true) }
+                val set = DocSetRpc.set(session, name = name, value = value, version = 0uL)
+                val got = DocGetRpc.get(session, name = name)
+                assertEquals(set.version, got.version)
+                assertEquals(value, got.value)
+            } finally {
+                session.close()
+                Files.deleteIfExists(path)
+                Files.deleteIfExists(directory)
+            }
+        }
+
+    @Test
+    fun machineListAndExecBindingsDecodeAgainstThePinnedCore() =
+        runBlocking {
+            val session = connectToPinnedCore(framed = false)
+            try {
+                val machines = MachineListRpc.list(session)
+                val rawMachines =
+                    session
+                        .call("machine.list")
+                        .jsonObject
+                        .getValue("machines") as JsonArray
+                assertEquals(rawMachines.size, machines.machines.size)
+
+                val exec =
+                    MachineExecRpc.exec(
+                        session,
+                        argv = Optional.Value(listOf("/bin/sh", "-c", "printf hi")),
+                        env = Optional.Value(mapOf("SUITE" to "rpc03")),
+                        timeout = OptionalNullable.Value(5.0),
+                    )
+                assertEquals(OptionalNullable.Value(0), exec.code)
+                assertEquals(
+                    "hi",
+                    String(
+                        java.util.Base64
+                            .getDecoder()
+                            .decode(exec.stdout),
+                    ),
+                )
+                assertEquals("", exec.stderr)
+                assertTrue(exec.ms > 0uL)
+                assertTrue(!exec.timedOut && !exec.truncated)
+
+                val failed =
+                    MachineExecRpc.exec(
+                        session,
+                        argv = Optional.Value(listOf("/bin/sh", "-c", "exit 3")),
+                    )
+                assertEquals(OptionalNullable.Value(3), failed.code)
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun terminalLifecycleBindingsDecodeAgainstThePinnedCore() =
+        runBlocking {
+            val session = connectToPinnedCore(framed = false)
+            val argv = listOf("/bin/sh", "-c", "read -r line; printf '<%s>' \"\$line\"")
+            var address: String? = null
+            try {
+                val run =
+                    TerminalRunRpc.run(
+                        session,
+                        argv = Optional.Value(argv),
+                        name = OptionalNullable.Value("typed"),
+                        labels = Optional.Value(mapOf("suite" to "rpc03")),
+                        size = OptionalNullable.Value(InitialSize(cols = 80u.toUShort(), rows = 24u.toUShort())),
+                        display = OptionalNullable.Value(Display(fg = OptionalNullable.Value("#ffffff"))),
+                    )
+                address = run.address
+                assertTrue(run.address.startsWith("t"), "unexpected address ${run.address}")
+                assertEquals(80u.toUShort(), run.cols)
+                assertEquals(24u.toUShort(), run.rows)
+                assertEquals(OptionalNullable.Value("typed"), run.name)
+                assertEquals(mapOf("suite" to "rpc03"), run.labels)
+
+                val got = TerminalGetRpc.get(session, terminal = address)
+                assertEquals("live", got.state)
+
+                TerminalKeysRpc.keys(session, terminal = address, keys = listOf("h", "i", "enter"))
+
+                val waited =
+                    TerminalWaitRpc.wait(
+                        session,
+                        terminal = OptionalNullable.Value(address),
+                        output = OptionalNullable.Value("hi"),
+                        timeout = OptionalNullable.Value(5.0),
+                    )
+                assertTrue(waited.ended, "terminal.wait did not see the program end")
+                assertEquals(OptionalNullable.Value(0), waited.exitCode)
+
+                val read = TerminalReadRpc.read(session, terminal = address, lines = Optional.Value(2uL))
+                assertTrue(read.text.contains("<hi>"), "terminal.read text was ${read.text}")
+
+                val labelled =
+                    TerminalLabelRpc.label(
+                        session,
+                        terminal = address,
+                        labels = mapOf("suite" to "rpc03", "checked" to "yes"),
+                    )
+                assertEquals("yes", labelled.labels.getValue("checked"))
+
+                val listed =
+                    TerminalListRpc.list(
+                        session,
+                        all = Optional.Value(true),
+                        labels = Optional.Value(mapOf("checked" to "yes")),
+                    )
+                assertTrue(listed.terminals.any { it.address == address })
+
+                val removed = TerminalRmRpc.rm(session, terminal = address)
+                assertEquals(address, removed.removed)
+                address = null
+            } finally {
+                address?.let { leftover -> runCatching { TerminalRmRpc.rm(session, terminal = leftover) } }
+                session.close()
+            }
+        }
+
+    @Test
+    fun terminalSendKeepInterruptPutKillBindingsDecodeAgainstThePinnedCore() =
+        runBlocking {
+            val session = connectToPinnedCore(framed = false)
+            val addresses = mutableListOf<String>()
+            try {
+                val live = TerminalRunRpc.run(session, argv = Optional.Value(listOf("/bin/sh", "-c", "sleep 5")))
+                addresses += live.address
+                val sent = TerminalSendRpc.send(session, terminal = live.address, text = "echo hi")
+                assertEquals(0uL, sent.turn)
+                assertEquals(OptionalNullable.Null, sent.started)
+
+                val kept = TerminalKeepRpc.keep(session, terminal = live.address, keep = true)
+                assertEquals(Optional.Value(true), kept.keep)
+
+                val put =
+                    TerminalPutRpc.put(
+                        session,
+                        terminal = live.address,
+                        name = "hi.txt",
+                        data =
+                            java.util.Base64
+                                .getEncoder()
+                                .encodeToString("hi".encodeToByteArray()),
+                    )
+                assertEquals(2uL, put.bytes)
+                assertTrue(put.path.endsWith("hi.txt"), "unexpected put path ${put.path}")
+
+                val interrupted =
+                    TerminalInterruptRpc.interrupt(
+                        session,
+                        terminal = live.address,
+                        timeout = OptionalNullable.Value(2.0),
+                    )
+                assertTrue(interrupted.outcome.isNotBlank())
+                assertTrue(interrupted.key.isNotBlank())
+
+                val doomed = TerminalRunRpc.run(session, argv = Optional.Value(listOf("/bin/sh", "-c", "sleep 5")))
+                addresses += doomed.address
+                val killed = TerminalKillRpc.kill(session, terminal = doomed.address)
+                assertEquals("finished", killed.state)
+                assertEquals(OptionalNullable.Value("killed"), killed.reason)
+                assertEquals(doomed.address, TerminalRmRpc.rm(session, terminal = doomed.address).removed)
+                addresses.remove(doomed.address)
+                Unit
+            } finally {
+                for (leftover in addresses) {
+                    runCatching { TerminalRmRpc.rm(session, terminal = leftover) }
+                }
                 session.close()
             }
         }

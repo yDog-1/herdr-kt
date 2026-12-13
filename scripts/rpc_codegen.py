@@ -14,15 +14,33 @@ from pathlib import Path
 import yaml
 
 
-GENERATOR_VERSION = "0.4.0"
+GENERATOR_VERSION = "0.5.0"
 ROOT = Path(__file__).resolve().parents[1]
 KOTLIN_OUTPUT = ROOT / "src/commonMain/kotlin/dev/herdr/sdk/rpc/generated/TemplatesRpc.kt"
 BOUND_METHODS = (
     "templates.list",
     "server.status",
     "doc.get",
+    "doc.set",
     "file.read",
     "file.write",
+    "file.edit",
+    "machine.list",
+    "machine.exec",
+    "terminal.list",
+    "terminal.get",
+    "terminal.read",
+    "terminal.label",
+    "terminal.keys",
+    "terminal.keep",
+    "terminal.kill",
+    "terminal.rm",
+    "terminal.run",
+    "terminal.send",
+    "terminal.wait",
+    "terminal.interrupt",
+    "terminal.put",
+    "rpc.discover",
 )
 
 
@@ -236,6 +254,13 @@ class Scalar:
 @dataclass(frozen=True)
 class ArrayOf:
     item: object
+    minimum_size: object = None
+    maximum_size: object = None
+
+
+@dataclass(frozen=True)
+class MapOf:
+    value: object
 
 
 @dataclass(frozen=True)
@@ -245,7 +270,7 @@ class AnyJson:
 
 @dataclass(frozen=True)
 class Ref:
-    model: str
+    name: str
 
 
 @dataclass(frozen=True)
@@ -266,29 +291,62 @@ class ModelDescriptor:
 
 
 @dataclass(frozen=True)
+class EnumDescriptor:
+    """A closed set of wire words; unknown words stay representable."""
+
+    kotlin_name: str
+    values: tuple
+
+
+@dataclass(frozen=True)
 class MethodDescriptor:
     json_name: str
     object_name: str
     function_name: str
     params: tuple
-    result: str
+    result_type: object
 
 
-INTEGER_FORMATS = {"uint": "ULong", "uint32": "UInt", "uint64": "ULong"}
-INTEGER_MAXIMUMS = {"uint": 2**64 - 1, "uint32": 2**32 - 1, "uint64": 2**64 - 1}
+INTEGER_FORMATS = {
+    "uint": "ULong",
+    "uint32": "UInt",
+    "uint64": "ULong",
+    "uint16": "UShort",
+    "uint8": "UByte",
+    "int32": "Int",
+}
+INTEGER_RANGES = {
+    "uint": (0, 2**64 - 1),
+    "uint32": (0, 2**32 - 1),
+    "uint64": (0, 2**64 - 1),
+    "uint16": (0, 2**16 - 1),
+    "uint8": (0, 2**8 - 1),
+    "int32": (-(2**31), 2**31 - 1),
+}
+NUMBER_FORMATS = {"double": "Double"}
 SCALAR_DECODERS = {
     "String": "requiredString",
     "Boolean": "requiredBoolean",
+    "Int": "requiredInt",
     "UInt": "requiredUInt",
     "ULong": "requiredULong",
+    "UShort": "requiredUShort",
+    "UByte": "requiredUByte",
+    "Double": "requiredDouble",
 }
 LEGACY_OPTIONAL_NULLABLE_STRINGS = {("TemplateInfo", "error")}
 # Published object names that predate the derivation rule, kept schema-checked.
 LEGACY_METHOD_NAMES = {"templates.list": ("TemplatesRpc", "list")}
+# The OpenRPC meta-schema result of rpc.discover has no local component; the pinned
+# schema references https://meta.open-rpc.org/. The SDK returns the whole document
+# as JsonElement instead of inventing a partial model. See docs/spec/rpc-codegen.md.
+AUXILIARY_RESULT_REFS = frozenset({"https://meta.open-rpc.org/"})
 # Renderers add this property to every model, so a schema property cannot use it.
 RESERVED_MODEL_NAMES = frozenset({"additionalProperties"})
 # Renderers add these parameters and locals to every method, so a schema param cannot use them.
 RESERVED_METHOD_NAMES = frozenset({"session", "params"})
+# The generated enum interface adds this case for wire words the schema does not list.
+RESERVED_ENUM_NAMES = frozenset({"Unknown"})
 KOTLIN_KEYWORDS = frozenset(
     """
     as break class continue do else false for fun if in interface is null object package
@@ -308,7 +366,7 @@ def reject_keywords(location, schema, allowed):
         raise CodegenError(f"unsupported schema keyword {listed} at {location}")
 
 
-def kotlin_identifier(location, json_name):
+def camel_name(location, json_name):
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", json_name):
         raise CodegenError(f"unsupported schema name {json_name!r} at {location}")
     camel = json_name
@@ -319,11 +377,16 @@ def kotlin_identifier(location, json_name):
         if not tail or not head:
             raise CodegenError(f"unsupported schema name {json_name!r} at {location}")
         camel = head + tail[0].upper() + tail[1:]
-    if camel in KOTLIN_KEYWORDS:
-        raise CodegenError(
-            f"schema name {json_name!r} maps to Kotlin keyword {camel!r} at {location}"
-        )
     return camel
+
+
+def kotlin_identifier(location, json_name):
+    camel = camel_name(location, json_name)
+    return f"`{camel}`" if camel in KOTLIN_KEYWORDS else camel
+
+
+def title_case(name):
+    return name[0].upper() + name[1:]
 
 
 def parse_reference(location, reference):
@@ -336,8 +399,87 @@ def parse_reference(location, reference):
     return name
 
 
-def parse_type(location, schema):
-    """Return (Kotlin type descriptor, nullable) for one supported JSON Schema."""
+def enum_entry_name(location, value):
+    if not isinstance(value, str) or not value:
+        raise CodegenError(f"enum value must be a non-empty string at {location}")
+    entry = title_case(camel_name(location, value))
+    if entry in RESERVED_ENUM_NAMES:
+        raise CodegenError(f"enum value {value!r} collides with {entry!r} at {location}")
+    return entry
+
+
+def parse_enum_values(location, schema):
+    reject_keywords(location, schema, {"type", "enum", "description", "default"})
+    if schema.get("type") != "string":
+        raise CodegenError(f"unsupported enum type at {location}")
+    raw = schema.get("enum")
+    if not isinstance(raw, list) or not raw:
+        raise CodegenError(f"enum values must be a non-empty array at {location}")
+    values = []
+    entries = set()
+    for value in raw:
+        entry = enum_entry_name(location, value)
+        if entry in entries:
+            raise CodegenError(f"enum values collide on {entry!r} at {location}")
+        entries.add(entry)
+        values.append((value, entry))
+    return tuple(values)
+
+
+class Resolver:
+    """Collects the declarations that referenced types need, by derived name."""
+
+    def __init__(self, components):
+        self.components = components
+        self.models = {}
+        self.enums = {}
+        self.claimed = set(components)
+        self.registrations = {}
+
+    def claim_inline(self, location, name):
+        if name in self.claimed:
+            raise CodegenError(f"inline schema name {name!r} collides at {location}")
+        self.claimed.add(name)
+        return name
+
+    def register_object(self, location, name, schema):
+        self.registrations[name] = ("object", schema, location)
+        return Ref(name)
+
+    def register_enum(self, location, name, values):
+        self.registrations[name] = ("enum", values, location)
+        return Ref(name)
+
+    def declare(self, name):
+        if name in self.models or name in self.enums:
+            return
+        location = f"components.schemas.{name}"
+        if name in self.registrations:
+            kind, payload, declared_location = self.registrations[name]
+            if kind == "object":
+                self.models[name] = parse_model(self, declared_location, name, payload)
+            else:
+                self.enums[name] = EnumDescriptor(name, payload)
+            return
+        schema = self.components.get(name)
+        if not isinstance(schema, dict):
+            raise CodegenError(f"missing component schema {name!r} at {location}")
+        if "enum" in schema:
+            self.enums[name] = EnumDescriptor(name, parse_enum_values(location, schema))
+            return
+        self.models[name] = parse_model(self, location, name, schema)
+
+    def references(self, type_, found):
+        if isinstance(type_, Ref):
+            found.append(type_.name)
+        elif isinstance(type_, ArrayOf):
+            self.references(type_.item, found)
+        elif isinstance(type_, MapOf):
+            self.references(type_.value, found)
+
+
+def parse_type(resolver, location, schema, hint):
+    """Return (Kotlin type descriptor, nullable) for one JSON Schema."""
     if schema is True:
         return AnyJson(), False
     if not isinstance(schema, dict):
@@ -345,27 +487,46 @@ def parse_type(location, schema):
     reject_keywords(
         location,
         schema,
-        {"type", "description", "format", "minimum", "maximum", "default", "items", "$ref", "anyOf"},
+        {
+            "type",
+            "description",
+            "format",
+            "minimum",
+            "maximum",
+            "default",
+            "items",
+            "minItems",
+            "maxItems",
+            "properties",
+            "required",
+            "additionalProperties",
+            "enum",
+            "$ref",
+            "anyOf",
+            "oneOf",
+        },
     )
 
     if "$ref" in schema:
         reject_keywords(location, schema, {"$ref", "description", "default"})
         return Ref(parse_reference(location, schema["$ref"])), False
 
-    if "anyOf" in schema:
-        reject_keywords(location, schema, {"anyOf", "description", "default"})
-        alternatives = schema["anyOf"]
+    for combinator in ("anyOf", "oneOf"):
+        if combinator not in schema:
+            continue
+        reject_keywords(location, schema, {combinator, "description", "default"})
+        alternatives = schema[combinator]
         if not isinstance(alternatives, list) or len(alternatives) != 2:
             raise CodegenError(
-                f"unsupported anyOf at {location}: expected one nullable alternative"
+                f"unsupported {combinator} at {location}: expected one nullable alternative"
             )
         nulls = [item for item in alternatives if item == {"type": "null"}]
         values = [item for item in alternatives if item != {"type": "null"}]
         if len(nulls) != 1 or len(values) != 1:
             raise CodegenError(
-                f"unsupported anyOf at {location}: expected one nullable alternative"
+                f"unsupported {combinator} at {location}: expected one nullable alternative"
             )
-        parsed, nested_nullable = parse_type(location, values[0])
+        parsed, nested_nullable = parse_type(resolver, location, values[0], hint)
         if nested_nullable:
             raise CodegenError(f"unsupported nested nullability at {location}")
         return parsed, True
@@ -376,10 +537,15 @@ def parse_type(location, schema):
             raise CodegenError(f"unsupported schema type union {declared!r} at {location}")
         narrowed = dict(schema)
         narrowed["type"] = [item for item in declared if item != "null"][0]
-        parsed, nested_nullable = parse_type(location, narrowed)
+        parsed, nested_nullable = parse_type(resolver, location, narrowed, hint)
         if nested_nullable:
             raise CodegenError(f"unsupported nested nullability at {location}")
         return parsed, True
+
+    if "enum" in schema:
+        values = parse_enum_values(location, schema)
+        name = resolver.claim_inline(location, hint)
+        return resolver.register_enum(location, name, values), False
 
     if declared == "string":
         reject_keywords(location, schema, {"type", "description", "default"})
@@ -401,42 +567,109 @@ def parse_type(location, schema):
             raise CodegenError(
                 f"unsupported integer format {integer_format!r} at {location}"
             )
+        lowest, highest = INTEGER_RANGES[integer_format]
         minimum = schema.get("minimum")
-        if minimum is not None and (type(minimum) is not int or minimum != 0):
-            raise CodegenError(
-                f"unsupported minimum {minimum!r} at {location}: unsigned integers start at 0"
-            )
+        if minimum is not None and (
+            type(minimum) is not int or minimum < lowest or minimum > highest
+        ):
+            raise CodegenError(f"unsupported minimum {minimum!r} at {location}")
         maximum = schema.get("maximum")
         if maximum is not None and (
-            type(maximum) is not int or maximum > INTEGER_MAXIMUMS[integer_format]
+            type(maximum) is not int or maximum < lowest or maximum > highest
         ):
             raise CodegenError(f"unsupported maximum {maximum!r} at {location}")
+        if minimum is not None and maximum is not None and minimum > maximum:
+            raise CodegenError(
+                f"minimum exceeds maximum at {location}: {minimum!r} > {maximum!r}"
+            )
+        return Scalar(kotlin), False
+
+    if declared == "number":
+        reject_keywords(
+            location,
+            schema,
+            {"type", "format", "minimum", "maximum", "description", "default"},
+        )
+        number_format = schema.get("format")
+        kotlin = NUMBER_FORMATS.get(number_format)
+        if kotlin is None:
+            raise CodegenError(f"unsupported number format {number_format!r} at {location}")
+        minimum = schema.get("minimum")
+        maximum = schema.get("maximum")
+        for name, bound in (("minimum", minimum), ("maximum", maximum)):
+            if bound is not None and (
+                isinstance(bound, bool)
+                or not isinstance(bound, (int, float))
+                or not math.isfinite(bound)
+            ):
+                raise CodegenError(f"unsupported {name} {bound!r} at {location}")
+        if minimum is not None and maximum is not None and minimum > maximum:
+            raise CodegenError(
+                f"minimum exceeds maximum at {location}: {minimum!r} > {maximum!r}"
+            )
         return Scalar(kotlin), False
 
     if declared == "array":
-        reject_keywords(location, schema, {"type", "items", "description", "default"})
+        reject_keywords(
+            location,
+            schema,
+            {"type", "items", "minItems", "maxItems", "description", "default"},
+        )
         items = schema.get("items")
         if items is None:
             raise CodegenError(f"missing array items at {location}")
-        item, item_nullable = parse_type(f"{location}[]", items)
+        item, item_nullable = parse_type(
+            resolver, f"{location}[]", items, hint + "Item"
+        )
         if item_nullable:
             raise CodegenError(f"unsupported nullable array items at {location}")
-        return ArrayOf(item), False
+        minimum_size = schema.get("minItems")
+        maximum_size = schema.get("maxItems")
+        for name, bound in (("minItems", minimum_size), ("maxItems", maximum_size)):
+            if bound is not None and (
+                type(bound) is not int or bound < 0 or bound > 2**31 - 1
+            ):
+                raise CodegenError(f"unsupported {name} {bound!r} at {location}")
+        if (
+            minimum_size is not None
+            and maximum_size is not None
+            and minimum_size > maximum_size
+        ):
+            raise CodegenError(
+                f"minimum exceeds maximum at {location}: {minimum_size!r} > {maximum_size!r}"
+            )
+        return ArrayOf(item, minimum_size, maximum_size), False
 
-    if declared == "object":
-        raise CodegenError(f"unsupported inline object schema at {location}")
+    if declared == "object" or (declared is None and "properties" in schema):
+        if "properties" in schema:
+            name = resolver.claim_inline(location, hint)
+            return resolver.register_object(location, name, schema), False
+        reject_keywords(
+            location,
+            schema,
+            {"type", "additionalProperties", "description", "default"},
+        )
+        additional = schema.get("additionalProperties")
+        if additional is None or additional is False:
+            raise CodegenError(f"unsupported object schema at {location}")
+        if additional is True:
+            return MapOf(AnyJson()), False
+        value, value_nullable = parse_type(
+            resolver, f"{location}.additionalProperties", additional, hint + "Value"
+        )
+        if value_nullable:
+            raise CodegenError(f"unsupported nullable dictionary value at {location}")
+        return MapOf(value), False
+
+    if declared is None:
+        reject_keywords(location, schema, {"description", "default"})
+        return AnyJson(), False
 
     raise CodegenError(f"unsupported schema type {declared!r} at {location}")
 
 
-def parse_member(location, json_name, schema, required):
-    parsed, nullable = parse_type(location, schema)
-    if not required and not nullable:
-        raise CodegenError(f"unsupported optional non-nullable member at {location}")
-    if not required and isinstance(schema, dict) and schema.get("default") is not None:
-        raise CodegenError(
-            f"unsupported non-null default on an optional nullable member at {location}"
-        )
+def parse_member(resolver, location, json_name, schema, required, hint):
+    parsed, nullable = parse_type(resolver, location, schema, hint)
     return Member(
         json_name=json_name,
         kotlin_name=kotlin_identifier(location, json_name),
@@ -446,11 +679,7 @@ def parse_member(location, json_name, schema, required):
     )
 
 
-def parse_model(components, name):
-    location = f"components.schemas.{name}"
-    schema = components.get(name)
-    if not isinstance(schema, dict):
-        raise CodegenError(f"missing component schema {name!r} at {location}")
+def parse_model(resolver, location, name, schema):
     reject_keywords(location, schema, {"type", "properties", "required", "description"})
     if schema.get("type") != "object":
         raise CodegenError(f"unsupported component schema type at {location}")
@@ -467,15 +696,20 @@ def parse_model(components, name):
         if json_name not in properties:
             raise CodegenError(f"required property {json_name!r} is absent at {location}")
 
-    order = [name for name in required] + sorted(set(properties) - set(required))
+    order = [property_name for property_name in required] + sorted(
+        set(properties) - set(required)
+    )
     fields = []
     kotlin_names = {}
     for json_name in order:
+        field_location = f"{location}.properties.{json_name}"
         member = parse_member(
-            f"{location}.properties.{json_name}",
+            resolver,
+            field_location,
             json_name,
             properties[json_name],
             json_name in required,
+            name + title_case(camel_name(field_location, json_name)),
         )
         if member.kotlin_name in kotlin_names:
             raise CodegenError(
@@ -505,7 +739,7 @@ def parse_model(components, name):
     return ModelDescriptor(kotlin_name=name, fields=tuple(fields))
 
 
-def parse_method(methods, name):
+def parse_method(methods, name, resolver):
     location = f"methods.{name}"
     method = methods.get(name)
     if method is None:
@@ -517,6 +751,17 @@ def parse_method(methods, name):
     )
     if method.get("paramStructure") != "by-name":
         raise CodegenError(f"unsupported {name} parameter structure")
+
+    parts = name.split(".")
+    if any(not part for part in parts):
+        raise CodegenError(f"unsupported RPC method name {name!r}")
+    camel_parts = [kotlin_identifier(f"{location}.name", part) for part in parts]
+    object_name = "".join(title_case(part) for part in camel_parts) + "Rpc"
+    function_name = camel_parts[-1]
+    object_name, function_name = LEGACY_METHOD_NAMES.get(
+        name, (object_name, function_name)
+    )
+    object_base = object_name[: -len("Rpc")] if object_name.endswith("Rpc") else object_name
 
     params = []
     kotlin_names = {}
@@ -534,10 +779,12 @@ def parse_method(methods, name):
         if not isinstance(required, bool):
             raise CodegenError(f"parameter required flag must be boolean at {param_location}")
         member = parse_member(
+            resolver,
             f"{location}.params.{param_name}",
             param_name,
             param["schema"],
             required,
+            object_base + title_case(camel_name(param_location, param_name)),
         )
         if member.kotlin_name in kotlin_names:
             raise CodegenError(f"Kotlin parameter name collides at {location}")
@@ -546,74 +793,94 @@ def parse_method(methods, name):
                 f"schema parameter {member.kotlin_name!r} collides with the generated"
                 f" parameter or local {member.kotlin_name!r} at {param_location}"
             )
-        if not isinstance(member.type, (Scalar, AnyJson)):
-            raise CodegenError(
-                f"unsupported parameter type {kotlin_type_text(member.type)} at {param_location}"
-            )
-        kotlin_names[member.kotlin_name] = param["name"]
+        kotlin_names[member.kotlin_name] = param_name
         params.append(member)
 
     result_schema = method["result"]["schema"]
-    result, nullable = parse_type(f"{location}.result", result_schema)
-    if not isinstance(result, Ref) or nullable:
-        raise CodegenError(f"unsupported {name} result: expected one component reference")
-
-    parts = name.split(".")
-    if any(not part for part in parts):
-        raise CodegenError(f"unsupported RPC method name {name!r}")
-    camel_parts = [kotlin_identifier(f"{location}.name", part) for part in parts]
-    object_name = "".join(part[0].upper() + part[1:] for part in camel_parts) + "Rpc"
-    function_name = camel_parts[-1]
-    object_name, function_name = LEGACY_METHOD_NAMES.get(
-        name, (object_name, function_name)
-    )
+    if isinstance(result_schema, dict) and result_schema.get("$ref") in AUXILIARY_RESULT_REFS:
+        reject_keywords(
+            f"{location}.result", result_schema, {"$ref", "description"}
+        )
+        result_type = AnyJson()
+    else:
+        result_type, nullable = parse_type(
+            resolver, f"{location}.result", result_schema, object_base + "Result"
+        )
+        if not isinstance(result_type, Ref) or nullable:
+            raise CodegenError(
+                f"unsupported {name} result: expected one component reference"
+            )
     return MethodDescriptor(
         json_name=name,
         object_name=object_name,
         function_name=function_name,
         params=tuple(params),
-        result=result.model,
+        result_type=result_type,
     )
-
-
-def referenced_models(type_, found):
-    if isinstance(type_, Ref):
-        found.append(type_.model)
-    elif isinstance(type_, ArrayOf):
-        referenced_models(type_.item, found)
 
 
 def collect_descriptors(document, bound_methods):
     methods = {method["name"]: method for method in document.get("methods", [])}
     components = document.get("components", {}).get("schemas", {})
-    descriptors = [parse_method(methods, name) for name in bound_methods]
+    resolver = Resolver(components)
+    descriptors = [parse_method(methods, name, resolver) for name in bound_methods]
 
     pending = []
     for descriptor in descriptors:
         for param in descriptor.params:
-            referenced_models(param.type, pending)
-        pending.append(descriptor.result)
+            resolver.references(param.type, pending)
+        resolver.references(descriptor.result_type, pending)
 
-    models = {}
+    resolved = set()
     while pending:
         name = pending.pop(0)
-        if name in models:
+        if name in resolved:
             continue
-        model = parse_model(components, name)
-        models[name] = model
-        for field in model.fields:
-            referenced_models(field.type, pending)
-    decoders = {}
-    for name in models:
-        decoder = decoder_name(name)
-        if decoder in decoders:
-            raise CodegenError(
-                f"decode function name {decoder!r} collides between {decoders[decoder]!r} and {name!r}"
-            )
-        decoders[decoder] = name
-    return tuple(sorted(descriptors, key=lambda item: item.json_name)), tuple(
-        models[name] for name in sorted(models)
+        resolved.add(name)
+        resolver.declare(name)
+        model = resolver.models.get(name)
+        if model is not None:
+            for field in model.fields:
+                resolver.references(field.type, pending)
+
+    return (
+        tuple(sorted(descriptors, key=lambda item: item.json_name)),
+        tuple(resolver.models[name] for name in sorted(resolver.models)),
+        tuple(resolver.enums[name] for name in sorted(resolver.enums)),
     )
+
+
+def encoder_names(descriptors, models, enums):
+    """Names reachable from a method parameter, which need an encoder."""
+    found = []
+    for descriptor in descriptors:
+        for param in descriptor.params:
+            collect_references(param.type, found)
+    pending = list(found)
+    names = set(found)
+    while pending:
+        name = pending.pop(0)
+        model = models.get(name)
+        if model is None:
+            continue
+        for field in model.fields:
+            field_refs = []
+            collect_references(field.type, field_refs)
+            for reference_name in field_refs:
+                if reference_name not in names:
+                    names.add(reference_name)
+                    pending.append(reference_name)
+    known = set(models) | set(enums)
+    return sorted(names & known)
+
+
+def collect_references(type_, found):
+    if isinstance(type_, Ref):
+        found.append(type_.name)
+    elif isinstance(type_, ArrayOf):
+        collect_references(type_.item, found)
+    elif isinstance(type_, MapOf):
+        collect_references(type_.value, found)
 
 
 def kotlin_type_text(type_):
@@ -621,10 +888,12 @@ def kotlin_type_text(type_):
         return type_.kotlin
     if isinstance(type_, ArrayOf):
         return f"List<{kotlin_type_text(type_.item)}>"
+    if isinstance(type_, MapOf):
+        return f"Map<String, {kotlin_type_text(type_.value)}>"
     if isinstance(type_, AnyJson):
         return "JsonElement"
     if isinstance(type_, Ref):
-        return type_.model
+        return type_.name
     raise CodegenError(f"unsupported Kotlin type {type_!r}")
 
 
@@ -634,23 +903,101 @@ def member_type_text(model_name, member):
         return "OptionalNullableString"
     if member.required:
         return f"{inner}?" if member.nullable else inner
-    return f"OptionalNullable<{inner}>"
+    return optional_type_text(member, inner)
+
+
+def optional_type_text(member, inner):
+    """Kotlin wrapper for a member that may be omitted, keyed by its nullability."""
+    return f"OptionalNullable<{inner}>" if member.nullable else f"Optional<{inner}>"
+
+
+def optional_decoder_name(member):
+    return "optionalNullable" if member.nullable else "optional"
+
+
+def optional_default(member):
+    return "OptionalNullable.Omitted" if member.nullable else "Optional.Omitted"
 
 
 def decode_expression(type_, accessor, json_name):
     if isinstance(type_, Ref):
-        return f"{decoder_name(type_.model)}({accessor})"
+        return f"{decoder_name(type_.name)}({accessor})"
     if isinstance(type_, AnyJson):
         return accessor
     if isinstance(type_, ArrayOf):
         item = decode_expression(type_.item, "it", json_name)
-        return f"{accessor}.requiredArray({quoted(json_name)}).map {{ {item} }}"
+        arguments = [quoted(json_name)]
+        if type_.minimum_size is not None or type_.maximum_size is not None:
+            arguments.append(str(type_.minimum_size or 0))
+            arguments.append(str(type_.maximum_size if type_.maximum_size is not None else 2**31 - 1))
+        return f"{accessor}.requiredArray({', '.join(arguments)}).map {{ {item} }}"
+    if isinstance(type_, MapOf):
+        item = decode_expression(type_.value, "item", json_name)
+        return f"{accessor}.requiredMap({quoted(json_name)}) {{ item -> {item} }}"
     if isinstance(type_, Scalar):
         decoder = SCALAR_DECODERS.get(type_.kotlin)
         if decoder is None:
             raise CodegenError(f"unsupported scalar {type_.kotlin!r}")
         return f"{accessor}.{decoder}({quoted(json_name)})"
     raise CodegenError(f"unsupported Kotlin type {type_!r}")
+
+
+def encode_expression(type_, expr):
+    if isinstance(type_, Scalar):
+        if type_.kotlin == "Double":
+            return f"encodedDouble({expr})"
+        return f"JsonPrimitive({expr})"
+    if isinstance(type_, AnyJson):
+        return expr
+    if isinstance(type_, Ref):
+        return f"{encoder_name(type_.name)}({expr})"
+    if isinstance(type_, ArrayOf):
+        item = encode_expression(type_.item, "it")
+        return f"buildJsonArray {{ {expr}.forEach {{ add({item}) }} }}"
+    if isinstance(type_, MapOf):
+        item = encode_expression(type_.value, "item")
+        return f"buildJsonObject {{ {expr}.forEach {{ (key, item) -> put(key, {item}) }} }}"
+    raise CodegenError(f"unsupported Kotlin type {type_!r}")
+
+
+def render_put(indent, json_name, expr, type_):
+    compact = f"{indent}put({quoted(json_name)}, {encode_expression(type_, expr)})"
+    if len(compact) <= MAX_LINE_LENGTH:
+        return [compact]
+    return [
+        f"{indent}put(",
+        f"{indent}    {quoted(json_name)},",
+        f"{indent}    {encode_expression(type_, expr)},",
+        f"{indent})",
+    ]
+
+
+def render_member_encoding(indent, member, expr):
+    json_name = quoted(member.json_name)
+    if member.required and not member.nullable:
+        return render_put(indent, member.json_name, expr, member.type)
+    if member.required and member.nullable:
+        encoded = f"{expr}?.let {{ {encode_expression(member.type, 'it')} }} ?: JsonNull"
+        compact = f"{indent}put({json_name}, {encoded})"
+        if len(compact) <= MAX_LINE_LENGTH:
+            return [compact]
+        return [
+            f"{indent}put(",
+            f"{indent}    {json_name},",
+            f"{indent}    {encoded},",
+            f"{indent})",
+        ]
+    compact = f"{indent}{expr}.writeTo({json_name}, this) {{ {encode_expression(member.type, 'it')} }}"
+    if len(compact) <= MAX_LINE_LENGTH:
+        return [compact]
+    return [
+        f"{indent}{expr}.writeTo(",
+        f"{indent}    {json_name},",
+        f"{indent}    this,",
+        f"{indent}) {{",
+        f"{indent}    {encode_expression(member.type, 'it')}",
+        f"{indent}}}",
+    ]
 
 
 def member_decode_expression(model_name, member):
@@ -665,7 +1012,7 @@ def member_decode_expression(model_name, member):
         inner = decode_expression(member.type, "it", member.json_name)
         return f"value.requiredValue({json_name}).let {{ if (it is JsonNull) null else {inner} }}"
     inner = decode_expression(member.type, "it", member.json_name)
-    return f"value.optionalNullable({json_name}) {{ {inner} }}"
+    return f"value.{optional_decoder_name(member)}({json_name}) {{ {inner} }}"
 
 
 def member_default(model_name, field):
@@ -673,7 +1020,9 @@ def member_default(model_name, field):
         return ""
     if (model_name, field.json_name) in LEGACY_OPTIONAL_NULLABLE_STRINGS:
         return " = OptionalNullableString.Omitted"
-    return " = OptionalNullable.Omitted"
+    if field.nullable:
+        return " = OptionalNullable.Omitted"
+    return " = Optional.Omitted"
 
 
 def render_model(model_name, model):
@@ -688,13 +1037,57 @@ def render_model(model_name, model):
     return "\n".join(lines)
 
 
+def render_enum(enum):
+    lines = [f"public sealed interface {enum.kotlin_name} {{"]
+    for _, entry in enum.values:
+        lines.append(f"    public data object {entry} : {enum.kotlin_name}")
+        lines.append("")
+    lines.append("    public data class Unknown(")
+    lines.append("        public val value: String,")
+    lines.append(f"    ) : {enum.kotlin_name}")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def render_enum_decoder(enum):
+    lines = [
+        f"private fun {decoder_name(enum.kotlin_name)}(element: JsonElement): {enum.kotlin_name} {{",
+        f"    val word = element.requiredString({quoted(enum.kotlin_name)})",
+        "    return when (word) {",
+    ]
+    for wire_value, entry in enum.values:
+        lines.append(f"        {quoted(wire_value)} -> {enum.kotlin_name}.{entry}")
+    lines.append(f"        else -> {enum.kotlin_name}.Unknown(word)")
+    lines.append("    }")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def render_enum_encoder(enum):
+    lines = [
+        f"private fun {encoder_name(enum.kotlin_name)}(value: {enum.kotlin_name}): JsonElement {{",
+        "    val word =",
+        "        when (value) {",
+    ]
+    for wire_value, entry in enum.values:
+        lines.append(f"            is {enum.kotlin_name}.{entry} -> {quoted(wire_value)}")
+    lines.append(f"            is {enum.kotlin_name}.Unknown -> value.value")
+    lines.append("        }")
+    lines.append("    return JsonPrimitive(word)")
+    lines.append("}")
+    return "\n".join(lines)
+
+
 MAX_LINE_LENGTH = 120
 
 
-def decoder_name(model_name):
-    """Decode function for one model: the model name without a trailing Result."""
-    stripped = model_name[: -len("Result")] if model_name.endswith("Result") else model_name
-    return f"decode{stripped or model_name}"
+def decoder_name(name):
+    """Decode function for one declaration; the full name keeps it injective."""
+    return f"decode{name}"
+
+
+def encoder_name(name):
+    return f"encode{name}"
 
 
 def member_assignment(model_name, field):
@@ -706,7 +1099,7 @@ def member_assignment(model_name, field):
         inner = decode_expression(field.type, "it", field.json_name)
         return (
             f"        {field.kotlin_name} =\n"
-            f"            value.optionalNullable({quoted(field.json_name)}) {{\n"
+            f"            value.{optional_decoder_name(field)}({quoted(field.json_name)}) {{\n"
             f"                {inner}\n"
             f"            }},"
         )
@@ -740,25 +1133,30 @@ def render_decoder(model_name, model):
     )
 
 
+def render_encoder(model):
+    lines = [
+        f"private fun {encoder_name(model.kotlin_name)}"
+        f"(value: {model.kotlin_name}): JsonObject =",
+        "    buildJsonObject {",
+        "        value.additionalProperties.forEach { (key, item) -> put(key, item) }",
+    ]
+    for field in model.fields:
+        lines.extend(
+            render_member_encoding("        ", field, f"value.{field.kotlin_name}")
+        )
+    lines.append("    }")
+    return "\n".join(lines)
+
+
 def param_type_text(param):
     inner = kotlin_type_text(param.type)
     if param.required:
         return f"{inner}?" if param.nullable else inner
-    return f"OptionalNullable<{inner}>"
+    return optional_type_text(param, inner)
 
 
 def render_param_encoding(param):
-    json_name = quoted(param.json_name)
-    kotlin_name = param.kotlin_name
-    encoded = "it" if isinstance(param.type, AnyJson) else f"JsonPrimitive(it)"
-    if param.required and not param.nullable:
-        value = kotlin_name if isinstance(param.type, AnyJson) else f"JsonPrimitive({kotlin_name})"
-        return f"put({json_name}, {value})"
-    if param.required and param.nullable:
-        if isinstance(param.type, AnyJson):
-            return f"put({json_name}, {kotlin_name} ?: JsonNull)"
-        return f"put({json_name}, {kotlin_name}?.let {{ JsonPrimitive(it) }} ?: JsonNull)"
-    return f"{kotlin_name}.writeTo({json_name}, this) {{ {encoded} }}"
+    return render_member_encoding("                ", param, param.kotlin_name)
 
 
 def render_method(method):
@@ -767,36 +1165,53 @@ def render_method(method):
     ]
     declaration = ["        session: HerdrSession,"]
     for param in ordered:
-        default = (
-            ""
-            if param.required
-            else " = OptionalNullable.Omitted"
-        )
+        default = "" if param.required else f" = {optional_default(param)}"
         declaration.append(
             f"        {param.kotlin_name}: {param_type_text(param)}{default},"
         )
+    return_type = kotlin_type_text(method.result_type)
+    call = f"session.call({quoted(method.json_name)}{', params' if ordered else ''})"
+    if isinstance(method.result_type, Ref):
+        body = f"{decoder_name(method.result_type.name)}({call})"
+    else:
+        body = call
     if not ordered:
-        body = f"{decoder_name(method.result)}(session.call({quoted(method.json_name)}))"
-        signature = f"    public suspend fun {method.function_name}(session: HerdrSession): {method.result}"
+        signature = f"    public suspend fun {method.function_name}(session: HerdrSession): {return_type}"
         single = f"{signature} = {body}"
-        method_body = (
-            single
-            if len(single) <= MAX_LINE_LENGTH
-            else f"{signature} =\n        {body}"
-        )
+        if len(single) <= MAX_LINE_LENGTH:
+            method_body = single
+        elif isinstance(method.result_type, Ref):
+            method_body = (
+                f"    public suspend fun {method.function_name}"
+                f"(session: HerdrSession): {return_type} =\n"
+                f"        {decoder_name(method.result_type.name)}(\n"
+                f"            {call},\n"
+                "        )"
+            )
+        else:
+            method_body = (
+                f"    public suspend fun {method.function_name}"
+                f"(session: HerdrSession): {return_type} =\n"
+                "        session.call(\n"
+                f"            {quoted(method.json_name)},\n"
+                "        )"
+            )
         return f"public object {method.object_name} {{\n{method_body}\n}}"
     lines = [f"public object {method.object_name} {{"]
     lines.append(f"    public suspend fun {method.function_name}(")
     lines.extend(declaration)
-    lines.append(f"    ): {method.result} {{")
+    lines.append(f"    ): {return_type} {{")
     lines.append("        val params =")
     lines.append("            buildJsonObject {")
     for param in ordered:
-        lines.append(f"                {render_param_encoding(param)}")
+        lines.extend(render_param_encoding(param))
     lines.append("            }")
-    lines.append(
-        f"        return {decoder_name(method.result)}(session.call({quoted(method.json_name)}, params))"
-    )
+    returned = f"        return {body}"
+    if len(returned) <= MAX_LINE_LENGTH:
+        lines.append(returned)
+    else:
+        lines.append("        return")
+        lines.append(f"            {body}")
     lines.append("    }")
     lines.append("}")
     return "\n".join(lines)
@@ -825,6 +1240,15 @@ public sealed interface OptionalNullable<out T> {
     ) : OptionalNullable<T>
 }
 
+/** Distinguishes omission from a supplied value for optional non-nullable fields. */
+public sealed interface Optional<out T> {
+    public data object Omitted : Optional<Nothing>
+
+    public data class Value<T>(
+        public val value: T,
+    ) : Optional<T>
+}
+
 private inline fun <T> OptionalNullable<T>.writeTo(
     name: String,
     builder: JsonObjectBuilder,
@@ -837,14 +1261,39 @@ private inline fun <T> OptionalNullable<T>.writeTo(
     }
 }
 
+private inline fun <T> Optional<T>.writeTo(
+    name: String,
+    builder: JsonObjectBuilder,
+    encode: (T) -> JsonElement,
+) {
+    when (this) {
+        is Optional.Omitted -> Unit
+        is Optional.Value -> builder.put(name, encode(value))
+    }
+}
+
 private fun JsonObject.requiredValue(name: String): JsonElement =
     get(name) ?: throw IllegalArgumentException("Missing required field '$name'")
 
 private fun JsonElement.requiredObject(name: String): JsonObject =
     this as? JsonObject ?: throw IllegalArgumentException("Expected object for '$name'")
 
-private fun JsonElement.requiredArray(name: String): JsonArray =
-    this as? JsonArray ?: throw IllegalArgumentException("Expected array for '$name'")
+private fun JsonElement.requiredArray(
+    name: String,
+    minimumSize: Int = 0,
+    maximumSize: Int = Int.MAX_VALUE,
+): JsonArray {
+    val array = this as? JsonArray ?: throw IllegalArgumentException("Expected array for '$name'")
+    require(array.size in minimumSize..maximumSize) {
+        "Expected $minimumSize..$maximumSize items for '$name'"
+    }
+    return array
+}
+
+private fun <T> JsonElement.requiredMap(
+    name: String,
+    decode: (JsonElement) -> T,
+): Map<String, T> = requiredObject(name).mapValues { (_, item) -> decode(item) }
 
 private fun <T> JsonObject.optionalNullable(
     name: String,
@@ -854,6 +1303,16 @@ private fun <T> JsonObject.optionalNullable(
         null -> OptionalNullable.Omitted
         JsonNull -> OptionalNullable.Null
         else -> OptionalNullable.Value(decode(element))
+    }
+
+private fun <T> JsonObject.optional(
+    name: String,
+    decode: (JsonElement) -> T,
+): Optional<T> =
+    when (val element = this[name]) {
+        null -> Optional.Omitted
+        JsonNull -> throw IllegalArgumentException("Expected a value for '$name', not null")
+        else -> Optional.Value(decode(element))
     }
 
 private fun JsonObject.optionalNullableString(name: String): OptionalNullableString =
@@ -890,6 +1349,38 @@ private fun JsonElement.requiredBoolean(name: String): Boolean {
         "false" -> false
         else -> throw IllegalArgumentException("Expected boolean for '$name'")
     }
+}
+
+private fun encodedDouble(value: Double): JsonPrimitive {
+    require(value.isFinite()) { "Expected a finite number, got $value" }
+    return JsonPrimitive(value)
+}
+
+private fun JsonElement.requiredDouble(name: String): Double {
+    val value = jsonPrimitive
+    require(!value.isString) { "Expected number for '$name'" }
+    val parsed = value.content.toDoubleOrNull()
+    require(parsed != null && parsed.isFinite()) { "Invalid number for '$name'" }
+    return parsed
+}
+
+private fun JsonElement.requiredInt(name: String): Int {
+    val value = jsonPrimitive
+    require(!value.isString) { "Expected signed integer for '$name'" }
+    return value.content.toSignedIntegerOrNull()
+        ?: throw IllegalArgumentException("Invalid signed integer for '$name'")
+}
+
+private fun JsonElement.requiredUShort(name: String): UShort {
+    val value = requiredULong(name)
+    require(value <= UShort.MAX_VALUE.toULong()) { "Unsigned integer is out of range for '$name'" }
+    return value.toUShort()
+}
+
+private fun JsonElement.requiredUByte(name: String): UByte {
+    val value = requiredULong(name)
+    require(value <= UByte.MAX_VALUE.toULong()) { "Unsigned integer is out of range for '$name'" }
+    return value.toUByte()
 }
 
 private const val NO_DECIMAL_SHIFT = 0
@@ -929,6 +1420,18 @@ private fun String.toUnsignedIntegerOrNull(): ULong? =
         }
     }
 
+private const val INT32_MINIMUM_MAGNITUDE = 2147483648uL
+private const val INT32_MAXIMUM_MAGNITUDE = 2147483647uL
+
+private fun String.toSignedIntegerOrNull(): Int? {
+    val negative = startsWith('-')
+    val limit = if (negative) INT32_MINIMUM_MAGNITUDE else INT32_MAXIMUM_MAGNITUDE
+    return (if (negative) drop(1) else this)
+        .toUnsignedIntegerOrNull()
+        ?.takeIf { it <= limit }
+        ?.let { if (negative) -(it.toLong()).toInt() else it.toInt() }
+}
+
 private fun String.withDecimalScale(scale: Long): String? =
     when {
         scale == NO_DECIMAL_SHIFT.toLong() -> {
@@ -960,8 +1463,8 @@ private fun String.withDecimalScale(scale: Long): String? =
 
 HEADER = """// Generated by scripts/rpc_codegen.py __VERSION__.
 // Schema SHA-256: __SHA256__.
-// Bound methods: __BOUND__.
-@file:Suppress("TooManyFunctions")
+__BOUND__
+@file:Suppress("LongMethod", "LongParameterList", "TooManyFunctions")
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
 package dev.herdr.sdk.rpc.generated
@@ -973,25 +1476,53 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put"""
 
 
+def wrap_comment(prefix, items):
+    """Wrap a comma-separated list in comment lines no longer than the limit."""
+    lines = []
+    current = prefix
+    for index, item in enumerate(items):
+        piece = item + (", " if index < len(items) - 1 else ".")
+        if len(current) + len(piece) > MAX_LINE_LENGTH and current != prefix:
+            lines.append(current.rstrip())
+            current = "//   " + piece
+        else:
+            current += piece
+    lines.append(current.rstrip())
+    return "\n".join(lines)
+
+
 def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
-    methods, models = collect_descriptors(document, bound_methods)
+    methods, models, enums = collect_descriptors(document, bound_methods)
+    models_by_name = {model.kotlin_name: model for model in models}
+    enums_by_name = {enum.kotlin_name: enum for enum in enums}
+    encoders = encoder_names(methods, models_by_name, enums_by_name)
     header = (
         HEADER.replace("__VERSION__", GENERATOR_VERSION)
         .replace("__SHA256__", document["schema_sha256"])
-        .replace("__BOUND__", ", ".join(method.json_name for method in methods))
+        .replace(
+            "__BOUND__",
+            wrap_comment(
+                "// Bound methods: ", [method.json_name for method in methods]
+            ),
+        )
     )
-    parts = [
-        header,
-        RUNTIME_HELPERS.strip("\n"),
-        *(render_model(model.kotlin_name, model) for model in models),
-        *(render_method(method) for method in methods),
-        *(render_decoder(model.kotlin_name, model) for model in models),
-    ]
+    parts = [header, RUNTIME_HELPERS.strip("\n")]
+    parts.extend(render_enum(enum) for enum in enums)
+    parts.extend(render_model(model.kotlin_name, model) for model in models)
+    parts.extend(render_method(method) for method in methods)
+    parts.extend(render_decoder(model.kotlin_name, model) for model in models)
+    parts.extend(render_enum_decoder(enum) for enum in enums)
+    for name in encoders:
+        if name in models_by_name:
+            parts.append(render_encoder(models_by_name[name]))
+        elif name in enums_by_name:
+            parts.append(render_enum_encoder(enums_by_name[name]))
     source = "\n\n".join(part.strip("\n") for part in parts) + "\n"
     for number, line in enumerate(source.splitlines(), start=1):
         if len(line) > MAX_LINE_LENGTH:
