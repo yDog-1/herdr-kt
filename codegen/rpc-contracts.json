@@ -1554,7 +1554,7 @@
       }
     }
   },
-  "generator_version": "0.3.0",
+  "generator_version": "0.4.0",
   "info": {
     "description": "Terminal runtime for coding agents. JSON-RPC 2.0, one message per line on the hc socket (or framed after `hello`). Protocol generation 1. Errors carry a stable `data.kind`.",
     "license": {

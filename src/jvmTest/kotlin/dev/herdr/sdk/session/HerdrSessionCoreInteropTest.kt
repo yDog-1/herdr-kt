@@ -1,6 +1,10 @@
 package dev.herdr.sdk.session
 
 import dev.herdr.sdk.protocol.requireIsolatedCoreExecutable
+import dev.herdr.sdk.rpc.generated.DocGetRpc
+import dev.herdr.sdk.rpc.generated.FileReadRpc
+import dev.herdr.sdk.rpc.generated.FileWriteRpc
+import dev.herdr.sdk.rpc.generated.OptionalNullable
 import dev.herdr.sdk.rpc.generated.ServerStatusRpc
 import dev.herdr.sdk.rpc.generated.TemplatesRpc
 import dev.herdr.sdk.transport.ByteStreamTransport
@@ -76,6 +80,74 @@ class HerdrSessionCoreInteropTest {
                             .toULong(),
                 )
                 assertEquals((raw.getValue("holders") as JsonArray).size, status.holders.size)
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun fileWriteAndReadBindingsDecodeAgainstThePinnedCore() =
+        runBlocking {
+            val core = pinnedCoreConfig()
+            val home = Path.of(core.environment.getValue("HOME"))
+            val directory = Files.createTempDirectory(home, "rpc-03-")
+            val path = directory.resolve("notes.txt")
+            val session = connectToPinnedCore(framed = false)
+            try {
+                val content = "alpha\nbeta\n"
+                val written =
+                    FileWriteRpc.write(
+                        session,
+                        path = path.toString(),
+                        data = Base64.getEncoder().encodeToString(content.encodeToByteArray()),
+                    )
+                assertEquals(path.toString(), written.path)
+                assertEquals(content.encodeToByteArray().size.toULong(), written.bytes)
+
+                val typedRead = FileReadRpc.read(session, path = path.toString(), limit = OptionalNullable.Value(1uL))
+                val rawRead =
+                    session
+                        .call(
+                            "file.read",
+                            buildJsonObject {
+                                put("path", path.toString())
+                                put("limit", 1)
+                            },
+                        ).jsonObject
+                assertEquals(rawRead.getValue("text").jsonPrimitive.content, typedRead.text)
+                assertEquals(rawUnsigned(rawRead, "first"), typedRead.first)
+                assertEquals(rawUnsigned(rawRead, "last"), typedRead.last)
+                assertEquals(rawUnsigned(rawRead, "lines"), typedRead.lines)
+                assertTrue(typedRead.text.contains("alpha"))
+            } finally {
+                session.close()
+                Files.deleteIfExists(path)
+                Files.deleteIfExists(directory)
+            }
+        }
+
+    @Test
+    fun docGetBindingDecodesAgainstThePinnedCore() =
+        runBlocking {
+            val session = connectToPinnedCore(framed = false)
+            try {
+                val setVersion =
+                    session
+                        .call(
+                            "doc.set",
+                            buildJsonObject {
+                                put("name", "rpc03")
+                                put("value", buildJsonObject { put("kept", true) })
+                                put("version", 0)
+                            },
+                        ).jsonObject
+                        .getValue("version")
+                        .jsonPrimitive
+                        .content
+                        .toULong()
+                val doc = DocGetRpc.get(session, name = "rpc03")
+                assertEquals(setVersion, doc.version)
+                assertEquals("""{"kept":true}""", doc.value.toString())
             } finally {
                 session.close()
             }
@@ -319,6 +391,16 @@ private class DropRpcResponseTransport(
         delegate.close()
     }
 }
+
+private fun rawUnsigned(
+    raw: JsonObject,
+    field: String,
+): ULong =
+    raw
+        .getValue(field)
+        .jsonPrimitive
+        .content
+        .toULong()
 
 private fun assertAdvertisedHelloMatchesDiscovery(
     hello: JsonObject,

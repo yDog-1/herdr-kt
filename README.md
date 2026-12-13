@@ -49,14 +49,26 @@ Pass `-PrpcPython=python` to Gradle checks that run the generator.
 `./gradlew check` runs generator tests and verifies that both
 `codegen/rpc-contracts.json` and the generated `TemplatesRpc.kt` match the pinned
 schema. The manifest preserves method, parameter, and result schema definitions.
-The generated API currently covers `templates.list` and `server.status`, not all
-36 methods. Use `TemplatesRpc.list(session)` or `ServerStatusRpc.status(session)`
-to call them through `HerdrSession`. The status models retain unknown JSON fields,
-check required fields and numeric ranges, and distinguish omitted, null, and
-supplied optional nullable values. The generator rejects unsupported changes to
-the schema shapes it currently handles rather than silently producing an
-incorrect binding. Remaining binding and conformance requirements stay open in
-the [phase 3 checklist](docs/progress/03-typed-rpc.md).
+
+The generator derives models, decoders, method objects, and parameter encoders
+from schema descriptors: each model property and method parameter carries its
+exact JSON name, Kotlin type, requiredness, and nullability. It renders a bounded
+set of methods listed in `BOUND_METHODS`: `templates.list`, `server.status`,
+`doc.get`, `file.read`, and `file.write`. Models are generated only for the
+schemas those methods reach, so the remaining 31 methods and their schemas cannot
+silently change the output. Call them through `HerdrSession`: for example
+`TemplatesRpc.list(session)`, `ServerStatusRpc.status(session)`,
+`DocGetRpc.get(session, name)`, `FileReadRpc.read(session, path)`, or
+`FileWriteRpc.write(session, path = path, data = data)`.
+
+Generated models retain unknown JSON fields, reject missing required fields and
+null for non-nullable required values, check numeric ranges and token spelling,
+and distinguish omitted, null, and supplied optional nullable values. Optional
+parameters use the same three states in requests. The generator rejects schema
+constructs it does not model, with a located error, rather than guessing: enums,
+`oneOf`, dictionaries, inline objects, optional non-null fields, and non-scalar
+parameters. Remaining binding and conformance requirements stay open in the
+[phase 3 checklist](docs/progress/03-typed-rpc.md).
 
 ## Run the development checks
 

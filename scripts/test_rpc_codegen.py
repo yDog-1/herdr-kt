@@ -27,6 +27,31 @@ def json_values_equal(actual, expected):
     return actual == expected
 
 
+def load_generator_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("rpc_codegen_module", GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+SAMPLE_METHOD = {
+    "name": "sample.get",
+    "paramStructure": "by-name",
+    "params": [{"name": "name", "required": True, "schema": {"type": "string"}}],
+    "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+}
+
+
+def descriptor_document(schemas, methods):
+    return {
+        "schema_sha256": "0" * 64,
+        "components": {"schemas": schemas},
+        "methods": methods,
+    }
+
+
 class RpcCodegenTest(unittest.TestCase):
     def test_generates_lossless_deterministic_contract_manifest(self):
         schema = {
@@ -70,7 +95,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         }
         expected = {
-            "generator_version": "0.3.0",
+            "generator_version": "0.4.0",
             "schema_sha256": hashlib.sha256(json.dumps(schema).encode()).hexdigest(),
             "openrpc": "1.3.2",
             "info": {"version": "0.1.23", "title": "Independent fixture"},
@@ -426,11 +451,19 @@ class RpcCodegenTest(unittest.TestCase):
             generated = kotlin_path.read_bytes()
             self.assertIn(b"public object TemplatesRpc", generated)
             self.assertIn(b"public object ServerStatusRpc", generated)
+            self.assertIn(b"public object DocGetRpc", generated)
+            self.assertIn(b"public object FileReadRpc", generated)
+            self.assertIn(b"public object FileWriteRpc", generated)
             self.assertIn(b"public data class StatusResult", generated)
+            self.assertIn(b"public data class DocGetResult", generated)
+            self.assertIn(b"public data class FileReadResult", generated)
+            self.assertIn(b"public data class FileResult", generated)
             self.assertIn(b"public sealed interface OptionalNullable", generated)
-            self.assertIn(b"public suspend fun status", generated)
+            self.assertIn(b'public suspend fun status', generated)
             self.assertIn(b"public suspend fun list", generated)
             self.assertIn(b"session.call(\"templates.list\")", generated)
+            self.assertIn(b"session.call(\"file.read\", params)", generated)
+            self.assertIn(b'limit.writeTo("limit", this)', generated)
             self.assertIn(b"additionalProperties", generated)
             second = self.run_generator(*args, kotlin_output=kotlin_path)
             self.assertEqual(second.returncode, 0, second.stderr)
@@ -441,45 +474,316 @@ class RpcCodegenTest(unittest.TestCase):
             self.assertNotEqual(stale.returncode, 0)
             self.assertIn("generated Kotlin bindings are stale", stale.stderr)
 
-    def test_typed_binding_generator_rejects_unsupported_model_shapes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            output_path = Path(directory) / "contracts.json"
-            kotlin_path = Path(directory) / "TemplatesRpc.kt"
-            schema_path = ROOT / "schema" / "hc.openrpc.json"
-            lock_path = ROOT / "upstream.lock"
-            changed_schema = Path(directory) / "schema.json"
-            lock = Path(directory) / "upstream.lock"
-            cases = (
-                ("property type change", lambda schema: schema["components"]["schemas"]["TemplateInfo"]["properties"]["name"].update(type="integer")),
-                ("additionalProperties keyword", lambda schema: schema["components"]["schemas"]["TemplateInfo"].update(additionalProperties=False)),
-                ("status requiredness drift", lambda schema: schema["components"]["schemas"]["StatusResult"]["required"].remove("pid")),
-                ("status nested type drift", lambda schema: schema["components"]["schemas"]["HolderInfo"]["properties"]["pid"].update(format="uint64")),
-                ("status additional field", lambda schema: schema["components"]["schemas"]["StatusResult"]["properties"].update(future={"type": "string"})),
-                ("status boolean number mismatch", lambda schema: schema["components"]["schemas"]["StatusResult"]["properties"]["uptime_ms"].update(minimum=False)),
-                ("status parameter structure", lambda schema: next(method for method in schema["methods"] if method["name"] == "server.status").update(paramStructure="by-position")),
+    def test_renders_models_and_methods_from_schema_descriptors(self):
+        module = load_generator_module()
+        document = descriptor_document(
+            schemas={
+                "Inner": {
+                    "type": "object",
+                    "properties": {"text": {"type": "string"}},
+                    "required": ["text"],
+                },
+                "SamplePayload": {
+                    "type": "object",
+                    "properties": {
+                        "count": {"type": "integer", "format": "uint64", "minimum": 0},
+                        "flag": {"type": "boolean"},
+                        "items": {"type": "array", "items": {"$ref": "#/components/schemas/Inner"}},
+                        "inner": {
+                            "anyOf": [
+                                {"$ref": "#/components/schemas/Inner"},
+                                {"type": "null"},
+                            ]
+                        },
+                        "note": {"type": ["string", "null"]},
+                        "raw": True,
+                    },
+                    "required": ["count", "flag", "items", "raw", "note"],
+                },
+                "SampleResult": {
+                    "type": "object",
+                    "properties": {"sample": {"$ref": "#/components/schemas/SamplePayload"}},
+                    "required": ["sample"],
+                },
+            },
+            methods=[
+                {
+                    "name": "sample.get",
+                    "paramStructure": "by-name",
+                    "params": [
+                        {"name": "name", "required": True, "schema": {"type": "string"}},
+                        {
+                            "name": "limit",
+                            "required": False,
+                            "schema": {
+                                "format": "uint",
+                                "minimum": 0,
+                                "type": ["integer", "null"],
+                            },
+                        },
+                        {"name": "on", "required": False, "schema": {"type": ["string", "null"]}},
+                    ],
+                    "result": {
+                        "name": "result",
+                        "schema": {"$ref": "#/components/schemas/SampleResult"},
+                    },
+                }
+            ],
+        )
+
+        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        self.assertEqual(source, module.generate_kotlin_bindings(document, ("sample.get",)))
+
+        self.assertIn(
+            "@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)",
+            source,
+        )
+        self.assertIn("public data class SamplePayload(", source)
+        self.assertIn("    public val count: ULong,", source)
+        self.assertIn("    public val flag: Boolean,", source)
+        self.assertIn("    public val items: List<Inner>,", source)
+        self.assertIn("    public val note: String?,", source)
+        self.assertIn("    public val raw: JsonElement,", source)
+        self.assertIn(
+            "    public val inner: OptionalNullable<Inner> = OptionalNullable.Omitted,",
+            source,
+        )
+        self.assertIn("public object SampleGetRpc", source)
+        self.assertIn("        name: String,", source)
+        self.assertIn(
+            "        limit: OptionalNullable<ULong> = OptionalNullable.Omitted,",
+            source,
+        )
+        self.assertIn(
+            "        on: OptionalNullable<String> = OptionalNullable.Omitted,",
+            source,
+        )
+        self.assertIn('                put("name", JsonPrimitive(name))', source)
+        self.assertIn(
+            '                limit.writeTo("limit", this) { JsonPrimitive(it) }',
+            source,
+        )
+        self.assertIn('        return decodeSample(session.call("sample.get", params))', source)
+        self.assertIn('value.requiredValue("items").requiredArray("items").map { decodeInner(it) }', source)
+        self.assertIn("private fun decodeSample(element: JsonElement): SampleResult", source)
+        self.assertIn('value.optionalNullable("inner") { decodeInner(it) }', source)
+        self.assertIn(
+            'value.requiredValue("note").let { if (it is JsonNull) null else it.requiredString("note") }',
+            source,
+        )
+
+    def test_rejects_schema_constructs_outside_the_descriptor_vocabulary(self):
+        module = load_generator_module()
+
+        def sample(schemas, methods=None, bound=("sample.get",)):
+            return module.generate_kotlin_bindings(
+                descriptor_document(schemas, methods or [SAMPLE_METHOD]),
+                bound,
             )
 
-            for expected_error, change in cases:
-                with self.subTest(expected_error=expected_error):
-                    schema = json.loads(schema_path.read_text(encoding="utf-8"))
-                    change(schema)
-                    changed_schema.write_text(json.dumps(schema), encoding="utf-8")
-                    digest = hashlib.sha256(changed_schema.read_bytes()).hexdigest()
-                    lock.write_text(f"core:\n  schema:\n    sha256: {digest}\n", encoding="utf-8")
+        base_inner = {"Inner": {"type": "object", "properties": {"text": {"type": "string"}}}}
+        cases = {
+            "enum property": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {"children": {"type": "string", "enum": ["all", "any"]}},
+                        "required": ["children"],
+                    },
+                },
+                "unsupported schema keyword 'enum'",
+            ),
+            "oneOf property": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {
+                            "value": {
+                                "oneOf": [
+                                    {"$ref": "#/components/schemas/Inner"},
+                                    {"type": "null"},
+                                ]
+                            }
+                        },
+                        "required": ["value"],
+                    },
+                },
+                "unsupported schema keyword 'oneOf'",
+            ),
+            "dictionary property": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {
+                            "labels": {
+                                "type": "object",
+                                "additionalProperties": {"type": "string"},
+                            }
+                        },
+                        "required": ["labels"],
+                    },
+                },
+                "unsupported schema keyword 'additionalProperties'",
+            ),
+            "optional non-nullable field": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {"future": {"type": "string"}},
+                    },
+                },
+                "unsupported optional non-nullable member",
+            ),
+            "unsupported integer format": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {"pid": {"type": "integer", "format": "uint16", "minimum": 0}},
+                        "required": ["pid"],
+                    },
+                },
+                "unsupported integer format 'uint16'",
+            ),
+            "non-zero minimum": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {"pid": {"type": "integer", "format": "uint", "minimum": 1}},
+                        "required": ["pid"],
+                    },
+                },
+                "unsupported minimum 1",
+            ),
+            "required property absent": (
+                {
+                    **base_inner,
+                    "SampleResult": {"type": "object", "properties": {}, "required": ["gone"]},
+                },
+                "required property 'gone' is absent",
+            ),
+            "reserved model property": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {"additionalProperties": {"type": "string"}},
+                        "required": ["additionalProperties"],
+                    },
+                },
+                "collides with generated additionalProperties",
+            ),
+            "kotlin name collision": (
+                {
+                    **base_inner,
+                    "SampleResult": {
+                        "type": "object",
+                        "properties": {"a_b": {"type": "string"}, "aB": {"type": "string"}},
+                        "required": ["a_b", "aB"],
+                    },
+                },
+                "Kotlin property name 'aB' collides",
+            ),
+        }
+        for label, (schemas, expected) in cases.items():
+            with self.subTest(label=label):
+                with self.assertRaises(module.CodegenError) as raised:
+                    sample(schemas)
+                self.assertIn(expected, str(raised.exception))
 
-                    result = self.run_generator(changed_schema, lock, output_path, kotlin_output=kotlin_path)
-                    self.assertNotEqual(result.returncode, 0)
-                    if expected_error == "status parameter structure":
-                        self.assertIn("unsupported server.status parameter structure", result.stderr)
-                    else:
-                        shape = (
-                            "HolderInfo"
-                            if expected_error == "status nested type drift"
-                            else "StatusResult"
-                            if expected_error.startswith("status ")
-                            else "TemplateInfo"
-                        )
-                        self.assertIn(f"unsupported {shape} schema shape", result.stderr)
+    def test_rejects_methods_outside_the_descriptor_vocabulary(self):
+        module = load_generator_module()
+        schemas = {
+            "Inner": {"type": "object", "properties": {"text": {"type": "string"}}},
+            "SampleResult": {"type": "object", "properties": {}},
+        }
+
+        def render(method, bound=("sample.get",)):
+            return module.generate_kotlin_bindings(
+                descriptor_document(schemas, [method]), bound
+            )
+
+        array_param = {
+            "name": "sample.get",
+            "paramStructure": "by-name",
+            "params": [
+                {
+                    "name": "keys",
+                    "required": True,
+                    "schema": {"type": "array", "items": {"type": "string"}},
+                }
+            ],
+            "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+        }
+        with self.assertRaises(module.CodegenError) as array_error:
+            render(array_param)
+        self.assertIn("unsupported parameter type List<String>", str(array_error.exception))
+
+        optional_without_null = {
+            "name": "sample.get",
+            "paramStructure": "by-name",
+            "params": [{"name": "all", "required": False, "schema": {"type": "boolean"}}],
+            "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+        }
+        with self.assertRaises(module.CodegenError) as default_error:
+            render(optional_without_null)
+        self.assertIn("unsupported optional non-nullable member", str(default_error.exception))
+
+        for reserved in ("session", "params"):
+            reserved_param = {
+                "name": "sample.get",
+                "paramStructure": "by-name",
+                "params": [
+                    {
+                        "name": reserved,
+                        "required": True,
+                        "schema": {"type": "string"},
+                    }
+                ],
+                "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+            }
+            with self.subTest(reserved=reserved):
+                with self.assertRaises(module.CodegenError) as reserved_error:
+                    render(reserved_param)
+                self.assertIn(
+                    f"collides with the generated parameter or local '{reserved}'",
+                    str(reserved_error.exception),
+                )
+
+        by_position = {
+            "name": "sample.get",
+            "paramStructure": "by-position",
+            "params": [],
+            "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+        }
+        with self.assertRaises(module.CodegenError) as structure_error:
+            render(by_position)
+        self.assertIn("unsupported sample.get parameter structure", str(structure_error.exception))
+
+    def test_bound_method_must_exist_in_the_schema(self):
+        module = load_generator_module()
+        document = descriptor_document({}, [])
+
+        with self.assertRaises(module.CodegenError) as missing:
+            module.generate_kotlin_bindings(document, ("missing.method",))
+        self.assertIn("bound RPC method 'missing.method' is not in the schema", str(missing.exception))
+
+        unbound_method = {
+            "name": "sample.get",
+            "paramStructure": "by-name",
+            "params": [],
+            "result": {"schema": {"$ref": "#/components/schemas/Gone"}},
+        }
+        with self.assertRaises(module.CodegenError) as no_model:
+            module.generate_kotlin_bindings(
+                descriptor_document({}, [unbound_method]), ("sample.get",)
+            )
+        self.assertIn("missing component schema 'Gone'", str(no_model.exception))
 
     def test_pinned_schema_manifest_matches_independently_extracted_contracts(self):
         pinned_schema = json.loads(

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class TemplatesRpcTest {
     @Test
@@ -57,7 +58,7 @@ class TemplatesRpcTest {
         }
 
     @Test
-    fun templatesListPreservesMissingRequiredFieldException(): Unit =
+    fun templatesListRejectsMissingRequiredFieldWithFieldName(): Unit =
         runBlocking {
             val transport =
                 ScriptedTransport { request, _ ->
@@ -75,7 +76,8 @@ class TemplatesRpcTest {
                 }
             val session = HerdrSession.connect(transport)
             try {
-                assertFailsWith<NoSuchElementException> { TemplatesRpc.list(session) }
+                val failure = assertFailsWith<IllegalArgumentException> { TemplatesRpc.list(session) }
+                assertTrue(failure.message.orEmpty().contains("description"))
             } finally {
                 session.close()
             }
