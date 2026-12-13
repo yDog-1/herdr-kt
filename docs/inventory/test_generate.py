@@ -9,6 +9,58 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_resume_state_helpers_are_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "replay_preserves_the_last_word_and_related_owners_prefer_an_ancestor": (
+                "C-reviewed", "accepts set/clear reports", "repeated or older offsets/timestamps", "keeps the parent record", "suppresses that child", "different process identity"
+            ),
+            "owner_exit_gets_grace_and_rapid_loss_clears_rearmed_records": (
+                "C-reviewed", "2-second grace", "9,999 ms", "10,000 ms", "Core recovery scheduling"
+            ),
+            "terminal_projection_never_serializes_resume_data": (
+                "C-reviewed", "registry JSON retains the resume token and command", "Debug output hides the token", "projection omits the resume field", "Core owns filtering private resume state"
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "resume.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "9a981daccf64723010674aa7b973731f27dee6cdfbaade77bde7aa3fc7b54608",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row[5:7] for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            decisions = generate()
+            for name, (classification, *markers) in expected.items():
+                self.assertEqual(decisions[name][0], classification, name)
+                for marker in markers:
+                    self.assertIn(marker, decisions[name][1], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", decisions[name][1], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            decisions = generate()
+            for name in expected:
+                self.assertEqual(decisions[name][0], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", decisions[name][1], name)
+
     def test_windows_foreground_tests_are_classified_and_fail_closed(self):
         import csv
         import hashlib

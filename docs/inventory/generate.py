@@ -124,6 +124,21 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/resume.rs: the long-gone owner, missing-cwd, and missing-executable cases recover to an attachable shell without stale fixture proof; the separate kill case asserts public reason `killed` and then reads the private registry to check `resume` is null. Class B for public terminal.kill result decoding and kept-terminal usability after recovery; test state/events and reattachment rather than local process or registry internals. The Rust fixture polls and attaches, not event ordering. Exclude owner-grace expiry, missing-path probes, and private resume-record cleanup (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; issue #3).' ,
         ),
+        'crates/herdr-core/src/resume.rs::replay_preserves_the_last_word_and_related_owners_prefer_an_ancestor': (
+            '9a981daccf64723010674aa7b973731f27dee6cdfbaade77bde7aa3fc7b54608',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/resume.rs: accepts set/clear reports, ignores rejected reports and repeated or older offsets/timestamps, and accepts newer reports in the same second. When a child names a recorded parent in its ancestor chain, selection keeps the parent record and suppresses that child; the newest unrelated record wins. Reusing a PID with a different process identity does not make that process the recorded ancestor. These assertions cover Core-private OSC 7577 replay and process ownership, not SDK RPC, event, or frame behavior. Class C-reviewed; public recovery under `terminal.run.keep` remains a separate SDK black-box target (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/resume.rs::owner_exit_gets_grace_and_rapid_loss_clears_rearmed_records': (
+            '9a981daccf64723010674aa7b973731f27dee6cdfbaade77bde7aa3fc7b54608',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/resume.rs: retains an exited owner before the 2-second grace expires and removes it at the boundary. After rearm, holder loss at 9,999 ms clears records, while loss at 10,000 ms does not. These checks assert Core recovery scheduling and private OSC 7577 state, not SDK timing behavior. Class C-reviewed; verify public kept-terminal recovery through the SDK without reproducing these timers (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/resume.rs::terminal_projection_never_serializes_resume_data': (
+            '9a981daccf64723010674aa7b973731f27dee6cdfbaade77bde7aa3fc7b54608',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/resume.rs: stored registry JSON retains the resume token and command, Debug output hides the token, and the Core `Public` projection omits the resume field, token, and command. This checks Core storage and RPC projection, not client serialization. The SDK models the public Terminal shape; Core owns filtering private resume state. Class C-reviewed (docs/spec/scope.md; pinned OpenRPC `Terminal` schema SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
         'crates/herdr-core/src/resume/protocol.rs::authenticates_the_published_reports': (
             '801b8d1018d33ae3335613c29a325ccd55268b90b46c21a8b0c5eb95e4187192',
             'C-reviewed',
