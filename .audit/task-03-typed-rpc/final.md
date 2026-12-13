@@ -1,28 +1,32 @@
-# Task 03: Verified unit and remaining work
+# Typed RPC continuation evidence
 
-## Verified unit
+## Scope delivered
 
-This work adds a deterministic schema-to-contract-manifest stage. It reads the pinned OpenRPC schema, verifies its SHA-256 against `core.schema.sha256` in `upstream.lock`, and emits `codegen/rpc-contracts.json`. The manifest preserves the OpenRPC version, info, components, methods, and their parameter/result schemas. It is an intermediate generator artifact, not a public typed RPC API.
+From base `4cf6cfd3bf55868b436b4fd75cbbeb50a6f7b03d`, this slice adds a schema-derived public `TemplatesRpc.list(session)` binding and typed `TemplatesResult` / `TemplateInfo` models for Core `templates.list`. The binding calls through `HerdrSession.call`. The model preserves unknown JSON fields and distinguishes an omitted optional nullable `error`, explicit null, and a string value.
 
-The pin reader uses PyYAML's base loader, checks mapping keys for duplicates and string types, rejects mismatched or unsupported YAML tags, and validates that the selected digest is exactly 64 lowercase hexadecimal characters. Tests cover non-core digest decoys, nested flow-mapping decoys, comments, duplicate keys, invalid tags, parser-depth errors, and schema/manifest comparison. JSON parsing tests also cover non-standard constants, duplicate keys, decimal fidelity, recursive type-aware contract equality, and deterministic output.
+The source contract is pinned Core v0.1.23, commit `d21484342a1431b018f41e753b328ad049983649`, `schema/hc.openrpc.json` SHA-256 `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`.
 
-The generated manifest matches the pinned schema structurally: **36 RPC methods** and **39 component schemas**. These counts describe the manifest inventory only; they do not mean that callable typed RPC bindings or conformance are complete. The pinned schema SHA-256 is `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`.
+The generator intentionally supports only this one method/model shape in Kotlin output. It rejects changes to any part of the supported schema definitions rather than generating incomplete bindings. The full manifest remains generated for the entire schema, but it is not evidence of complete public typed RPC coverage.
 
-Gradle's `check` runs both the Python generator tests and manifest freshness verification. The Nix development shell supplies Python 3 with PyYAML; README setup instructions include the dependency for non-Nix use.
+## TDD and review evidence
 
-## Verification evidence
+- `TemplatesRpcTest.templatesListSendsOfficialMethodAndDecodesTypedResult` exercises the public binding through `HerdrSession`, checking the wire method, empty named parameters, typed required fields, omitted/null handling, and unknown fields.
+- Its first execution exposed a decoder defect: the generated decoder tried to read the `JsonObject` itself as a primitive. After fixing property lookup, the focused test passed.
+- A second schema regression case was added for root-level `additionalProperties: false`. Before the fix, the generator returned success for that unsupported schema change. The generator now compares each complete supported schema object with its expected shape, and the test passes.
+- `scripts/test_rpc_codegen.py` tests deterministic Kotlin artifact generation and stale-output rejection. `verifyRpcContracts` checks the pinned manifest and generated Kotlin output.
+- The initial read-only independent review found two actionable issues: unsupported root-level schema keywords were ignored, and this audit summary described the earlier manifest-only work. Both were corrected. A fresh independent follow-up review found no actionable findings. The follow-up reviewer could not run Python checks because its system Python lacked PyYAML; the parent reran the full check in `nix develop` and all 23 generator tests passed. See `review.md`.
+- The no-comments review reported no edits. Public KDoc stays because it describes API-visible null/omission and unknown-field behavior. Generated schema/version banners stay as provenance in generated source.
 
-- `nix develop --command ./gradlew check --no-daemon -PrpcPython=python3` — passed; all 21 generator tests passed and `verifyRpcContracts` succeeded. See `final-check.log`.
-- `nix flake check` — passed on `x86_64-linux`; Nix omitted `aarch64-linux` and `aarch64-darwin` as incompatible on this host. See `final-flake-check.log`.
-- `nix develop --command python3 scripts/rpc_codegen.py --check` — passed.
-- Structural comparison of the pinned schema and generated manifest — passed for methods and component schemas.
-- `git diff --check` — passed.
-- Independent follow-up review — no actionable findings after fixes.
+## Verification
 
-## Remaining work
+- `nix develop --command ./gradlew check --no-daemon -PrpcPython=python3 --rerun-tasks` — passed. The recorded run executed 23 Python generator tests, Kotlin/JVM tests, detekt, ktlint, generated-output verification, and `check`; see `continuation-check.log`.
+- `nix flake check --no-build` — passed on `x86_64-linux`. `aarch64-linux` and `aarch64-darwin` are incompatible with this host; see `continuation-flake-check.log`.
+- `nix develop --command python3 scripts/rpc_codegen.py --check --kotlin-output src/commonMain/kotlin/dev/herdr/sdk/rpc/generated/TemplatesRpc.kt` — passed; see `continuation-generator-check.log`.
+- `git diff --check` — passed at evidence capture.
+- The first pinned-Core integration attempt failed before testing because the worktree-local socket path exceeded the platform limit. A subsequent isolated lifecycle run with `TMPDIR=/tmp` passed all four `HerdrSessionCoreInteropTest` tests, including `templatesListDecodesAgainstThePinnedCore`, with zero skips or failures; the lifecycle runner confirmed that its observed Core PID exited after server stop. RPC-03 remains open for the full set of bindings.
 
-- Implement and verify the complete typed models and RPC bindings (RPC-01).
-- Prove complete public typed RPC coverage and all parameter/result contracts (RPC-02).
-- Add real-Core integration tests for implemented RPCs (RPC-03).
+## Remaining requirements
 
-RPC-01, RPC-02, and RPC-03 remain unchecked in `docs/progress/03-typed-rpc.md`. No commit was created; work remained in the assigned task worktree.
+`docs/progress/03-typed-rpc.md` stays unchecked. RPC-01 still requires bindings/models for every schema method and broader generator construct coverage. RPC-02 still requires independent complete public API coverage and parameter/result contract checks. RPC-03 still requires real-Core coverage as the remaining bindings are implemented.
+
+No commit or PR was created. Changes and evidence are confined to the assigned worktree.

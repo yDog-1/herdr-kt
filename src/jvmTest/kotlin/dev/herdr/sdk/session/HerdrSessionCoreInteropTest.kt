@@ -1,6 +1,7 @@
 package dev.herdr.sdk.session
 
 import dev.herdr.sdk.protocol.requireIsolatedCoreExecutable
+import dev.herdr.sdk.rpc.generated.TemplatesRpc
 import dev.herdr.sdk.transport.ByteStreamTransport
 import dev.herdr.sdk.transport.LocalProcessConfig
 import dev.herdr.sdk.transport.LocalProcessTransport
@@ -28,6 +29,25 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class HerdrSessionCoreInteropTest {
+    @Test
+    fun templatesListDecodesAgainstThePinnedCore() =
+        runBlocking {
+            val session = connectToPinnedCore(framed = false)
+            try {
+                val typed = TemplatesRpc.list(session)
+                val raw = session.call("templates.list").jsonObject.getValue("templates") as JsonArray
+                assertEquals(raw.size, typed.templates.size)
+                typed.templates.zip(raw).forEach { (template, json) ->
+                    val fields = json.jsonObject
+                    assertEquals(fields.getValue("name").jsonPrimitive.content, template.name)
+                    assertEquals(fields.getValue("description").jsonPrimitive.content, template.description)
+                    assertEquals(fields.getValue("command").jsonPrimitive.content, template.command)
+                }
+            } finally {
+                session.close()
+            }
+        }
+
     @Test
     fun discoversThePinnedCoreOverPlainMode() =
         runBlocking {

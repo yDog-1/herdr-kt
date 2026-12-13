@@ -70,7 +70,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         }
         expected = {
-            "generator_version": "0.1.0",
+            "generator_version": "0.2.0",
             "schema_sha256": hashlib.sha256(json.dumps(schema).encode()).hexdigest(),
             "openrpc": "1.3.2",
             "info": {"version": "0.1.23", "title": "Independent fixture"},
@@ -416,6 +416,52 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("does not match upstream.lock", result.stderr)
 
+    def test_generates_and_checks_schema_backed_kotlin_binding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "contracts.json"
+            kotlin_path = Path(directory) / "TemplatesRpc.kt"
+            args = (ROOT / "schema" / "hc.openrpc.json", ROOT / "upstream.lock", output_path)
+            first = self.run_generator(*args, kotlin_output=kotlin_path)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            generated = kotlin_path.read_bytes()
+            self.assertIn(b"public object TemplatesRpc", generated)
+            self.assertIn(b"public suspend fun list", generated)
+            self.assertIn(b"session.call(\"templates.list\")", generated)
+            self.assertIn(b"additionalProperties", generated)
+            second = self.run_generator(*args, kotlin_output=kotlin_path)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual(kotlin_path.read_bytes(), generated)
+
+            kotlin_path.write_text("stale\n", encoding="utf-8")
+            stale = self.run_generator(*args, kotlin_output=kotlin_path, check=True)
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("generated Kotlin bindings are stale", stale.stderr)
+
+    def test_typed_binding_generator_rejects_unsupported_model_shapes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "contracts.json"
+            kotlin_path = Path(directory) / "TemplatesRpc.kt"
+            schema_path = ROOT / "schema" / "hc.openrpc.json"
+            lock_path = ROOT / "upstream.lock"
+            changed_schema = Path(directory) / "schema.json"
+            lock = Path(directory) / "upstream.lock"
+            cases = (
+                ("property type change", lambda schema: schema["components"]["schemas"]["TemplateInfo"]["properties"]["name"].update(type="integer")),
+                ("additionalProperties keyword", lambda schema: schema["components"]["schemas"]["TemplateInfo"].update(additionalProperties=False)),
+            )
+
+            for expected_error, change in cases:
+                with self.subTest(expected_error=expected_error):
+                    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+                    change(schema)
+                    changed_schema.write_text(json.dumps(schema), encoding="utf-8")
+                    digest = hashlib.sha256(changed_schema.read_bytes()).hexdigest()
+                    lock.write_text(f"core:\n  schema:\n    sha256: {digest}\n", encoding="utf-8")
+
+                    result = self.run_generator(changed_schema, lock, output_path, kotlin_output=kotlin_path)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("unsupported TemplateInfo schema shape", result.stderr)
+
     def test_pinned_schema_manifest_matches_independently_extracted_contracts(self):
         pinned_schema = json.loads(
             (ROOT / "schema" / "hc.openrpc.json").read_text(encoding="utf-8")
@@ -528,7 +574,7 @@ class RpcCodegenTest(unittest.TestCase):
         )
         return self.run_generator(schema_path, lock_path, output_path)
 
-    def run_generator(self, schema_path, lock_path, output_path, check=False):
+    def run_generator(self, schema_path, lock_path, output_path, check=False, kotlin_output=None):
         return subprocess.run(
             [
                 sys.executable,
@@ -539,6 +585,7 @@ class RpcCodegenTest(unittest.TestCase):
                 str(lock_path),
                 "--output",
                 str(output_path),
+                *(["--kotlin-output", str(kotlin_output)] if kotlin_output else []),
                 *( ["--check"] if check else [] ),
             ],
             text=True,

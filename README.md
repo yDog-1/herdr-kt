@@ -35,20 +35,24 @@ to its caller.
 
 ## RPC contract manifest
 
-Regenerate the schema-derived contract manifest after changing the pinned OpenRPC
+Regenerate schema-derived RPC artifacts after changing the pinned OpenRPC
 schema or its `upstream.lock` entry:
 
 ```sh
-python3 scripts/rpc_codegen.py
+python3 scripts/rpc_codegen.py \
+  --kotlin-output src/commonMain/kotlin/dev/herdr/sdk/rpc/generated/TemplatesRpc.kt
 ```
 
 If your Python 3 executable is named `python`, use `python` for this command.
 Pass `-PrpcPython=python` to Gradle checks that run the generator.
 
-`./gradlew check` runs the generator tests and verifies that
-`codegen/rpc-contracts.json` matches the pinned schema. The manifest preserves
-method, parameter, and result schema definitions for downstream generation. It
-is not itself a public typed RPC API; typed binding coverage remains open in the
+`./gradlew check` runs generator tests and verifies that both
+`codegen/rpc-contracts.json` and the generated `TemplatesRpc.kt` match the pinned
+schema. The manifest preserves method, parameter, and result schema definitions.
+The typed Kotlin output currently covers only `templates.list`; it is not full
+RPC coverage. The generator rejects unsupported changes to that method's model
+shape rather than silently producing an incorrect binding. The remaining typed
+binding and conformance requirements stay open in the
 [phase 3 checklist](docs/progress/03-typed-rpc.md).
 
 ## Run the development checks

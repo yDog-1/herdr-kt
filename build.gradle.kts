@@ -37,7 +37,13 @@ val rpcCodegenTest =
 
 val verifyRpcContracts =
     tasks.register<Exec>("verifyRpcContracts") {
-        commandLine(rpcPython.get(), "scripts/rpc_codegen.py", "--check")
+        commandLine(
+            rpcPython.get(),
+            "scripts/rpc_codegen.py",
+            "--check",
+            "--kotlin-output",
+            "src/commonMain/kotlin/dev/herdr/sdk/rpc/generated/TemplatesRpc.kt",
+        )
     }
 
 tasks.named("check") {
