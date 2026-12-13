@@ -1,0 +1,93 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest
+> Task :allTests
+> Task :detekt UP-TO-DATE
+> Task :loadKtlintReporters UP-TO-DATE
+
+> Task :runKtlintCheckOverCommonMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverKotlinScripts
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverCommonTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :rpcCodegenTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 6.347s
+
+OK
+
+> Task :ktlintCommonMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintCommonTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmMainSourceSetCheck FAILED
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/LocalProcessTransport.kt:282:1 Unexpected blank line(s) before '}'
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/LocalProcessTransport.kt:283:1 Unexpected indentation (8) (should be 4)
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:149:62 First line of body expression fits on same line as function signature
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:180:29 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:185:75 First line of body expression fits on same line as function signature
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:382:1 Add a blank line between all when-conditions in case at least one multiline when-condition is found in the statement
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:383:1 Add a blank line between all when-conditions in case at least one multiline when-condition is found in the statement
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:385:1 Add a blank line between all when-conditions in case at least one multiline when-condition is found in the statement
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:381:53 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:382:43 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:384:17 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:385:21 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:469:1 Add a blank line between all when-conditions in case at least one multiline when-condition is found in the statement
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:475:1 Add a blank line between all when-conditions in case at least one multiline when-condition is found in the statement
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:468:32 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:470:13 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:475:17 Body of when entry should be surrounded by braces if any when entry body is surrounded by braces or has a multiline body
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:28:48 First line of body expression fits on same line as function signature
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/TransportInternals.kt:75:55 Expected newline before '.'
+
+> Task :ktlintKotlinScriptCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :verifyRpcContracts
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':ktlintJvmMainSourceSetCheck' (registered by plugin 'org.jlleitschuh.gradle.ktlint').
+> A failure occurred while executing org.jlleitschuh.gradle.ktlint.worker.ConsoleReportWorkAction
+   > KtLint found code style violations. Please see the following reports:
+     - /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/ktlint/ktlintJvmMainSourceSetCheck/ktlintJvmMainSourceSetCheck.txt
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 26s
+19 actionable tasks: 14 executed, 5 up-to-date

@@ -114,6 +114,61 @@ only: it never becomes a Kotlin default argument, so omission still reaches the
 wire as omission. Remaining coverage and conformance requirements stay open in
 the [phase 3 checklist](docs/progress/03-typed-rpc.md).
 
+## Connect over SSH
+
+The SSH transport runs `hc connect` on a remote host through an SSH exec channel and carries the same byte
+protocol as the local process transport. It never allocates a PTY: standard output and standard input carry
+protocol bytes, and standard error only fills a bounded diagnostic buffer (`stderrTail()`).
+
+```kotlin
+val knownHosts = KnownHostsFile.load(Path.of(home, ".ssh", "known_hosts"))
+val config =
+    SshExecConfig(
+        host = "box",
+        user = "me",
+        credentials = SshCredentials.KeyFiles(listOf(Path.of(home, ".ssh", "id_ed25519"))),
+        hostKeys = SshHostKeyVerification(knownHosts),
+    )
+val transport = SshExecTransport.open(config)
+try {
+    val session = HerdrSession.connect(transport, framed = true)
+    try {
+        println(session.call("server.status"))
+    } finally {
+        session.close()
+    }
+} finally {
+    transport.close()
+}
+```
+
+`remoteCommand` is a list (`"hc", "connect"` by default) that the transport quotes for the remote shell, so a
+session name becomes `listOf("hc", "connect", "--session", "scratch")`. The transport owns one session and
+one exec channel; `close()` releases both and is safe to repeat, and cancelling `read`, `write`, or `awaitExit`
+closes the transport.
+
+Host keys are always checked. A key the `SshHostKeyStore` already holds is accepted. An unknown key is rejected
+by default with `SshTransportException.HostKeyRejected` (`reason = UNKNOWN`, plus the presented fingerprint);
+use `UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE` or record the key yourself to approve it. Recording a key in a
+`KnownHostsFile` replaces the line for that endpoint and algorithm, so a rotated key stops being trusted; delete
+any extra hand-written line yourself. A stored key that changes for the same algorithm is rejected
+(`reason = CHANGED`) under every policy. `InMemorySshHostKeyStore`
+keeps trust for one process, and `KnownHostsFile` reads and appends OpenSSH `known_hosts` entries; it reads
+`[host]:port`, wildcard, negated, and `|1|` hashed lines, and ignores `@cert-authority` and `@revoked` lines.
+
+Credentials are `SshCredentials.KeyFiles` (OpenSSH or PKCS#8 PEM, optional passphrase supplier) or
+`SshCredentials.Password`. Supplied functions run during connection setup and must not block on user input. The
+SDK never prompts or logs them, and zeroes its own copies; JSch keeps the decrypted key and, for password auth,
+the password bytes inside the live session until `close()`. Keyboard-interactive, SSH agent, proxy, and
+jump-host authentication are not implemented. Limits and timeouts (`connectTimeoutMillis`,
+`remoteExitTimeoutMillis`, `stderrTailBytes`, pending-operation counts, and per-call read and write byte caps)
+are validated in `SshExecConfig`; byte and pending-operation limits are checked before a call starts or
+allocates.
+
+SSH transport support is verified on the JVM on Linux x86-64 with generated ephemeral keys and an embedded SSH
+server. An end-to-end test through a dedicated SSH server to the pinned Core is tracked as SSH-02 in the
+[SSH checklist](docs/progress/05-ssh.md) and is not done yet.
+
 ## Run the development checks
 
 From the repository root, run these commands inside the Nix shell:

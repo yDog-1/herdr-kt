@@ -1,0 +1,634 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :detekt
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :loadKtlintReporters
+> Task :compileTestKotlinJvm
+
+> Task :rpcCodegenTest FAILED
+EEEFFFEFFFFEEFFE.EEEEFEFFFFFFFFEFFFFEEEEEEEEFEEFFF
+======================================================================
+ERROR: test_accepts_nullable_oneOf_and_rejects_composite_oneOf (scripts.test_rpc_codegen.RpcCodegenTest.test_accepts_nullable_oneOf_and_rejects_composite_oneOf)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 630, in test_accepts_nullable_oneOf_and_rejects_composite_oneOf
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_binds_an_external_result_reference_only_through_the_auxiliary_definition (scripts.test_rpc_codegen.RpcCodegenTest.test_binds_an_external_result_reference_only_through_the_auxiliary_definition)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1099, in test_binds_an_external_result_reference_only_through_the_auxiliary_definition
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_bound_method_must_exist_in_the_schema (scripts.test_rpc_codegen.RpcCodegenTest.test_bound_method_must_exist_in_the_schema)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1255, in test_bound_method_must_exist_in_the_schema
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_complete_coverage_check_rejects_a_method_without_an_outcome (scripts.test_rpc_codegen.RpcCodegenTest.test_complete_coverage_check_rejects_a_method_without_an_outcome)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1378, in test_complete_coverage_check_rejects_a_method_without_an_outcome
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_every_pinned_method_is_bound_or_unbound_with_a_stated_reason (scripts.test_rpc_codegen.RpcCodegenTest.test_every_pinned_method_is_bound_or_unbound_with_a_stated_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1362, in test_every_pinned_method_is_bound_or_unbound_with_a_stated_reason
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_generated_output_refuses_raw_calls_with_the_stated_reasons (scripts.test_rpc_codegen.RpcCodegenTest.test_generated_output_refuses_raw_calls_with_the_stated_reasons)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1434, in test_generated_output_refuses_raw_calls_with_the_stated_reasons
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_hello_binding_reads_the_negotiated_result_without_calling_hello (scripts.test_rpc_codegen.RpcCodegenTest.test_hello_binding_reads_the_negotiated_result_without_calling_hello)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1455, in test_hello_binding_reads_the_negotiated_result_without_calling_hello
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_method_descriptions_render_as_binding_kdoc (scripts.test_rpc_codegen.RpcCodegenTest.test_method_descriptions_render_as_binding_kdoc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1513, in test_method_descriptions_render_as_binding_kdoc
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_optional_member_keeps_a_schema_default_out_of_the_kotlin_declaration (scripts.test_rpc_codegen.RpcCodegenTest.test_optional_member_keeps_a_schema_default_out_of_the_kotlin_declaration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 788, in test_optional_member_keeps_a_schema_default_out_of_the_kotlin_declaration
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_parameter_name_overrides_keep_the_pinned_wire_name (scripts.test_rpc_codegen.RpcCodegenTest.test_parameter_name_overrides_keep_the_pinned_wire_name)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1489, in test_parameter_name_overrides_keep_the_pinned_wire_name
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_pinned_descriptions_reach_every_binding_that_has_one (scripts.test_rpc_codegen.RpcCodegenTest.test_pinned_descriptions_reach_every_binding_that_has_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1530, in test_pinned_descriptions_reach_every_binding_that_has_one
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_raw_call_refusals_cover_every_unbound_method_and_name_their_reason (scripts.test_rpc_codegen.RpcCodegenTest.test_raw_call_refusals_cover_every_unbound_method_and_name_their_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1417, in test_raw_call_refusals_cover_every_unbound_method_and_name_their_reason
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_rejects_methods_outside_the_descriptor_vocabulary (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_methods_outside_the_descriptor_vocabulary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1212, in test_rejects_methods_outside_the_descriptor_vocabulary
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_rejects_schema_constructs_outside_the_descriptor_vocabulary (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_schema_constructs_outside_the_descriptor_vocabulary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1121, in test_rejects_schema_constructs_outside_the_descriptor_vocabulary
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_dictionaries_with_scalar_and_reference_values (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_dictionaries_with_scalar_and_reference_values)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 876, in test_renders_dictionaries_with_scalar_and_reference_values
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_enums_that_keep_unknown_values (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_enums_that_keep_unknown_values)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 823, in test_renders_enums_that_keep_unknown_values
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_inline_objects_with_derived_names (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_inline_objects_with_derived_names)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1032, in test_renders_inline_objects_with_derived_names
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_models_and_methods_from_schema_descriptors (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_models_and_methods_from_schema_descriptors)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 477, in test_renders_models_and_methods_from_schema_descriptors
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_non_scalar_parameters_and_encodes_referenced_models (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_non_scalar_parameters_and_encodes_referenced_models)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 942, in test_renders_non_scalar_parameters_and_encodes_referenced_models
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_numeric_scalars_and_schemaless_values (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_numeric_scalars_and_schemaless_values)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 575, in test_renders_numeric_scalars_and_schemaless_values
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_renders_optional_non_null_members_as_three_state_optional (scripts.test_rpc_codegen.RpcCodegenTest.test_renders_optional_non_null_members_as_three_state_optional)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 739, in test_renders_optional_non_null_members_as_three_state_optional
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_session_result_rendering_is_defined_only_for_hello (scripts.test_rpc_codegen.RpcCodegenTest.test_session_result_rendering_is_defined_only_for_hello)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1399, in test_session_result_rendering_is_defined_only_for_hello
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+ERROR: test_validates_integer_and_number_ranges (scripts.test_rpc_codegen.RpcCodegenTest.test_validates_integer_and_number_ranges)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 690, in test_validates_integer_and_number_ranges
+    module = load_generator_module()
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 35, in load_generator_module
+    spec.loader.exec_module(module)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 763, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+======================================================================
+FAIL: test_check_mode_rejects_a_missing_generated_manifest (scripts.test_rpc_codegen.RpcCodegenTest.test_check_mode_rejects_a_missing_generated_manifest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 271, in test_check_mode_rejects_a_missing_generated_manifest
+    self.assertIn("generated contract manifest is missing", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generated contract manifest is missing' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_check_mode_rejects_a_stale_generated_manifest (scripts.test_rpc_codegen.RpcCodegenTest.test_check_mode_rejects_a_stale_generated_manifest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 254, in test_check_mode_rejects_a_stale_generated_manifest
+    self.assertIn("generated contract manifest is stale", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'generated contract manifest is stale' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_check_mode_rejects_crlf_manifest (scripts.test_rpc_codegen.RpcCodegenTest.test_check_mode_rejects_crlf_manifest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 213, in test_check_mode_rejects_crlf_manifest
+    self.assertEqual(generated.returncode, 0, generated.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+
+======================================================================
+FAIL: test_core_pin_accepts_yaml_comments (scripts.test_rpc_codegen.RpcCodegenTest.test_core_pin_accepts_yaml_comments)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 301, in test_core_pin_accepts_yaml_comments
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+
+======================================================================
+FAIL: test_core_schema_digest_is_not_read_from_nested_flow_mapping (scripts.test_rpc_codegen.RpcCodegenTest.test_core_schema_digest_is_not_read_from_nested_flow_mapping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 318, in test_core_schema_digest_is_not_read_from_nested_flow_mapping
+    self.assertIn("Core schema SHA-256 is missing", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Core schema SHA-256 is missing' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_core_schema_pin_does_not_match_other_sections (scripts.test_rpc_codegen.RpcCodegenTest.test_core_schema_pin_does_not_match_other_sections) (section='core.wire_spec')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 343, in test_core_schema_pin_does_not_match_other_sections
+    self.assertIn("Core schema SHA-256 is missing", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Core schema SHA-256 is missing' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_core_schema_pin_does_not_match_other_sections (scripts.test_rpc_codegen.RpcCodegenTest.test_core_schema_pin_does_not_match_other_sections) (section='herdr_app.schema')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 343, in test_core_schema_pin_does_not_match_other_sections
+    self.assertIn("Core schema SHA-256 is missing", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Core schema SHA-256 is missing' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_generates_and_checks_schema_backed_kotlin_binding (scripts.test_rpc_codegen.RpcCodegenTest.test_generates_and_checks_schema_backed_kotlin_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 450, in test_generates_and_checks_schema_backed_kotlin_binding
+    self.assertEqual(first.returncode, 0, first.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+
+======================================================================
+FAIL: test_generates_lossless_deterministic_contract_manifest (scripts.test_rpc_codegen.RpcCodegenTest.test_generates_lossless_deterministic_contract_manifest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 140, in test_generates_lossless_deterministic_contract_manifest
+    self.assertEqual(first.returncode, 0, first.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+
+======================================================================
+FAIL: test_pinned_schema_manifest_matches_independently_extracted_contracts (scripts.test_rpc_codegen.RpcCodegenTest.test_pinned_schema_manifest_matches_independently_extracted_contracts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 1285, in test_pinned_schema_manifest_matches_independently_extracted_contracts
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>
+    import yaml
+ModuleNotFoundError: No module named 'yaml'
+
+
+======================================================================
+FAIL: test_rejects_collection_tags_on_the_wrong_node_type (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_collection_tags_on_the_wrong_node_type) (tagged_collection='extra: !!map []')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 392, in test_rejects_collection_tags_on_the_wrong_node_type
+    self.assertIn("unsupported YAML collection tag", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'unsupported YAML collection tag' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_collection_tags_on_the_wrong_node_type (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_collection_tags_on_the_wrong_node_type) (tagged_collection='extra: !!seq {}')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 392, in test_rejects_collection_tags_on_the_wrong_node_type
+    self.assertIn("unsupported YAML collection tag", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'unsupported YAML collection tag' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_duplicate_json_object_keys (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_duplicate_json_object_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 168, in test_rejects_duplicate_json_object_keys
+    self.assertIn("duplicate JSON object key: name", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'duplicate JSON object key: name' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_duplicate_methods_instead_of_emitting_ambiguous_bindings (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_duplicate_methods_instead_of_emitting_ambiguous_bindings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 188, in test_rejects_duplicate_methods_instead_of_emitting_ambiguous_bindings
+    self.assertIn("duplicate RPC method name: same", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'duplicate RPC method name: same' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_duplicate_yaml_lock_keys (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_duplicate_yaml_lock_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 359, in test_rejects_duplicate_yaml_lock_keys
+    self.assertIn("duplicate key 'sha256'", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "duplicate key 'sha256'" not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_empty_inventory_and_unknown_document_fields (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_empty_inventory_and_unknown_document_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 193, in test_rejects_empty_inventory_and_unknown_document_fields
+    self.assertIn("non-empty methods array", empty.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'non-empty methods array' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_input_that_disagrees_with_the_upstream_pin (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_input_that_disagrees_with_the_upstream_pin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 442, in test_rejects_input_that_disagrees_with_the_upstream_pin
+    self.assertIn("does not match upstream.lock", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'does not match upstream.lock' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_lossy_decimal_numbers (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_lossy_decimal_numbers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 236, in test_rejects_lossy_decimal_numbers
+    self.assertIn("cannot be represented without precision loss", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'cannot be represented without precision loss' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_nonstandard_json_constants (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_nonstandard_json_constants) (constant=b'NaN')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 159, in test_rejects_nonstandard_json_constants
+    self.assertIn("non-standard JSON constant", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'non-standard JSON constant' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_nonstandard_json_constants (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_nonstandard_json_constants) (constant=b'Infinity')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 159, in test_rejects_nonstandard_json_constants
+    self.assertIn("non-standard JSON constant", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'non-standard JSON constant' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_nonstandard_json_constants (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_nonstandard_json_constants) (constant=b'-Infinity')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 159, in test_rejects_nonstandard_json_constants
+    self.assertIn("non-standard JSON constant", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'non-standard JSON constant' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_rejects_nonstandard_yaml_collection_tags (scripts.test_rpc_codegen.RpcCodegenTest.test_rejects_nonstandard_yaml_collection_tags)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 375, in test_rejects_nonstandard_yaml_collection_tags
+    self.assertIn("unsupported YAML collection tag", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'unsupported YAML collection tag' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_schema_pin_must_match_the_core_section (scripts.test_rpc_codegen.RpcCodegenTest.test_schema_pin_must_match_the_core_section)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 286, in test_schema_pin_must_match_the_core_section
+    self.assertIn("does not match upstream.lock", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'does not match upstream.lock' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_yaml_nesting_errors_include_lock_file_diagnostic (scripts.test_rpc_codegen.RpcCodegenTest.test_yaml_nesting_errors_include_lock_file_diagnostic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 432, in test_yaml_nesting_errors_include_lock_file_diagnostic
+    self.assertIn("upstream lock nesting exceeds parser limit", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'upstream lock nesting exceeds parser limit' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_yaml_tag_errors_include_lock_file_diagnostic (scripts.test_rpc_codegen.RpcCodegenTest.test_yaml_tag_errors_include_lock_file_diagnostic) (invalid_field='retrieval_date: !!timestamp unknown')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 413, in test_yaml_tag_errors_include_lock_file_diagnostic
+    self.assertIn("invalid upstream lock", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'invalid upstream lock' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+======================================================================
+FAIL: test_yaml_tag_errors_include_lock_file_diagnostic (scripts.test_rpc_codegen.RpcCodegenTest.test_yaml_tag_errors_include_lock_file_diagnostic) (invalid_field='extra: !!bool maybe')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/test_rpc_codegen.py", line 413, in test_yaml_tag_errors_include_lock_file_diagnostic
+    self.assertIn("invalid upstream lock", result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'invalid upstream lock' not found in 'Traceback (most recent call last):\n  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/scripts/rpc_codegen.py", line 14, in <module>\n    import yaml\nModuleNotFoundError: No module named \'yaml\'\n'
+
+----------------------------------------------------------------------
+Ran 45 tests in 1.681s
+
+FAILED (failures=26, errors=23)
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':rpcCodegenTest' (registered in build file 'build.gradle.kts').
+> Process 'command 'python3'' finished with non-zero exit value 1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 4s
+7 actionable tasks: 7 executed

@@ -1,0 +1,60 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest
+> Task :allTests
+
+> Task :detekt FAILED
+Successfully generated html at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.html
+Successfully generated markdown at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.md
+Successfully generated sarif at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.sarif
+Successfully generated checkstyle at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.xml
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:102:21 Function parse has 8 return statements which exceeds the limit of 2. [ReturnCount]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:127:21 Function matchesHashed has 4 return statements which exceeds the limit of 2. [ReturnCount]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:132:31 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:149:1 Line detected, which is longer than the defined maximum line length in the code style. [MaxLineLength]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:359:18 Function check has 6 return statements which exceeds the limit of 2. [ReturnCount]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:380:18 Function add has 4 return statements which exceeds the limit of 2. [ReturnCount]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:418:14 Function parseKnownHostSpec has 7 return statements which exceeds the limit of 2. [ReturnCount]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:41:1 Line detected, which is longer than the defined maximum line length in the code style. [MaxLineLength]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:51:35 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:51:45 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:52:39 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:52:49 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:53:39 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:53:49 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:54:23 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:54:38 This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:463:9 The function main appears to be too complex based on Cyclomatic Complexity (complexity: 15). The maximum allowed complexity for methods is set to '14' [CyclomaticComplexMethod]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/LocalProcessTransportTest.kt:463:9 The function main is too long (62). The maximum length is 60. [LongMethod]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/EmbeddedSshServer.kt:46:16 String with escape characters should be converted to raw string [StringShouldBeRawString]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:105:21 ED25519 can be a `const val`. [MayBeConstant]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:106:21 OTHER can be a `const val`. [MayBeConstant]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:107:21 RSA can be a `const val`. [MayBeConstant]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:97:1 Line detected, which is longer than the defined maximum line length in the code style. [MaxLineLength]
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':detekt'.
+> Analysis failed with 23 issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 22s
+7 actionable tasks: 4 executed, 3 up-to-date

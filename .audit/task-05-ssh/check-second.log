@@ -1,0 +1,36 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileTestKotlinJvm
+
+> Task :detekt FAILED
+Successfully generated html at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.html
+Successfully generated markdown at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.md
+Successfully generated sarif at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.sarif
+Successfully generated checkstyle at file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/detekt/detekt.xml
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:134:21 Function matchesHashed has 3 return statements which exceeds the limit of 2. [ReturnCount]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:422:1 Line detected, which is longer than the defined maximum line length in the code style. [MaxLineLength]
+e: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/EmbeddedSshServer.kt:46:1 Line detected, which is longer than the defined maximum line length in the code style. [MaxLineLength]
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':detekt'.
+> Analysis failed with 3 issues.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+5 actionable tasks: 3 executed, 2 up-to-date

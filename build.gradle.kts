@@ -18,8 +18,13 @@ kotlin {
             implementation(kotlin("test"))
         }
 
+        jvmMain.dependencies {
+            implementation(libs.jsch)
+        }
+
         jvmTest.dependencies {
             implementation(kotlin("reflect"))
+            implementation(libs.sshd.core)
         }
     }
 }

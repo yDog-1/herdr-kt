@@ -1,0 +1,50 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileTestKotlinJvm
+> Task :detekt
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest UP-TO-DATE
+> Task :allTests UP-TO-DATE
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintCheckOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmMainSourceSet UP-TO-DATE
+> Task :runKtlintCheckOverKotlinScripts UP-TO-DATE
+> Task :ktlintKotlinScriptCheck UP-TO-DATE
+
+> Task :ktlintJvmMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :rpcCodegenTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 4.904s
+
+OK
+
+> Task :verifyRpcContracts
+
+> Task :ktlintJvmTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :check
+
+BUILD SUCCESSFUL in 9s
+20 actionable tasks: 8 executed, 12 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

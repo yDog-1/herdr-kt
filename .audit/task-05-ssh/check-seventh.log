@@ -1,0 +1,63 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileTestKotlinJvm
+> Task :detekt
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+> Task :allTests
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintCheckOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmMainSourceSet UP-TO-DATE
+> Task :runKtlintCheckOverKotlinScripts UP-TO-DATE
+> Task :ktlintKotlinScriptCheck UP-TO-DATE
+
+> Task :ktlintJvmMainSourceSetCheck FAILED
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFile.kt:149:61 Function body should be replaced with body expression
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:185:74 Function body should be replaced with body expression
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:496:24 First line of body expression fits on same line as function signature
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:497:14 Expected newline before '.'
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:497:22 Expected newline before '.'
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:497:36 Expected newline before '?.'
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt:497:73 Expected newline before '?.'
+/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshHostKey.kt:28:47 Function body should be replaced with body expression
+
+> Task :runKtlintCheckOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :rpcCodegenTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 3.889s
+
+OK
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':ktlintJvmMainSourceSetCheck' (registered by plugin 'org.jlleitschuh.gradle.ktlint').
+> A failure occurred while executing org.jlleitschuh.gradle.ktlint.worker.ConsoleReportWorkAction
+   > KtLint found code style violations. Please see the following reports:
+     - /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/ktlint/ktlintJvmMainSourceSetCheck/ktlintJvmMainSourceSetCheck.txt
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 25s
+18 actionable tasks: 8 executed, 10 up-to-date

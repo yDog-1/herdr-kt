@@ -1,0 +1,71 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+
+> Task :jvmTest FAILED
+
+KnownHostsFileTest[jvm] > ignoresMarkerLinesAndComments[jvm] FAILED
+    kotlin.NotImplementedError at KnownHostsFileTest.kt:98
+
+KnownHostsFileTest[jvm] > matchesHashedEntriesWithoutStoringTheHostName[jvm] FAILED
+    kotlin.NotImplementedError at KnownHostsFileTest.kt:98
+
+KnownHostsFileTest[jvm] > recordsTheDefaultPortWithoutBrackets[jvm] FAILED
+    kotlin.NotImplementedError at KnownHostsFileTest.kt:79
+
+KnownHostsFileTest[jvm] > matchesPlainEntriesOnlyForThePortTheyName[jvm] FAILED
+    kotlin.NotImplementedError at KnownHostsFileTest.kt:98
+
+KnownHostsFileTest[jvm] > matchesWildcardsAndHonoursNegatedPatterns[jvm] FAILED
+    kotlin.NotImplementedError at KnownHostsFileTest.kt:98
+
+KnownHostsFileTest[jvm] > appendsNewKeysAndReloadsThem[jvm] FAILED
+    kotlin.NotImplementedError at KnownHostsFileTest.kt:57
+
+SshHostKeyTest[jvm] > identifiesAKeyByAlgorithmAndBlobContent[jvm] FAILED
+    kotlin.NotImplementedError at SshHostKeyTest.kt:43
+
+SshHostKeyTest[jvm] > rejectsBlobsThatAreNotOneLengthPrefixedAlgorithmName[jvm] FAILED
+    java.lang.AssertionError at SshHostKeyTest.kt:36
+        Caused by: kotlin.NotImplementedError at SshHostKeyTest.kt:36
+
+SshHostKeyTest[jvm] > inMemoryStoreReplacesOnlyTheSameAlgorithm[jvm] FAILED
+    kotlin.NotImplementedError at SshHostKeyTest.kt:72
+
+SshHostKeyTest[jvm] > inMemoryStoreSeparatesEndpointsAndKeepsSeveralAlgorithms[jvm] FAILED
+    kotlin.NotImplementedError at SshHostKeyTest.kt:55
+
+SshHostKeyTest[jvm] > computesTheOpenSshSha256FingerprintOfTheKeyBlob[jvm] FAILED
+    kotlin.NotImplementedError at SshHostKeyTest.kt:14
+
+SshHostKeyTest[jvm] > copiesTheBlobOnTheWayInAndOut[jvm] FAILED
+    kotlin.NotImplementedError at SshHostKeyTest.kt:25
+
+12 tests completed, 12 failed
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 10s
+5 actionable tasks: 5 executed

@@ -7,14 +7,13 @@ import java.io.IOException
 import java.nio.file.Path
 import java.util.Collections
 import java.util.concurrent.Executor
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 /** Configuration for a child process exposing the Herdr byte-stream protocol.
  *
- * Read and write calls accept at most the configured bytes per operation; active-plus-queued counts are also bounded.
+ * Read and write calls accept at most the configured bytes per operation; concurrent operation counts are bounded
+ * and further calls are refused.
  */
 public class LocalProcessConfig(
     public val executable: String,
@@ -87,8 +86,8 @@ public class LocalProcessTransport private constructor(
     private val output = process.outputStream
     private val lifecycleLock = Any()
     private val readCopyLock = Any()
-    private val readExecutor = operationExecutor("read")
-    private val writeExecutor = operationExecutor("write")
+    private val readExecutor = newTransportExecutor("process-read")
+    private val writeExecutor = newTransportExecutor("process-write")
     private val readGate = OperationGate(maxPendingReads)
     private val writeGate = OperationGate(maxPendingWrites)
 
@@ -115,7 +114,7 @@ public class LocalProcessTransport private constructor(
         offset: Int,
         length: Int,
     ): Int {
-        checkRange(destination.size, offset, length)
+        checkByteRange(destination.size, offset, length)
         if (length == 0) return 0
         if (!readGate.tryAcquire()) throw ProcessTransportException("Too many pending read operations")
         try {
@@ -145,7 +144,7 @@ public class LocalProcessTransport private constructor(
         offset: Int,
         length: Int,
     ): Int {
-        checkRange(source.size, offset, length)
+        checkByteRange(source.size, offset, length)
         if (length == 0) return 0
         if (!writeGate.tryAcquire()) throw ProcessTransportException("Too many pending write operations")
         try {
@@ -233,32 +232,22 @@ public class LocalProcessTransport private constructor(
         cancellationBarrier: Any? = null,
         operation: () -> T,
     ): T =
-        suspendCancellableCoroutine { continuation ->
-            continuation.invokeOnCancellation {
-                if (cancellationBarrier != null) synchronized(cancellationBarrier) {}
-                terminateAfterCancellation()
-            }
-            try {
-                executor.execute {
-                    try {
-                        continuation.resume(operation())
-                    } catch (_: IOException) {
-                        continuation.resumeWith(Result.failure(ProcessTransportException("Child process I/O failed")))
-                    } catch (_: InterruptedException) {
-                        Thread.currentThread().interrupt()
-                        continuation.resumeWith(
-                            Result.failure(ProcessTransportException("Child process operation interrupted")),
-                        )
-                    } catch (_: Exception) {
-                        continuation.resumeWith(
-                            Result.failure(ProcessTransportException("Child process operation failed")),
-                        )
-                    }
-                }
-            } catch (_: java.util.concurrent.RejectedExecutionException) {
-                continuation.resumeWith(Result.failure(ProcessTransportException("Child process I/O unavailable")))
-            }
-        }
+        awaitBlockingIo(
+            executor,
+            onFailure = { kind ->
+                ProcessTransportException(
+                    when (kind) {
+                        BlockingIoFailure.IO -> "Child process I/O failed"
+                        BlockingIoFailure.INTERRUPTED -> "Child process operation interrupted"
+                        BlockingIoFailure.FAILED -> "Child process operation failed"
+                        BlockingIoFailure.UNAVAILABLE -> "Child process I/O unavailable"
+                    },
+                )
+            },
+            onCancellation = ::terminateAfterCancellation,
+            cancellationBarrier = cancellationBarrier,
+            operation = operation,
+        )
 
     private fun terminateAfterCancellation() {
         runCatching { close() }
@@ -266,11 +255,6 @@ public class LocalProcessTransport private constructor(
 
     public companion object {
         private const val FORCE_WAIT_MILLIS = 5_000L
-
-        private fun operationExecutor(direction: String): ExecutorService =
-            Executors.newSingleThreadExecutor { runnable ->
-                Thread(runnable, "herdr-process-$direction").apply { isDaemon = true }
-            }
 
         /** Clears inherited ProcessBuilder environment entries and adds the configured entries before startup. */
         public fun start(config: LocalProcessConfig): LocalProcessTransport {
@@ -296,60 +280,5 @@ public class LocalProcessTransport private constructor(
                 config.maxWriteBytes,
             )
         }
-
-        private fun checkRange(
-            size: Int,
-            offset: Int,
-            length: Int,
-        ) {
-            if (offset < 0 || length < 0 || offset > size - length) {
-                throw IndexOutOfBoundsException("Invalid byte range")
-            }
-        }
     }
-}
-
-private class OperationGate(
-    private val maximum: Int,
-) {
-    private val inFlight =
-        java.util.concurrent.atomic
-            .AtomicInteger()
-
-    fun tryAcquire(): Boolean {
-        while (true) {
-            val current = inFlight.get()
-            if (current >= maximum) return false
-            if (inFlight.compareAndSet(current, current + 1)) return true
-        }
-    }
-
-    fun release() {
-        check(inFlight.decrementAndGet() >= 0)
-    }
-}
-
-private class DiagnosticTail(
-    private val capacity: Int,
-) {
-    private val bytes = ByteArray(capacity)
-    private var start = 0
-    private var size = 0
-
-    @Synchronized
-    fun append(
-        source: ByteArray,
-        length: Int,
-    ) {
-        if (capacity == 0) return
-        val skip = maxOf(0, length - capacity)
-        for (index in skip until length) {
-            val position = (start + size) % capacity
-            bytes[position] = source[index]
-            if (size < capacity) size++ else start = (start + 1) % capacity
-        }
-    }
-
-    @Synchronized
-    fun snapshot(): ByteArray = ByteArray(size) { bytes[(start + it) % capacity] }
 }

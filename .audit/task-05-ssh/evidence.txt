@@ -1,0 +1,116 @@
+# SSH-01 evidence
+
+## Pinned basis
+
+- Core v0.1.23, commit `d21484342a1431b018f41e753b328ad049983649`, pinned in `upstream.lock`.
+- S06 `docs/machines.md` at the pin (local copy `/tmp/herdr-core-0123.lBR8Ku/src/docs/machines.md`):
+  - "If the connection closes at once, check that the remote login prints no extra text to stdout. The
+    connection carries a byte protocol, not a terminal session."
+  - A custom connection command "must carry stdin and stdout unchanged and ask no questions"; "Do not request a
+    remote PTY."
+  - `hc connect` is the documented stdin/stdout bridge (`crates/herdr-core/src/cli.rs`, `fn connect`:
+    "Speaks the protocol over stdin/stdout (`ssh box hc connect`)").
+- Upstream test inventory: Core's SSH-shaped tests use a fake `ssh` shell script that forwards to a local
+  binary (`crates/herdr-core/tests/{distribution,exec,docs,files,remote,put}.rs`, `login_environment.rs`).
+  No official test drives a real SSH client or PTY. `login_environment.rs::failing_login_profile_falls_back...`
+  writes profile output to stderr and asserts it never reaches the log or protocol result, which supports the
+  stderr-as-diagnostics split. SSH-01 behavior is therefore an SDK transport requirement (classification B):
+  the evidence is the SDK tests below, not an upstream Rust test.
+- SDK requirements: `docs/spec/transports.md` (SSH exec transport section), `docs/spec/security.md` (host keys,
+  credentials, limits, test isolation), `docs/spec/testing.md` (TDD).
+
+## Environment
+
+- OS: `Linux nixos 6.18.64 #1-NixOS SMP PREEMPT_DYNAMIC x86_64 GNU/Linux`. Tested OS scope: Linux x86-64 only.
+- JDK: OpenJDK 17.0.21.1 (`/nix/store/3wjagmg92qd8i4sn8qqgv74781iwgag7-openjdk-17.0.21.1+2`), the Gradle
+  toolchain. Gradle 9.6.1, Kotlin 2.4.21 (project), Kotlin Gradle plugin under it.
+- Command used for every Gradle run:
+  `JAVA_HOME=/nix/store/3wjagmg92qd8i4sn8qqgv74781iwgag7-openjdk-17.0.21.1+2 ./gradlew … -PrpcPython=/nix/store/lywcj7hdxcmqpmlg50jzzvmyn8g1nc4x-python3-3.14.10-env/bin/python3`
+  (`scripts/rpc_codegen.py` needs PyYAML; the Nix dev shell provides it).
+- Gradle caches were populated online for the two new dependencies, then all runs used `--offline` except where
+  noted.
+
+## Dependencies added
+
+| Artifact | Version | Scope | License | SHA-256 of jar |
+| --- | --- | --- | --- | --- |
+| `com.github.mwiede:jsch` | 2.28.9 | `jvmMain` (runtime) | Bundle manifest: Revised BSD, Revised BSD (JZlib), ISC (jBCrypt) | `c474d2eaebc8b7d9ff019d9bec37ede5d8d9a102ceae5fcec39b79cee0402c98` |
+| `org.apache.sshd:sshd-core` | 2.20.1 | `jvmTest` only (embedded SSH server) | Apache-2.0 | `267525ebf83dbb5a9c72f372c8ba03a1512b1d27129b0271c56f68c73814534f` |
+
+JSch is the SSH library S18 names in `docs/spec/architecture.md`. The test server is a different
+implementation (Apache MINA SSHD) so host-key and authentication tests are cross-implementation. No
+dependency is published or redistributed by this repository. The project owner still owns the Apache-2.0
+approval step in `docs/spec/release.md`.
+
+## Independent expected values
+
+- Host key vectors were generated outside the SDK with OpenSSH, and the fingerprint expectations come from
+  `ssh-keygen`, not from this code:
+  - `ssh-keygen -t ed25519 -N '' -C herdr-sdk-vector -f key`
+    public blob `AAAAC3NzaC1lZDI1NTE5AAAAIEG4sXX6lPWFhdgWyPNORkwWHAtHE2bV9XQrq3fL4Eb/`,
+    `ssh-keygen -l -E sha256` → `SHA256:vbe+DELLn70n95xCjILL7Jz8FK2C4PzwJWjmIg9Zlbc`.
+  - Same for `SHA256:bGbffVgez35Byg6kJH2yZixm7V0vl1jGbIhtEoRGCZg` (ed25519) and
+    `SHA256:f4rixgaoAni8RTCcIj8KGZTAQ22E2qn/8qoLGRDGjEU` (RSA 2048).
+  - The hashed `known_hosts` fixture line was computed outside the SDK with HMAC-SHA1 over
+    `hashed.example.com` using a fixed 20-byte salt (`bytes(range(20))`).
+
+## Red
+
+- `red-host-keys.log`: `./gradlew jvmTest --tests 'dev.herdr.sdk.transport.ssh.SshHostKeyTest'
+  --tests 'dev.herdr.sdk.transport.ssh.KnownHostsFileTest'` → 12 tests, 12 failed with
+  `kotlin.NotImplementedError` while the host-key model and stores were unimplemented.
+- `red-exec-transport.log`: same task with `--tests 'dev.herdr.sdk.transport.ssh.SshExecTransportTest'`
+  → 15 tests, 15 failed (14 `NotImplementedError`, 1 assertion in the suspend assert helper) while
+  `SshExecTransport.open` was unimplemented. The embedded SSH server started in every test, so the
+  failures were missing transport behavior, not a broken fixture.
+- `first-green-attempt.log` and `green-exec-transport-encrypted.log`: the transport suite after
+  implementation, 15 then 16 tests, zero failures.
+- The independent correctness review reproduced two further defects outside the suite (its own JSch harness
+  `/tmp/race/Race.java` and a `withTimeout` around `open()`): stdout/stderr pipes were installed after
+  `channel.connect`, so bytes written by the remote before the first client write were dropped silently, and
+  cancelling `open()` left a live JSch session whose non-daemon thread kept the JVM alive. The comment review
+  reproduced a third: `KnownHostsFile.record` appended without removing the superseded line, so a rotated key
+  stayed trusted after reload. All three are fixed and their regression tests are in the green runs below.
+
+## Green
+
+- `green-host-keys.log`: host-key model, in-memory store, and `known_hosts` file store, 12 tests, zero failures.
+- `check-final-1.log` and `check-final-2.log`: two consecutive `./gradlew check --rerun-tasks` runs at the final
+  code state. Detekt, ktlint (main, test, scripts), `rpcCodegenTest`, `verifyRpcContracts`, and `jvmTest` all pass.
+  JUnit XML totals for each run: 293 tests, 0 failures, 0 errors, 42 skipped (the skips are the pre-existing
+  pinned-Core fixture tests that require `HERDR_CORE_EXECUTABLE`; SSH tests skip nothing).
+- SSH-01 tests: 22 in `SshExecTransportTest`, 6 in `SshHostKeyTest`, and 9 in `KnownHostsFileTest` (37 of the 293).
+- The SSH suite was run repeatedly at the final state (three consecutive standalone runs plus both full checks)
+  with no failures. One intermediate run reported Gradle's `java.io.EOFException` while a reviewer was running a
+  second Gradle build in the same project directory; concurrent builds share `build/test-results`, and the same
+  commit passed every sequential run afterwards.
+- No process leak: after the suites ran, `ps -eo pid,cmd` showed no `Fixture` child processes from these tests.
+  No real sshd, no `~/.ssh` file, and no real host or user key is read by any test: each test generates its RSA
+  user key, generates the server host key, and starts an ephemeral MINA SSHD instance on `127.0.0.1:0` in a
+  temporary root that is deleted afterwards.
+
+## Behavior covered by tests
+
+- Exec without a PTY, remote command line quoting (`'hc' 'connect' --session 'test box'`), and the server-side
+  observation that no `TERM`/pty request arrives.
+- Protocol bytes on stdout/stdin; stderr text reaches `stderrTail()` and never the protocol stream.
+- Unknown host key rejected before authentication by default; first-use registration stores the key and a later
+  ordinary connection accepts it; a changed key is rejected even when first-use registration is allowed.
+- Public-key auth (plain and encrypted PKCS#8/OpenSSH key with passphrase supplier) and password auth; wrong
+  password, wrong passphrase, and unauthorized key fail with `AuthenticationFailed`, and no password,
+  passphrase, or private-key text appears in the exception chain or config text.
+- Short reads (1 byte cap), partial writes (2 byte cap) with `writeFully`, EOF, remote exit status, writes after
+  the channel closes, bounded stderr tail, pending-read limit, remote-exit timeout.
+- Remote bytes written before the client's first write arrive intact (64 KiB, five connects), which is the JSch
+  pipe-ordering defect the review reproduced.
+- Cancellation of a blocked read, a blocked write, the exit wait, and a pending `open()` all close the session
+  (the server sees no active session and no JSch `Connect thread` survives); `close()` releases blocked reads and
+  is idempotent.
+- `KnownHostsFile.record` replaces a plain or hashed entry for the same endpoint and algorithm (the hashed form
+  stays hashed), keeps every other line, and is usable as the transport's trust store.
+- Config validation and zero-length/ranged operations at the boundary; mutable input lists are copied.
+
+## Not done (out of scope for SSH-01)
+
+- SSH-02 (E2E through a dedicated SSH server to the pinned Core): not started, checklist item left unchecked.
+- Android verification of the transport: tracked separately in `docs/progress/05-android.md`.
