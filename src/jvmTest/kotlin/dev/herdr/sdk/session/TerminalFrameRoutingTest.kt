@@ -288,10 +288,26 @@ class TerminalFrameRoutingTest {
     @Test
     fun rejectsAResizeOfTheWrongLength(): Unit =
         runBlocking {
-            val (session, stream, transport) = attachToScriptedCore()
+            val transport =
+                ScriptedTransport { request, _ ->
+                    when (request.methodName()) {
+                        "hello" -> {
+                            plainResult(request.requestId(), helloResult(framed = true))
+                        }
+
+                        "terminal.attach" -> {
+                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
+                                streamFrame(1u, RESIZE_KIND, byteArrayOf(0x50, 0x00, 0x18))
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
             try {
-                transport.respond(streamFrame(1u, RESIZE_KIND, byteArrayOf(0x50, 0x00, 0x18)))
-                val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
+                val failure = attachAndExpectSessionFailure(session, "resize of 3 bytes")
                 assertTrue(messagesOf(failure).contains("resize of 3 bytes"), messagesOf(failure))
             } finally {
                 session.close()
