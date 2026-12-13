@@ -1,0 +1,35 @@
+FFF
+======================================================================
+FAIL: test_issue3_keyword_b_keep_rows_are_source_bound_and_fail_closed (docs.inventory.test_generate.GenerateInventoryTests.test_issue3_keyword_b_keep_rows_are_source_bound_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/docs/inventory/test_generate.py", line 6009, in test_issue3_keyword_b_keep_rows_are_source_bound_and_fail_closed
+    self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Pinned d21484342a1431b018f41e753b328ad049983649' not found in 'Public RPC/wire/compatibility contract; add black-box SDK test against pinned Core' : pending_programs_refuse_input_and_attach_and_can_be_killed
+
+======================================================================
+FAIL: test_issue3_keyword_b_machines_rows_are_source_bound_and_fail_closed (docs.inventory.test_generate.GenerateInventoryTests.test_issue3_keyword_b_machines_rows_are_source_bound_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/docs/inventory/test_generate.py", line 6067, in test_issue3_keyword_b_machines_rows_are_source_bound_and_fail_closed
+    self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Pinned d21484342a1431b018f41e753b328ad049983649' not found in 'Public RPC/wire/compatibility contract; add black-box SDK test against pinned Core' : an_ssh_connection_failure_does_not_try_the_windows_line
+
+======================================================================
+FAIL: test_issue3_keyword_b_windows_rows_are_source_bound_and_fail_closed (docs.inventory.test_generate.GenerateInventoryTests.test_issue3_keyword_b_windows_rows_are_source_bound_and_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/docs/inventory/test_generate.py", line 6147, in test_issue3_keyword_b_windows_rows_are_source_bound_and_fail_closed
+    self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'B' != 'C-reviewed'
+- B
++ C-reviewed
+ : an_update_that_cannot_finish_puts_everything_back
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.197s
+
+FAILED (failures=3)

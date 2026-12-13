@@ -1,0 +1,5 @@
+== mutation drop-shows: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/windows.rs: 2 problems
+  attach_types_into_the_program_and_detaches_on_its_key: helper call line 985 (shows) unlisted
+  attach_types_into_the_program_and_detaches_on_its_key: helper call line 987 (shows) unlisted
+removed shows entries: 2

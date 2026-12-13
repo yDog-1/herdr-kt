@@ -542,6 +542,7 @@ def classify(path, name, file_sha256):
                 ('B', 'terminal.get returns identity `ghostty <version>` after recovery', 'public terminal.get identity decoding'),
                 ('B', 'terminal.get returns cols 91 and rows 29 after recovery', 'public terminal.get cols and rows decoding'),
                 ('B', 'terminal.get reports state `live` with a pid different from the lost one after holder loss', 'public terminal.get state and pid decoding of a recovered kept terminal'),
+                ('B', 'the attach stream carries the recovered kept terminal\'s preserved environment line `kept-env:xterm-256color:truecolor:ghostty:<version>:preserved`', 'public terminal.attach stream text after holder-loss recovery; the environment values are Core state, the stream delivery is SDK-observable'),
                 ('B', 'terminal.list still returns exactly one terminal after recovery', 'public terminal.list result length; the replacement reuses the record'),
                 ('C-reviewed', 'the replaced program\'s old pid is no longer alive', 'Core and OS process cleanup of the replaced program, not an SDK guarantee'),
             ],
@@ -1051,6 +1052,7 @@ def classify(path, name, file_sha256):
                 ('B', 'server.status reports a different core pid after each restart path', 'public server.status result decoding of StatusResult.pid across restart and update'),
                 ('C-reviewed', 'the new terminal\'s program exits 0', 'CLI run exit status'),
                 ('C-reviewed', 'the new terminal\'s program sees the original saved environment', 'Core\'s saved-environment handoff; updater-only variables are filtered'),
+                ('C-reviewed', 'the raw terminal.run env override reaches the new terminal\'s program as `ENV:1|override|`', 'Core environment handoff to the program; the test\'s other environment facts are C-reviewed'),
                 ('C-reviewed', '`server start` after a stop succeeds', 'CLI server start process result'),
                 ('C-reviewed', 'a fresh start gives the new terminal the caller\'s NO_COLOR', 'Core\'s caller-environment handoff on a fresh start (platform/windows_env.rs precedent)'),
                 ('C-reviewed', '`server restart` succeeds', 'CLI restart process result'),
@@ -1173,6 +1175,76 @@ def classify(path, name, file_sha256):
                 ('B', 'terminal.get foreground.name reports cmd.exe as the shell starts', 'public terminal.get result decoding of Terminal.foreground.name'),
                 ('B', 'terminal.get foreground.name reports ping.exe while the shell runs it', 'public terminal.get result decoding of Terminal.foreground.name'),
                 ('B', 'terminal.get foreground.name is cmd.exe again after the interrupt', 'public terminal.get result decoding of Terminal.foreground.name'),
+            ],
+        ),
+        'crates/herdr-core/tests/keep.rs::pending_programs_refuse_input_and_attach_and_can_be_killed': (
+            '471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b',
+            [
+                ('B', 'terminal.send, terminal.keys, terminal.interrupt, and terminal.attach fail with error kind `unavailable` while the replacement shell is still pending (assert_pending_input, called at line 230, asserts line 222)', 'public error-kind decoding for four RPC methods while a kept replacement is claimed'),
+                ('C-reviewed', 'the same errors carry the message text `lost, waiting for its new shell` (assert_pending_input, called at line 230, asserts line 223)', 'Core diagnostic message text, not an SDK string promise'),
+                ('B', 'terminal.kill reports state `finished`', 'public terminal.kill result state decoding'),
+                ('B', 'terminal.kill reports reason `killed`', 'public terminal.kill result reason decoding'),
+                ('B', 'terminal.get keeps reason `killed` after the queued replacement is resumed, so it does not revive the record', 'public terminal.get reason decoding after a kill'),
+            ],
+        ),
+        'crates/herdr-core/tests/machines.rs::an_ssh_connection_failure_does_not_try_the_windows_line': (
+            '6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3',
+            [
+                ('B', 'machine.add fails with public error kind `unreachable` when the SSH dial fails, for both the HC_SSH wrapper and `--via`', 'public machine.add error-kind decoding of the declared `unreachable` kind'),
+                ('C-reviewed', 'the error message ends with the SSH `Connection timed out` text', 'Core diagnostic message text relayed from the SSH client, not an SDK string promise'),
+                ('C-reviewed', 'the fake SSH wrapper is dialed exactly once, so Core does not retry the Windows line', 'Core SSH dial and retry policy plus test fixture file state'),
+            ],
+        ),
+        'crates/herdr-core/tests/machines.rs::localized_windows_shells_connect_to_an_installed_core': (
+            '6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3',
+            [
+                ('B', 'machine.add returns the remote Core public server.status core.id as the machine id for each of three localized `sh not found` messages', 'public machine.add result id and remote server.status core.id decoding'),
+            ],
+        ),
+        'crates/herdr-core/tests/windows.rs::an_update_that_cannot_finish_puts_everything_back': (
+            '42c458cefd3280c588a5626f3eaeb4bbd083eb298010774c2a66ee11ea83a4d8',
+            [
+                ('C-reviewed', 'the CLI update exits unsuccessfully when a file is held open', 'Core CLI `hc update` process exit status'),
+                ('C-reviewed', 'herdr-core.exe is rolled back to the old build', 'Core installer file rollback'),
+                ('C-reviewed', 'hc.exe is rolled back to the old build', 'Core installer file rollback'),
+                ('C-reviewed', 'the conpty bundle file is restored', 'Core installer bundle layout'),
+                ('C-reviewed', 'hc --version still runs after the rollback', 'Core CLI executable integrity'),
+            ],
+        ),
+        'crates/herdr-core/tests/windows.rs::attach_types_into_the_program_and_detaches_on_its_key': (
+            '42c458cefd3280c588a5626f3eaeb4bbd083eb298010774c2a66ee11ea83a4d8',
+            [
+                ('B', 'terminal.read of the inner terminal shows the line typed through the outer attach (wait_until condition at line 989)', 'public terminal.read text after terminal.keys into an attach terminal'),
+                ('B', 'terminal.get reports the outer attach terminal state finished after ctrl+\\ (wait_until condition at line 991)', 'public terminal.get state decoding after the detach key'),
+                ('B', 'terminal.read of the outer terminal contains the Core `detached` notice', 'public terminal.read text after detach; the word itself is Core-generated, not an SDK string promise'),
+                ('C-reviewed', 'no terminal query reply (`[6;` or `^[`) reached the inner program', 'Core attach reply filtering and escape rendering, not an SDK guarantee'),
+                ('B', 'terminal.get reports the inner terminal state live after the outer attach detaches', 'public terminal.get state decoding; detach does not end the program'),
+            ],
+        ),
+        'crates/herdr-core/tests/windows.rs::attach_types_non_ascii_text_unchanged': (
+            '42c458cefd3280c588a5626f3eaeb4bbd083eb298010774c2a66ee11ea83a4d8',
+            [
+                ('B', 'terminal.wait on the inner terminal reports exit_code 0 after the non-ASCII line was typed through the outer attach', 'public terminal.wait result exit_code after terminal.send of non-ASCII text'),
+                ('B', 'the inner program read the sent character unchanged, observed as code page 437 byte 233', 'public terminal.send text fidelity through attach'),
+                ('C-reviewed', 'the exact value is 233 because the Windows console maps é in code page 437', 'Windows console code page conversion inside Core, not an SDK encoding promise'),
+            ],
+        ),
+        'crates/herdr-core/tests/windows.rs::connect_answers_a_caller_that_is_done_sending': (
+            '42c458cefd3280c588a5626f3eaeb4bbd083eb298010774c2a66ee11ea83a4d8',
+            [
+                ('B', 'each request gets one reply with id 1 after the input ends', 'line-framed JSON-RPC request/reply discipline on the public session transport; the two stdin forms (pipe and file) are CLI plumbing'),
+                ('B', 'the reply carries the public doc.get result version', 'public doc.get result field decoding'),
+                ('B', 'no reply is written when the input ends before any request is read', 'public session behavior: no output without a request'),
+                ('B', 'a notification, a blank line, and a malformed line produce ids [1, null, 2]: the notification and blank line get no reply, the malformed line gets the null-id JSON-RPC error, and the final request without a trailing newline still gets id 2', 'public JSON-RPC envelope: notification and blank-line suppression, parse error with null id, final line answered'),
+                ('B', 'a subscription or a framed hello still gets its own id-3 reply', 'public JSON-RPC reply for events.subscribe and hello before the stream ends'),
+                ('C-reviewed', 'the hc connect CLI process exits successfully in every case', 'Core CLI process exit status'),
+            ],
+        ),
+        'crates/herdr-core/tests/windows.rs::run_waits_and_returns_the_output_and_exit_code': (
+            '42c458cefd3280c588a5626f3eaeb4bbd083eb298010774c2a66ee11ea83a4d8',
+            [
+                ('B', 'the CLI run prints the program output containing `hello`', 'public terminal.run RunResult.output text, relayed on CLI stdout'),
+                ('C-reviewed', 'the CLI run exits with the program\'s code 3', 'Core CLI process exit status, not the typed WaitResult.exit_code'),
             ],
         ),
     }

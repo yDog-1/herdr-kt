@@ -1,0 +1,830 @@
+{
+ "complete": false,
+ "scope": "only the 15 C-unreviewed machines.rs tests; the other 5 rows already carry a class, of which 3 are SHA-bound in generate.py and 2 remain keyword-classified B, so they are absent here",
+ "source": "crates/herdr-core/tests/machines.rs",
+ "tests": {
+  "a_windows_shell_with_sh_on_path_retries_the_native_line": {
+   "name_checked": "name says the sh-first Windows attempt retries the native line; the body never observes the retry itself, only that machine.add ends up bound to the remote core's id, so the retry policy is Core behavior and the id is the only asserted value",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns the remote core's id as the machine id after Core falls back to the native Windows line",
+     "boundary": "public machine.add result field `id` (OpenRPC method machine.add); the CLI drive and Core's sh/native retry policy are excluded",
+     "lines": [
+      111
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      109
+     ],
+     "check": "the remote core answers server status and its id is read before the add"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      110
+     ],
+     "check": "the add answers with a machine object rather than an RPC error"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      112
+     ],
+     "check": "machine.rm accepts removal of the added machine"
+    }
+   ]
+  },
+  "powershell_with_git_sh_retries_after_a_mangled_script": {
+   "name_checked": "name says a PowerShell-hosted sh failure retries; the body asserts only that machine.add binds to the remote core id, it does not assert the error text, the retry count, or which line won",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns the remote core's id when the first line fails with a mangled-script error and Core retries",
+     "boundary": "public machine.add result field `id` (OpenRPC method machine.add); the mangled-script text and Core's retry decision are excluded",
+     "lines": [
+      132
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      131
+     ],
+     "check": "the add answers with a machine object rather than an RPC error"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      133
+     ],
+     "check": "machine.rm accepts removal of the added machine"
+    }
+   ]
+  },
+  "a_missing_unix_core_does_not_try_the_windows_line": {
+   "name_checked": "name says a missing Unix core does not fall through to the Windows probe; the body asserts the hc_missing error kind and that the fake SSH was dialed exactly once, so the single-dial claim is asserted and nothing else about the Windows line is",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `hc_missing` when the target has no Core",
+     "boundary": "public machine.add error-kind decoding (stable JSON-RPC error kind per schema/README.md); Core's probe policy is excluded",
+     "lines": [
+      179
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the missing-core probe dials the target exactly once and never tries the Windows line",
+     "boundary": "Core SSH probe policy and the fake-SSH fixture's call log, not an SDK transport guarantee",
+     "lines": [
+      180
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      178
+     ],
+     "check": "the add fails and returns the JSON error object"
+    }
+   ]
+  },
+  "a_windows_probe_keeps_a_native_protocol_mismatch": {
+   "name_checked": "name says a native protocol mismatch is kept; the body asserts the machine.add error kind is `incompatible`, which is the surfaced kind for the fake core's unsupported_generation, so the name is backed at the kind level only",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add maps a native probe's unsupported_generation to error kind `incompatible` instead of the original Windows retry error",
+     "boundary": "public machine.add error-kind decoding; which native error maps to which kind is Core probe policy and is not asserted separately",
+     "lines": [
+      217
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      216
+     ],
+     "check": "the add fails and returns the JSON error object"
+    }
+   ]
+  },
+  "a_windows_probe_keeps_native_core_errors": {
+   "name_checked": "name says native core errors are kept; the body asserts both the kind and the exact message the fake native core put on the wire, so passthrough is asserted for the error message too",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `unavailable` from the native core's own error object",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      228
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "the machine.add error message is the native core's `native startup failed` unchanged",
+     "boundary": "verbatim preservation of the JSON-RPC error `message` the SDK decodes and exposes; the fake core supplies this text, so this is passthrough, not Core wording",
+     "lines": [
+      229
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      227
+     ],
+     "check": "the add fails and returns the JSON error object"
+    }
+   ]
+  },
+  "a_windows_machine_with_git_sh_installs_the_native_build_when_missing": {
+   "name_checked": "name says a Windows machine with git sh installs the native build when it is missing; the body asserts hc_missing before approval, then the added id and the installer marker file across five shell/locale rows, so install-by-approval is asserted and the per-locale command selection is not",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `hc_missing` before --install is approved",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      312
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add after --install returns the id of the core the copy actually starts",
+     "boundary": "public machine.add result field `id` (OpenRPC method machine.add)",
+     "lines": [
+      314
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the native Windows installer ran and unpacked the archived build",
+     "boundary": "Core installer, scp/zip packaging, and fixture filesystem markers; not an SDK responsibility",
+     "lines": [
+      315
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      311
+     ],
+     "check": "the add without --install fails and returns the JSON error object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      313
+     ],
+     "check": "the add with --install answers with a machine object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      316
+     ],
+     "check": "machine.rm accepts removal of the installed machine"
+    }
+   ]
+  },
+  "a_failed_windows_probe_keeps_the_original_posix_error": {
+   "name_checked": "name says the original POSIX error is kept when a Windows probe fails; the body asserts the kind, that the message is Core's own dial text, and that the retry error text never reaches the caller, so the name is backed",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `unreachable` when the first line fails and the retry also fails",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      332
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the retained message is Core's own connection-closed wording",
+     "boundary": "Core dial-failure wording, not an SDK decode guarantee; the SDK only carries the message it is given",
+     "lines": [
+      333
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the discarded Windows retry error never surfaces in the caller-visible error",
+     "boundary": "Core probe-fallback policy; the assertion proves the retry error is dropped, not an SDK error-shape rule",
+     "lines": [
+      334
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      331
+     ],
+     "check": "the add fails and returns the JSON error object"
+    }
+   ]
+  },
+  "a_machine_shows_the_version_its_line_last_saw": {
+   "name_checked": "name says a machine shows the version its line last saw; the body does not assert that directly. It rewrites the stored version to 0.0.1 behind Core's back and waits for machine.list to report the current version again, so the version field being refreshed from the line is asserted, while what the line last saw is a Core storage detail",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.list item `version` carries Core's version string and is refreshed after a stale stored value",
+     "boundary": "public machine.list result field `version` (OpenRPC method machine.list); the on-disk machines.json rewrite and the refresh trigger are Core storage behavior",
+     "helpers": [
+      348,
+      349
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      343
+     ],
+     "check": "the machine is added before its stored version is made stale"
+    },
+    {
+     "helper": "wait_until,json",
+     "lines": [
+      348,
+      349
+     ],
+     "check": "machine.list reports the current version instead of 0.0.1 within the timeout"
+    }
+   ]
+  },
+  "another_session_on_the_same_box_is_another_machine": {
+   "name_checked": "name says a second session on one box is another machine; the body asserts distinct machine ids and the `session` field, so the name is backed by the two machine.add results",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "adding the same box with another session returns a different machine id",
+     "boundary": "public machine.add result field `id`; the identity rule itself is Core",
+     "lines": [
+      372
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns the requested `session` value",
+     "boundary": "public machine.add result field `session` (OpenRPC method machine.add)",
+     "lines": [
+      373
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      358
+     ],
+     "check": "the first add answers with a machine object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      359
+     ],
+     "check": "the scratch-session add answers with a machine object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      360
+     ],
+     "check": "machine.rm accepts removal of the scratch machine"
+    },
+    {
+     "helper": "wait_until",
+     "lines": [
+      367
+     ],
+     "check": "the outliving fake-ssh core stops coming back, a Core and fixture process-lifetime wait"
+    }
+   ]
+  },
+  "interactive_add_uses_the_same_ssh_target_for_login_and_install": {
+   "name_checked": "name says one normalized SSH target serves both login and install; the body asserts the interactive CLI reported success, that machine.list holds the normalized target, and that the install marker exists. The wrapper rejects any argument other than ssh://can@bare:2222, so the shared target is asserted through that guard",
+   "markers": [
+    {
+     "class": "C-reviewed",
+     "assertion": "the interactive `machine add --install` exits 0 in a terminal",
+     "boundary": "Core CLI interactive exit status; the SDK has no terminal UI",
+     "lines": [
+      388
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.list reports the normalized target `ssh://can@bare:2222` for the machine added from a terminal",
+     "boundary": "public machine.list result field `target`; target normalization wording is Core, the field is what the SDK must decode",
+     "lines": [
+      389
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the Core was installed at the normalized target's .local/bin path",
+     "boundary": "Core installer and fixture filesystem, not an SDK operation",
+     "lines": [
+      391
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      386
+     ],
+     "check": "the terminal screen shows `added-` before the screen is read"
+    },
+    {
+     "helper": "text",
+     "lines": [
+      387
+     ],
+     "check": "the screen snapshot carries the CLI's printed result"
+    }
+   ]
+  },
+  "a_box_that_asks_for_a_code_is_added_from_a_terminal": {
+   "name_checked": "name says a code-asking box is added from a terminal; the body asserts needs_login when stdin is not a terminal, the machine name after the prompt, and no rapid re-auth dials. It does not assert the verification-code prompt text or the final `logged in` line, which only gate the waits",
+   "markers": [
+    {
+     "class": "C-reviewed",
+     "assertion": "machine.add answers an un-promptable login with error kind `needs_login`, which the pinned schema does not declare",
+     "boundary": "Core login-prompt policy and an undeclared error kind; the declared machine.list state `needs_login` is covered by the state marker",
+     "lines": [
+      404
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.list reports the machine name Core assigned for an interactive add",
+     "boundary": "public machine.list result field `name`",
+     "lines": [
+      410
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.list `state` moves to connected for a live line and to needs_login once the login lapses",
+     "boundary": "public machine.list result field `state` transitions the SDK must decode; who schedules the reconnect is Core",
+     "helpers": [
+      414,
+      417
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "a lapsed login is not retried within 600 ms",
+     "boundary": "Core reconnect backoff policy and the fake-SSH attempt log, not an SDK retry rule",
+     "lines": [
+      420
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      403
+     ],
+     "check": "the piped add fails and returns the JSON error object"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      407
+     ],
+     "check": "the terminal screen reaches the verification-code prompt"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      408
+     ],
+     "check": "sending the code through the CLI is accepted"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      409
+     ],
+     "check": "the interactive add prints its exit status"
+    },
+    {
+     "helper": "wait_until,json",
+     "lines": [
+      414
+     ],
+     "check": "machine.list reports state connected before the login is removed"
+    },
+    {
+     "helper": "wait_until,json",
+     "lines": [
+      417
+     ],
+     "check": "machine.list reports state needs_login after the restart"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      422
+     ],
+     "check": "`machine login` reaches the verification-code prompt"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      423
+     ],
+     "check": "sending the login code through the CLI is accepted"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      424
+     ],
+     "check": "the CLI prints its login result line; the wording is Core CLI output"
+    }
+   ]
+  },
+  "a_box_without_hc_gets_this_one_when_you_say_yes": {
+   "name_checked": "name says a box without hc gets this build once the user agrees; the body asserts the hc_missing kind and its hint, the install marker plus the hc beside it, the machine.update version string, and that the remote core restarted on the new binary. The [Y/n] offer and the `added-` line only gate the waits, so the prompt wording is not asserted",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `hc_missing` when the target has no Core and stdin is not a terminal",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      434
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the hc_missing hint tells the user to run the command in a terminal",
+     "boundary": "Core error-hint wording; the SDK decodes the hint field but does not own this text",
+     "lines": [
+      435
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the approved install leaves herdr-core and hc under .local/bin on the remote box",
+     "boundary": "Core installer layout and fixture filesystem, not an SDK artifact",
+     "lines": [
+      442
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.list reports state connected for the newly installed machine",
+     "boundary": "public machine.list result field `state`",
+     "helpers": [
+      443
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the CLI `machine update` prints a version string beginning `hc `",
+     "boundary": "CLI command output; machine.update is absent from the pinned OpenRPC methods, so no SDK method carries it",
+     "lines": [
+      447
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the updated machine's core restarts on the new binary, changing server.status pid",
+     "boundary": "Core update and restart policy; the pid field itself is already covered elsewhere",
+     "lines": [
+      448
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      433
+     ],
+     "check": "the piped add fails and returns the JSON error object"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      438
+     ],
+     "check": "the CLI prints the [Y/n] install offer"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      439
+     ],
+     "check": "the approval keystroke is accepted"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      440
+     ],
+     "check": "the interactive add prints its exit status"
+    },
+    {
+     "helper": "wait_until,json",
+     "lines": [
+      443
+     ],
+     "check": "machine.list reaches state connected after the install"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      445
+     ],
+     "check": "the remote server.status pid is read before the update"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      446
+     ],
+     "check": "the machine.update command answers with JSON"
+    },
+    {
+     "helper": "wait_until,json",
+     "lines": [
+      449
+     ],
+     "check": "machine.list returns to state connected after the restart"
+    }
+   ]
+  },
+  "a_machine_reached_through_any_command_works_like_one_over_ssh": {
+   "name_checked": "name says a machine reached through an arbitrary command behaves like an SSH machine; the body asserts the invalid_params rejection of --via without a name, the target/via/temporary tuple, remote exec stdout, the hc_missing kind, and the install marker, and it re-checks via/temporary after a restart inside a wait",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `invalid_params` when --via is given without a name",
+     "boundary": "public machine.add parameter validation and error-kind decoding",
+     "lines": [
+      462
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add echoes `target`, sets `via` true, and sets `temporary` true for a --via --temp add",
+     "boundary": "public machine.add result fields `target`, `via`, `temporary`",
+     "lines": [
+      466
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.exec returns the program stdout bytes unchanged, printed verbatim by `hc exec`",
+     "boundary": "public machine.exec `ExecResult.stdout` bytes the SDK must deliver; reading them through the CLI relay follows the exec.rs precedent, while Core routing is excluded",
+     "lines": [
+      468
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.list keeps state connected and the target/via/temporary values across a server restart",
+     "boundary": "public machine.list result fields and the state transition; Core persistence is excluded",
+     "helpers": [
+      470,
+      471
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `hc_missing` through a wrapper that collapses remote failures to exit 1",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      479
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the approved --install copied a Core to .local/bin on the --via box",
+     "boundary": "Core installer and fixture filesystem, not an SDK operation",
+     "lines": [
+      482
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      461
+     ],
+     "check": "the nameless --via add fails and returns the JSON error object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      464
+     ],
+     "check": "the --via --temp add answers with a machine object"
+    },
+    {
+     "helper": "wait_until,json",
+     "lines": [
+      470,
+      471
+     ],
+     "check": "machine.list returns the machine connected with the same target/via/temporary after restart"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      478
+     ],
+     "check": "the unapproved add fails and returns the JSON error object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      480
+     ],
+     "check": "the --install add answers with a machine object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      483
+     ],
+     "check": "machine.rm accepts removal of the --via machine"
+    }
+   ]
+  },
+  "a_login_banner_does_not_get_in_the_way": {
+   "name_checked": "name says a login banner does not get in the way; the body asserts only that a plain machine add returns a JSON result for a `noisy-` target whose login prints a banner. It does not assert the banner text, the returned name, or that the machine connects",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns a JSON result rather than an RPC error for a machine whose login prints a banner first",
+     "boundary": "public machine.add result presence; parsing the banner out of the login output is Core behavior",
+     "helpers": [
+      491
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      491
+     ],
+     "check": "the add exits 0 and its stdout parses as a machine object"
+    }
+   ]
+  },
+  "adding_says_what_went_wrong_and_saves_nothing": {
+   "name_checked": "name says a failed add reports what went wrong and saves nothing; the body asserts eleven error kinds and message fragments plus a final single-entry machine list, so the 'saves nothing' half is asserted once at the end and the message wording is asserted by substring only",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `hc_missing` for a box without Core",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      502
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `unreachable` for an unresolvable host",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      504
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the unresolvable-host message contains Core's `Could not resolve` wording",
+     "boundary": "Core dial-failure wording, not an SDK decode guarantee",
+     "lines": [
+      505
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `invalid_params` when the target is this machine itself",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      506
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `already_added` for an already registered target",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      507
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `already_added` when the same target is added under a new name",
+     "boundary": "public machine.add error-kind decoding",
+     "lines": [
+      508
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "adding a copy of a known core reports that it looks like a copy of rohan",
+     "boundary": "Core copy-detection policy and its wording; the kind is not asserted here",
+     "lines": [
+      511
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.add returns error kind `invalid_params` for each invalid explicit name, including empty and option-shaped values",
+     "boundary": "public machine.add name parameter validation error kind",
+     "lines": [
+      513
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.rename returns error kind `machine_unknown` for an unknown machine",
+     "boundary": "public machine.rename error-kind decoding",
+     "lines": [
+      515
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.rm returns error kind `machine_unknown` for an unknown machine",
+     "boundary": "public machine.rm error-kind decoding",
+     "lines": [
+      516
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.list still holds exactly the one successfully added machine after every failed add, rename, and remove",
+     "boundary": "public machine.list result length; that a failed add persists nothing is visible only through it",
+     "lines": [
+      517
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      499
+     ],
+     "check": "the baseline machine is added before the failure cases"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      500
+     ],
+     "check": "the `kind` closure runs each CLI JSON add and returns the error object"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      503
+     ],
+     "check": "the unresolvable-host add fails and returns the JSON error object"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      510
+     ],
+     "check": "the copy add fails and returns the JSON error object"
+    }
+   ]
+  }
+ },
+ "expected_tests": 15
+}

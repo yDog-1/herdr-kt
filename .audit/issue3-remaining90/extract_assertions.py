@@ -16,7 +16,7 @@ ATTR = re.compile(r'#\[(?:tokio::)?test(?:\s*\([^]]*\))?\s*\]')
 FN = re.compile(r'\bfn\s+([A-Za-z_][A-Za-z0-9_]*)')
 ASSERT = re.compile(r'\b(?:assert|assert_eq|assert_ne|assert_matches|debug_assert\w*)\s*!')
 HELPER_CALL = re.compile(
-    r'\b(?:json|err|wait_until|wait_until_for|gone|started|text|pid_alive)\s*\('
+    r'\b(?:json|err|wait_until|wait_until_for|gone|started|text|pid_alive|shows)\s*\('
 )
 
 

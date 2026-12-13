@@ -1,0 +1,76 @@
+{
+ "complete": false,
+ "scope": "only the 2 keyword-B rows for crates/herdr-core/tests/machines.rs; the parent fragment holds the full file",
+ "source": "crates/herdr-core/tests/machines.rs",
+ "expected_tests": 2,
+ "tests": {
+  "localized_windows_shells_connect_to_an_installed_core": {
+   "name_checked": "name says localized Windows shells connect to an installed core; the body repeats machine.add returning the remote core id for three localized `sh not found` messages, but does not assert which probe line ran, the localized text, or the installed version",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add returns the remote Core public server.status core.id as the machine id for each of three localized `sh not found` messages",
+     "boundary": "public machine.add result id and remote server.status core.id decoding",
+     "lines": [
+      158
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      157
+     ],
+     "check": "machine.add returns the JSON result whose id is asserted"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      159
+     ],
+     "check": "machine.rm accepts removal of the added machine; its result is not asserted"
+    }
+   ]
+  },
+  "an_ssh_connection_failure_does_not_try_the_windows_line": {
+   "name_checked": "name says an SSH connection failure does not try the Windows line; the body asserts error kind unreachable, the timeout message suffix, and a single dial for both the HC_SSH wrapper and `--via`; it does not observe the Windows line directly and the one dial is the only retry evidence",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "machine.add fails with public error kind `unreachable` when the SSH dial fails, for both the HC_SSH wrapper and `--via`",
+     "boundary": "public machine.add error-kind decoding of the declared `unreachable` kind",
+     "lines": [
+      203
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the error message ends with the SSH `Connection timed out` text",
+     "boundary": "Core diagnostic message text relayed from the SSH client, not an SDK string promise",
+     "lines": [
+      204
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the fake SSH wrapper is dialed exactly once, so Core does not retry the Windows line",
+     "boundary": "Core SSH dial and retry policy plus test fixture file state",
+     "lines": [
+      205
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "err",
+     "lines": [
+      202
+     ],
+     "check": "machine.add fails and returns the JSON error object whose kind and message are asserted"
+    }
+   ]
+  }
+ },
+ "sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3"
+}

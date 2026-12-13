@@ -1,0 +1,989 @@
+{
+ "complete": false,
+ "scope": "new decisions only; the one other keep.rs row carries a keyword B with no SHA guard and still needs assertion-level review",
+ "source": "crates/herdr-core/tests/keep.rs",
+ "pinned_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+ "tests": {
+  "kept_terminals_close_only_on_exit_or_kill": {
+   "name_checked": "name says kept terminals close only on exit or kill; the body asserts state finished and reason exited for a --keep shell that exits 3, keep true then false through terminal.keep, reason killed from terminal.kill, and keep plus a numeric pid on a fresh kept shell; it never asserts that a kept terminal stays open when neither an exit nor a kill happens",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `finished` and reason `exited` for a kept shell that exits 3",
+     "boundary": "public terminal.get state and reason decoding for an ordinary exit",
+     "lines": [
+      10
+     ],
+     "helpers": [
+      9
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.keep reports keep true for a kept terminal",
+     "boundary": "public terminal.keep result decoding (Terminal.keep)",
+     "lines": [
+      12
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.keep with --off reports keep false",
+     "boundary": "public terminal.keep result decoding (Terminal.keep)",
+     "lines": [
+      13
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.kill reports reason `killed`",
+     "boundary": "public terminal.kill result decoding (Terminal.reason)",
+     "lines": [
+      15
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports keep true for a freshly kept shell",
+     "boundary": "public terminal.get keep decoding",
+     "lines": [
+      17
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid for a live shell",
+     "boundary": "public terminal.get pid decoding",
+     "lines": [
+      18
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      14
+     ],
+     "check": "terminal.keep with no flag succeeds and returns the terminal record"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      19
+     ],
+     "check": "terminal.kill is accepted for the fresh kept shell"
+    }
+   ]
+  },
+  "lost_kept_terminal_restarts_in_place_in_its_last_folder": {
+   "name_checked": "name says a lost kept terminal restarts in place in its last folder; the body asserts events.subscribe returns a snapshot, foreground.cwd reaches the folder the program moved into, the attach stream closes with reason holder_lost, a restarted event carries this address, terminal.get returns the canonical cwd, name `kept`, the ghostty identity, and 91x29, terminal.list still holds one record, and the replaced pid is dead; it never asserts that the original argv is not re-run or that a second record is absent by address",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "events.subscribe replies with a JSON object snapshot",
+     "boundary": "public events.subscribe result decoding",
+     "lines": [
+      38
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get foreground.cwd reaches the folder the program moved into before the loss",
+     "boundary": "public Terminal.foreground.cwd decoding",
+     "helpers": [
+      36
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "the attach stream closes with reason `holder_lost` on holder loss",
+     "boundary": "attach-stream CLOSE frame reason (schema/README.md attach streams)",
+     "lines": [
+      50
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "the `restarted` event data.address is the same terminal address",
+     "boundary": "`restarted` event payload; data is the whole Terminal record",
+     "lines": [
+      52
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get returns the terminal's last folder as cwd after recovery",
+     "boundary": "public terminal.get cwd decoding",
+     "lines": [
+      54
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get returns the terminal name `kept` after recovery",
+     "boundary": "public terminal.get name decoding",
+     "lines": [
+      55
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get returns identity `ghostty <version>` after recovery",
+     "boundary": "public terminal.get identity decoding",
+     "lines": [
+      57
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get returns cols 91 and rows 29 after recovery",
+     "boundary": "public terminal.get cols and rows decoding",
+     "lines": [
+      58
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `live` with a pid different from the lost one after holder loss",
+     "boundary": "public terminal.get state and pid decoding of a recovered kept terminal",
+     "helpers": [
+      45
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.list still returns exactly one terminal after recovery",
+     "boundary": "public terminal.list result length; the replacement reuses the record",
+     "lines": [
+      66
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the replaced program's old pid is no longer alive",
+     "boundary": "Core and OS process cleanup of the replaced program, not an SDK guarantee",
+     "lines": [
+      67
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      31
+     ],
+     "check": "server.start is accepted before the kept run"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      41
+     ],
+     "check": "server.status returns a numeric holder pid so the test can kill it"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      60
+     ],
+     "check": "terminal.send is accepted on the reattached terminal before the output check"
+    }
+   ]
+  },
+  "kept_terminal_survives_core_crash_and_recovers_if_its_holder_is_also_lost": {
+   "name_checked": "name says the kept terminal survives a core crash and recovers when its holder is also lost; the body asserts the pid is unchanged after the core is SIGKILLed (the holder is adopted), then state live and a new pid after core and holder loss, that terminal.read shows the configured shell text, and that the old pid is dead; it does not assert the adopted terminal's state or output between the two crashes",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get returns the same pid after the core is killed, so the surviving holder is adopted",
+     "boundary": "public terminal.get pid decoding across a core crash",
+     "lines": [
+      83
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `live` and a pid different from the lost one after core and holder loss",
+     "boundary": "public terminal.get state and pid decoding after recovery",
+     "lines": [
+      91
+     ],
+     "helpers": [
+      90
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.read exposes the restored configured shell's output (configured-restore)",
+     "boundary": "public terminal.read text after holder-loss recovery",
+     "helpers": [
+      92
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the pre-recovery program pid is no longer alive",
+     "boundary": "Core and OS process cleanup after recovery, not an SDK guarantee",
+     "lines": [
+      93
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      78
+     ],
+     "check": "server.status returns a numeric core pid before the first kill"
+    },
+    {
+     "helper": "wait_until",
+     "lines": [
+      82
+     ],
+     "check": "the core socket stops accepting connections after SIGKILL"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      84
+     ],
+     "check": "server.status reports the restarted core and holder for the second kill"
+    },
+    {
+     "helper": "wait_until",
+     "lines": [
+      89
+     ],
+     "check": "the socket stops accepting connections again after the second crash"
+    }
+   ]
+  },
+  "failed_shell_restart_stays_live_and_retries": {
+   "name_checked": "name says a failed shell restart stays live and retries; the body asserts state live and a null finished_ms while SHELL points at a missing file, one record in terminal.list, a numeric pid after the shell becomes valid, a null reason, and terminal.get kind not_found after --rm removed the record; it never asserts the 1.5/3 s backoff, a retry count, or a restarted event",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `live` while the replacement shell cannot start",
+     "boundary": "public terminal.get state decoding for a kept terminal between retries",
+     "lines": [
+      105
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports finished_ms null while the kept terminal is live",
+     "boundary": "public terminal.get finished_ms decoding",
+     "lines": [
+      106
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid once the retry supplies a working shell",
+     "boundary": "public terminal.get pid decoding after a successful retry",
+     "helpers": [
+      110
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.list returns exactly one terminal across the failed restarts",
+     "boundary": "public terminal.list result length; retries reuse one record",
+     "lines": [
+      111
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports reason null for the live terminal",
+     "boundary": "public terminal.get reason decoding",
+     "lines": [
+      113
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get fails with error kind `not_found` after --rm removed the record",
+     "boundary": "public terminal.get error-kind decoding",
+     "lines": [
+      115
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      103
+     ],
+     "check": "server.stop is accepted while the replacement shell is pending"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      114
+     ],
+     "check": "terminal.kill fails because --rm removed the record before the CLI could return it"
+    }
+   ]
+  },
+  "recovery_saves_only_client_overrides_and_refreshes_the_core_environment": {
+   "name_checked": "name says recovery saves only client overrides and refreshes the core environment; the body asserts the private state file omits the core's base variable and secret and holds exactly the client's env overrides under restart_env, then that terminal.read shows the fresh base value with the saved overrides after recovery; it does not assert the registry file's shape as SDK contract, nor a refreshed variable the client never overrode",
+   "markers": [
+    {
+     "class": "C-reviewed",
+     "assertion": "Core's private state/terminals.json holds no HC_KEEP_BASE value after the run",
+     "boundary": "Core private registry persistence behind state/herdr-core/test/terminals.json, which no SDK client reads",
+     "lines": [
+      134
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "restart_env holds exactly the client's env overrides {HC_KEEP_OVERRIDE: saved, TERM: vt100}",
+     "boundary": "Core-private restart_env registry field, not an SDK-visible result",
+     "lines": [
+      136
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid after recovery restarts the kept program",
+     "boundary": "public terminal.get pid decoding after a core restart",
+     "helpers": [
+      144
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.read shows the refreshed base value with the saved overrides (recovery:fresh:saved:vt100)",
+     "boundary": "public terminal.read text after recovery with terminal.run env overrides",
+     "helpers": [
+      146
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      122
+     ],
+     "check": "server.start is accepted before the kept run"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      140
+     ],
+     "check": "server.stop is accepted with a kept terminal"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      143
+     ],
+     "check": "the second server.start is accepted"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      145
+     ],
+     "check": "terminal.send is accepted on the recovered terminal"
+    }
+   ]
+  },
+  "signal_death_is_lost_only_when_kept": {
+   "name_checked": "name says signal death is lost only when kept; the body asserts the lost event carries reason `signaled`, that send/keys/interrupt/attach fail with kind unavailable and the lost-waiting message while the shell is restored, a new pid afterwards, and that a non-kept signaled terminal finishes with reason exited; it does not assert which signal reached the program, a restarted event, or an exit_code",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "the `lost` event data.reason is `signaled` for a kept program killed by SIGTERM",
+     "boundary": "`lost` event payload; reason values per schema/README.md",
+     "lines": [
+      160
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.send, terminal.keys, terminal.interrupt, and terminal.attach fail with kind `unavailable` and message `lost, waiting for its new shell` before the new shell starts (assert_pending_input lines 222-223)",
+     "boundary": "public error-kind and error-message decoding for four RPC methods during recovery",
+     "helpers": [
+      161
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid different from the killed one once the new shell starts",
+     "boundary": "public terminal.get pid decoding after a signaled kept loss",
+     "helpers": [
+      162
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "a non-kept signaled terminal reports state `finished` and reason `exited`",
+     "boundary": "public terminal.get state and reason decoding for a non-kept program",
+     "lines": [
+      168
+     ],
+     "helpers": [
+      167
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "assert_pending_input",
+     "lines": [
+      161
+     ],
+     "check": "the same four public calls return error kind `unavailable` for a lost kept terminal"
+    }
+   ]
+  },
+  "disabling_keep_during_a_failed_spawn_finishes_the_record": {
+   "name_checked": "name says disabling keep during a failed spawn finishes the record; the body asserts terminal.get state `finished` after terminal.keep --off and the resumed holder; the claim-wait and its 30 s guard live in the paused_replacement fixture (assert line 205) and are test mechanics, so nothing in the body asserts the replacement ever spawned",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `finished` after keep is disabled on a failed spawn",
+     "boundary": "public terminal.get state decoding of the finished record",
+     "helpers": [
+      253
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      249
+     ],
+     "check": "terminal.keep with --off succeeds on a spawn-pending record"
+    }
+   ]
+  },
+  "kill_intent_wins_over_holder_loss": {
+   "name_checked": "name says kill intent wins over holder loss; the body asserts the hc kill process exits successfully and its JSON holds state finished and reason killed after the holder is SIGKILLed mid-call; it does not assert which Core path resolved the intent, that the signal reached the holder, or an error case",
+   "markers": [
+    {
+     "class": "C-reviewed",
+     "assertion": "the hc kill process exits successfully while the holder dies mid-call",
+     "boundary": "Core CLI process exit status, not an SDK RPC result",
+     "lines": [
+      271
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.kill reports state `finished` when kill intent wins",
+     "boundary": "public terminal.kill result state decoding",
+     "lines": [
+      273
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.kill reports reason `killed` when kill intent wins",
+     "boundary": "public terminal.kill result reason decoding",
+     "lines": [
+      274
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      261
+     ],
+     "check": "server.status returns a numeric holder pid so the test can stop and kill it"
+    }
+   ]
+  },
+  "waits_end_when_a_kept_program_is_lost": {
+   "name_checked": "name says waits end when a kept program is lost; the body asserts terminal.run's inline wait ends with reason exit and signal 9 for a kept program that SIGKILLs itself, and that a later terminal.wait also ends with reason exit; it does not assert the terminal record's state, a lost event, or the timeout reply shape",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.run wait result reports ended true for a kept program that dies by signal",
+     "boundary": "public terminal.run wait result decoding (WaitResult.ended)",
+     "lines": [
+      289
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.run wait result reports reason `exit` as on finished for a lost program",
+     "boundary": "public WaitResult.reason decoding; waits follow the program, not the kept record",
+     "lines": [
+      290
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.run wait result reports signal 9",
+     "boundary": "public WaitResult.signal decoding",
+     "lines": [
+      291
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "a later terminal.wait reports ended true",
+     "boundary": "public terminal.wait result decoding",
+     "lines": [
+      294
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "a later terminal.wait reports reason `exit`",
+     "boundary": "public terminal.wait result reason decoding",
+     "lines": [
+      295
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      280
+     ],
+     "check": "server.start is accepted before the kept run"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      293
+     ],
+     "check": "the CLI wait returns a JSON result"
+    }
+   ]
+  },
+  "a_kept_run_timeout_retains_the_claim_until_the_holder_answers": {
+   "name_checked": "name says a kept run timeout retains the claim until the holder answers; the body asserts terminal.get state live, a null pid, and reason `spawn_pending` for t2 while the holder is stopped, that pending input is unavailable, a numeric pid after the holder resumes, then kills t2; it does not assert the run error kind or the HC_SPAWN_MS boundary",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `live` for a terminal whose spawn timed out",
+     "boundary": "public terminal.get state decoding of a claimed record",
+     "lines": [
+      309
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports pid null while the spawn is pending",
+     "boundary": "public terminal.get pid decoding; pid is null until the holder answers",
+     "lines": [
+      310
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports reason `spawn_pending` while the spawn is pending",
+     "boundary": "public terminal.get reason decoding (schema/README.md spawn_pending)",
+     "lines": [
+      311
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.send, terminal.keys, terminal.interrupt, and terminal.attach fail with kind `unavailable` while the claim is pending (assert_pending_input, called at line 312, lines 222-223)",
+     "boundary": "public error-kind decoding for four RPC methods while a spawn is claimed",
+     "helpers": [
+      312
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid once the holder answers the late spawn",
+     "boundary": "public terminal.get pid decoding after reconciliation",
+     "helpers": [
+      314
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      303
+     ],
+     "check": "server.status returns a numeric holder pid so the test can stop it"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      308
+     ],
+     "check": "the kept run against a frozen holder fails and returns the JSON error object"
+    },
+    {
+     "helper": "assert_pending_input",
+     "lines": [
+      312
+     ],
+     "check": "calls terminal.send, terminal.keys, terminal.interrupt, and terminal.attach over a framed connection and requires error kind `unavailable` plus the lost-shell message"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      315
+     ],
+     "check": "terminal.kill is accepted for t2"
+    }
+   ]
+  },
+  "children_waits_also_end_on_program_loss": {
+   "name_checked": "name says children waits also end on program loss; the body subscribes, kills the kept child, consumes the lost event without asserting its data, then asserts terminal.wait with children any and all reports ended and the first child's reason `exit`; it does not assert the child record's state, the children array length, the parent's own reason, or event order",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.wait with children any and all reports ended true after the kept child is lost",
+     "boundary": "public terminal.wait children result decoding (WaitResult.ended)",
+     "lines": [
+      339
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "each child entry reports reason `exit` for the lost kept child",
+     "boundary": "public WaitResult.children reason decoding",
+     "lines": [
+      340
+     ]
+    }
+   ],
+   "helper_calls": []
+  },
+  "late_initial_spawn_failure_is_handled_after_timeout_even_after_keep_off": {
+   "name_checked": "name says a late initial spawn failure is handled after the timeout even after keep off; the body runs a nonexistent program while the holder is stopped, optionally disables keep, resumes the holder, then asserts the reconciled record gets a numeric pid when kept or reports finished when not, and that terminal.get keep matches the case; it does not assert the spawn failure kind, an error event, or the 50 ms timeout",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid when kept, or state `finished` when keep was disabled, after the late spawn failure is reconciled",
+     "boundary": "public terminal.get pid and state decoding after the holder answers",
+     "helpers": [
+      360
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports keep false or true to match the case",
+     "boundary": "public terminal.get keep decoding",
+     "lines": [
+      364
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      350
+     ],
+     "check": "server.status returns a numeric holder pid so the test can stop it"
+    },
+    {
+     "helper": "err",
+     "lines": [
+      355
+     ],
+     "check": "the run of a nonexistent program fails and prints a JSON error object"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      357
+     ],
+     "check": "terminal.keep with --off succeeds on the unspawned record"
+    }
+   ]
+  },
+  "ordinary_exit_stays_finished_across_a_core_restart_in_the_same_boot": {
+   "name_checked": "name says an ordinary exit stays finished across a core restart in the same boot; the body asserts terminal.get state finished before and after server.stop (the next command starts a core) and an exit_code of 1; it never asserts a new pid, so the test does not prove a different core served the second read",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `finished` for an ordinary exit both before and after the server.stop handover",
+     "boundary": "public terminal.get state decoding across a Core restart",
+     "lines": [
+      374
+     ],
+     "helpers": [
+      372
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports exit_code 1 after the restart",
+     "boundary": "public terminal.get exit_code decoding",
+     "lines": [
+      375
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      373
+     ],
+     "check": "server.stop is accepted with a finished kept terminal"
+    }
+   ]
+  },
+  "stopped_kept_terminal_returns_at_next_start": {
+   "name_checked": "name says a stopped kept terminal returns at next start; the body asserts terminal.get state live right after server.stop and a numeric pid after the next command starts a core; it does not assert an intermediate stopped state, so the body never observes the stop itself",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports state `live` after server.stop parked the kept terminal",
+     "boundary": "public terminal.get state decoding across a Core stop",
+     "lines": [
+      384
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a numeric pid once the next start gives it a fresh shell",
+     "boundary": "public terminal.get pid decoding after the next start",
+     "helpers": [
+      385
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      382
+     ],
+     "check": "server.stop is accepted and parks the kept terminal"
+    }
+   ]
+  },
+  "keep_off_on_a_lost_terminal_reports_it_finished": {
+   "name_checked": "name says keep off on a lost terminal reports it finished; the body asserts terminal.get pid is null while recovery is held by an empty shell setting, then that terminal.keep --off returns state finished and reason holder_lost; it does not assert that the program ended, an exit_code, or that a new shell appeared",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.get reports pid null while the terminal is lost without a holder",
+     "boundary": "public terminal.get pid decoding after holder loss",
+     "helpers": [
+      400
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.keep with --off reports state `finished` for a lost terminal",
+     "boundary": "public terminal.keep result state decoding",
+     "lines": [
+      402
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.keep with --off reports reason `holder_lost`",
+     "boundary": "public terminal.keep result reason decoding",
+     "lines": [
+      403
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      396
+     ],
+     "check": "server.status returns a numeric holder pid so the test can kill it"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      401
+     ],
+     "check": "terminal.keep --off succeeds and returns the terminal record"
+    }
+   ]
+  },
+  "a_kept_terminal_lost_to_a_reboot_or_its_holder_shows_what_its_program_left_above_the_new_shell": {
+   "name_checked": "name says a kept terminal lost to a reboot or its holder shows what its program left above the new shell; the body calls shows_what_was_left with restore enabled for both loss shapes and the assertions live in that helper (lines 451-456): terminal.read puts the pre-loss output before the restored banner before new output, each exactly once. The helper's inner waits are not visible to this test, the `this is a new shell` banner string is Core's own restored-shell text, and the SIGTERM core then SIGKILL holder sequence is fixture mechanics for a reboot, not SDK behavior",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.read places the pre-loss output before the restored shell banner and the banner before new output (shows_what_was_left assert 451)",
+     "boundary": "public terminal.read text ordering after screen restore",
+     "helpers": [
+      409,
+      415
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.read shows the pre-loss output exactly once (shows_what_was_left assert 455)",
+     "boundary": "public terminal.read text content after screen restore",
+     "helpers": [
+      409,
+      415
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.read shows the restored shell banner exactly once (shows_what_was_left assert 456)",
+     "boundary": "public terminal.read text content; the banner string itself is Core-generated, not an SDK string promise",
+     "helpers": [
+      409,
+      415
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "shows_what_was_left",
+     "lines": [
+      409,
+      415
+     ],
+     "check": "requires the left-on-screen text, the new-shell banner, and the later output in that order and only once, or their absence, in the terminal.read text"
+    },
+    {
+     "helper": "wait_until",
+     "lines": [
+      411
+     ],
+     "check": "the core stops answering before the holder is killed in the reboot shape"
+    }
+   ]
+  },
+  "screen_restore_is_opt_in_and_enabling_it_later_does_not_replay_a_discarded_screen": {
+   "name_checked": "name says screen restore is opt-in and enabling it later does not replay a discarded screen; the body runs shows_what_was_left with the setting unset and with it false, so only that helper's negative branch runs (assert 458): terminal.read shows neither the pre-loss output nor the restored banner, then after enabling restore a later loss that saved nothing still replays neither (assert 471). The helper's Some(true) ordering branch (451-456) is not taken by this test, and the setting is a Core config file, not an SDK call",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "with restore unset and with restore false, terminal.read shows neither the pre-loss output nor the restored banner (shows_what_was_left assert 458)",
+     "boundary": "public terminal.read text after holder loss with screen restore off",
+     "helpers": [
+      423,
+      428
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "after enabling restore later, a loss that saved nothing still replays neither text (shows_what_was_left assert 471)",
+     "boundary": "public terminal.read text after a second loss with no saved screen",
+     "helpers": [
+      423,
+      428
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "shows_what_was_left",
+     "lines": [
+      423,
+      428
+     ],
+     "check": "requires the same read-text ordering with restore on, and no replayed screen when restore is enabled later"
+    },
+    {
+     "helper": "wait_until",
+     "lines": [
+      425
+     ],
+     "check": "the core stops answering before the holder is killed"
+    }
+   ]
+  },
+  "a_saved_screen_comes_back_once_not_after_a_later_loss_that_saved_nothing": {
+   "name_checked": "name says a saved screen comes back once, not after a later loss that saved nothing; the body asserts terminal.read shows the program output before server.restart, terminal.get screen is `exact` after it, then after a core-and-holder SIGKILL terminal.read no longer holds the pre-update text; it does not assert the screen value after the second loss, nor that the screen was consumed rather than discarded",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.read shows the program output before the planned restart",
+     "boundary": "public terminal.read text as the pre-restart evidence",
+     "helpers": [
+      482
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports screen `exact` after server.restart restored a saved screen",
+     "boundary": "public terminal.get screen decoding (exact or inexact)",
+     "lines": [
+      485
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get reports a new pid, so a new shell started after the power cut",
+     "boundary": "public terminal.get pid decoding after a core loss",
+     "helpers": [
+      494
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.read no longer holds the pre-update output after a loss that saved nothing",
+     "boundary": "public terminal.read text; a saved screen comes back at most once",
+     "lines": [
+      497
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "json",
+     "lines": [
+      484
+     ],
+     "check": "server.restart is accepted with a kept terminal"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      488
+     ],
+     "check": "server.status returns numeric core and holder pids for the power-cut SIGKILL"
+    },
+    {
+     "helper": "wait_until",
+     "lines": [
+      493
+     ],
+     "check": "the core socket stops accepting connections after the power cut"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      495
+     ],
+     "check": "terminal.send is accepted on the new shell"
+    },
+    {
+     "helper": "wait_until,text",
+     "lines": [
+      496
+     ],
+     "check": "terminal.read shows after-2, so the new shell answers"
+    }
+   ]
+  }
+ },
+ "fixture_helpers": [
+  "paused_replacement"
+ ],
+ "fixture_helpers_reason": "replacement fixture that waits for the holder claim; its assert guards fixture timing, not a client-visible result",
+ "expected_tests": 18
+}

@@ -1,0 +1,14 @@
+date: 2026-12-13T13:56:41Z
+binary: /tmp/herdr-core-official-0123.V2SilE/herdr-core
+binary_sha256: 10efdba04b80f46be9c13a68fc28f9293084456f778f60c49f1ed0e4e6eedbee
+version: hc 0.1.23
+pinned_core: d21484342a1431b018f41e753b328ad049983649
+asset_sha256_from_upstream_lock: c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d
+connect_exit: 0
+stderr:
+hello_reply: {"id": 1, "jsonrpc": "2.0", "result": {"core": {"id": "85c12b8f35f3f59f1dee05463808e62c", "name": "nixos"}, "features": ["framed", "attach", "events", "status", "shell", "resize_notifications", "automatic_input", "restart_environment", "put_chunks"], "framed": false, "generation": 1, "keeps_running_after_logout": null, "logout_linger_user": null, "methods": ["hello", "server.status", "server.stop", "server.restart", "terminal.run", "templates.list", "terminal.list", "terminal.get", "terminal.kil
+hello_methods: 36
+discover_methods: 36
+discover_equals_committed_schema: True
+committed_schema_sha256: bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8
+stop_reply: {"stopped":true}

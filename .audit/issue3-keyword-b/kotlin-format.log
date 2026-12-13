@@ -1,0 +1,28 @@
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintFormatOverCommonMainSourceSet NO-SOURCE
+> Task :runKtlintFormatOverCommonTestSourceSet NO-SOURCE
+> Task :runKtlintFormatOverJvmMainSourceSet NO-SOURCE
+
+> Task :runKtlintFormatOverKotlinScripts
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintCommonMainSourceSetFormat SKIPPED
+> Task :ktlintCommonTestSourceSetFormat SKIPPED
+> Task :ktlintJvmMainSourceSetFormat SKIPPED
+
+> Task :ktlintKotlinScriptFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintFormatOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmTestSourceSetFormat
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintFormat
+
+BUILD SUCCESSFUL in 2s
+5 actionable tasks: 4 executed, 1 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

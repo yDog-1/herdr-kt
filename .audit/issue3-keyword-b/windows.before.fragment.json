@@ -1,0 +1,1587 @@
+{
+ "complete": false,
+ "scope": "the 37 C-unreviewed tests of this file; the five other windows.rs rows are untouched and all five remain keyword-classified B with no SHA-bound decision, so they still need assertion-level review.",
+ "source": "crates/herdr-core/tests/windows.rs",
+ "tests": {
+  "a_cmd_shim_gets_its_arguments_literally": {
+   "markers": [
+    {
+     "assertion": "the .cmd shim prints the three arguments verbatim, ampersand and percent signs included",
+     "boundary": "Core's Windows argv quoting for a .cmd shim (platform/windows_exec.rs precedent); the SDK only passes argv strings through",
+     "class": "C-reviewed",
+     "lines": [
+      355
+     ]
+    },
+    {
+     "assertion": "no separate INJECTED command runs out of the argument text",
+     "boundary": "the same Core argument-quoting boundary; Windows shell splitting is not an SDK rule",
+     "class": "C-reviewed",
+     "lines": [
+      356
+     ]
+    }
+   ],
+   "name_checked": "name says a .cmd shim gets its arguments literally; the body asserts the shim's exact echo line and that no injected command ran, but ignores the run exit code"
+  },
+  "a_copied_disks_restart_environment_does_not_replace_the_new_machines": {
+   "markers": [
+    {
+     "assertion": "`server start` succeeds over a copied-disk restart environment",
+     "boundary": "CLI server start process result",
+     "class": "C-reviewed",
+     "lines": [
+      836
+     ]
+    },
+    {
+     "assertion": "the program run exits 0",
+     "boundary": "CLI run exit status",
+     "class": "C-reviewed",
+     "lines": [
+      838
+     ]
+    },
+    {
+     "assertion": "the terminal's HC_SESSION_VALUE is the new machine's, not the snapshot's",
+     "boundary": "Core's machine_id and boot_id validation of a saved restart environment",
+     "class": "C-reviewed",
+     "lines": [
+      839
+     ]
+    }
+   ],
+   "name_checked": "name says a copied disk's restart environment does not replace the new machine's; the body writes a restart-env.json naming another machine and asserts the new caller value reaches a terminal"
+  },
+  "a_core_started_from_cmd_keeps_its_environment_across_restart": {
+   "markers": [
+    {
+     "assertion": "`server start` from a cmd.exe wrapper succeeds",
+     "boundary": "CLI server start process result",
+     "class": "C-reviewed",
+     "lines": [
+      861
+     ]
+    },
+    {
+     "assertion": "`server restart` from another caller succeeds",
+     "boundary": "CLI restart process result",
+     "class": "C-reviewed",
+     "lines": [
+      863
+     ]
+    },
+    {
+     "assertion": "the program run exits 0",
+     "boundary": "CLI run exit status",
+     "class": "C-reviewed",
+     "lines": [
+      865
+     ]
+    },
+    {
+     "assertion": "the new terminal sees saved-from-cmd",
+     "boundary": "Core's saved-environment handoff, including cmd.exe's hidden drive entry (platform/windows_env.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      866
+     ]
+    }
+   ],
+   "name_checked": "name says a core started from cmd keeps its environment across restart; the body starts the core through a cmd.exe wrapper with the session env and asserts the saved value survives"
+  },
+  "a_core_that_would_die_at_ssh_logout_is_refused_not_started": {
+   "markers": [
+    {
+     "assertion": "`hc ls` fails under SSH_CONNECTION inside a kill-on-close job",
+     "boundary": "Core's ssh startup policy and the CLI exit status",
+     "class": "C-reviewed",
+     "lines": [
+      613
+     ]
+    },
+    {
+     "assertion": "the failure message mentions logging out or a desktop session",
+     "boundary": "Core CLI error copy",
+     "class": "C-reviewed",
+     "lines": [
+      614
+     ]
+    }
+   ],
+   "name_checked": "name says a core that would die at ssh logout is refused, not started; the body asserts the CLI fails with a log-out or desktop-session message and never checks that no core remains"
+  },
+  "a_failed_environment_handoff_still_restarts_the_core": {
+   "helper_calls": [
+    {
+     "check": "`server start` returns the status with the first pid",
+     "helper": "json",
+     "lines": [
+      872
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "`server restart` exits 0 when the environment handoff cannot be written",
+     "boundary": "CLI restart process result",
+     "class": "C-reviewed",
+     "lines": [
+      876
+     ]
+    },
+    {
+     "assertion": "server.status reports a different core pid after the restart",
+     "boundary": "public server.status result decoding of StatusResult.pid across a restart",
+     "class": "B",
+     "lines": [
+      877
+     ]
+    }
+   ],
+   "name_checked": "name says a failed environment handoff still restarts the core; the body blocks the handoff path with a directory and asserts the restart exits 0 and the status pid changes, never asserting that the handoff itself failed"
+  },
+  "a_lost_kept_terminal_shows_what_its_program_left_above_the_new_shell": {
+   "helper_calls": [
+    {
+     "check": "each poll reads the terminal text",
+     "helper": "wait_until",
+     "lines": [
+      1043
+     ]
+    },
+    {
+     "check": "reads `hc read --lines 200` output",
+     "helper": "text",
+     "lines": [
+      1043
+     ]
+    },
+    {
+     "check": "terminal.get reports the kept terminal pid",
+     "helper": "json",
+     "lines": [
+      1044
+     ]
+    },
+    {
+     "check": "server.status reports the holder pid the test kills",
+     "helper": "json",
+     "lines": [
+      1045
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get pid",
+     "helper": "wait_until",
+     "lines": [
+      1047
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get for the kept terminal",
+     "helper": "json",
+     "lines": [
+      1047
+     ]
+    },
+    {
+     "check": "each poll reads the terminal text",
+     "helper": "wait_until",
+     "lines": [
+      1049
+     ]
+    },
+    {
+     "check": "reads `hc read --lines 200` output",
+     "helper": "text",
+     "lines": [
+      1049
+     ]
+    },
+    {
+     "check": "materialises the text for the ordering assert",
+     "helper": "text",
+     "lines": [
+      1050
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.read text shows left-on-screen, then the new shell banner, then after-2 in that order",
+     "boundary": "public terminal.read result decoding of ReadResult.text; the screen restoration that produces the order is Core's",
+     "class": "B",
+     "lines": [
+      1052
+     ]
+    },
+    {
+     "assertion": "terminal.read text contains left-on-screen while the program runs",
+     "boundary": "public terminal.read result decoding of ReadResult.text",
+     "class": "B",
+     "helpers": [
+      1043
+     ]
+    },
+    {
+     "assertion": "terminal.get reports a new pid for the kept terminal after holder loss",
+     "boundary": "public terminal.get result decoding of Terminal.pid after holder loss",
+     "class": "B",
+     "helpers": [
+      1047
+     ]
+    },
+    {
+     "assertion": "terminal.read text contains after-2 once the replacement shell answers",
+     "boundary": "public terminal.read result decoding of ReadResult.text",
+     "class": "B",
+     "helpers": [
+      1049,
+      1050
+     ]
+    }
+   ],
+   "name_checked": "name says a lost kept terminal shows what its program left above the new shell; the body asserts the order of left-on-screen, the new shell banner and after-2 in the terminal text"
+  },
+  "a_program_reporting_7501_has_a_status_and_send_wait_waits_for_its_turn": {
+   "helper_calls": [
+    {
+     "check": "each poll reads terminal.get status.state",
+     "helper": "wait_until",
+     "lines": [
+      706
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get for the terminal",
+     "helper": "json",
+     "lines": [
+      706
+     ]
+    },
+    {
+     "check": "terminal.send --wait --timeout 15 returns the send result JSON",
+     "helper": "json",
+     "lines": [
+      707
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.send --wait reports wait.status `done`",
+     "boundary": "public terminal.send result decoding of SendResult.wait.status",
+     "class": "B",
+     "lines": [
+      708
+     ]
+    },
+    {
+     "assertion": "the send's wait turn is 1",
+     "boundary": "public terminal.send result decoding of SendResult.wait.turn",
+     "class": "B",
+     "lines": [
+      709
+     ]
+    },
+    {
+     "assertion": "terminal.read text contains answer to: hi",
+     "boundary": "public terminal.read result decoding of ReadResult.text",
+     "class": "B",
+     "lines": [
+      710
+     ]
+    },
+    {
+     "assertion": "terminal.get reports status.state `idle` once the program's 7501 status arrives",
+     "boundary": "public terminal.get result decoding of Terminal.status.state",
+     "class": "B",
+     "helpers": [
+      706
+     ]
+    }
+   ],
+   "name_checked": "name says a program reporting 7501 has a status and send-wait waits for its turn; the body waits for Terminal.status.state idle, then asserts the send's wait status and turn and the answer text"
+  },
+  "a_terminal_started_from_inside_a_terminal_has_it_as_parent": {
+   "helper_calls": [
+    {
+     "check": "terminal.send delivers the run command into the parent shell",
+     "helper": "json",
+     "lines": [
+      975
+     ]
+    },
+    {
+     "check": "terminal.get for kid exits 0, so the child terminal exists",
+     "helper": "wait_until",
+     "lines": [
+      976
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.get reports the spawning terminal's address as the new terminal's parent",
+     "boundary": "public terminal.get result decoding of Terminal.parent",
+     "class": "B",
+     "lines": [
+      977
+     ]
+    }
+   ],
+   "name_checked": "name says a terminal started from inside a terminal has it as parent; the body asserts terminal.get parent equals the parent terminal's address"
+  },
+  "an_implicit_windows_start_uses_the_user_environment": {
+   "markers": [
+    {
+     "assertion": "`hc ls` succeeds, starting the core implicitly",
+     "boundary": "CLI implicit-start process result",
+     "class": "C-reviewed",
+     "lines": [
+      533
+     ]
+    },
+    {
+     "assertion": "the `hc exec` program exits 0",
+     "boundary": "CLI exec exit status",
+     "class": "C-reviewed",
+     "lines": [
+      535
+     ]
+    },
+    {
+     "assertion": "the program's environment has neither HC_PROCESS_ONLY nor HC_STALE_PATH",
+     "boundary": "Core's Windows user-environment refresh for an implicitly started core (platform/windows_env.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      536
+     ]
+    },
+    {
+     "assertion": "the program's environment carries HC_SESSION for its session",
+     "boundary": "Core's session environment variables",
+     "class": "C-reviewed",
+     "lines": [
+      537
+     ]
+    }
+   ],
+   "name_checked": "name says an implicit Windows start uses the user environment; the body asserts `hc ls` starts a core and that `hc exec set` shows no process-only or stale entries plus HC_SESSION"
+  },
+  "an_ssh_client_uses_an_existing_core_instead_of_starting_another": {
+   "helper_calls": [
+    {
+     "check": "`server start` returns the JSON status the test keeps as the first pid",
+     "helper": "json",
+     "lines": [
+      543
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "`hc ls` succeeds when SSH_CONNECTION is set and a core already runs",
+     "boundary": "Core's ssh startup policy and the CLI process result",
+     "class": "C-reviewed",
+     "lines": [
+      545
+     ]
+    },
+    {
+     "assertion": "server.status reports the core that was already running",
+     "boundary": "Core's ssh-client reuse policy; StatusResult.pid is only the observable",
+     "class": "C-reviewed",
+     "lines": [
+      546
+     ]
+    }
+   ],
+   "name_checked": "name says an ssh client uses an existing core; the body asserts `ls` succeeds under SSH_CONNECTION and that server.status still reports the first core's pid"
+  },
+  "configured_shell_uses_argv_and_is_read_live_for_new_and_recovered_terminals": {
+   "helper_calls": [
+    {
+     "check": "`server start` returns the status the test starts from",
+     "helper": "json",
+     "lines": [
+      1009
+     ]
+    },
+    {
+     "check": "terminal.get reports the kept terminal's pid",
+     "helper": "json",
+     "lines": [
+      1016
+     ]
+    },
+    {
+     "check": "`server stop` is accepted",
+     "helper": "json",
+     "lines": [
+      1018
+     ]
+    },
+    {
+     "check": "the kept terminal comes back with a pid different from the old one",
+     "helper": "wait_until",
+     "lines": [
+      1019
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get for the kept terminal",
+     "helper": "json",
+     "lines": [
+      1019
+     ]
+    },
+    {
+     "check": "terminal.get reports the replacement pid",
+     "helper": "json",
+     "lines": [
+      1021
+     ]
+    },
+    {
+     "check": "server.status reports the holder pid the test kills",
+     "helper": "json",
+     "lines": [
+      1022
+     ]
+    },
+    {
+     "check": "the kept terminal is replaced again after the holder is killed",
+     "helper": "wait_until",
+     "lines": [
+      1024
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get for the kept terminal",
+     "helper": "json",
+     "lines": [
+      1024
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "a terminal run with an explicit argv shows no output from the configured shell",
+     "boundary": "Core's shell-config precedence; the SDK passes argv and decodes terminal.read text, neither altered here",
+     "class": "C-reviewed",
+     "lines": [
+      1015
+     ]
+    },
+    {
+     "assertion": "`run --bg` fails with an empty shell array and with a missing shell",
+     "boundary": "CLI run exit status for a bad shell configuration",
+     "class": "C-reviewed",
+     "lines": [
+      1029
+     ]
+    },
+    {
+     "assertion": "the failure kind is `config` for an empty shell array and `spawn_failed` for a missing shell",
+     "boundary": "public terminal.run error decoding; both `config` and `spawn_failed` are declared terminal.run error kinds",
+     "class": "B",
+     "lines": [
+      1031
+     ]
+    }
+   ],
+   "name_checked": "name says the configured shell uses argv and is read live for new and recovered terminals; the markers assert that an explicit argv overrides the configured shell, pid replacement after stop and after holder loss, and the two config error kinds; the configured-first and configured-recovery output checks ride on s.shows, which the extractor does not record"
+  },
+  "exec_returns_exact_bytes_and_ends_what_it_started_at_its_timeout": {
+   "helper_calls": [
+    {
+     "check": "the grandchild pid the script recorded stops being alive",
+     "helper": "wait_until",
+     "lines": [
+      637
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "machine.exec stdout bytes are exactly `a\\tb\\r\\n` (`hc exec` prints the program bytes)",
+     "boundary": "public machine.exec result decoding of `ExecResult.stdout` bytes; the CLI exit status asserted in the same statement is CLI process behavior",
+     "class": "B",
+     "lines": [
+      629
+     ]
+    },
+    {
+     "assertion": "the CLI reports the timeout as process exit status 124; the partial output is ignored and not asserted",
+     "boundary": "CLI-synthesized timeout status; the test never reads `ExecResult.timed_out` or `code`, and the discarded output is not an assertion (exec.rs precedent keeps 124 out of the RPC contract)",
+     "class": "C-reviewed",
+     "lines": [
+      635
+     ]
+    },
+    {
+     "assertion": "the powershell grandchild that exec started is gone at the timeout",
+     "boundary": "Core process-tree cleanup at timeout; Windows process lifetime, not an SDK guarantee",
+     "class": "C-reviewed",
+     "helpers": [
+      637
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the CLI exits with the program own status 3",
+     "boundary": "CLI process exit status, not an ExecResult field",
+     "lines": [
+      629
+     ]
+    }
+   ],
+   "name_checked": "name says exec returns exact bytes and ends what it started at its timeout; the body asserts the exact stdout and exit code, the timeout exit code, and that the grandchild pid disappears"
+  },
+  "explicit_start_is_allowed_even_from_an_ssh_client": {
+   "markers": [
+    {
+     "assertion": "`hc server start` succeeds with SSH_CLIENT set",
+     "boundary": "Core's explicit-start policy and the CLI process result",
+     "class": "C-reviewed",
+     "lines": [
+      568
+     ]
+    }
+   ],
+   "name_checked": "name says an explicit start is allowed even from an ssh client; the body asserts only that `server start` succeeds with SSH_CLIENT set and never checks the kill-on-close job guard its comment names"
+  },
+  "fresh_restart_uses_the_callers_environment_and_keeps_running_programs": {
+   "helper_calls": [
+    {
+     "check": "terminal.get reports the running terminal's pid before the restart",
+     "helper": "json",
+     "lines": [
+      807
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "`server start` succeeds with a dirty NO_COLOR and HC_SESSION_VALUE",
+     "boundary": "CLI server start process result",
+     "class": "C-reviewed",
+     "lines": [
+      805
+     ]
+    },
+    {
+     "assertion": "`server restart --fresh` succeeds",
+     "boundary": "CLI restart process result",
+     "class": "C-reviewed",
+     "lines": [
+      814
+     ]
+    },
+    {
+     "assertion": "terminal.get reports the same pid for the running terminal after a fresh restart",
+     "boundary": "public terminal.get result decoding of Terminal.pid across a restart; the SDK must preserve this identity",
+     "class": "B",
+     "lines": [
+      815
+     ]
+    },
+    {
+     "assertion": "the new program run exits 0",
+     "boundary": "CLI run exit status",
+     "class": "C-reviewed",
+     "lines": [
+      818
+     ]
+    },
+    {
+     "assertion": "the new terminal's program sees `ENV:|fresh`",
+     "boundary": "Core's caller-environment handoff on a fresh restart (platform/windows_env.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      819
+     ]
+    }
+   ],
+   "name_checked": "name says a fresh restart uses the caller's environment and keeps running programs; the body starts the core with a dirty env, restarts --fresh, and asserts the terminal pid and the new program's environment"
+  },
+  "implicit_ssh_start_reports_desktop_conflict_or_starts_headless": {
+   "markers": [
+    {
+     "assertion": "server.status reports a numeric pid after a headless implicit start",
+     "boundary": "Core's headless startup policy for an ssh-client start; only pid presence is asserted",
+     "class": "C-reviewed",
+     "lines": [
+      554
+     ]
+    },
+    {
+     "assertion": "the refusal error message names a desktop session",
+     "boundary": "Core CLI error copy for the ssh start policy",
+     "class": "C-reviewed",
+     "lines": [
+      557
+     ]
+    },
+    {
+     "assertion": "the refusal hint names opening Herdr on that Windows machine",
+     "boundary": "Core CLI hint copy",
+     "class": "C-reviewed",
+     "lines": [
+      558
+     ]
+    },
+    {
+     "assertion": "server.status fails after the refused start, so no core was left",
+     "boundary": "Core startup policy plus CLI exit status",
+     "class": "C-reviewed",
+     "lines": [
+      559
+     ]
+    }
+   ],
+   "name_checked": "name says an implicit ssh start reports a desktop conflict or starts headless; the body branches on the CLI result and asserts either a numeric status pid or the desktop-session message, hint and a failing status"
+  },
+  "interrupt_is_ctrl_c_the_program_takes": {
+   "helper_calls": [
+    {
+     "check": "terminal.interrupt --timeout 5 is accepted and returns the outcome JSON",
+     "helper": "json",
+     "lines": [
+      734
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get state",
+     "helper": "wait_until",
+     "lines": [
+      735
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get for the terminal",
+     "helper": "json",
+     "lines": [
+      735
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "the ping program ends after terminal.interrupt",
+     "boundary": "Core's Windows console Ctrl+C delivery to a program started from a Ctrl+C-ignoring context; the outcome field is not asserted",
+     "class": "C-reviewed",
+     "helpers": [
+      735
+     ]
+    }
+   ],
+   "name_checked": "name says the interrupt is Ctrl+C that the program takes; the body never asserts the key or the interrupt outcome, it only waits for terminal.get state finished after terminal.interrupt"
+  },
+  "kill_ends_what_the_program_started_too": {
+   "helper_calls": [
+    {
+     "check": "the script has written its pid file",
+     "helper": "wait_until",
+     "lines": [
+      720
+     ]
+    },
+    {
+     "check": "terminal.kill is accepted",
+     "helper": "json",
+     "lines": [
+      723
+     ]
+    },
+    {
+     "check": "tasklist stops listing the grandchild pid",
+     "helper": "wait_until",
+     "lines": [
+      724
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "the powershell grandchild pid is alive before the kill",
+     "boundary": "Windows tasklist fixture check of a program Core started",
+     "class": "C-reviewed",
+     "lines": [
+      722
+     ]
+    },
+    {
+     "assertion": "terminal.kill ends the grandchild the program started",
+     "boundary": "Core's job-object kill of the whole process tree on Windows",
+     "class": "C-reviewed",
+     "helpers": [
+      724
+     ]
+    }
+   ],
+   "name_checked": "name says kill ends what the program started too; the body asserts the grandchild pid is alive and, after terminal.kill, waits for it to disappear"
+  },
+  "new_terminals_refresh_windows_settings_without_losing_runtime_variables": {
+   "markers": [
+    {
+     "assertion": "`hc server start` succeeds with a stale PATH entry and a process-only variable",
+     "boundary": "CLI server start process result",
+     "class": "C-reviewed",
+     "lines": [
+      515
+     ]
+    },
+    {
+     "assertion": "the program run exits 0",
+     "boundary": "CLI run exit status for one program",
+     "class": "C-reviewed",
+     "lines": [
+      518
+     ]
+    },
+    {
+     "assertion": "the new terminal's PATH no longer contains HC_STALE_PATH",
+     "boundary": "Core's Windows registry refresh of the user environment (platform/windows_env.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      519
+     ]
+    },
+    {
+     "assertion": "the process-only variable reaches the new terminal",
+     "boundary": "Core's Windows process-environment construction",
+     "class": "C-reviewed",
+     "lines": [
+      520
+     ]
+    },
+    {
+     "assertion": "the new terminal's environment carries HC_SESSION for its session",
+     "boundary": "Core's session environment variables; the SDK selects no variable name",
+     "class": "C-reviewed",
+     "lines": [
+      521
+     ]
+    }
+   ],
+   "name_checked": "name says new terminals refresh Windows settings without losing runtime variables; the body asserts the core starts, the program's PATH loses the stale entry, keeps the process-only variable and carries HC_SESSION"
+  },
+  "only_this_account_may_open_the_cores_pipe": {
+   "markers": [
+    {
+     "assertion": "reading the named pipe's security info succeeds",
+     "boundary": "Windows Named Pipe ACL read through Win32; the SDK ships no pipe transport adapter",
+     "class": "C-reviewed",
+     "lines": [
+      391
+     ]
+    },
+    {
+     "assertion": "the pipe DACL converts to SDDL text",
+     "boundary": "the same Windows security-descriptor fixture",
+     "class": "C-reviewed",
+     "lines": [
+      393
+     ]
+    },
+    {
+     "assertion": "the DACL grants SYSTEM and exactly one account",
+     "boundary": "Core's Named Pipe ACL construction on Windows",
+     "class": "C-reviewed",
+     "lines": [
+      411
+     ]
+    },
+    {
+     "assertion": "the granted account is not one of the well-known groups WD, AN, BA, BU, AU or IU",
+     "boundary": "the same Core pipe ACL policy",
+     "class": "C-reviewed",
+     "lines": [
+      413
+     ]
+    }
+   ],
+   "name_checked": "name says only this account may open the core's pipe; the body reads the pipe's DACL and asserts one non-group account, never attempting an unauthorised open"
+  },
+  "pipe_shutdown_wakes_reads_even_when_none_was_pending": {
+   "markers": [
+    {
+     "assertion": "a byte written before the shutdown arrives intact",
+     "boundary": "Core's platform Named Pipe read and write helpers; the test calls platform::listen and platform::connect directly, not the wire",
+     "class": "C-reviewed",
+     "lines": [
+      431
+     ]
+    },
+    {
+     "assertion": "after the client half-closes, a pending read returns 0 within two seconds",
+     "boundary": "Core platform pipe shutdown semantics on Windows",
+     "class": "C-reviewed",
+     "lines": [
+      436
+     ]
+    }
+   ],
+   "name_checked": "name says pipe shutdown wakes reads even when none was pending; the body covers both read-first orders and asserts the byte and the zero-length read"
+  },
+  "planned_restarts_preserve_the_environment_for_new_terminals": {
+   "helper_calls": [
+    {
+     "check": "server.status pid is read before each restart or update",
+     "helper": "json",
+     "lines": [
+      754
+     ]
+    },
+    {
+     "check": "server stop is accepted before the fresh start",
+     "helper": "json",
+     "lines": [
+      780
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "`server start` from the installed exe succeeds",
+     "boundary": "CLI server start process result",
+     "class": "C-reviewed",
+     "lines": [
+      749
+     ]
+    },
+    {
+     "assertion": "`server restart` and `update --from` both succeed",
+     "boundary": "CLI restart and update process results",
+     "class": "C-reviewed",
+     "lines": [
+      762
+     ]
+    },
+    {
+     "assertion": "server.status reports a different core pid after each restart path",
+     "boundary": "public server.status result decoding of StatusResult.pid across restart and update",
+     "class": "B",
+     "lines": [
+      763
+     ]
+    },
+    {
+     "assertion": "the new terminal's program exits 0",
+     "boundary": "CLI run exit status",
+     "class": "C-reviewed",
+     "lines": [
+      765
+     ]
+    },
+    {
+     "assertion": "the new terminal's program sees the original saved environment",
+     "boundary": "Core's saved-environment handoff; updater-only variables are filtered",
+     "class": "C-reviewed",
+     "lines": [
+      766
+     ]
+    },
+    {
+     "assertion": "`server start` after a stop succeeds",
+     "boundary": "CLI server start process result",
+     "class": "C-reviewed",
+     "lines": [
+      787
+     ]
+    },
+    {
+     "assertion": "a fresh start gives the new terminal the caller's NO_COLOR",
+     "boundary": "Core's caller-environment handoff on a fresh start (platform/windows_env.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      789
+     ]
+    },
+    {
+     "assertion": "`server restart` succeeds",
+     "boundary": "CLI restart process result",
+     "class": "C-reviewed",
+     "lines": [
+      791
+     ]
+    },
+    {
+     "assertion": "an intentional NO_COLOR survives a restart",
+     "boundary": "Core's saved-environment filtering policy",
+     "class": "C-reviewed",
+     "lines": [
+      793
+     ]
+    }
+   ],
+   "name_checked": "name says planned restarts preserve the environment for new terminals; the body also sends an env override through a raw terminal.run call and checks the program saw it with s.shows, which the extractor does not record as an assertion"
+  },
+  "programs_get_the_cores_answers_to_their_questions": {
+   "markers": [
+    {
+     "assertion": "the ConPTY fixture conpty.dll exists next to the test binary",
+     "boundary": "test fixture presence for Core's ConPTY backend (scripts/fetch-conpty.ps1)",
+     "class": "C-reviewed",
+     "lines": [
+      950
+     ]
+    },
+    {
+     "assertion": "the program's output shows the answer it read, `GOT:ESC]7501;?:states=`",
+     "boundary": "Core answers a program's OSC 7501 query through ConPTY; the bytes are program output, not an RPC field the SDK decodes",
+     "class": "C-reviewed",
+     "lines": [
+      967
+     ]
+    }
+   ],
+   "name_checked": "name says programs get the core's answers to their questions; the body requires the ConPTY fixture and asserts the program read the answer text `ESC]7501;?:states=`"
+  },
+  "registry_changes_after_start_are_seen_by_each_new_terminal": {
+   "helper_calls": [
+    {
+     "check": "the local `set` helper shells out to PowerShell and asserts that registry write/delete exits 0 (its assert is line 586)",
+     "helper": "set",
+     "lines": [
+      575
+     ]
+    },
+    {
+     "check": "dropping the Setting fixture deletes the registry value through the same assert-bearing helper",
+     "helper": "set",
+     "lines": [
+      591
+     ]
+    },
+    {
+     "check": "`server start` returns the status JSON the test starts from",
+     "helper": "json",
+     "lines": [
+      596
+     ]
+    },
+    {
+     "check": "each loop iteration writes the REG_EXPAND_SZ value through the same assert-bearing helper",
+     "helper": "set",
+     "lines": [
+      598
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "the PowerShell fixture writes and deletes the registry value successfully",
+     "boundary": "test fixture registry write reached through the assert inside the local `set` helper; not an SDK operation",
+     "class": "C-reviewed",
+     "lines": [
+      586
+     ]
+    },
+    {
+     "assertion": "the new terminal's program exits 0",
+     "boundary": "CLI run exit status",
+     "class": "C-reviewed",
+     "lines": [
+      600
+     ]
+    },
+    {
+     "assertion": "the new terminal sees the value with SystemRoot expanded",
+     "boundary": "Core's Windows registry refresh and REG_EXPAND_SZ expansion (platform/windows_env.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      601
+     ]
+    },
+    {
+     "assertion": "the value carries no literal %SystemRoot%",
+     "boundary": "the same Core registry-expansion policy",
+     "class": "C-reviewed",
+     "lines": [
+      602
+     ]
+    }
+   ],
+   "name_checked": "name says registry changes after start are seen by each new terminal; the body writes a REG_EXPAND_SZ value twice and reads it from one new terminal per value"
+  },
+  "restart_and_a_core_crash_keep_terminals_and_stop_leaves_nothing": {
+   "helper_calls": [
+    {
+     "check": "terminal.get reports the running program pid",
+     "helper": "json",
+     "lines": [
+      885
+     ]
+    },
+    {
+     "check": "server.status reports the holder pid the test keeps",
+     "helper": "json",
+     "lines": [
+      886
+     ]
+    },
+    {
+     "check": "`server restart` is accepted",
+     "helper": "json",
+     "lines": [
+      889
+     ]
+    },
+    {
+     "check": "server.status reports the core pid the test kills",
+     "helper": "json",
+     "lines": [
+      892
+     ]
+    },
+    {
+     "check": "the killed core is gone and server.status answers again",
+     "helper": "wait_until",
+     "lines": [
+      894
+     ]
+    },
+    {
+     "check": "server.status reports the restarted core and holder",
+     "helper": "json",
+     "lines": [
+      895
+     ]
+    },
+    {
+     "check": "`server stop` is accepted",
+     "helper": "json",
+     "lines": [
+      900
+     ]
+    },
+    {
+     "check": "tasklist no longer lists the program, holder or core pid",
+     "helper": "wait_until",
+     "lines": [
+      901
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.get reports state live after a planned restart",
+     "boundary": "public terminal.get result decoding of Terminal.state across a restart",
+     "class": "B",
+     "lines": [
+      890
+     ]
+    },
+    {
+     "assertion": "server.status reports the same holder pid after the core was killed",
+     "boundary": "public server.status result decoding of StatusResult.holder across a core crash",
+     "class": "B",
+     "lines": [
+      896
+     ]
+    },
+    {
+     "assertion": "terminal.get still reports state live after the core crash",
+     "boundary": "public terminal.get result decoding of Terminal.state across a crash",
+     "class": "B",
+     "lines": [
+      897
+     ]
+    },
+    {
+     "assertion": "no program, holder or core process survives `server stop`",
+     "boundary": "Core process lifetime on Windows; the SDK owns no process cleanup",
+     "class": "C-reviewed",
+     "helpers": [
+      901
+     ]
+    }
+   ],
+   "name_checked": "name says restart and a core crash keep terminals and stop leaves nothing; the body asserts live state after restart, the same holder and live state after a taskkill, and no surviving process after stop"
+  },
+  "resume_helper_checks_the_account_profile_and_keeps_the_pane_environment": {
+   "markers": [
+    {
+     "assertion": "the `hc __resume` helper exits successfully for a pane launch record",
+     "boundary": "Core's private `__resume` CLI helper exit status; no OpenRPC method, frame, event or byte stream is involved (platform/windows_resume.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      28
+     ]
+    },
+    {
+     "assertion": "the resumed cmd.exe prints the launch record's USERPROFILE override, not the account default",
+     "boundary": "Core resume-helper environment construction for the pane program; the SDK publishes no resume contract to cover",
+     "class": "C-reviewed",
+     "lines": [
+      29
+     ]
+    }
+   ],
+   "name_checked": "name says the resume helper checks the account profile and keeps the pane environment; the body asserts only that `hc __resume` exits 0 and that its program printed the USERPROFILE override given to the launch record"
+  },
+  "send_types_a_line_into_a_program_waiting_for_one": {
+   "helper_calls": [
+    {
+     "check": "terminal.send delivers the line to the program waiting for one",
+     "helper": "json",
+     "lines": [
+      682
+     ]
+    },
+    {
+     "check": "terminal.wait is accepted and returns the record whose reason is asserted",
+     "helper": "json",
+     "lines": [
+      683
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.wait reports reason `exit` for the terminal",
+     "boundary": "public terminal.wait result decoding of WaitResult.reason",
+     "class": "B",
+     "lines": [
+      684
+     ]
+    },
+    {
+     "assertion": "terminal.read text contains the answer got-bob",
+     "boundary": "public terminal.read result decoding of ReadResult.text after terminal.send",
+     "class": "B",
+     "lines": [
+      685
+     ]
+    }
+   ],
+   "name_checked": "name says send types a line into a program waiting for one; the body waits for the prompt, sends, and asserts the wait reason and the program's answer"
+  },
+  "sessions_select_distinct_pipes_even_with_the_same_state_home": {
+   "markers": [
+    {
+     "assertion": "`hc server start` exits successfully for a session name",
+     "boundary": "CLI server start process result, not a value the SDK decodes",
+     "class": "C-reviewed",
+     "lines": [
+      186
+     ]
+    },
+    {
+     "assertion": "two session names under one state home start cores with different pids",
+     "boundary": "Windows Named Pipe naming per HC_SESSION; the pid is only the observable and the SDK chooses no pipe name",
+     "class": "C-reviewed",
+     "lines": [
+      191
+     ]
+    },
+    {
+     "assertion": "starting the same session again reports the first core's pid",
+     "boundary": "same-session endpoint resolution and start idempotence in Core; StatusResult.pid is only the observable",
+     "class": "C-reviewed",
+     "lines": [
+      192
+     ]
+    }
+   ],
+   "name_checked": "name says two HC_SESSION names select distinct pipes over one state home; the body compares the core pids that `server start` returns and repeats one start, so the pipe claim rests on distinct pids alone"
+  },
+  "ssh_auth_failure_points_to_keys_instead_of_repeating_login": {
+   "markers": [
+    {
+     "assertion": "`hc machine add` reports error kind `needs_login` for a publickey failure",
+     "boundary": "the pinned schema declares no needs_login error for machine.add; this kind is Core's CLI ssh-auth classification, not a typed SDK error",
+     "class": "C-reviewed",
+     "lines": [
+      231
+     ]
+    },
+    {
+     "assertion": "the error hint mentions keys or an agent and not `hc machine add`",
+     "boundary": "Core CLI hint wording, a presentation rule outside the RPC contract",
+     "class": "C-reviewed",
+     "lines": [
+      233
+     ]
+    }
+   ],
+   "name_checked": "name says an auth failure points to keys instead of repeating login; the body asserts the CLI stderr error kind and hint copy for a fake ssh that reports Permission denied"
+  },
+  "ssh_reaches_the_host_without_a_control_socket": {
+   "markers": [
+    {
+     "assertion": "`hc machine add ssh://host:port` reaches the host over ssh",
+     "boundary": "Core's ssh invocation for machine add; the listener, the target URL and the fake ssh environment are Core transport fixtures",
+     "class": "C-reviewed",
+     "lines": [
+      220
+     ]
+    }
+   ],
+   "name_checked": "name says ssh reaches the host without a control socket; the body only asserts that its fake ssh listener accepted a connection, so the absence of ControlMaster multiplexing is inferred from the fixture and never asserted"
+  },
+  "ssh_transport_has_no_console_and_keeps_its_pipes": {
+   "markers": [
+    {
+     "assertion": "the ssh-transported program's hello error kind `probe` reaches machine.add",
+     "boundary": "the probe's own error passed through machine.add; the pinned schema declares no such kind for machine.add",
+     "class": "C-reviewed",
+     "lines": [
+      256
+     ]
+    },
+    {
+     "assertion": "the ssh-transported program runs with no console window",
+     "boundary": "Windows console attachment for Core's ssh child process (CreateProcess console and pipe setup)",
+     "class": "C-reviewed",
+     "lines": [
+      257
+     ]
+    }
+   ],
+   "name_checked": "name says the ssh transport has no console and keeps its pipes; the fixture writes its console handle and the body asserts 0 plus the probe error kind"
+  },
+  "status_does_not_start_a_core": {
+   "markers": [
+    {
+     "assertion": "`hc server status` fails when no core runs",
+     "boundary": "CLI server status process result",
+     "class": "C-reviewed",
+     "lines": [
+      501
+     ]
+    },
+    {
+     "assertion": "the failure names `hc server start`",
+     "boundary": "CLI hint copy",
+     "class": "C-reviewed",
+     "lines": [
+      502
+     ]
+    },
+    {
+     "assertion": "no runtime state directory is created",
+     "boundary": "Core filesystem side effect of a status query",
+     "class": "C-reviewed",
+     "lines": [
+      503
+     ]
+    }
+   ],
+   "name_checked": "name says status does not start a core; the body asserts the CLI failure, the start hint and the absence of a state directory"
+  },
+  "the_exe_needs_no_visual_cpp_runtime_installed": {
+   "markers": [
+    {
+     "assertion": "herdr-core.exe contains none of the vcruntime140, msvcp140 or api-ms-win-crt- strings",
+     "boundary": "release packaging and MSVC runtime linkage (docs/spec/release.md); not an SDK API",
+     "class": "C-reviewed",
+     "lines": [
+      364
+     ]
+    }
+   ],
+   "name_checked": "name says the exe needs no Visual C++ runtime installed; the body scans the exe bytes for vcruntime140, msvcp140 and api-ms-win-crt- strings, so it checks DLL names in the file, not the import table or a load"
+  },
+  "the_folder_a_shell_moves_to_is_seen_and_a_lost_kept_shell_returns_there": {
+   "helper_calls": [
+    {
+     "check": "terminal.get reports foreground.cwd for a terminal",
+     "helper": "json",
+     "lines": [
+      926
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get foreground.cwd",
+     "helper": "wait_until",
+     "lines": [
+      930
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get foreground.cwd",
+     "helper": "wait_until",
+     "lines": [
+      935
+     ]
+    },
+    {
+     "check": "terminal.get reports the kept shell pid before the kill",
+     "helper": "json",
+     "lines": [
+      937
+     ]
+    },
+    {
+     "check": "server.status reports the holder pid the test kills",
+     "helper": "json",
+     "lines": [
+      938
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get state and pid",
+     "helper": "wait_until",
+     "lines": [
+      940
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get for the kept shell",
+     "helper": "json",
+     "lines": [
+      941
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.get reports the kept shell's cwd as the folder it moved to after holder-loss replacement",
+     "boundary": "public terminal.get result decoding of Terminal.cwd",
+     "class": "B",
+     "lines": [
+      944
+     ]
+    },
+    {
+     "assertion": "terminal.get foreground.cwd reports the folder the cmd.exe shell changed to",
+     "boundary": "public terminal.get result decoding of Terminal.foreground.cwd",
+     "class": "B",
+     "helpers": [
+      930
+     ]
+    },
+    {
+     "assertion": "terminal.get foreground.cwd reports the folder the kept shell changed to",
+     "boundary": "public terminal.get result decoding of Terminal.foreground.cwd",
+     "class": "B",
+     "helpers": [
+      935
+     ]
+    },
+    {
+     "assertion": "the kept shell is live with a new pid after the holder is killed",
+     "boundary": "public terminal.get result decoding of Terminal.state and Terminal.pid after holder loss",
+     "class": "B",
+     "helpers": [
+      940
+     ]
+    }
+   ],
+   "name_checked": "name says the folder a shell moves to is seen and a lost kept shell returns there; the body asserts foreground.cwd for a cmd.exe and a kept shell before holder loss and Terminal.cwd after replacement"
+  },
+  "update_swaps_the_whole_release_while_its_terminals_run": {
+   "markers": [
+    {
+     "assertion": "`hc update --from` exits successfully",
+     "boundary": "Core CLI updater process result, not an RPC result",
+     "class": "C-reviewed",
+     "lines": [
+      305
+     ]
+    },
+    {
+     "assertion": "files that are not hc's survive the update",
+     "boundary": "Core updater file-ownership scope (installer behaviour)",
+     "class": "C-reviewed",
+     "lines": [
+      306
+     ]
+    },
+    {
+     "assertion": "a previous update's .old-<build> leftover is removed",
+     "boundary": "Core updater leftover-cleanup policy",
+     "class": "C-reviewed",
+     "lines": [
+      307
+     ]
+    },
+    {
+     "assertion": "herdr-core.exe is replaced with the new build",
+     "boundary": "Core updater exe-swap mechanics",
+     "class": "C-reviewed",
+     "lines": [
+      308
+     ]
+    },
+    {
+     "assertion": "the hard-linked hc.exe follows the swapped exe",
+     "boundary": "Core updater hard-link handling",
+     "class": "C-reviewed",
+     "lines": [
+      309
+     ]
+    },
+    {
+     "assertion": "terminal.get reports state live for a terminal that ran through the update",
+     "boundary": "public terminal.get result decoding of Terminal.state across an update (tests/upgrade.rs precedent)",
+     "class": "B",
+     "lines": [
+      310
+     ]
+    }
+   ],
+   "name_checked": "name says update swaps the whole release while its terminals run; the body asserts the CLI result, that files hc does not own survive, the exe swaps and that the running terminal stays live"
+  },
+  "via_runs_without_a_console_and_passes_the_remote_line_whole": {
+   "markers": [
+    {
+     "assertion": "`hc machine add --via` surfaces the via probe's hello error kind `probe`",
+     "boundary": "the kind is the remote probe's own error passed through machine.add; the pinned schema declares only invalid_params, name_taken, already_added, unreachable, hc_missing and incompatible for machine.add",
+     "class": "C-reviewed",
+     "lines": [
+      51
+     ]
+    },
+    {
+     "assertion": "the via command runs with no console window (GetConsoleWindow is 0)",
+     "boundary": "Windows CreateProcess console and pipe setup inside Core's via launcher (platform/windows_exec.rs precedent)",
+     "class": "C-reviewed",
+     "lines": [
+      52
+     ]
+    },
+    {
+     "assertion": "the remote line reaches the probe as one argument, from `sh -c 'p=$(command -v herdr-core)` to `exec \"$p\" connect'`",
+     "boundary": "Core's Windows via command-line construction; the SDK owns local and SSH startup of hc connect, not this argv string",
+     "class": "C-reviewed",
+     "lines": [
+      54
+     ]
+    }
+   ],
+   "name_checked": "name says the via program runs without a console and the remote line arrives whole; the fixture writes its console handle and its last command-line argument, and the body asserts both plus the probe error kind"
+  },
+  "what_a_shell_runs_is_in_front_until_it_ends": {
+   "helper_calls": [
+    {
+     "check": "the `front` closure reads terminal.get foreground.name on each poll",
+     "helper": "json",
+     "lines": [
+      908
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get foreground.name",
+     "helper": "wait_until",
+     "lines": [
+      909
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get foreground.name",
+     "helper": "wait_until",
+     "lines": [
+      911
+     ]
+    },
+    {
+     "check": "terminal.interrupt is accepted and returns the outcome JSON",
+     "helper": "json",
+     "lines": [
+      912
+     ]
+    },
+    {
+     "check": "each poll reads terminal.get foreground.name",
+     "helper": "wait_until",
+     "lines": [
+      914
+     ]
+    }
+   ],
+   "markers": [
+    {
+     "assertion": "terminal.interrupt reports outcome `stopped`",
+     "boundary": "public terminal.interrupt result decoding of InterruptResult.outcome",
+     "class": "B",
+     "lines": [
+      913
+     ]
+    },
+    {
+     "assertion": "terminal.get foreground.name reports cmd.exe as the shell starts",
+     "boundary": "public terminal.get result decoding of Terminal.foreground.name",
+     "class": "B",
+     "helpers": [
+      909
+     ]
+    },
+    {
+     "assertion": "terminal.get foreground.name reports ping.exe while the shell runs it",
+     "boundary": "public terminal.get result decoding of Terminal.foreground.name",
+     "class": "B",
+     "helpers": [
+      911
+     ]
+    },
+    {
+     "assertion": "terminal.get foreground.name is cmd.exe again after the interrupt",
+     "boundary": "public terminal.get result decoding of Terminal.foreground.name",
+     "class": "B",
+     "helpers": [
+      914
+     ]
+    }
+   ],
+   "name_checked": "name says what a shell runs is in front until it ends; the body waits for cmd.exe, ping.exe and cmd.exe again in terminal.get foreground.name and asserts the interrupt outcome"
+  },
+  "a_shell_line_runs_in_cmd_quotes_and_all_and_no_program_is_powershell": {
+   "name_checked": "name says a shell line runs in cmd with quotes and all, and no program is powershell; the body asserts run stdout and exit code, three machine.exec byte-exact outputs and the terminal.run result argv[0]",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "run stdout contains \"hi  there\" with the quotes kept",
+     "boundary": "terminal.run output as the SDK sees it",
+     "lines": [
+      644
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "run reports exit code 3",
+     "boundary": "terminal.run exit code",
+     "lines": [
+      645
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.exec stdout is exactly `\"a  b\"\\r\\n`",
+     "boundary": "public machine.exec result decoding of ExecResult.stdout bytes",
+     "lines": [
+      647
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "machine.exec stdout is `Windows_NT a^b C:\\dir\\ \\r\\n` under cmd's own rules",
+     "boundary": "public machine.exec result decoding of ExecResult.stdout bytes",
+     "lines": [
+      649
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.run result argv[0] is powershell.exe or an absolute pwsh.exe that exists",
+     "boundary": "public terminal.run result decoding of RunResult.argv for the default shell",
+     "lines": [
+      670
+     ]
+    }
+   ],
+   "helper_calls": []
+  }
+ },
+ "fixture_helpers": [
+  "set",
+  "wait_until"
+ ],
+ "fixture_helpers_reason": "registry-setting helper and a local wait wrapper; their asserts guard fixture setup and test timing, not a client-visible result",
+ "expected_tests": 37
+}

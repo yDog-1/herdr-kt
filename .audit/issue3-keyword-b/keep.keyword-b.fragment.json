@@ -1,0 +1,82 @@
+{
+ "complete": false,
+ "scope": "only the 1 keyword-B rows for crates/herdr-core/tests/keep.rs; the parent fragment holds the full file",
+ "source": "crates/herdr-core/tests/keep.rs",
+ "pinned_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+ "fixture_helpers": [
+  "paused_replacement"
+ ],
+ "fixture_helpers_reason": "replacement fixture that waits for the holder claim; its assert guards fixture timing, not a client-visible result",
+ "expected_tests": 1,
+ "tests": {
+  "pending_programs_refuse_input_and_attach_and_can_be_killed": {
+   "name_checked": "name says pending programs refuse input and attach and can be killed; the body asserts all four input RPCs are refused while the replacement is pending, the kill result is finished/killed, and terminal.get keeps reason killed after the queued replacement resumes; it does not assert attach detaches, the kill CLI exit status, or the JSON-RPC error code",
+   "markers": [
+    {
+     "class": "B",
+     "assertion": "terminal.send, terminal.keys, terminal.interrupt, and terminal.attach fail with error kind `unavailable` while the replacement shell is still pending (assert_pending_input, called at line 230, asserts line 222)",
+     "boundary": "public error-kind decoding for four RPC methods while a kept replacement is claimed",
+     "helpers": [
+      230
+     ]
+    },
+    {
+     "class": "C-reviewed",
+     "assertion": "the same errors carry the message text `lost, waiting for its new shell` (assert_pending_input, called at line 230, asserts line 223)",
+     "boundary": "Core diagnostic message text, not an SDK string promise",
+     "helpers": [
+      230
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.kill reports state `finished`",
+     "boundary": "public terminal.kill result state decoding",
+     "lines": [
+      240
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.kill reports reason `killed`",
+     "boundary": "public terminal.kill result reason decoding",
+     "lines": [
+      241
+     ]
+    },
+    {
+     "class": "B",
+     "assertion": "terminal.get keeps reason `killed` after the queued replacement is resumed, so it does not revive the record",
+     "boundary": "public terminal.get reason decoding after a kill",
+     "lines": [
+      243
+     ]
+    }
+   ],
+   "helper_calls": [
+    {
+     "helper": "paused_replacement",
+     "lines": [
+      229
+     ],
+     "check": "builds a kept terminal whose replacement shell is paused before it spawns and waits until the record is claimed; arrangement, its only assert is the 30 s claim timeout"
+    },
+    {
+     "helper": "assert_pending_input",
+     "lines": [
+      230
+     ],
+     "check": "opens a framed connection and calls terminal.send, terminal.keys, terminal.interrupt, and terminal.attach, requiring error kind `unavailable` (B) and the lost-shell message (C-reviewed)"
+    },
+    {
+     "helper": "json",
+     "lines": [
+      236
+     ],
+     "check": "terminal.kill returns the JSON result whose state and reason are asserted"
+    }
+   ]
+  }
+ },
+ "sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b"
+}
