@@ -69,6 +69,97 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/src/resume/launch.rs::a_launch_file_can_only_be_claimed_once': (
+            '82f78a57144382cd9edeb6d112cd827dd455ca75b413894948b8d0a93cfc55c9',
+            [
+                ('C-reviewed', 'claim(&path).unwrap().argv equals contents.argv', 'Core-private one-shot resume launch-file consumption'),
+                ('C-reviewed', 'a second claim(&path) returns an error', 'Core-private one-shot resume launch-file consumption'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::a_full_screen_agent_is_read_whole_and_left_where_it_was': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('C-reviewed', 'line 001 is off the initial screen', 'Core fake-TUI starting viewport'),
+                ('B', 'ReadResult reports `how: stitched` and `complete: true`', 'typed decoding of public terminal.read fields'),
+                ('B', 'ReadResult text contains all 50 transcript lines exactly once and in order', 'terminal.read text result for requested history'),
+                ('C-reviewed', 'the viewer is restored to line 050 after the read', 'Core-owned TUI scroll-and-restore behavior'),
+                ('B', 'a repeated read returns the same `text`', 'public terminal.read result'),
+                ('C-reviewed', 'a repeated read does not send additional wheel input', 'Core stitch-cache and viewer-input mechanics'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::after_a_full_screen_agent_exits_its_history_is_never_called_complete': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'ReadResult reports `complete: false`', 'public ReadResult completeness field'),
+                ('C-reviewed', 'the ended app\'s private screen history is not reconstructed', 'Core-owned terminal history availability'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::pinned_headers_scrollbars_loading_frames_and_synchronized_output': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'ReadResult reports `how: stitched` and `complete: true`', 'public terminal.read result fields'),
+                ('B', 'ReadResult text contains all 40 transcript lines in order', 'public terminal.read text result'),
+                ('C-reviewed', 'pinned header appears at most once and the loading prompt is absent', 'Core screen reconstruction and fake-TUI presentation'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::repainting_blocked_and_error_prompts_are_read_without_scrolling': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'terminal.get status state matches blocked and error', 'typed public Terminal status result'),
+                ('B', 'ReadResult reports `how: screen`, `complete: false`, and matching `why`', 'pinned ReadResult schema fields'),
+                ('B', 'ReadResult text contains the ten screen lines', 'typed terminal.read text result'),
+                ('C-reviewed', 'the CLI wording, sub-second latency, unchanged screen, and zero wheel input', 'Core CLI presentation and TUI behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::slow_redraws_still_stitch': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'ReadResult reports `complete: true` and the 30 ordered transcript lines', 'public terminal.read result decoding'),
+                ('C-reviewed', 'the slow redraw fixture is handled by Core\'s stitch algorithm', 'Core-owned screen capture and scroll timing'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::a_very_slow_app_is_never_called_complete_early_and_is_put_back': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'if ReadResult reports `complete: true`, its text contains all 20 transcript lines', 'public completeness and text fields agree'),
+                ('C-reviewed', 'the screen returns to line 020 after the read', 'Core-owned TUI restore behavior'),
+                ('C-reviewed', 'the test does not require an incomplete response before the final repaint', 'the conditional assertion cannot prove early completeness is never reported'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::a_short_read_does_not_answer_a_longer_one': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'one-line and 50-line requests return their respective public `complete` and `text` values', 'terminal.read lines parameter and ReadResult decoding'),
+                ('C-reviewed', 'the server\'s screen-history capture and reuse policy', 'Core-owned terminal.read implementation'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::a_key_during_the_first_probe_still_puts_the_view_back': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('C-reviewed', 'a key pressed during the probe reaches the app and the view returns to lines 034 through 044', 'Core TUI input arbitration and scroll restoration; the `hc read` result is ignored, so the `put` substring in the test name is not SDK evidence'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::any_doubt_returns_the_plain_screen_marked_incomplete': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'ReadResult reports `how: screen`, `complete: false`, bottom-line text, and the optional `why` value', 'public ReadResult fields and status-related reason'),
+                ('C-reviewed', 'CLI fallback wording, scroll stability, and chatty/mouse/working heuristics', 'Core CLI and screen-capture policy'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::a_view_someone_scrolled_up_is_left_alone': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'ReadResult reports `how: screen` and `complete: false`', 'public terminal.read result fields'),
+                ('C-reviewed', 'preserving the attached person\'s scroll position and the four-second limit', 'Core-owned viewer interaction and scheduling'),
+            ],
+        ),
+        'crates/herdr-core/tests/stitch.rs::viewers_never_see_the_scrolling_and_a_persons_key_wins': (
+            '99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db',
+            [
+                ('B', 'terminal.read returns `complete: true` for the full read and `complete: false` when interrupted', 'public ReadResult completeness field'),
+                ('C-reviewed', 'the attached viewer\'s raw repaint, visibility, and key-versus-probe ordering', 'Core-owned TUI presentation and input arbitration'),
+            ],
+        ),
         'crates/herdr-core/tests/issue85.rs::a_retried_first_message_stays_pending_until_the_delivered_task_finishes': (
             '86df5c0e62ab9fc8ead4109ae108ff5a02d4a0551aac8a51fdfbb83e557ee196',
             [

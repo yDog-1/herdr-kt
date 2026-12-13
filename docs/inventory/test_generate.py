@@ -4718,5 +4718,157 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
 
+    def test_issue3_full_screen_read_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "a_full_screen_agent_is_read_whole_and_left_where_it_was": (
+                ("C-reviewed", "line 001 is off the initial screen", "Core fake-TUI starting viewport"),
+                ("B", "ReadResult reports `how: stitched` and `complete: true`", "typed decoding of public terminal.read fields"),
+                ("B", "ReadResult text contains all 50 transcript lines exactly once and in order", "terminal.read text result for requested history"),
+                ("C-reviewed", "the viewer is restored to line 050 after the read", "Core-owned TUI scroll-and-restore behavior"),
+                ("B", "a repeated read returns the same `text`", "public terminal.read result"),
+                ("C-reviewed", "a repeated read does not send additional wheel input", "Core stitch-cache and viewer-input mechanics"),
+            ),
+            "after_a_full_screen_agent_exits_its_history_is_never_called_complete": (
+                ("B", "ReadResult reports `complete: false`", "public ReadResult completeness field"),
+                ("C-reviewed", "the ended app's private screen history is not reconstructed", "Core-owned terminal history availability"),
+            ),
+            "pinned_headers_scrollbars_loading_frames_and_synchronized_output": (
+                ("B", "ReadResult reports `how: stitched` and `complete: true`", "public terminal.read result fields"),
+                ("B", "ReadResult text contains all 40 transcript lines in order", "public terminal.read text result"),
+                ("C-reviewed", "pinned header appears at most once and the loading prompt is absent", "Core screen reconstruction and fake-TUI presentation"),
+            ),
+            "repainting_blocked_and_error_prompts_are_read_without_scrolling": (
+                ("B", "terminal.get status state matches blocked and error", "typed public Terminal status result"),
+                ("B", "ReadResult reports `how: screen`, `complete: false`, and matching `why`", "pinned ReadResult schema fields"),
+                ("B", "ReadResult text contains the ten screen lines", "typed terminal.read text result"),
+                ("C-reviewed", "the CLI wording, sub-second latency, unchanged screen, and zero wheel input", "Core CLI presentation and TUI behavior"),
+            ),
+            "slow_redraws_still_stitch": (
+                ("B", "ReadResult reports `complete: true` and the 30 ordered transcript lines", "public terminal.read result decoding"),
+                ("C-reviewed", "the slow redraw fixture is handled by Core's stitch algorithm", "Core-owned screen capture and scroll timing"),
+            ),
+            "a_very_slow_app_is_never_called_complete_early_and_is_put_back": (
+                ("B", "if ReadResult reports `complete: true`, its text contains all 20 transcript lines", "public completeness and text fields agree"),
+                ("C-reviewed", "the screen returns to line 020 after the read", "Core-owned TUI restore behavior"),
+                ("C-reviewed", "the test does not require an incomplete response before the final repaint", "the conditional assertion cannot prove early completeness is never reported"),
+            ),
+            "a_short_read_does_not_answer_a_longer_one": (
+                ("B", "one-line and 50-line requests return their respective public `complete` and `text` values", "terminal.read lines parameter and ReadResult decoding"),
+                ("C-reviewed", "the server's screen-history capture and reuse policy", "Core-owned terminal.read implementation"),
+            ),
+            "a_key_during_the_first_probe_still_puts_the_view_back": (
+                ("C-reviewed", "a key pressed during the probe reaches the app and the view returns to lines 034 through 044", "Core TUI input arbitration and scroll restoration; the `hc read` result is ignored, so the `put` substring in the test name is not SDK evidence"),
+            ),
+            "any_doubt_returns_the_plain_screen_marked_incomplete": (
+                ("B", "ReadResult reports `how: screen`, `complete: false`, bottom-line text, and the optional `why` value", "public ReadResult fields and status-related reason"),
+                ("C-reviewed", "CLI fallback wording, scroll stability, and chatty/mouse/working heuristics", "Core CLI and screen-capture policy"),
+            ),
+            "a_view_someone_scrolled_up_is_left_alone": (
+                ("B", "ReadResult reports `how: screen` and `complete: false`", "public terminal.read result fields"),
+                ("C-reviewed", "preserving the attached person's scroll position and the four-second limit", "Core-owned viewer interaction and scheduling"),
+            ),
+            "viewers_never_see_the_scrolling_and_a_persons_key_wins": (
+                ("B", "terminal.read returns `complete: true` for the full read and `complete: false` when interrupted", "public ReadResult completeness field"),
+                ("C-reviewed", "the attached viewer's raw repaint, visibility, and key-versus-probe ordering", "Core-owned TUI presentation and input arbitration"),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = "#![cfg(unix)]\n" + "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "stitch.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+                self.assertEqual(row["cfg"], "unix", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for classification, evidence, boundary in assertions:
+                    self.assertIn(f"[{classification}] {evidence}: {boundary}", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
+
+    def test_resume_launch_claim_assertions_are_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        name = "a_launch_file_can_only_be_claimed_once"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "resume" / "launch.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[test] fn {name}() {{}}\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "82f78a57144382cd9edeb6d112cd827dd455ca75b413894948b8d0a93cfc55c9",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return next(csv.DictReader(manifest, delimiter="\t"))
+
+            row = generate()
+            self.assertEqual(row["file_sha256"], source_sha256)
+            self.assertEqual(row["class"], "C-reviewed")
+            reason = row["exclusion_or_action_reason"]
+            self.assertIn("[C-reviewed] claim(&path).unwrap().argv equals contents.argv", reason)
+            self.assertIn("[C-reviewed] a second claim(&path) returns an error", reason)
+            self.assertIn("Core-private one-shot resume launch-file consumption", reason)
+            self.assertIn("d21484342a1431b018f41e753b328ad049983649", reason)
+
+            source.write_text(source.read_text(encoding="utf-8") + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed")
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+
 if __name__ == "__main__":
     unittest.main()
