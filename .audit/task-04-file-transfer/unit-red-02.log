@@ -1,0 +1,47 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-file-transfer' is dirty
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compileKotlinJvm UP-TO-DATE
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmMainClasses UP-TO-DATE
+> Task :jvmJar UP-TO-DATE
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileTestKotlinJvm
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+
+> Task :jvmTest FAILED
+
+FileTransferTest[jvm] > abortsItsBegunTransferWhenTheCallerIsCancelled[jvm] FAILED
+    java.lang.AssertionError at FileTransferTest.kt:340
+
+FileTransferTest[jvm] > failsWhenCoreAcknowledgesFewerBytesThanSentAndAbortsThePart[jvm] FAILED
+    java.lang.AssertionError at FileTransferTest.kt:305
+
+FileTransferTest[jvm] > failsWhenTheFinishedPutReportsAnotherSize[jvm] FAILED
+    java.lang.AssertionError at FileTransferTest.kt:423
+
+14 tests completed, 3 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-file-transfer/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 12s
+5 actionable tasks: 3 executed, 2 up-to-date
+
+--- red detail (from unit-red-02.xml) ---
+14 tests, 3 failures, 0 skipped on the TRANSFER-01 helper:
+abortsItsBegunTransferWhenTheCallerIsCancelled: expected [terminal.put_begin, terminal.put_chunk, terminal.put_abort] but was [terminal.put_begin, terminal.put_chunk]
+failsWhenCoreAcknowledgesFewerBytesThanSentAndAbortsThePart: expected [terminal.put_begin, terminal.put_chunk, terminal.put_abort] but was [terminal.put_begin, terminal.put_chunk]
+failsWhenTheFinishedPutReportsAnotherSize: expected [..., terminal.put_finish, terminal.put_abort] but was [..., terminal.put_finish]

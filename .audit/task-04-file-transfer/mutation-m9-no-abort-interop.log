@@ -1,0 +1,59 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-file-transfer' is dirty
+observing server.status PID 1048547
+
+1 test completed, 1 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-file-transfer/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 1m 34s
+file transfer result: tests=1 skipped=0 failures=1 errors=0
+server.status PID exited after server stop
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.6.1-bin.zip
+.............10%.............20%..............30%.............40%..............50%.............60%.............70%..............80%.............90%..............100%
+
+Welcome to Gradle 9.6.1!
+
+Here are the highlights of this release:
+ - Improved Configuration Cache hit rates
+ - Additional CLI rendering options
+ - Important project hierarchy lookup deprecations
+
+For more details see https://docs.gradle.org/9.6.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-file-transfer/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+
+> Task :jvmTest
+
+FileTransferCoreInteropTest[jvm] > aCancelledPutAbortsItsPartAndKeepsTheConnection[jvm] FAILED
+    java.lang.IllegalStateException at FileTransferCoreInteropTest.kt:417
+
+> Task :jvmTest FAILED
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-file-transfer/build/reports/problems/problems-report.html
+5 actionable tasks: 5 executed
+TEST-dev.herdr.sdk.session.FileTransferCoreInteropTest.xml: tests=1 skipped=0 failures=1 errors=0

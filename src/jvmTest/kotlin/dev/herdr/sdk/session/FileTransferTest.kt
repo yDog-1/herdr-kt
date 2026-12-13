@@ -3,8 +3,14 @@ package dev.herdr.sdk.session
 import dev.herdr.sdk.protocol.BinaryFrame
 import dev.herdr.sdk.protocol.BinaryFrameCodec
 import dev.herdr.sdk.rpc.generated.OptionalNullable
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.encoding.Base64
@@ -12,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private fun patterned(size: Int): ByteArray = ByteArray(size) { index -> ((index * 31 + 7) and 0xFF).toByte() }
@@ -26,7 +33,7 @@ private fun channelZeroResult(
 
 /** A framed scripted session that records every request beyond `hello` and answers with a result JSON. */
 private class TransferScript(
-    private val answer: (String, JsonObject) -> String,
+    private val answer: suspend (String, JsonObject) -> String,
 ) {
     val transport =
         ScriptedTransport { request, _ ->
@@ -247,6 +254,111 @@ class FileTransferTest {
         }
 
     @Test
+    fun abortsWhenTheCallerIsCancelledBeforeTheBeginAnswers(): Unit =
+        runBlocking {
+            val beginArrived = CompletableDeferred<Unit>()
+            var aborted: String? = null
+            val transport =
+                ScriptedTransport { request, _ ->
+                    val id = request.requestId()
+                    when (request.methodName()) {
+                        "hello" -> {
+                            plainResult(id, helloResult(framed = true))
+                        }
+
+                        "terminal.put_begin" -> {
+                            beginArrived.complete(Unit)
+                            null
+                        }
+
+                        "terminal.put_abort" -> {
+                            aborted = request.getValue("params").jsonObject.text("transfer")
+                            channelZeroResult(id, "{}")
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                val upload =
+                    launch(Dispatchers.Default) {
+                        session.putFile(
+                            terminal = "t7",
+                            name = "x",
+                            bytes = byteArrayOf(1),
+                            transfer = "0123456789abcdef",
+                        )
+                    }
+                withTimeout(5_000) { beginArrived.await() }
+                upload.cancel()
+                upload.join()
+                assertTrue(upload.isCancelled, "the caller's cancellation must reach the upload")
+                assertEquals(
+                    listOf("hello", "terminal.put_begin", "terminal.put_abort"),
+                    transport.sentMethods,
+                    "a begin whose answer never came may have begun a part, so it is given up",
+                )
+                assertEquals("0123456789abcdef", aborted, "the abort names the transfer asked for")
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun suppressesAFailedAbortOnTheOriginalFailure(): Unit =
+        runBlocking {
+            val transport =
+                ScriptedTransport { request, _ ->
+                    val id = request.requestId()
+                    when (request.methodName()) {
+                        "hello" -> {
+                            plainResult(id, helloResult(framed = true))
+                        }
+
+                        "terminal.put_begin" -> {
+                            channelZeroResult(id, """{"transfer":"0123456789abcdef"}""")
+                        }
+
+                        "terminal.put_chunk" -> {
+                            channelZeroResult(id, """{"bytes":0}""")
+                        }
+
+                        "terminal.put_abort" -> {
+                            val envelope =
+                                """{"jsonrpc":"2.0","id":$id,"error":{"code":-32000,"message":"no put here",""" +
+                                    """"data":{"kind":"not_found"}}}"""
+                            BinaryFrameCodec().encode(BinaryFrame(0u, 0u, envelope.encodeToByteArray()))
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                val failure =
+                    assertFailsWith<FileTransferException> {
+                        session.putFile(
+                            terminal = "t7",
+                            name = "x",
+                            bytes = patterned(1_048_576),
+                            transfer = "0123456789abcdef",
+                        )
+                    }
+                assertTrue(failure.message.orEmpty().contains("acknowledged 0 bytes"), failure.message)
+                val suppressed = failure.suppressed.singleOrNull()
+                assertIs<RpcException>(suppressed, "a failed abort is suppressed on the original failure")
+                assertEquals("no put here", suppressed.message)
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
     fun failsWhenCoreEchoesAnotherHandle(): Unit =
         runBlocking {
             val script =
@@ -296,13 +408,14 @@ class FileTransferTest {
         }
 
     @Test
-    fun failsWhenCoreAcknowledgesFewerBytesThanSent(): Unit =
+    fun failsWhenCoreAcknowledgesFewerBytesThanSentAndAbortsThePart(): Unit =
         runBlocking {
             val script =
                 TransferScript { method, _ ->
                     when (method) {
                         "terminal.put_begin" -> """{"transfer":"0123456789abcdef"}"""
                         "terminal.put_chunk" -> """{"bytes":0}"""
+                        "terminal.put_abort" -> "{}"
                         else -> error("unexpected RPC $method")
                     }
                 }
@@ -319,7 +432,113 @@ class FileTransferTest {
                     }
                 assertTrue(failure.message.orEmpty().contains("acknowledged 0 bytes"), failure.message)
                 assertTrue(failure.message.orEmpty().contains("ending at 1048576"), failure.message)
-                assertEquals(listOf("terminal.put_begin", "terminal.put_chunk"), script.methods)
+                assertEquals(
+                    listOf("terminal.put_begin", "terminal.put_chunk", "terminal.put_abort"),
+                    script.methods,
+                )
+                assertEquals(
+                    "0123456789abcdef",
+                    script.requests
+                        .last()
+                        .second
+                        .text("transfer"),
+                )
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun abortsItsBegunTransferWhenTheCallerIsCancelled(): Unit =
+        runBlocking {
+            val pieceArrived = CompletableDeferred<Unit>()
+            var aborted: String? = null
+            val transport =
+                ScriptedTransport { request, _ ->
+                    val id = request.requestId()
+                    when (request.methodName()) {
+                        "hello" -> {
+                            plainResult(id, helloResult(framed = true))
+                        }
+
+                        "terminal.put_begin" -> {
+                            channelZeroResult(id, """{"transfer":"0123456789abcdef"}""")
+                        }
+
+                        "terminal.put_chunk" -> {
+                            pieceArrived.complete(Unit)
+                            null
+                        }
+
+                        "terminal.put_abort" -> {
+                            aborted = request.getValue("params").jsonObject.text("transfer")
+                            channelZeroResult(id, "{}")
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                val upload =
+                    launch(Dispatchers.Default) {
+                        session.putFile(
+                            terminal = "t7",
+                            name = "x",
+                            bytes = patterned(2_097_152),
+                            transfer = "0123456789abcdef",
+                        )
+                    }
+                withTimeout(5_000) { pieceArrived.await() }
+                upload.cancel()
+                upload.join()
+                assertTrue(upload.isCancelled, "the caller's cancellation must reach the upload")
+                assertEquals(
+                    listOf("hello", "terminal.put_begin", "terminal.put_chunk", "terminal.put_abort"),
+                    transport.sentMethods,
+                    "an upload the caller walked away from aborts its begun part",
+                )
+                assertEquals("0123456789abcdef", aborted, "the abort names the transfer begun")
+                assertEquals(false, transport.closed, "a cancelled wait leaves the connection usable")
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun doesNotAbortATransferCoreRefusedToBegin(): Unit =
+        runBlocking {
+            val transport =
+                ScriptedTransport { request, _ ->
+                    val id = request.requestId()
+                    if (request.methodName() == "hello") {
+                        plainResult(id, helloResult(framed = true))
+                    } else {
+                        val envelope =
+                            """{"jsonrpc":"2.0","id":$id,"error":{"code":-32602,"message":"invalid_params",""" +
+                                """"data":{"kind":"invalid_params"}}}"""
+                        BinaryFrameCodec().encode(BinaryFrame(0u, 0u, envelope.encodeToByteArray()))
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                val failure =
+                    assertFailsWith<RpcException> {
+                        session.putFile(
+                            terminal = "t7",
+                            name = "x",
+                            bytes = byteArrayOf(1),
+                            transfer = "0123456789abcdef",
+                        )
+                    }
+                assertEquals("invalid_params", failure.message)
+                assertEquals(
+                    listOf("hello", "terminal.put_begin"),
+                    transport.sentMethods,
+                    "nothing began, so nothing to abort",
+                )
             } finally {
                 session.close()
             }
@@ -334,6 +553,7 @@ class FileTransferTest {
                         "terminal.put_begin" -> """{"transfer":"0123456789abcdef"}"""
                         "terminal.put_chunk" -> """{"bytes":1}"""
                         "terminal.put_finish" -> """{"path":"/p","bytes":2}"""
+                        "terminal.put_abort" -> "{}"
                         else -> error("unexpected RPC $method")
                     }
                 }
@@ -349,6 +569,10 @@ class FileTransferTest {
                         )
                     }
                 assertTrue(failure.message.orEmpty().contains("not the 1 begun"), failure.message)
+                assertEquals(
+                    listOf("terminal.put_begin", "terminal.put_chunk", "terminal.put_finish", "terminal.put_abort"),
+                    script.methods,
+                )
             } finally {
                 session.close()
             }
@@ -383,7 +607,7 @@ class FileTransferTest {
                 assertEquals("file.write", method)
                 assertContentEquals(payload, Base64.Default.decode(params.text("data")))
                 assertEquals("/home/x/notes.txt", params.text("path"))
-                assertEquals("/home/x", params.text("cwd"))
+                assertEquals("/home/x", (params["cwd"] as? JsonPrimitive)?.content)
                 assertEquals(payload.size.toULong(), result.bytes)
                 val failure =
                     assertFailsWith<FileTransferException> {
@@ -391,6 +615,40 @@ class FileTransferTest {
                     }
                 assertTrue(failure.message.orEmpty().contains("8388608"), failure.message)
                 assertEquals(1, script.requests.size, "the refused write sent a request")
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun writesAtTheGivenPathAndRunsNothing(): Unit =
+        runBlocking {
+            val script =
+                TransferScript { method, params ->
+                    when (method) {
+                        "file.write" -> """{"path":"${params.text("path")}","bytes":1}"""
+                        else -> error("unexpected RPC $method")
+                    }
+                }
+            val session = script.connect()
+            try {
+                session.writeFile(path = "notes.txt", bytes = byteArrayOf(1), cwd = OptionalNullable.Value("/w"))
+                session.writeFile(path = "/w/../abs/notes.txt", bytes = byteArrayOf(1))
+                val (relative, absolute) = script.requests
+                assertEquals("file.write", relative.first)
+                assertEquals("notes.txt", relative.second.text("path"), "a relative path stays as given")
+                assertEquals(
+                    "/w",
+                    (relative.second["cwd"] as? JsonPrimitive)?.content,
+                    "the cwd is passed through, never applied by the SDK",
+                )
+                assertEquals("/w/../abs/notes.txt", absolute.second.text("path"), "an absolute path is not rewritten")
+                assertEquals(null, absolute.second["cwd"], "an omitted cwd stays omitted")
+                assertEquals(2, script.methods.count { it == "file.write" }, "a write sends only the write")
+                assertTrue(
+                    script.methods.none { it == "terminal.run" || it == "machine.exec" },
+                    "writing a file never runs it: ${script.methods}",
+                )
             } finally {
                 session.close()
             }

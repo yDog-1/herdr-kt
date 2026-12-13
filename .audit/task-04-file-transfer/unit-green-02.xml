@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FileTransferTest[jvm]" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-13T19:22:00.436Z" hostname="nixos" time="0.299">
+  <properties/>
+  <testcase name="doesNotAbortATransferCoreRefusedToBegin[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.012"/>
+  <testcase name="suppressesAFailedAbortOnTheOriginalFailure[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.022"/>
+  <testcase name="abortsItsBegunTransferWhenTheCallerIsCancelled[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.015"/>
+  <testcase name="failsWhenCoreAcknowledgesFewerBytesThanSentAndAbortsThePart[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.012"/>
+  <testcase name="acceptsAnUppercaseHexHandleThatCoreAllows[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="splitsAFileAtTheOneMebibytePieceBoundary[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.099"/>
+  <testcase name="failsWhenCoreEchoesAnotherHandle[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="refusesAPayloadAboveEightMebibytesBeforeAnyRequest[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="writesBytesAsBase64AndRefusesMoreThanEightMebibytes[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="writesAtTheGivenPathAndRunsNothing[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="abortsWhenTheCallerIsCancelledBeforeTheBeginAnswers[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="refusesTheChunkedUploadOnAPlainConnection[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.002"/>
+  <testcase name="acceptsTheEightMebibyteBoundaryInEightPieces[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.111"/>
+  <testcase name="failsWhenTheFinishedPutReportsAnotherSize[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <testcase name="putsAnEmptyFileWithoutAPiece[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.002"/>
+  <testcase name="refusesATransferHandleOutsideSixteenToSixtyFourHexDigits[jvm]" classname="dev.herdr.sdk.session.FileTransferTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -5,9 +5,13 @@ import dev.herdr.sdk.rpc.generated.FileWriteRpc
 import dev.herdr.sdk.rpc.generated.HelloRpc
 import dev.herdr.sdk.rpc.generated.OptionalNullable
 import dev.herdr.sdk.rpc.generated.PutResult
+import dev.herdr.sdk.rpc.generated.TerminalPutAbortRpc
 import dev.herdr.sdk.rpc.generated.TerminalPutBeginRpc
 import dev.herdr.sdk.rpc.generated.TerminalPutChunkRpc
 import dev.herdr.sdk.rpc.generated.TerminalPutFinishRpc
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 
@@ -25,9 +29,9 @@ private const val HEX_DIGITS: String = "0123456789abcdefABCDEF"
  * A file transfer that breaks the pinned contract. The SDK refused a request before sending it, or a Core
  * reply contradicted the bytes sent so far or the size begun with.
  *
- * A refusal sent nothing. A contradicting reply sent requests, so Core may still hold an open part for
- * the transfer; the pinned Core drops an unfinished part when its connection or terminal goes, and giving
- * up explicitly is `terminal.put_abort`. Nothing here is retried.
+ * A refusal sent nothing. A reply that contradicts the bytes sent or the size begun after the begin sent
+ * requests, so [putFile] aborts that begun transfer before it throws and the pinned Core removes its
+ * part. An abort that itself fails is suppressed on this exception. Nothing here is retried.
  */
 public class FileTransferException(
     message: String,
@@ -43,13 +47,21 @@ public class FileTransferException(
  * [MAX_TRANSFER_PIECE_BYTES]. [transfer] names the whole upload and is 16 to 64 hex digits; a caller can
  * reuse its own value to correlate attempts, and the default random value keeps concurrent uploads apart.
  * Every piece is checked against Core's cumulative acknowledgement, so a short or reordered Core reply
- * fails the call instead of landing a wrong file. Nothing is retried: a failed call leaves the outcome to
- * the caller, and the pinned Core drops an unfinished part with its connection or terminal.
+ * fails the call instead of landing a wrong file. Nothing is retried. A failure or cancellation after the
+ * begin gives the transfer up through `terminal.put_abort` before it rethrows, so Core removes the part it
+ * had begun. A begin whose own outcome is unknown, because its caller was cancelled or its request went
+ * unanswered after it was written, is given up the same way, since Core may already hold the part. That
+ * abort runs uncancellably and is bounded by the session request timeout, and its own failure is
+ * suppressed on the original failure. A begin Core answered with a refusal, or with another handle than
+ * the one asked for, sends no abort: Core holds no part under [transfer] then. Past this call, a transfer
+ * a caller holds only by handle is given up with [TerminalPutAbortRpc.putAbort].
  *
  * @throws FileTransferException before any request when the session is not framed, or the handle, size,
- * or limits break the pinned contract; after sending, when Core echoes another handle, acknowledges
- * fewer bytes than were sent, or reports another finished size. A Core refusal arrives as [RpcException].
+ * or limits break the pinned contract; after sending, when Core acknowledges fewer bytes than were sent or
+ * reports another finished size. A Core refusal arrives as [RpcException]. A cancelled call throws the
+ * [kotlinx.coroutines.CancellationException] it was given, after aborting.
  */
+@Suppress("TooGenericExceptionCaught")
 public suspend fun HerdrSession.putFile(
     terminal: String,
     name: String,
@@ -59,9 +71,47 @@ public suspend fun HerdrSession.putFile(
     requireFramedUpload()
     requireTransferHandle(transfer)
     requireUploadSize(bytes.size)
-    beginTransfer(terminal, name, bytes.size, transfer)
-    sendPieces(bytes, transfer)
-    return requireCompletion(TerminalPutFinishRpc.putFinish(this, transfer = transfer), bytes.size)
+    try {
+        beginTransfer(terminal, name, bytes.size, transfer)
+    } catch (failure: Throwable) {
+        // A begin whose answer never came may have begun a part: a cancelled caller, or a request left
+        // unanswered after it was written, cannot tell, and Core keeps what it began.
+        if (failure is RpcOutcomeUnknownException || failure is CancellationException) {
+            abandonTransfer(transfer, failure)
+        }
+        throw failure
+    }
+    return completeTransfer(bytes, transfer)
+}
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun HerdrSession.completeTransfer(
+    bytes: ByteArray,
+    transfer: String,
+): PutResult =
+    try {
+        sendPieces(bytes, transfer)
+        requireCompletion(TerminalPutFinishRpc.putFinish(this, transfer = transfer), bytes.size)
+    } catch (failure: Throwable) {
+        abandonTransfer(transfer, failure)
+        throw failure
+    }
+
+/**
+ * Gives up a begun transfer so Core removes the part it kept, whatever ended the upload. It runs
+ * uncancellably, because a caller that walked away is the case it exists for, and its own failure is
+ * suppressed on [failure] so the reason the upload ended stays the one reported.
+ */
+@Suppress("TooGenericExceptionCaught")
+private suspend fun HerdrSession.abandonTransfer(
+    transfer: String,
+    failure: Throwable,
+) {
+    try {
+        withContext(NonCancellable) { TerminalPutAbortRpc.putAbort(this@abandonTransfer, transfer = transfer) }
+    } catch (abandonFailure: Throwable) {
+        if (abandonFailure !== failure) failure.addSuppressed(abandonFailure)
+    }
 }
 
 private suspend fun HerdrSession.beginTransfer(
@@ -118,7 +168,12 @@ private fun requireCompletion(
 
 /**
  * Writes [bytes] through [FileWriteRpc], which carries the whole content base64 in one request. The raw
- * size must be at most [MAX_TRANSFER_BYTES]; its result reports the absolute path and bytes written.
+ * size must be at most [MAX_TRANSFER_BYTES]; its result reports the path and bytes written.
+ *
+ * [path] goes out as given: absolute, or relative to [cwd] as Core resolves it. The SDK never joins,
+ * normalizes, or relocates the path; Core resolves it, and follows a symlink to its target, so a write
+ * lands where the request names or at that link's target. It never runs what it wrote either; a
+ * transferred file is a file, and starting one is a separate `terminal.run` the caller asks for.
  *
  * @throws FileTransferException before any request when [bytes] is above the pinned write bound.
  */

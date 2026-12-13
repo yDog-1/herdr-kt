@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="FileTransferCoreInteropTest[jvm]" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-13T19:21:52.899Z" hostname="nixos" time="7.534">
+  <properties/>
+  <testcase name="aPutNameStaysBesideItsTerminal[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.479"/>
+  <testcase name="aPutThatMeetsAFinishedTerminalLeavesNoPart[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="2.306"/>
+  <testcase name="aWriteSwapsTheFileInWholeAndKeepsWhatItWas[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.027"/>
+  <testcase name="aClosedConnectionRemovesItsPart[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.264"/>
+  <testcase name="chunkedPutLandsBinaryBytesWholeAndCompletes[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.269"/>
+  <testcase name="transferredBytesAreNeverExecuted[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.637"/>
+  <testcase name="aCancelledPutAbortsItsPartAndKeepsTheConnection[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="2.23"/>
+  <testcase name="filePathsFollowCwdAndAbsolutePaths[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.025"/>
+  <testcase name="fileReadsRefuseWhatCouldBlockOrNeverEnd[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.158"/>
+  <testcase name="anAbortedPutRemovesItsPartAndFreesItsHandle[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.217"/>
+  <testcase name="fileWriteAcceptsTheEightMebibyteBoundaryAndCoreRefusesOneByteMore[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.523"/>
+  <testcase name="fileReadGivesAWindowAndNonePastTheEnd[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.024"/>
+  <testcase name="putAtTheEightMebibyteBoundaryLandsWhole[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.31"/>
+  <testcase name="coreRefusesAnOverSizeBeginAnOverSizePieceAndAPartialFinish[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.042"/>
+  <testcase name="plainModeRefusesTheChunkedUpload[jvm]" classname="dev.herdr.sdk.session.FileTransferCoreInteropTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -21,7 +21,10 @@ internal object PinnedCoreAttach {
         )
     }
 
-    suspend fun connect(framed: Boolean = true): HerdrSession {
+    suspend fun connect(framed: Boolean = true): HerdrSession = HerdrSession.connect(transport(), framed)
+
+    /** A new transport to the pinned Core, for a test that wraps it (a delayed read, say). */
+    fun transport(): LocalProcessTransport {
         requireIsolatedRun()
         val environment = System.getenv()
         val forwarded =
@@ -37,15 +40,12 @@ internal object PinnedCoreAttach {
                         "XDG_DATA_HOME",
                     )
             }
-        return HerdrSession.connect(
-            LocalProcessTransport.start(
-                LocalProcessConfig(
-                    executable = requireIsolatedCoreExecutable(environment),
-                    arguments = listOf("connect"),
-                    environment = forwarded,
-                ),
+        return LocalProcessTransport.start(
+            LocalProcessConfig(
+                executable = requireIsolatedCoreExecutable(environment),
+                arguments = listOf("connect"),
+                environment = forwarded,
             ),
-            framed,
         )
     }
 
