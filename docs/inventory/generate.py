@@ -895,6 +895,11 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_env.rs: the test first requires opening the current process token, then calls Core’s private ExpandEnvironmentStringsForUserW helper with a path containing %ProgramFiles% and %APPDATA% and asserts those resolve to the current user/system values while %HC_UNKNOWN_WINPATH_VAR% remains literal. platform/mod.rs uses windows_env::refresh when Core prepares a Windows process environment (SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1). This tests Core-owned Windows environment construction, not SDK RPC serialization or transport behavior. The public terminal.run env field overrides the Core process environment (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8), but does not assign this Core PATH-expansion policy to the SDK (docs/spec/scope.md).',
         ),
+        'crates/herdr-core/src/platform/windows_exec.rs::windows_via_preserves_paths_quoted_arguments_and_the_remote_line': (
+            '0ad30c1d88ce595e13d883cc663af564aacedd39d0a9ee73aa9bd36b9f68e21c',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_exec.rs: `via_command` preserves executable path `C:\\Program Files\\bridge.exe` as one target despite its space, preserves `Ubuntu Test` as one argument, and appends `line` as one final argument; `via_words` parses a trailing backslash, escaped quote, and empty quoted argument; `check_via` rejects an empty executable and control characters; and `via_add_hint` doubles an apostrophe in its CLI hint. These assertions cover Core’s Windows `hc machine add --via` process-launch helper, not an SDK transport or JSON-RPC contract (docs/spec/scope.md, docs/spec/transports.md). The SDK owns local and SSH startup of `hc connect`; Core owns Windows `hc machine add --via` command construction.',
+        ),
         'crates/herdr-core/src/platform/environment_tests.rs::a_restart_restores_settings_without_reusing_paths_or_lifecycle_marks': (
             'c22022736c6b12ce5d5a3b37e6041eb7660fee8099700e849d51264478c4b27e',
             'B',

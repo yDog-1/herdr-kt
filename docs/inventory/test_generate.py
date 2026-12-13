@@ -9,6 +9,60 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_windows_via_inventory_review_requires_matching_source_hash(self):
+        import csv
+        import hashlib
+
+        name = "windows_via_preserves_paths_quoted_arguments_and_the_remote_line"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "windows_exec.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[test] fn {name}() {{}}\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "0ad30c1d88ce595e13d883cc663af564aacedd39d0a9ee73aa9bd36b9f68e21c",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                rows = csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")
+                return next(row[5:7] for row in rows)
+
+            decision = generate()
+            self.assertEqual(decision[0], "C-reviewed")
+            for marker in (
+                "C:\\Program Files\\bridge.exe",
+                "one target despite its space",
+                "Ubuntu Test",
+                "one final argument",
+                "trailing backslash",
+                "escaped quote",
+                "empty quoted argument",
+                "empty executable",
+                "control characters",
+                "apostrophe",
+                "Windows `hc machine add --via` process-launch helper",
+                "not an SDK transport or JSON-RPC contract",
+            ):
+                self.assertIn(marker, decision[1])
+            self.assertIn("d21484342a1431b018f41e753b328ad049983649", decision[1])
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            decision = generate()
+            self.assertEqual(decision[0], "C-unreviewed")
+            self.assertIn("source SHA-256 changed", decision[1])
+
     def test_resume_state_helpers_are_classified_and_fail_closed(self):
         import csv
         import hashlib
