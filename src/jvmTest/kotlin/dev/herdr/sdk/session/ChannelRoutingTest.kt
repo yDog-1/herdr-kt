@@ -368,9 +368,7 @@ class ChannelRoutingTest {
                 }
             val session = HerdrSession.connect(transport, framed = true)
             try {
-                session.call("terminal.attach", attachParams())
-                val stream = assertNotNull(session.stream(1u))
-                val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
+                val failure = attachAndExpectSessionFailure(session, "unreadable close reason")
                 assertTrue(messagesOf(failure).contains("unreadable close reason"), messagesOf(failure))
             } finally {
                 session.close()
