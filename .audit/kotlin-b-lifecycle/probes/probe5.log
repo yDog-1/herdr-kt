@@ -1,0 +1,11 @@
+SUB: {"id": 1, "jsonrpc": "2.0", "result": {"channel": null, "seq": 0, "terminals": []}}
+RUN: {"address": "t1", "title": ""}
+TITLE EVENT: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"title": "spin 2"}, "seq": 2, "terminal": "t1", "type": "title"}}
+TITLE EVENT: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"title": "spin 4"}, "seq": 3, "terminal": "t1", "type": "title"}}
+TITLE EVENT: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"title": "spin 5"}, "seq": 4, "terminal": "t1", "type": "title"}}
+TITLE EVENT: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"title": "spin 6"}, "seq": 5, "terminal": "t1", "type": "title"}}
+TITLE EVENT: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"title": "spin 8"}, "seq": 6, "terminal": "t1", "type": "title"}}
+TITLE EVENT: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"title": "spin 9"}, "seq": 7, "terminal": "t1", "type": "title"}}
+TITLES: ["spin 2", "spin 4", "spin 5", "spin 6", "spin 8", "spin 9"]
+RECORD TITLE: "spin 9"
+STOP: {"stopped":true}

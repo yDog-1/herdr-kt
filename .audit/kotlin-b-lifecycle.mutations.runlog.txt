@@ -1,0 +1,55 @@
+m01 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a kept program's signal death is a loss: {"data":{"exit_code":null,"finished_ms":null,"reas
+m02 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a signal is named as such: {"data":{"exit_code":null,"finished_ms":null,"reason":"signaled"
+m03 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: a signal carries no code: {"data":{"exit_code":null,"finished_ms":null,"reason":"signaled","si
+m04 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: SIGTERM is signal 15: {"data":{"exit_code":null,"finished_ms":null,"reason":"signaled","signal
+m05 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: a lost kept terminal has not finished: {"data":{"exit_code":null,"finished_ms":null,"reason":"
+m07 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | java.lang.AssertionError: the dead program's pid is cleared: {"address":"t1","argv":["sleep","100"],"cols":200,"created_
+m08 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | org.junit.ComparisonFailure: the replacement is a restart: {"data":{"address":"t1","argv":["/bin/sh"],"cols":91,"created
+m09 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a restart replaces the record at its own address: {"data":{"address":"t1","argv":["/bin/sh"
+m10 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: the restarted shell is a new program: {"data":{"address":"t1","argv":["/bin/sh"],"cols":91,"cr
+m11 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: a live replacement has no reason: {"data":{"address":"t1","argv":["/bin/sh"],"cols":91,"create
+m12 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<false> but was:<true>
+m13 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | org.junit.ComparisonFailure: the replacement keeps its name: {"data":{"address":"t1","argv":["/bin/sh"],"cols":91,"creat
+m14 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: the replacement keeps its width: {"data":{"address":"t1","argv":["/bin/sh"],"cols":91,"created
+m15 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: the replacement keeps its height: {"data":{"address":"t1","argv":["/bin/sh"],"cols":91,"create
+m16 keptProgramLossIsLostThenRestartedInPlace FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<1235054> but was:<1235111>
+m17 unkeptSignalDeathFinishesWithoutALoss FAILS-AT-ASSERTION | org.junit.ComparisonFailure: only a kept terminal is lost: {"data":{"exit_code":null,"finished_ms":1797193054888,"reason
+m18 unkeptSignalDeathFinishesWithoutALoss FAILS-AT-ASSERTION | org.junit.ComparisonFailure: an unkept signal death ends the program: {"data":{"exit_code":null,"finished_ms":1797193056
+m19 unkeptSignalDeathFinishesWithoutALoss FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<9> but was:<15>
+m20 unkeptSignalDeathFinishesWithoutALoss FAILS-AT-ASSERTION | java.lang.AssertionError: a finished program has a finish time: {"data":{"exit_code":null,"finished_ms":1797193059982,"r
+m21 unkeptSignalDeathFinishesWithoutALoss FAILS-AT-ASSERTION | org.junit.ComparisonFailure: expected:<[live]> but was:<[finished]>
+m22 unkeptSignalDeathFinishesWithoutALoss FAILS-AT-ASSERTION | org.junit.ComparisonFailure: expected:<[signal]ed> but was:<[exit]ed>
+m23 keepEventsFollowTheRecord FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a kept exit is final: {"data":{"exit_code":3,"finished_ms":1797193065068,"reason":"exited",
+m24 keepEventsFollowTheRecord FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a nonzero exit is still an exit: {"data":{"exit_code":3,"finished_ms":1797193066791,"reason
+m25 keepEventsFollowTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<4> but was:<3>
+m26 keepEventsFollowTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: the reply carries the new value: {"address":"t2","argv":["sleep","100"],"cols":200,"created_ms
+m27 keepEventsFollowTheRecord FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a keep change is an event: {"data":{"keep":true},"seq":4,"terminal":"t2","type":"keep"} exp
+m28 keepEventsFollowTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<false> but was:<true>
+m29 keepEventsFollowTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<false> but was:<true>
+m30 keepEventsFollowTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<true> but was:<false>
+m31 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: losing the holder loses a kept program: {"data":{"exit_code":null,"finished_ms":null,"reaso
+m32 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: expected:<[signaled]> but was:<[holder_lost]>
+m33 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: keep off is what finishes it: {"address":"t1","argv":["sleep","100"],"cols":200,"created_ms
+m34 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: keep off finishes a lost terminal: {"address":"t1","argv":["sleep","100"],"cols":200,"creat
+m35 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: expected:<[killed]> but was:<[holder_lost]>
+m36 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: keep off ends the record: {"data":{"exit_code":null,"finished_ms":1797193088780,"reason":"h
+m37 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: expected:<[exited]> but was:<[holder_lost]>
+m38 keepOffFinishesALostTerminal FAILS-AT-ASSERTION | org.junit.ComparisonFailure: expected:<[live]> but was:<[finished]>
+m39 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | org.junit.ComparisonFailure: an active viewer sizes the terminal: {"data":{"cols":100,"rows":30},"seq":2,"terminal":"t1"
+m40 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<101> but was:<100>
+m41 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<31> but was:<30>
+m42 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | org.junit.ComparisonFailure: a viewer resize is a size fact: {"data":{"cols":90,"rows":20},"seq":3,"terminal":"t1","type
+m43 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<100> but was:<90>
+m44 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<30> but was:<20>
+m45 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<100> but was:<90>
+m46 sizeEventsFollowTheActiveViewer FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<30> but was:<20>
+m47 foregroundEventsMatchTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: expected:<[sh, -c]> but was:<[sleep, 100]>
+m48 foregroundEventsMatchTheRecord FAILS-AT-ASSERTION | org.junit.ComparisonFailure: the foreground folder is where the program runs: {"argv":["sleep","100"],"cwd":"/tmp/hcf161
+m49 foregroundEventsMatchTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: the foreground program has a pid: {"argv":["sleep","100"],"cwd":"/tmp/hcf10347920452063659143/
+m50 foregroundEventsMatchTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: Expected value to be true.
+m51 foregroundEventsMatchTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: the record says the same expected:<{"argv":["sleep","100"],"cwd":"/tmp/hcf5036734403570353289/
+m52 titleEventsFollowTheProgramTitle FAILS-AT-ASSERTION | org.junit.ComparisonFailure: the record says the same expected:<spin [8]> but was:<spin [9]>
+m53 titleEventsFollowTheProgramTitle FAILS-AT-ASSERTION | java.lang.AssertionError: no 'spin 9' title event within 20 s
+m55 foregroundEventsMatchTheRecord FAILS-AT-ASSERTION | java.lang.AssertionError: no 'sleep' foreground event within 20 s
+
+TOTAL 53, not assertion failures: none

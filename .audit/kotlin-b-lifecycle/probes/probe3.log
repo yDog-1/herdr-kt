@@ -1,0 +1,7 @@
+RUN: {"address": "t1", "cols": 80, "rows": 24}
+SUB: {"id": 2, "jsonrpc": "2.0", "result": {"channel": null, "seq": 1, "terminals": [{"address": "t1", "argv": ["sleep", "100"], "cols": 80, "created_ms": 1797191593631, "cwd": "/tmp/probe-life-8v6u9mkm", "die_with_parent": false, "exit_code": null, "finished_ms": null, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 1150507, "reason": null, "reported": false, "rm": false, "rows": 24, "screen": "exact", "signal": null, "state": "live", "status": null, "status_ms": null, "template": null, "title": "", "turn": 0}]}}
+ATTACH: {"channel": 1, "automatic_input": true, "resize_notifications": false} cols/rows: 100 30
+SIZE EVENT after attach: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"cols": 100, "rows": 30}, "seq": 2, "terminal": "t1", "type": "size"}}
+SIZE EVENT after RESIZE: {"jsonrpc": "2.0", "method": "event", "params": {"data": {"cols": 90, "rows": 20}, "seq": 3, "terminal": "t1", "type": "size"}}
+RECORD: {"cols": 90, "rows": 20}
+STOP: {"stopped":true}
