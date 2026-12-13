@@ -6,6 +6,7 @@ import dev.herdr.sdk.events.HeartbeatNotification
 import dev.herdr.sdk.events.KeepEvent
 import dev.herdr.sdk.events.MissedNotification
 import dev.herdr.sdk.events.RemovedEvent
+import dev.herdr.sdk.events.SubscriptionEndedException
 import dev.herdr.sdk.events.UnknownEvent
 import dev.herdr.sdk.events.UnknownNotification
 import dev.herdr.sdk.protocol.BinaryFrame
@@ -354,7 +355,9 @@ class EventSubscriptionTest {
                 val subscription = Events.subscribe(session)
                 val line = eventLine("""{"seq":1,"type":"removed","terminal":"$LONG_ADDRESS","data":{}}""") + "\n"
                 transport.respond(rangeFrame(EVENT_CHANNEL, line))
-                assertFailsWith<SessionException> { withTimeout(1_000) { subscription.receive() } }
+                val failure = assertFailsWith<SessionException> { withTimeout(1_000) { subscription.receive() } }
+                assertTrue(failure !is SubscriptionEndedException, "an over-limit line is not an ending")
+                assertTrue(!session.isClosed, "an over-limit event line leaves the session open")
             } finally {
                 session.close()
             }

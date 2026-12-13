@@ -1,0 +1,14 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events' is dirty
+M1	a plain subscription no longer marks the connection	1	1	aPlainSubscriptionRefusesLaterCallsWithoutWritingThem[jvm]
+M2	later calls are sent on a plain subscribed connection	1	1	aPlainSubscriptionRefusesLaterCallsWithoutWritingThem[jvm]
+M3	a session end is reported as a plain failure	1	6	aDroppedConnectionEndsAPlainSubscriptionAndKeepsReportingTheEnd[jvm], framedCloseAfterTheSessionEndedReturns[jvm], aMalformedPlainEnvelopeEndsTheSessionWithItsCause[jvm], plainCloseAfterTheSessionEndedReturns[jvm], aClosedSessionEndsTheSubscriptionWithItsCause[jvm], thePlainBacklogLimitIsTheSessionsPublicLimit[jvm]
+M4	Core's close reason is dropped	1	1	coreCloseCarriesItsReason[jvm]
+M5	close() rethrows after the session ended, in both modes	1	2	framedCloseAfterTheSessionEndedReturns[jvm], plainCloseAfterTheSessionEndedReturns[jvm]
+M6	the public notification limit is ignored	1	1	thePlainBacklogLimitIsTheSessionsPublicLimit[jvm]
+M7	framed subscriptions also take the plain refusal	1	8	framedCloseAfterTheSessionEndedReturns[jvm], detachingReportsTheEchoedCloseAndEndsTheSubscription[jvm], aNewSessionAfterALossStartsFromItsOwnSnapshot[jvm], aClosedSessionEndsTheSubscriptionWithItsCause[jvm], aKnownEventMissingAPinnedFieldFailsTheReadWithoutEndingTheSession[jvm], anEmptyCoreCloseStillEndsTheSubscription[jvm], coreCloseCarriesItsReason[jvm], aFramedSubscriptionLeavesTheConnectionFreeForCalls[jvm]
+M8	an empty CLOSE is treated as unreadable instead of a close	1	2	detachingReportsTheEchoedCloseAndEndsTheSubscription[jvm], anEmptyCoreCloseStillEndsTheSubscription[jvm]
+M9	notifications buffered before the end are dropped	1	1	thePlainBacklogLimitIsTheSessionsPublicLimit[jvm]
+M11	a decoder failure is reported as an ending	1	6	aMalformedPlainEnvelopeEndsTheSessionWithItsCause[jvm], detachingReportsTheEchoedCloseAndEndsTheSubscription[jvm], aKnownEventMissingAPinnedFieldFailsTheReadWithoutEndingTheSession[jvm], anEmptyCoreCloseStillEndsTheSubscription[jvm], coreCloseCarriesItsReason[jvm], thePlainBacklogLimitIsTheSessionsPublicLimit[jvm]
+M10	a call written before the plain subscribe reply is left to time out	1	1	aCallWrittenBeforeThePlainSubscribeReplyFailsAtOnce[jvm]
+restored byte-identical	True
+mutations	11	killed	11	survived	none

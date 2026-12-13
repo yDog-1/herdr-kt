@@ -1,0 +1,119 @@
+Starting a Gradle Daemon, 3 busy and 1 incompatible and 9 stopped Daemons could not be reused, use --status for details
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm FAILED
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:5:29 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:6:29 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:44:37 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:44:65 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:47:27 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:47:36 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:47:72 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:48:45 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:48:63 Unresolved reference 'reason'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:48:71 Unresolved reference 'reason'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:63:37 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:63:65 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:66:36 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:66:45 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:66:81 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:66:86 Unresolved reference 'reason'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:84:37 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:84:65 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:87:17 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:87:26 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:87:62 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:101:33 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:101:61 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:104:23 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:104:32 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:104:68 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:105:31 Unresolved reference 'cause'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:116:33 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:116:61 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:119:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:119:22 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:119:58 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:121:33 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:121:61 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:124:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:124:22 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:124:58 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:134:33 Unresolved reference 'PlainSubscriptionOwnsConnectionException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:134:75 Argument type mismatch: actual type is '() -> Unit', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:159:33 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:159:61 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:162:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:162:22 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:162:58 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:194:17 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:194:26 Unresolved reference 'PlainSubscriptionOwnsConnectionException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:209:33 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:209:61 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:212:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:212:22 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:212:58 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:229:40 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:230:37 Unresolved reference 'isClosed' on receiver of type 'HerdrSession'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:252:37 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:252:65 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:255:29 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:255:38 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:255:74 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:255:79 Unresolved reference 'cause'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:311:33 Unresolved reference 'PlainSubscriptionOwnsConnectionException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:311:75 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:363:82 No parameter with name 'maxQueuedNotifications' found.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:370:37 Unresolved reference 'isClosed' on receiver of type 'HerdrSession'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:381:37 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:381:65 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:384:29 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:384:38 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:384:74 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt:384:79 Unresolved reference 'cause'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:9:29 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:359:40 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:360:37 Unresolved reference 'isClosed' on receiver of type 'HerdrSession'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:7:29 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:8:29 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:48:36 Unresolved reference 'isClosed' on receiver of type 'HerdrSession'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:67:33 Unresolved reference 'PlainSubscriptionOwnsConnectionException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:67:75 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:71:37 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:71:65 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:74:17 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:74:26 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:74:62 Unresolved reference 'end'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:98:33 Unresolved reference 'SubscriptionEndedException'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:98:61 Argument type mismatch: actual type is '() -> Any?', but '() -> Any?' was expected.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:101:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:101:22 Unresolved reference 'SubscriptionEnd'.
+e: file:///tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsTerminationCoreInteropTest.kt:101:58 Unresolved reference 'end'.
+
+[Incubating] Problems report is available at: file:///tmp/event-02-red-copy/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestKotlinJvm' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_IMPORT
+       Kotlin compiler error
+         Unresolved reference 'SubscriptionEnd'.
+         Location: /tmp/event-02-red-copy/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTerminationTest.kt line 5
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 14s
+4 actionable tasks: 4 executed

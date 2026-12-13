@@ -51,6 +51,15 @@ public data class SessionLimits(
     public val frame: BinaryFrameLimits = BinaryFrameLimits(),
     public val maxPendingRequests: Int = 256,
     public val requestTimeoutMillis: Long = 30_000,
+    /**
+     * Notifications this session buffers for a caller that has not read them yet, accepted from 1 to
+     * 65536 and defaulting to 64. A plain `events.subscribe` reads through that queue, so a caller
+     * that falls this far behind ends its subscription instead of losing events silently, and
+     * resynchronizes by reconnecting. This bound only decides how much this SDK buffers. Core's own
+     * plain backlog is separate and its `missed` notification arrives when Core falls behind, which
+     * this setting neither causes nor prevents.
+     */
+    public val maxQueuedNotifications: Int = DEFAULT_QUEUED_NOTIFICATIONS,
     /** Bytes a channel stream buffers for a caller that is not reading; one frame is always accepted. */
     public val maxBufferedStreamBytes: Int = CORE_STREAM_BACKLOG_BYTES,
 ) {
@@ -58,11 +67,16 @@ public data class SessionLimits(
         require(maxPendingRequests in 1..MAX_PENDING_REQUESTS)
         require(requestTimeoutMillis > 0)
         require(maxBufferedStreamBytes in 1..MAX_BUFFERED_STREAM_BYTES)
+        require(maxQueuedNotifications in 1..MAX_QUEUED_NOTIFICATIONS)
     }
 
     public companion object {
         /** Core's own slow-consumer backlog threshold, from the pinned wire specification. */
         public const val CORE_STREAM_BACKLOG_BYTES: Int = 4 * 1024 * 1024
+
+        /** Notifications a session buffers by default for a caller that has not read them yet. */
+        public const val DEFAULT_QUEUED_NOTIFICATIONS: Int = 64
+        private const val MAX_QUEUED_NOTIFICATIONS: Int = 65_536
         private const val MAX_BUFFERED_STREAM_BYTES: Int = 64 * 1024 * 1024
     }
 }
@@ -79,6 +93,20 @@ public open class SessionException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+/**
+ * A plain-mode connection became notification-only, so this operation is unavailable on it.
+ *
+ * The pinned contract says a plain connection that carried `events.subscribe` "then carries only
+ * notifications": Core reads and discards later request lines, so a call sent now would hang until
+ * its timeout and report an unknown outcome even though Core never ran it. Open a framed session
+ * for calls, and close the session to end its subscription, because plain mode has no unsubscribe.
+ * A call already written when the subscribe reply arrives is failed with this type at once, because
+ * Core reads plain lines one at a time and that call cannot be answered either.
+ */
+public class PlainSubscriptionOwnsConnectionException(
+    message: String,
+) : SessionException(message)
 
 /** A pinned method whose direct call this session refuses before anything is sent. */
 public class UnsupportedRpcMethodException(
@@ -156,7 +184,7 @@ public class HerdrSession private constructor(
     private val transportCloseLock = Mutex()
     private val pending = mutableMapOf<Long, PendingRequest>()
     private val streamOpenRequests = mutableMapOf<Long, String>()
-    private val notifications = Channel<JsonObject>(capacity = MAX_QUEUED_NOTIFICATIONS)
+    private val notifications = Channel<JsonObject>(capacity = limits.maxQueuedNotifications)
 
     @Volatile
     private var channels: Map<UInt, ChannelStream> = emptyMap()
@@ -165,6 +193,14 @@ public class HerdrSession private constructor(
     private var switchAfterId: Long? = null
     private var terminalCause: Throwable? = null
     private var connectionEstablished = false
+
+    /** The failure that closed this session, or null while it is open. */
+    @Volatile
+    private var closedCause: Throwable? = null
+
+    /** A plain-mode `events.subscribe` succeeded: this connection carries notifications only. */
+    @Volatile
+    private var plainSubscriptionOwnsConnection = false
     private var transportClosed = false
     private val transportCloseFailures = mutableListOf<Throwable>()
 
@@ -223,6 +259,14 @@ public class HerdrSession private constructor(
 
     /** Waits for the next server notification. Queue overflow fails the session rather than dropping messages. */
     public suspend fun receiveNotification(): JsonObject = notifications.receive()
+
+    /** Whether the session ended, so no call, stream, or subscription can continue. */
+    public val isClosed: Boolean
+        get() = closedCause != null
+
+    /** The failure that closed this session, for a caller that has to report why work stopped. */
+    internal val closeCause: Throwable?
+        get() = closedCause
 
     /** Closes the session, completes pending calls, and reports transport shutdown failure. */
     public suspend fun close() {
@@ -302,6 +346,12 @@ public class HerdrSession private constructor(
     ): Pair<Long, PendingRequest> =
         stateLock.withLock {
             ensureOpen()
+            if (plainSubscriptionOwnsConnection) {
+                throw PlainSubscriptionOwnsConnectionException(
+                    "This plain-mode connection carries only event notifications after events.subscribe; " +
+                        "Core ignores calls on it. Open a framed session for calls.",
+                )
+            }
             if (pending.size >= limits.maxPendingRequests) sessionFailure("Pending RPC limit reached")
             if (switchToFramed && phase != Phase.PLAIN) sessionFailure("Session is not in plain mode")
             if (nextId == Long.MAX_VALUE) sessionFailure("RPC request ID space exhausted")
@@ -506,15 +556,19 @@ public class HerdrSession private constructor(
                 (payload[offset + 1].toUByte().toUInt() shl BITS_PER_BYTE)
         ).toUShort()
 
+    /** Registers the channel [method] opened, and returns whether it made a plain connection notification-only. */
     private fun openChannel(
         method: String,
         result: JsonElement?,
         policy: ChannelPolicy,
-    ) {
+    ): Boolean {
         val reply = result as? JsonObject ?: sessionFailure("$method returned no object")
         val field = reply["channel"]
         if (field == null || field is JsonNull) {
-            if (policy == ChannelPolicy.WHEN_PRESENT && phase != Phase.FRAMED) return
+            if (policy == ChannelPolicy.WHEN_PRESENT && phase != Phase.FRAMED) {
+                plainSubscriptionOwnsConnection = true
+                return true
+            }
             sessionFailure("$method returned no channel")
         }
         val primitive = field as? JsonPrimitive ?: sessionFailure("$method returned no channel")
@@ -533,6 +587,26 @@ public class HerdrSession private constructor(
                         automaticInput = method == ATTACH_METHOD && confirmsAutomaticInput(reply),
                     )
             )
+        return false
+    }
+
+    /**
+     * Fails every request still pending when a plain subscription took over the connection, except
+     * the subscribe reply being routed. Core reads plain lines one at a time, so a request still
+     * pending here was written after the subscribe line and is never answered. Failing it now is the
+     * honest outcome; waiting would end in a timeout that claims the call's outcome is unknown.
+     */
+    private fun failCallsDiscardedByPlainSubscription(answeredId: Long) {
+        val discarded = pending.filterKeys { it != answeredId }
+        discarded.values.forEach {
+            it.response.completeExceptionally(
+                PlainSubscriptionOwnsConnectionException(
+                    "This call was written after events.subscribe on a plain-mode connection, which " +
+                        "Core then turns notification-only, so Core discarded it unanswered.",
+                ),
+            )
+        }
+        streamOpenRequests.keys.removeAll(discarded.keys)
     }
 
     /**
@@ -591,7 +665,14 @@ public class HerdrSession private constructor(
     private suspend fun processMessage(text: String) {
         when (val message = parseMessage(text)) {
             is IncomingMessage.Notification -> {
-                if (notifications.trySend(message.envelope).isFailure) sessionFailure("Core notification queue is full")
+                if (notifications.trySend(message.envelope).isFailure) {
+                    sessionFailure(
+                        "Core filled the session's notification queue at its " +
+                            "maxQueuedNotifications=${limits.maxQueuedNotifications} limit; read " +
+                            "notifications as they arrive, or raise the limit, because a plain " +
+                            "subscription that falls behind ends here",
+                    )
+                }
             }
 
             is IncomingMessage.Response -> {
@@ -666,7 +747,12 @@ public class HerdrSession private constructor(
         if (phase == Phase.CLOSED) return null
         settleModeSwitch(response)
         streamOpenRequests.remove(response.id)?.let { method ->
-            if (response.error == null) openChannel(method, response.result, STREAM_METHODS.getValue(method))
+            if (
+                response.error == null &&
+                openChannel(method, response.result, STREAM_METHODS.getValue(method))
+            ) {
+                failCallsDiscardedByPlainSubscription(response.id)
+            }
         }
         return pending[response.id]?.let { request ->
             val routed =
@@ -773,6 +859,7 @@ public class HerdrSession private constructor(
         if (phase == Phase.CLOSED) return false
         phase = Phase.CLOSED
         terminalCause = cause
+        closedCause = cause
         pending.values.forEach { it.response.completeExceptionally(cause) }
         pending.clear()
         channels.values.forEach { it.sessionEnded(cause) }
@@ -837,16 +924,18 @@ public class HerdrSession private constructor(
         error: Exception,
         requestMayHaveBeenSent: Boolean,
     ): Exception =
-        if (!requestMayHaveBeenSent || error is RpcOutcomeUnknownException) {
-            error
-        } else {
-            RpcOutcomeUnknownException(method, error)
+        when {
+            !requestMayHaveBeenSent || error is RpcOutcomeUnknownException -> error
+
+            // Raised only for a request Core provably discarded, so the outcome is known, not unknown.
+            error is PlainSubscriptionOwnsConnectionException -> error
+
+            else -> RpcOutcomeUnknownException(method, error)
         }
 
     private fun sessionFailure(message: String): Nothing = throw SessionException(message)
 
     public companion object {
-        private const val MAX_QUEUED_NOTIFICATIONS = 64
         private const val SUPPORTED_GENERATION = 1
         private const val RECEIVE_BUFFER_BYTES = 8192
         private const val RESIZE_PAYLOAD_BYTES = 4

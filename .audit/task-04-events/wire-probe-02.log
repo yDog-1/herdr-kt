@@ -1,0 +1,26 @@
+root /tmp/herdr-events02-probe-4ivnlltu
+session evt02-probe-d59d3e62abac323f
+binary /tmp/herdr-core-official-0123.V2SilE/herdr-core
+version hc 0.1.23
+server start 0 pid 831896
+plain hello framed False
+plain subscribe result {"channel": null, "seq": 0, "terminals": []}
+plain subscribe channel field None
+run on the other connection {"address": "t1", "argv": ["sh", "-c", "sleep 30"], "cols": 200, "created_ms": 1797187019725, "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "die_with_parent": false, "exit_code": null, "finished_ms": null, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 831917, "reason": null, "reported": false, "rm": false, "rows": 120, "screen": "exact", "signal": null, "state": "live", "status": null, "status_ms": null, "template": null, "title": "", "turn": 0}
+plain notification {"jsonrpc": "2.0", "method": "event", "params": {"data": {"address": "t1", "argv": ["sh", "-c", "sleep 30"], "cols": 200, "created_ms": 1797187019725, "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "die_with_parent": false, "exit_code": null, "finished_ms": null, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 831917, "reason": null, "reported": false, "rm": false, "rows": 120, "screen": "exact", "signal": null, "state": "live", "status": null, "status_ms": null, "template": null, "title": "", "turn": 0}, "seq": 1, "terminal": "t1", "type": "created"}}
+plain notification {"jsonrpc": "2.0", "method": "event", "params": {"data": {"argv": ["sleep", "30"], "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "name": "sleep", "pid": 831917}, "seq": 2, "terminal": "t1", "type": "foreground"}}
+plain reply to the call sent after subscribe False
+plain notifications after the call ['event', 'heartbeat']
+framed hello framed True
+framed subscribe result {"channel": 1, "seq": 2, "terminals": [{"address": "t1", "argv": ["sh", "-c", "sleep 30"], "cols": 200, "created_ms": 1797187019725, "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "die_with_parent": false, "exit_code": null, "finished_ms": null, "foreground": {"argv": ["sleep", "30"], "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "name": "sleep", "pid": 831917}, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 831917, "reason": null, "reported": false, "rm": false, "rows": 120, "screen": "exact", "signal": null, "state": "live", "status": null, "status_ms": null, "template": null, "title": "", "turn": 0}]}
+framed call reply beside the subscription {"id": 3, "jsonrpc": "2.0", "result": {"hidden_finished": 0, "machines": [], "terminals": [{"address": "t1", "argv": ["sh", "-c", "sleep 30"], "cols": 200, "created_ms": 1797187019725, "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "die_with_parent": false, "exit_code": null, "finished_ms": null, "foreground": {"argv": ["sleep", "30"], "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "name": "sleep", "pid": 831917}, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 831917, "reason": null, "reported": false, "rm": false, "rows": 120, "screen": "exact", "signal": null, "state": "live", "status": null, "status_ms": null, "template": null, "title": "", "turn": 0}]}}
+event channel close echo b''
+snapshot seq before restart 2
+server restart 0 {"core":{"id":"2ad793f95af6c2625ddeb0d3ddd420c1","name":"nixos"},"finished":0,"holder":{"current":true,"instance":"a5e262013ffa9e3e1a4c33371172f676","pid":831909,"terminals":1},"holders":[{"current":true,"instance":"a5e262013ffa9e3e1a4c33371172f676","pid":831909,"terminals":1}],"installed_by":null,"keeps_running_after_logout":null,"live":1,"logout_linger_user":null,"pid":832061,"uptime_ms":8,"version":"0.1.23"}
+old connection after restart core closed the connection
+snapshot after restart {"channel": null, "seq": 0, "terminals": [{"address": "t1", "argv": ["sh", "-c", "sleep 30"], "cols": 200, "created_ms": 1797187019725, "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "die_with_parent": false, "exit_code": null, "finished_ms": null, "foreground": {"argv": ["sleep", "30"], "cwd": "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events", "name": "sleep", "pid": 831917}, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 831917, "reason": null, "reported": false, "rm": false, "rows": 120, "screen": "exact", "signal": null, "state": "live", "status": null, "status_ms": null, "template": null, "title": "", "turn": 0}]}
+seq restarted with the process True before 2 after 0
+the restarted core still lists the terminal ['t1']
+server stop 0 {"stopped":true}
+server pid 831896 exited True
+removed /tmp/herdr-events02-probe-4ivnlltu exists False

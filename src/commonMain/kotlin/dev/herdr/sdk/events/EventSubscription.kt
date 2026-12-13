@@ -9,6 +9,7 @@ import dev.herdr.sdk.rpc.generated.OptionalNullable
 import dev.herdr.sdk.session.ChannelEvent
 import dev.herdr.sdk.session.ChannelStream
 import dev.herdr.sdk.session.HerdrSession
+import dev.herdr.sdk.session.PlainSubscriptionOwnsConnectionException
 import dev.herdr.sdk.session.SessionException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,12 +33,18 @@ internal fun interface NotificationSource {
  *
  * A caller that stops receiving is bounded, not queued forever. On a framed subscription, withheld
  * credit stops Core once the starting window is spent. On a plain one, the session holds a bounded
- * notification queue and fails the session when a caller lets it fill, so read a plain subscription
- * as it arrives.
+ * notification queue and ends the subscription when a caller lets it fill, so read a plain
+ * subscription as it arrives.
+ *
+ * The subscription ends when Core closes its channel or the connection ends. [receive] then throws
+ * a [SubscriptionEndedException] carrying the [SubscriptionEnd]. A subscription never resynchronizes
+ * itself: the pinned contract restarts `seq` with each Core process and has the client take a fresh
+ * snapshot after reconnecting, so connect a new session and subscribe again.
  */
 public class EventSubscription internal constructor(
     private val source: NotificationSource,
     private val closeAction: (suspend () -> Unit)?,
+    private val sessionClosed: () -> Boolean,
     initialSnapshot: EventSnapshot,
 ) {
     private val decoder = EventNotificationDecoder()
@@ -55,9 +62,16 @@ public class EventSubscription internal constructor(
      * Waits for the next notification: an event, a heartbeat, a missed snapshot, or an unknown
      * method. Events at or below the applied sequence are consumed here, not returned.
      *
-     * @throws SessionException when Core sends a malformed notification, closes the subscription
-     * channel, or the session ends. Reconnect and subscribe again after a closed channel; the SDK
-     * does not resynchronize a subscription by itself.
+     * @throws SubscriptionEndedException when Core closes the subscription channel or the session
+     * ends, with the reason and, for a lost connection, the failure that ended it. Reconnect and
+     * subscribe again for a fresh snapshot; the SDK does not resynchronize a subscription by itself.
+     * @throws SessionException when this subscription's own read fails and the session stays open: a
+     * known event missing a pinned field, or an event line over the session's limit on a framed
+     * channel. A malformed JSON-RPC envelope or an oversized plain-mode line ends the session
+     * instead, and surfaces as a [SubscriptionEndedException] like any other session end.
+     *
+     * The pin reports lost events as a [MissedNotification], not as a failure, so handle that
+     * notification before reading a failure as lost events.
      */
     public suspend fun receive(): EventNotification = receiveLock.withLock { nextAccepted() }
 
@@ -71,12 +85,23 @@ public class EventSubscription internal constructor(
     /**
      * Ends a framed subscription: sends an empty CLOSE on the event channel and returns once Core
      * answers. Calling it again, or after Core already closed the channel, returns without sending
-     * another frame. On a plain-mode connection there is no channel to close, and the subscription
-     * ends with the connection instead.
+     * another frame. The events contract has no plain-mode unsubscribe and Core ties the
+     * subscription to its connection, so a plain subscription has nothing to send: this throws
+     * [PlainSubscriptionOwnsConnectionException] rather than returning as if the subscription were
+     * over. Close the session instead. Once the session has ended, a subscription of either mode has
+     * nothing left to close, and this returns without rethrowing the failure that ended the session.
      */
     public suspend fun close() {
-        closeAction?.invoke()
+        if (sessionClosed()) return
+        val action = closeAction ?: throw plainCloseUnsupported()
+        action()
     }
+
+    private fun plainCloseUnsupported(): PlainSubscriptionOwnsConnectionException =
+        PlainSubscriptionOwnsConnectionException(
+            "A plain-mode events subscription has no channel to close and no unsubscribe; " +
+                "close the session, which ends the subscription with its connection.",
+        )
 
     /**
      * Whether [notification] reaches the caller. A heartbeat and a missed snapshot always do, an
@@ -119,10 +144,12 @@ public class EventSubscription internal constructor(
  * The pinned `events.subscribe` call, with its result typed by the generated binding.
  *
  * Prefer framed mode. In framed mode the reply names an event channel and this session routes it:
- * no other RPC may use that channel, and credit is granted for every notification read, so a
- * subscription keeps receiving past Core's starting 256 KiB window. In plain mode the connection
- * then carries notifications only, and no framed call survives it; the subscription reads them
- * through the session's notification queue.
+ * no other RPC may use that channel, credit is granted for every notification read, so a
+ * subscription keeps receiving past Core's starting 256 KiB window, and calls on channel 0 keep
+ * working beside it. In plain mode the connection then carries notifications only: the
+ * subscription reads them through the session's notification queue, and the session refuses every
+ * later call with [PlainSubscriptionOwnsConnectionException] instead of sending one Core would
+ * discard.
  */
 public object Events {
     /**
@@ -157,14 +184,20 @@ public object Events {
         val snapshot = EventSnapshot(reply.seq, reply.terminals)
         val channel = (reply.channel as? OptionalNullable.Value)?.value
         return if (channel == null) {
-            EventSubscription(SessionNotificationSource(session), closeAction = null, initialSnapshot = snapshot)
+            EventSubscription(
+                SessionNotificationSource(session),
+                closeAction = null,
+                sessionClosed = session::isClosed,
+                initialSnapshot = snapshot,
+            )
         } else {
             val stream =
                 session.stream(channel)
                     ?: throw SessionException("The session did not register event channel $channel")
             EventSubscription(
-                ChannelNotificationSource(stream, session.jsonLineLimits),
+                ChannelNotificationSource(stream, session, session.jsonLineLimits),
                 closeAction = stream::close,
+                sessionClosed = session::isClosed,
                 initialSnapshot = snapshot,
             )
         }
@@ -189,6 +222,7 @@ private fun <K, V> Map<K, V>.orOmitted(): Optional<Map<K, V>> =
 /** Reads JSON lines Core sends on the subscription's framed channel; the stream credits what it read. */
 private class ChannelNotificationSource(
     private val channel: ChannelStream,
+    private val session: HerdrSession,
     limits: JsonLineLimits,
 ) : NotificationSource {
     private val codec = JsonLineCodec(limits)
@@ -197,10 +231,16 @@ private class ChannelNotificationSource(
     override suspend fun next(): JsonObject {
         while (true) {
             lines.removeFirstOrNull()?.let { return parse(it) }
-            when (val event = channel.receive()) {
+            val event =
+                try {
+                    channel.receive()
+                } catch (failure: SessionException) {
+                    throw endedIfSessionOver(session, failure)
+                }
+            when (event) {
                 is ChannelEvent.Data -> feed(event.bytes)
                 is ChannelEvent.Resize -> Unit
-                is ChannelEvent.Closed -> throw SessionException("Core closed the event subscription channel")
+                is ChannelEvent.Closed -> throw SubscriptionEndedException(SubscriptionEnd.ClosedByCore(event.reason))
             }
         }
     }
@@ -232,5 +272,24 @@ private class ChannelNotificationSource(
 private class SessionNotificationSource(
     private val session: HerdrSession,
 ) : NotificationSource {
-    override suspend fun next(): JsonObject = session.receiveNotification()
+    override suspend fun next(): JsonObject =
+        try {
+            session.receiveNotification()
+        } catch (failure: SessionException) {
+            throw endedIfSessionOver(session, failure)
+        }
 }
+
+/**
+ * Turns the session's own failure into the ending a caller can act on, and leaves every other
+ * failure as it is: a malformed line or an over-full stream buffer is not the subscription ending.
+ */
+private fun endedIfSessionOver(
+    session: HerdrSession,
+    failure: SessionException,
+): SessionException =
+    if (session.isClosed) {
+        SubscriptionEndedException(SubscriptionEnd.SessionEnded(session.closeCause ?: failure), failure)
+    } else {
+        failure
+    }
