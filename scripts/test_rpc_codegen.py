@@ -1012,9 +1012,9 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertIn("        display: Optional<Display> = Optional.Omitted,", source)
         self.assertIn("        payload: JsonElement,", source)
         self.assertIn("        fallback: Display?,", source)
-        self.assertIn("private fun encodeEdit(", source)
+        self.assertIn("internal fun encodeEdit(", source)
         self.assertIn('put("old", JsonPrimitive(value.old))', source)
-        self.assertIn("private fun encodeDisplay(", source)
+        self.assertIn("internal fun encodeDisplay(", source)
         self.assertIn('value.fg.writeTo("fg", this) { JsonPrimitive(it) }', source)
         self.assertIn("value.additionalProperties.forEach { (key, item) -> put(key, item) }", source)
         self.assertIn("buildJsonArray { edits.forEach { add(encodeEdit(it)) } }", source)
@@ -1073,7 +1073,7 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertIn("public data class SampleGetOptions(", source)
         self.assertIn("        options: Optional<SampleGetOptions> = Optional.Omitted,", source)
         self.assertIn('private fun decodeSampleResultSize(element: JsonElement): SampleResultSize', source)
-        self.assertIn("private fun encodeSampleGetOptions(", source)
+        self.assertIn("internal fun encodeSampleGetOptions(", source)
 
         collision = descriptor_document(
             schemas={

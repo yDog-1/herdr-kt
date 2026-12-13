@@ -1959,7 +1959,7 @@ private fun encodeChildren(value: Children): JsonElement {
     return JsonPrimitive(word)
 }
 
-private fun encodeDisplay(value: Display): JsonObject =
+internal fun encodeDisplay(value: Display): JsonObject =
     buildJsonObject {
         value.additionalProperties.forEach { (key, item) -> put(key, item) }
         value.bg.writeTo("bg", this) { JsonPrimitive(it) }
@@ -1968,7 +1968,7 @@ private fun encodeDisplay(value: Display): JsonObject =
         value.fg.writeTo("fg", this) { JsonPrimitive(it) }
     }
 
-private fun encodeEdit(value: Edit): JsonObject =
+internal fun encodeEdit(value: Edit): JsonObject =
     buildJsonObject {
         value.additionalProperties.forEach { (key, item) -> put(key, item) }
         put("old", JsonPrimitive(value.old))
@@ -1985,7 +1985,7 @@ private fun encodeIdleOrWorking(value: IdleOrWorking): JsonElement {
     return JsonPrimitive(word)
 }
 
-private fun encodeInitialSize(value: InitialSize): JsonObject =
+internal fun encodeInitialSize(value: InitialSize): JsonObject =
     buildJsonObject {
         value.additionalProperties.forEach { (key, item) -> put(key, item) }
         put("cols", JsonPrimitive(value.cols))

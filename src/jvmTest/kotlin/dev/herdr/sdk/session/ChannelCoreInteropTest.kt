@@ -145,6 +145,7 @@ private suspend fun readChannelUntil(
         while (!received.contains(expected)) {
             when (val event = stream.receive()) {
                 is ChannelEvent.Data -> received.append(event.bytes.decodeToString())
+                is ChannelEvent.Resize -> Unit
                 is ChannelEvent.Closed -> error("Core closed the channel before '$expected': ${event.reason?.reason}")
             }
         }
@@ -166,6 +167,10 @@ private suspend fun readChannelToEnd(stream: ChannelStream): StreamEnd {
             when (val event = stream.receive()) {
                 is ChannelEvent.Data -> {
                     received.append(event.bytes.decodeToString())
+                }
+
+                is ChannelEvent.Resize -> {
+                    Unit
                 }
 
                 is ChannelEvent.Closed -> {

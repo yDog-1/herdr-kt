@@ -1170,8 +1170,10 @@ def render_decoder(model_name, model):
 
 
 def render_encoder(model):
+    # Encoders stay inside the module so the session can reuse the schema-derived form. A terminal
+    # FACTS frame carries the same `Display` object that `terminal.attach` takes as a parameter.
     lines = [
-        f"private fun {encoder_name(model.kotlin_name)}"
+        f"internal fun {encoder_name(model.kotlin_name)}"
         f"(value: {model.kotlin_name}): JsonObject =",
         "    buildJsonObject {",
         "        value.additionalProperties.forEach { (key, item) -> put(key, item) }",

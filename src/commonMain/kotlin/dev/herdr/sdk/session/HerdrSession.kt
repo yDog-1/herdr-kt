@@ -42,6 +42,7 @@ import kotlin.time.TimeSource
 
 private const val MAX_PENDING_REQUESTS = 4096
 private val JSON_INTEGER = Regex("-?(0|[1-9][0-9]*)")
+private const val BITS_PER_BYTE: Int = 8
 
 /** Resource limits for a single RPC session. */
 public data class SessionLimits(
@@ -81,13 +82,6 @@ public open class SessionException(
 /** A pinned method whose direct call this session refuses before anything is sent. */
 public class UnsupportedRpcMethodException(
     public val method: String,
-    message: String,
-) : SessionException(message)
-
-/** A pinned capability this session cannot honor, refused before anything is sent. */
-public class UnsupportedRpcFeatureException(
-    public val method: String,
-    public val feature: String,
     message: String,
 ) : SessionException(message)
 
@@ -208,7 +202,6 @@ public class HerdrSession private constructor(
         UnsupportedRpcMethods.reasons[method]?.let { reason ->
             throw UnsupportedRpcMethodException(method, "$method is not callable directly: $reason")
         }
-        rejectUnsupportedFeature(method, params)
         return callInternal(method, params, timeoutMillis, switchToFramed = false, deadline = deadline)
     }
 
@@ -428,54 +421,56 @@ public class HerdrSession private constructor(
     }
 
     private suspend fun routeFrame(frame: BinaryFrame) {
-        when {
-            frame.channel == RPC_CHANNEL && frame.kind == DATA_KIND -> {
-                processMessage(frame.payload.decodeToString(throwOnInvalidSequence = true))
-            }
+        // Channel 0 carries JSON-RPC both ways; the pinned Core sends no stream frame there.
+        if (frame.channel == RPC_CHANNEL) {
+            if (frame.kind == DATA_KIND) processMessage(frame.payload.decodeToString(throwOnInvalidSequence = true))
+            return
+        }
+        when (frame.kind.toInt()) {
+            FrameKind.DATA -> deliverStreamData(frame)
 
-            frame.kind == DATA_KIND -> {
-                deliverStreamData(frame)
-            }
+            FrameKind.RESIZE -> deliverStreamResize(frame)
 
-            frame.kind == CLOSE_KIND -> {
-                deliverStreamClose(frame)
-            }
+            FrameKind.CLOSE -> deliverStreamClose(frame)
+
+            // CREDIT, FOCUS, FACTS and AUTOMATIC_INPUT travel viewer to Core, never toward a client.
+            else -> Unit
         }
     }
 
     private suspend fun deliverStreamData(frame: BinaryFrame) {
         val stream =
             channels[frame.channel]
-                ?: sessionFailure("Core sent DATA on unregistered channel ${frame.channel}")
+                ?: sessionFailure("Core sent data on unregistered channel ${frame.channel}")
         stream.deliverData(frame.payload)
     }
 
+    private suspend fun deliverStreamResize(frame: BinaryFrame) {
+        val stream =
+            channels[frame.channel]
+                ?: sessionFailure("Core sent a resize on unregistered channel ${frame.channel}")
+        if (frame.payload.size != RESIZE_PAYLOAD_BYTES) {
+            sessionFailure("Core sent a resize of ${frame.payload.size} bytes, not $RESIZE_PAYLOAD_BYTES")
+        }
+        stream.deliverResize(
+            cols = littleEndianUShort(frame.payload, 0),
+            rows = littleEndianUShort(frame.payload, 2),
+        )
+    }
+
     private suspend fun deliverStreamClose(frame: BinaryFrame) {
-        // Channel 0 carries JSON-RPC; the pinned Core ignores a close there and never sends one.
-        if (frame.channel == RPC_CHANNEL) return
         val stream = channels[frame.channel] ?: sessionFailure("Core closed unregistered channel ${frame.channel}")
         stream.deliverClose(parseCloseReason(frame.payload))
     }
 
-    /**
-     * Refuses a pinned option this session cannot honour yet, before anything reaches Core. An
-     * observer that opts into RESIZE would get paints with no grid updates, because this session does
-     * not route RESIZE frames onto its streams.
-     */
-    private fun rejectUnsupportedFeature(
-        method: String,
-        params: JsonObject,
-    ) {
-        if (method != ATTACH_METHOD) return
-        val optIn = params["resize_notifications"] as? JsonPrimitive
-        if (optIn != null && !optIn.isString && optIn.content == "true") {
-            throw UnsupportedRpcFeatureException(
-                method,
-                "resize_notifications",
-                "$method cannot request resize_notifications: this session does not route RESIZE frames",
-            )
-        }
-    }
+    private fun littleEndianUShort(
+        payload: ByteArray,
+        offset: Int,
+    ): UShort =
+        (
+            payload[offset].toUByte().toUInt() or
+                (payload[offset + 1].toUByte().toUInt() shl BITS_PER_BYTE)
+        ).toUShort()
 
     private fun openChannel(
         method: String,
@@ -801,9 +796,9 @@ public class HerdrSession private constructor(
         private const val MAX_QUEUED_NOTIFICATIONS = 64
         private const val SUPPORTED_GENERATION = 1
         private const val RECEIVE_BUFFER_BYTES = 8192
+        private const val RESIZE_PAYLOAD_BYTES = 4
         private const val RPC_CHANNEL = 0u
         private val DATA_KIND = FrameKind.DATA.toUByte()
-        private val CLOSE_KIND = FrameKind.CLOSE.toUByte()
         private val JSON_RPC_VERSION = JsonPrimitive("2.0")
 
         private const val ATTACH_METHOD = "terminal.attach"

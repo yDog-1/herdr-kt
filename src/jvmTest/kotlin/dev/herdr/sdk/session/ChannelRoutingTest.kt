@@ -319,30 +319,6 @@ class ChannelRoutingTest {
         }
 
     @Test
-    fun refusesAnOptInThisSessionCannotHonour(): Unit =
-        runBlocking {
-            val transport =
-                ScriptedTransport { request, _ ->
-                    when (val method = request.methodName()) {
-                        "hello" -> plainResult(request.requestId(), helloResult(framed = true))
-                        else -> error("unexpected RPC $method")
-                    }
-                }
-            val session = HerdrSession.connect(transport, framed = true)
-            try {
-                val failure =
-                    assertFailsWith<UnsupportedRpcFeatureException> {
-                        session.call("terminal.attach", attachParams(resizeNotifications = true))
-                    }
-                assertEquals("terminal.attach", failure.method)
-                assertEquals("resize_notifications", failure.feature)
-                assertFalse(transport.sentMethods.contains("terminal.attach"), "the refusal must precede the request")
-            } finally {
-                session.close()
-            }
-        }
-
-    @Test
     fun rejectsACloseOnAChannelNoStreamOwns(): Unit =
         runBlocking {
             val transport =
@@ -555,14 +531,8 @@ private fun JsonObject.terminalChannel(): Int =
         else -> error("unexpected terminal")
     }
 
-private fun attachParams(
-    terminal: String = "t1",
-    resizeNotifications: Boolean = false,
-): JsonObject =
-    Json
-        .parseToJsonElement(
-            """{"cols":80,"rows":24,"terminal":"$terminal","resize_notifications":$resizeNotifications}""",
-        ).jsonObject
+private fun attachParams(terminal: String = "t1"): JsonObject =
+    Json.parseToJsonElement("""{"cols":80,"rows":24,"terminal":"$terminal"}""").jsonObject
 
 private fun messagesOf(failure: Throwable): String =
     generateSequence(failure) { it.cause }

@@ -1,0 +1,8 @@
+TerminalFrameRoutingTest[jvm] > acceptsTheResizeOptInAndRoutesTheGrid[jvm] FAILED
+TerminalFrameRoutingTest[jvm] > keepsAResizeThatFollowsDataAlreadyQueued[jvm] FAILED
+TerminalFrameRoutingTest[jvm] > rejectsAResizeOfTheWrongLength[jvm] FAILED
+TerminalFrameRoutingTest[jvm] > rejectsResizeOnAChannelNoStreamOwns[jvm] FAILED
+TerminalFrameRoutingTest[jvm] > routesResizeToItsStreamInWireOrder[jvm] FAILED
+10 tests completed, 5 failed
+> Task :jvmTest FAILED
+BUILD FAILED in 5s

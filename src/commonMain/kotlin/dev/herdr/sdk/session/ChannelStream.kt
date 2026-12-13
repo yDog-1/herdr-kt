@@ -1,5 +1,8 @@
 package dev.herdr.sdk.session
 
+import dev.herdr.sdk.rpc.generated.Display
+import dev.herdr.sdk.rpc.generated.OptionalNullable
+import dev.herdr.sdk.rpc.generated.encodeDisplay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
@@ -9,9 +12,16 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 
+private const val LOW_BYTE_MASK: Int = 0xff
+private const val BITS_PER_BYTE: Int = 8
+private const val DISPLAY_CELL_VALUES: Int = 2
+
 internal object FrameKind {
     const val DATA: Int = 0
     const val CLOSE: Int = 2
+    const val RESIZE: Int = 3
+    const val FOCUS: Int = 4
+    const val FACTS: Int = 5
 }
 
 /** One event of a logical channel stream. */
@@ -19,6 +29,18 @@ public sealed interface ChannelEvent {
     /** Stream bytes exactly as Core sent them, in wire order. */
     public class Data(
         public val bytes: ByteArray,
+    ) : ChannelEvent
+
+    /**
+     * Core announced the terminal's grid: [cols] and [rows] in cells. Core sends it only when
+     * `terminal.attach` confirmed `resize_notifications: true` for that stream; if the reply said
+     * false, track the size another way, because no replacement paints are injected. A confirmed
+     * observer applies it before the repaint that follows, so handle it before the next
+     * [ChannelEvent.Data]. RESIZE does not consume output credit.
+     */
+    public class Resize(
+        public val cols: UShort,
+        public val rows: UShort,
     ) : ChannelEvent
 
     /**
@@ -43,11 +65,14 @@ public class ChannelCloseReason(
 /**
  * One logical framed channel: an attach stream, or any other channel a pinned reply names.
  *
- * Bytes arrive in wire order through [receive]. A stream the caller stops reading keeps buffering up
- * to [maxBufferedBytes], and one frame is always accepted, so a legal single frame larger than that
- * budget still arrives. Past the budget the stream ends with a [SessionException] rather than growing
- * without limit. Credit accounting is not part of this type yet.
+ * Events arrive in wire order through [receive]: [ChannelEvent.Data], [ChannelEvent.Resize] between
+ * data when Core announces a grid, and one repeated [ChannelEvent.Closed] at the end. A stream the
+ * caller stops reading keeps buffering up to [maxBufferedBytes], and one DATA frame is always
+ * accepted even when it alone is larger, so a legal frame is never lost. Past the budget the stream
+ * ends with a [SessionException] rather than growing without limit. Credit accounting is not part of
+ * this type yet.
  */
+@Suppress("TooManyFunctions")
 public class ChannelStream internal constructor(
     public val channel: UInt,
     private val session: HerdrSession,
@@ -55,7 +80,7 @@ public class ChannelStream internal constructor(
     private val maxBufferedBytes: Int,
 ) {
     private val lock = Mutex()
-    private val queued = ArrayDeque<ByteArray>()
+    private val queued = ArrayDeque<ChannelEvent>()
     private val signal = Channel<Unit>(Channel.CONFLATED)
     private val confirmedClose = CompletableDeferred<Unit>()
     private var bufferedBytes = 0
@@ -70,15 +95,18 @@ public class ChannelStream internal constructor(
     @Volatile
     private var terminalFailure: Throwable? = null
 
-    /** The next event: data in wire order, then one [ChannelEvent.Closed] repeated. */
+    /**
+     * The next event in wire order: data, a grid announcement, and then one [ChannelEvent.Closed]
+     * repeated.
+     */
     public suspend fun receive(): ChannelEvent {
         while (true) {
             lock.withLock {
                 terminalFailure?.let { throw it }
-                val bytes = queued.removeFirstOrNull()
-                if (bytes != null) {
-                    bufferedBytes -= bytes.size
-                    return ChannelEvent.Data(bytes)
+                val event = queued.removeFirstOrNull()
+                if (event != null) {
+                    if (event is ChannelEvent.Data) bufferedBytes -= event.bytes.size
+                    return event
                 }
                 if (ended) return ChannelEvent.Closed(closeReason)
             }
@@ -88,9 +116,59 @@ public class ChannelStream internal constructor(
 
     /** Sends raw bytes as DATA on this channel, as terminal input or another stream's payload. */
     public suspend fun write(bytes: ByteArray) {
+        sendFrame(FrameKind.DATA, bytes)
+    }
+
+    /**
+     * Sends RESIZE for a terminal grid in cells. Core applies it, and gives this viewer size
+     * ownership, only for a non-observing viewer; on an observing stream it changes nothing. Zero
+     * cells leave the grid unchanged while still counting as viewer activity.
+     */
+    public suspend fun resize(
+        cols: UShort,
+        rows: UShort,
+    ) {
+        sendFrame(
+            FrameKind.RESIZE,
+            byteArrayOf(
+                (cols.toInt() and LOW_BYTE_MASK).toByte(),
+                (cols.toInt() shr BITS_PER_BYTE).toByte(),
+                (rows.toInt() and LOW_BYTE_MASK).toByte(),
+                (rows.toInt() shr BITS_PER_BYTE).toByte(),
+            ),
+        )
+    }
+
+    /**
+     * Sends FOCUS: [gained] true when this viewer gained focus, false when it lost it. Core counts
+     * the gain as activity and forwards it to a program that reports focus changes.
+     */
+    public suspend fun focus(gained: Boolean) {
+        sendFrame(FrameKind.FOCUS, byteArrayOf(if (gained) 1 else 0))
+    }
+
+    /**
+     * Sends FACTS: this viewer's own display, so Core can answer the program's display queries. Core
+     * ignores a color that is not `#rrggbb` and drops a frame whose JSON it cannot parse.
+     */
+    public suspend fun displayFacts(facts: Display) {
+        requireDisplayCell(facts.cell)
+        sendFrame(FrameKind.FACTS, encodeDisplay(facts).toString().encodeToByteArray())
+    }
+
+    private fun requireDisplayCell(cell: OptionalNullable<List<UInt>>) {
+        if (cell is OptionalNullable.Value) {
+            require(cell.value.size == DISPLAY_CELL_VALUES) { "Display.cell must hold a width and a height" }
+        }
+    }
+
+    private suspend fun sendFrame(
+        kind: Int,
+        payload: ByteArray,
+    ) {
         terminalFailure?.let { throw it }
         if (lock.withLock { ended || detachStarted }) throw SessionException("Channel $channel is closed")
-        session.writeChannelFrame(channel, FrameKind.DATA.toUByte(), bytes)
+        session.writeChannelFrame(channel, kind.toUByte(), payload)
     }
 
     /**
@@ -143,10 +221,10 @@ public class ChannelStream internal constructor(
         val overflow =
             lock.withLock {
                 if (ended) return
-                if (queued.isNotEmpty() && bufferedBytes + bytes.size > maxBufferedBytes) {
+                if (bufferedBytes > 0 && bufferedBytes + bytes.size > maxBufferedBytes) {
                     true
                 } else {
-                    queued.addLast(bytes)
+                    queued.addLast(ChannelEvent.Data(bytes))
                     bufferedBytes += bytes.size
                     false
                 }
@@ -156,6 +234,18 @@ public class ChannelStream internal constructor(
         } else {
             signal.trySend(Unit)
         }
+    }
+
+    /** Called by the receive loop for RESIZE on this channel; it never counts toward the byte budget. */
+    internal suspend fun deliverResize(
+        cols: UShort,
+        rows: UShort,
+    ) {
+        lock.withLock {
+            if (ended) return
+            queued.addLast(ChannelEvent.Resize(cols, rows))
+        }
+        signal.trySend(Unit)
     }
 
     /** Called by the receive loop when Core closes this channel. */

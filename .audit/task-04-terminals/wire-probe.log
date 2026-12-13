@@ -1,0 +1,33 @@
+session probe-term-2808ee0c4cdc2d3d root /tmp/probe-term-7hrpho4o
+hello features ['framed', 'attach', 'events', 'status', 'shell', 'resize_notifications', 'automatic_input', 'restart_environment', 'put_chunks']
+
+=== A: resize from an active viewer ===
+terminal t1 size (80, 24)
+active attach {'automatic_input': True, 'channel': 1, 'resize_notifications': False}
+size after viewer RESIZE: (100, 40)
+
+=== B: observer RESIZE before repaint ===
+observer attach {'automatic_input': True, 'channel': 2, 'resize_notifications': True}
+observer frames: [(2, 3, 4), (2, 0, 274)]
+observer frames after resize: [(2, 3, 4), (2, 0, 267)]
+size after second resize: (90, 30)
+
+=== C: focus makes an older viewer the size leader ===
+  (while waiting for terminal.get: ch=3 kind=0 b'\x18\x1b[!p\x1b[?2026l\x1b[?9l\x1b[?1000l\x1b[?1001l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1005l\x1b[?1006l\x1b[?101')
+  (while waiting for terminal.get: ch=2 kind=3 b'x\x002\x00')
+  (while waiting for terminal.get: ch=2 kind=0 b'\x18\x1b[!p\x1b[?2026l\x1b[?9l\x1b[?1000l\x1b[?1001l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1005l\x1b[?1006l\x1b[?101')
+second attach channel 3 size (120, 50)
+  (while waiting for terminal.get: ch=2 kind=3 b'Z\x00\x1e\x00')
+  (while waiting for terminal.get: ch=2 kind=0 b'\x18\x1b[!p\x1b[?2026l\x1b[?9l\x1b[?1000l\x1b[?1001l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1005l\x1b[?1006l\x1b[?101')
+size after first viewer focus(1): (90, 30)
+size after focus(0): (90, 30)
+
+=== D: FOCUS reaches a program that reports focus (mode 1004) ===
+focus-report bytes: b'^[[I^[[O|\x1b[I\x1b[O|'
+
+=== E: FACTS supply the answers to display queries ===
+  (while waiting for terminal.run: ch=4 kind=2 b'{"exit_code":0,"finished_ms":1797177471622,"reason":"exited","signal":null}')
+answers after FACTS: [(5, 0, b'g'), (5, 0, b'^[]10;rgb:4444/'), (5, 0, b'5555/6666^G^[]11;rgb:1111/2222/3333'), (5, 0, b'^G^[]'), (5, 0, b'12;rgb:7777/888'), (5, 0, b'8/9999^G^[[6;1'), (5, 0, b'4;7t'), (5, 0, b'|\x1b]10;rgb:4444/5555/6666\x07\x1b]11;rgb:1111/2222/3333\x07\x1b]12;rgb:7777/8888/9999\x07\x1b[6;14;7t|'), (5, 2, b'{"exit_code":0,"finished_ms":1797177471627,"reason":"exited","signal":null}')]
+
+=== F: detach ===
+frames after detach: [(1, 2, b'')]
