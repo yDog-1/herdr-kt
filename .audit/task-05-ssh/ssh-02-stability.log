@@ -1,0 +1,12 @@
+=== final stability run 1
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh' is dirty
+BUILD SUCCESSFUL in 19s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+   tests=9 failures=0 skipped=0 time=7.248
+=== final stability run 2
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh' is dirty
+BUILD SUCCESSFUL in 19s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+   tests=9 failures=0 skipped=0 time=7.331

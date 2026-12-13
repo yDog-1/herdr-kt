@@ -1,0 +1,49 @@
+SSH-02 mutation runs
+
+Method: apply one production-code mutation, run only the E2E test that must catch it, record the result, then
+`git checkout -- <path>` and confirm `git diff --quiet <path>` reports no production change. Command shape:
+
+  cd <worktree> && nix develop --command bash -lc 'HERDR_SSH_E2E_CORE=/tmp/herdr-core-official-0123.V2SilE/herdr-core \
+    ./gradlew jvmTest --tests "dev.herdr.sdk.transport.ssh.SshExecCoreInteropTest.<test>" --rerun-tasks --offline'
+
+M1  Accept an unknown host key under REJECT
+    File: src/jvmMain/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransport.kt, JschHostKeyRepository.verify
+    Change: the UNKNOWN branch returns HostKeyRepository.OK instead of reject(observed, UNKNOWN).
+    Test: rejectsAnUnknownHostKeyWithoutTrustingIt
+    Result: FAILED, "Expected an exception of class SshTransportException$HostKeyRejected to be thrown, but was
+    completed successfully". Reverted.
+
+M2  Accept a changed host key under REGISTER_ON_FIRST_USE
+    File: same, the `sameAlgorithm.isNotEmpty()` branch.
+    Change: returns HostKeyRepository.OK instead of reject(observed, CHANGED).
+    Test: rejectsAChangedHostKeyAfterFirstUseUnderEveryPolicy
+    Result: FAILED, same HostKeyRejected assertion. Reverted.
+
+M3  Report an authentication failure as a generic connection failure
+    File: same, connectFailure.
+    Change: always return SshTransportException.ConnectionFailed(failure).
+    Test: rejectsKeyAuthenticationFailureWithoutDisclosingTheCredential
+    Result: FAILED, "Expected ... AuthenticationFailed to be thrown, but was ... ConnectionFailed". Reverted.
+
+M4  A failed connection leaves the session open
+    File: src/commonMain/kotlin/dev/herdr/sdk/session/HerdrSession.kt, terminate.
+    Change: `if (true) return` at the top, so a transport failure never closes the session.
+    Test: releasesAPendingRpcWhenTheServerDisconnects
+    Result: FAILED, the pending RPC never completed: TimeoutCancellationException after 10 s. Reverted.
+
+M5  Cancelling a read leaves the transport open
+    File: SshExecTransport.kt, read().
+    Change: onCancellation = {} instead of ::closeQuietly.
+    Test: cancellingABlockedReadClosesTheTransportWithoutLeakingSessions
+    Result: FAILED, "Expected ... SessionClosed to be thrown, but was TimeoutCancellationException". Reverted.
+
+Earlier mutation attempts, kept because they led to test fixes:
+
+- Hiding EOF in the transport (`read` returning -1 retried) did not fail the disconnection test, because JSch
+  reports a killed session as an IOException and the session still terminates through its catch block.
+- Making the session's receive loop stop silently on `read <= 0` also did not fail it, for the same reason.
+- The first disconnection test called a new RPC after the disconnect, so it only exercised the closed-session
+  guard. It now starts a `terminal.wait` before the disconnect and asserts that the pending call fails.
+- The first cancellation test asserted a second read after `transport.close()`, so it passed for the wrong
+  reason. The assertion now runs before close, and a cancel-time budget check rejects an SDK that ignores the
+  cancel.

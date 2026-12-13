@@ -1,0 +1,40 @@
+
+SshExecCoreInteropTest[jvm] > helloAndDiscoverRunThroughTheDedicatedSshServer[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > firstUseRegistersTheKeyAndLaterConnectionsTrustTheFile[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > rejectsKeyAuthenticationFailureWithoutDisclosingTheCredential[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > framedHelloSwitchesModeThroughTheDedicatedSshServer[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > reportsAServerDisconnectionAndReleasesTheSession[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > cancellingABlockedReadClosesTheTransportWithoutLeakingSessions[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > rejectsAnUnknownHostKeyWithoutTrustingIt[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+SshExecCoreInteropTest[jvm] > cancellingAPendingRpcLeavesTheSessionUsable[jvm] FAILED
+    java.lang.IllegalStateException at SshExecCoreInteropTest.kt:266
+
+9 tests completed, 9 failed
+
+> Task :jvmTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 35s
+5 actionable tasks: 3 executed, 2 up-to-date

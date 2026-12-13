@@ -1,0 +1,8 @@
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 50s
+20 actionable tasks: 20 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+
+result: 302 tests, 0 failures, 0 errors, 42 skipped (pre-existing pinned-Core); SshExecCoreInteropTest 9 tests, 0 skipped, 7.458 s.

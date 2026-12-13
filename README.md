@@ -165,9 +165,21 @@ jump-host authentication are not implemented. Limits and timeouts (`connectTimeo
 are validated in `SshExecConfig`; byte and pending-operation limits are checked before a call starts or
 allocates.
 
-SSH transport support is verified on the JVM on Linux x86-64 with generated ephemeral keys and an embedded SSH
-server. An end-to-end test through a dedicated SSH server to the pinned Core is tracked as SSH-02 in the
-[SSH checklist](docs/progress/05-ssh.md) and is not done yet.
+SSH transport support is verified on the JVM on Linux x86-64 in two layers. Generated ephemeral keys with an
+embedded SSH server cover transport behavior. The E2E layer (SSH-02 in the [SSH checklist](docs/progress/05-ssh.md))
+starts a dedicated OpenSSH server per test, runs `hc connect` through a real login shell to the pinned Core, and
+covers key authentication, host keys, cancellation, and disconnection.
+
+Run the E2E layer with the pinned Core executable and OpenSSH on `PATH`:
+
+```sh
+HERDR_SSH_E2E_CORE=/path/to/pinned/herdr-core ./gradlew check --no-daemon
+```
+
+Set the variable on the Gradle client. A reused Gradle daemon keeps the environment it started with, so pass
+`--no-daemon` or use a fresh `GRADLE_USER_HOME` when the variable changes. Without the variable, or without
+`sshd` and `ssh-keygen`, the nine E2E cases are skipped. The run fails when the executable's SHA-256 is not the
+pinned one; update that test constant together with [upstream.lock](upstream.lock).
 
 ## Run the development checks
 

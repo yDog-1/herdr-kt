@@ -1,0 +1,45 @@
+SshExecCoreInteropTest[jvm] > helloAndDiscoverRunThroughTheDedicatedSshServer[jvm] FAILED
+    dev.herdr.sdk.session.RpcOutcomeUnknownException at SshExecCoreInteropTest.kt:38
+        Caused by: dev.herdr.sdk.session.SessionException at HerdrSession.kt:936
+            Caused by: dev.herdr.sdk.session.SessionException at HerdrSession.kt:936
+
+SshExecCoreInteropTest[jvm] > firstUseRegistersTheKeyAndLaterConnectionsTrustTheFile[jvm] FAILED
+    dev.herdr.sdk.session.RpcOutcomeUnknownException at SshExecCoreInteropTest.kt:282
+        Caused by: dev.herdr.sdk.session.SessionException at SshExecCoreInteropTest.kt:276
+            Caused by: dev.herdr.sdk.session.SessionException at SshExecCoreInteropTest.kt:276
+                Caused by: dev.herdr.sdk.transport.ssh.SshTransportException$SessionClosed at SshExecCoreInteropTest.kt:276
+
+SshExecCoreInteropTest[jvm] > framedHelloSwitchesModeThroughTheDedicatedSshServer[jvm] FAILED
+    dev.herdr.sdk.session.RpcOutcomeUnknownException at SshExecCoreInteropTest.kt:74
+        Caused by: dev.herdr.sdk.session.SessionException at HerdrSession.kt:936
+            Caused by: dev.herdr.sdk.session.SessionException at HerdrSession.kt:936
+
+SshExecCoreInteropTest[jvm] > reportsAServerDisconnectionAndReleasesTheSession[jvm] FAILED
+    dev.herdr.sdk.session.RpcOutcomeUnknownException at SshExecCoreInteropTest.kt:239
+        Caused by: dev.herdr.sdk.session.SessionException at HerdrSession.kt:936
+            Caused by: dev.herdr.sdk.session.SessionException at HerdrSession.kt:936
+
+SshExecCoreInteropTest[jvm] > cancellingABlockedReadClosesTheTransportWithoutLeakingSessions[jvm] FAILED
+    java.lang.AssertionError at SshExecCoreInteropTest.kt:184
+
+SshExecCoreInteropTest[jvm] > cancellingAPendingRpcLeavesTheSessionUsable[jvm] FAILED
+    dev.herdr.sdk.session.RpcOutcomeUnknownException at SshExecCoreInteropTest.kt:276
+        Caused by: dev.herdr.sdk.session.SessionException at SshExecCoreInteropTest.kt:276
+            Caused by: dev.herdr.sdk.session.SessionException at SshExecCoreInteropTest.kt:276
+                Caused by: dev.herdr.sdk.transport.ssh.SshTransportException$SessionClosed at SshExecCoreInteropTest.kt:276
+
+9 tests completed, 7 failed
+
+> Task :jvmTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-ssh/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 4s
+5 actionable tasks: 3 executed, 2 up-to-date

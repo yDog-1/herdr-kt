@@ -114,3 +114,144 @@ approval step in `docs/spec/release.md`.
 
 - SSH-02 (E2E through a dedicated SSH server to the pinned Core): not started, checklist item left unchecked.
 - Android verification of the transport: tracked separately in `docs/progress/05-android.md`.
+
+# SSH-02 evidence
+
+## Requirement
+
+- `docs/spec/testing.md`, Test layers: "E2E | Dedicated SSH server and real Core, key authentication, host keys,
+  and disconnection". `docs/spec/ci.md` lists the "SSH E2E" job.
+- `docs/spec/transports.md`: exec, no PTY, stdout/stdin for the protocol, stderr diagnostics only.
+- `docs/spec/security.md`: always verify host keys, explicit approval or safe first-use, reject changed keys,
+  no credential material in logs/exceptions/artifacts, idempotent shutdown, test isolation with temporary
+  directories, a dedicated `HC_SESSION`, XDG directories, and no real SSH keys or live Core state.
+- SSH-01 covers the transport against an embedded Apache MINA SSHD. SSH-02 closes the real-server gap: real
+  OpenSSH, real key files, a real login shell, and the pinned Core binary.
+
+## Environment
+
+- OS: `Linux nixos 6.18.64 ... x86_64 GNU/Linux`; tested scope is Linux x86-64 only.
+- JDK: OpenJDK 17.0.21.1; Gradle 9.6.1.
+- SSH server: OpenSSH_10.6p2 from the project's `nix develop` shell
+  (`/nix/store/fhydhyv46w7dz1m0jm3bnvbxyim32xh0-openssh-10.6p2/bin/sshd`), with its matching `ssh-keygen`.
+- Core: official Linux x86_64 v0.1.23 executable `/tmp/herdr-core-official-0123.V2SilE/herdr-core`,
+  SHA-256 `10efdba04b80f46be9c13a68fc28f9293084456f778f60c49f1ed0e4e6eedbee`, reports `hc 0.1.23`.
+  The test fails, rather than skips, when `HERDR_SSH_E2E_CORE` names a binary with a different SHA-256.
+- Commands used:
+  `nix develop --command bash -lc 'HERDR_SSH_E2E_CORE=/tmp/herdr-core-official-0123.V2SilE/herdr-core ./gradlew ... --offline --no-daemon -PrpcPython=<nix python with PyYAML>'`.
+  `--no-daemon` is required because a reused Gradle daemon keeps the environment it was started with, so a
+  changed `HERDR_SSH_E2E_CORE` would otherwise not reach the test JVM. `README.md` documents this.
+
+## Harness
+
+`src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/DedicatedSshd.kt` starts one sshd per test:
+
+- temp root under `/tmp/hse-*` (0700) with a generated ed25519 host key and two generated client keys; only the
+  first client key is in `authorized_keys`;
+- `sshd -D -e -f <root>/sshd_config` on a probed free port on 127.0.0.1, log in the temp root. A lost port race
+  (another process takes the probed port) is retried up to 3 times; any other startup failure is reported;
+- `StrictModes no`, `UsePAM no`, publickey only (`AuthenticationMethods publickey`, ed25519 only),
+  `PermitUserEnvironment yes`, `SetEnv HERDR_SSH_E2E_SETENV=<marker>`, `MaxAuthTries 2`;
+- the server host key fingerprint is cross-checked against `ssh-keygen -l -E sha256`, so the expected value
+  comes from OpenSSH, not from the SDK;
+- the remote command is a generated absolute-path wrapper script. The wrapper exits 96 unless the sshd `SetEnv`
+  marker has the exact expected value, writes one known diagnostic line to standard error, then exports
+  `HC_SESSION=test-<16 hex>`, `HOME`, and the five XDG directories under the temp root, then
+  `exec <pinned core> connect`. So the protocol crosses a real login shell, sshd, and real file permissions, and
+  the Core state is unique per test;
+- `close()` stops the Core server, waits until no process carries the test's `HC_SESSION` (read from
+  `/proc/<pid>/environ`), kills remaining sshd session children, terminates sshd, asserts the process is dead,
+  the port refuses connections, that no session process is left, and that the temp root was deleted. The
+  `hc server status` command is deliberately not used for liveness because it starts a server when none runs;
+- `awaitNoSessions` covers sshd descendants plus remote `hc connect` bridges, so a remote command orphaned when
+  its sshd session child is killed is still caught. Core servers and the terminals Core keeps alive are
+  expected to outlive a connection and are stopped by the Core shutdown, not counted as leaks.
+
+## Tests and results
+
+`src/jvmTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecCoreInteropTest.kt` (9 tests):
+
+| Test | Behavior |
+| --- | --- |
+| `helloAndDiscoverRunThroughTheDedicatedSshServer` | plain hello, `server.status` reports 0.1.23, `rpc.discover` returns the pinned 36 methods, the wrapper's stderr diagnostic reaches `stderrTail()` |
+| `framedHelloSwitchesModeThroughTheDedicatedSshServer` | hello with `framed = true`, then status and discover |
+| `rejectsAnUnknownHostKeyWithoutTrustingIt` | empty store, REJECT: `HostKeyRejected(UNKNOWN)` with the ssh-keygen fingerprint, nothing recorded, sshd log shows no accepted auth or started session |
+| `firstUseRegistersTheKeyAndLaterConnectionsTrustTheFile` | `KnownHostsFile` + REGISTER_ON_FIRST_USE records `[host]:port`, and a reloaded file with REJECT connects |
+| `rejectsAChangedHostKeyAfterFirstUseUnderEveryPolicy` | first server trusted via `KnownHostsFile`, second server on the same port presents a new key: `HostKeyRejected(CHANGED)` under REGISTER_ON_FIRST_USE, stored fingerprint unchanged, `known_hosts` byte-identical |
+| `rejectsKeyAuthenticationFailureWithoutDisclosingTheCredential` | unauthorized generated key: `AuthenticationFailed`, no key body or key path in the rendered exception, sshd log shows no started session |
+| `cancellingABlockedReadClosesTheTransportWithoutLeakingSessions` | cancel a blocked `read`; the next read before `close()` is `SessionClosed`, and no session process survives |
+| `cancellingAPendingRpcReturnsPromptlyWithoutClosingTheSession` | cancel a `terminal.wait` whose server-side wait is 250 s; the cancel returns in about 1.5 s and the session stays open |
+| `releasesAPendingRpcWhenTheServerDisconnects` | a `terminal.wait` is pending when the sshd session is killed; it fails with `SessionException` within 10 s and `session.isClosed` is true |
+
+Runs (all with `--no-daemon` and the pinned binary):
+
+- `ssh-02-green-ssh-suite.log`: `jvmTest --tests "dev.herdr.sdk.transport.ssh.*"` passed (SSH-01 37 tests plus
+  SSH-02 9 tests) in 33 s.
+- `ssh-02-check-1.log`, `ssh-02-check-2.log`: `./gradlew check --rerun-tasks` twice, both BUILD SUCCESSFUL.
+  Each run: 302 tests, 0 failures, 0 errors, 42 skipped (the 42 are the pre-existing pinned-Core classes that
+  only run through `scripts/build-03/lifecycle.py`). `SshExecCoreInteropTest` ran 9 tests, 0 skipped, 7.5 s and
+  7.0 s. ktlint, detekt, RPC codegen checks, and the RPC contract check ran in both.
+- `ssh-02-stability.log`: the class ran twice more at the final state, both green (9 tests, 0 skipped,
+  7.2 s and 7.3 s).
+- `ssh-02-skip.log`: a run without `HERDR_SSH_E2E_CORE` reports 9 skipped, 0 failures, which is the documented
+  gating behavior, not a pass.
+- Leftover check after every run: no process with a `/tmp/hse-*` runtime directory, no
+  `sshd -D -e -f /tmp/hse-*`, no `/tmp/hse-*` or `/tmp/hsk-*` directories.
+
+## Mutation evidence
+
+`.audit/task-05-ssh/ssh-02-mutations.txt`: five production mutations, each caught by its E2E test
+(unknown and changed host key accepted, auth failure remapped, session left open after a failed connection,
+cancelled read leaving the transport open). It also records earlier mutation attempts that did not change
+behavior and the test defects they exposed (a post-close assertion, and a disconnection test that only
+exercised the closed-session guard); both are fixed.
+
+## Independent review and disposition
+
+The review ran on another model (`pstack:thermo-nuclear-review-subagent`) against these files. Findings and what
+changed:
+
+- Pending work was not actually in flight at disconnect: fixed. The test now starts a `terminal.wait`, lets it
+  reach Core, disconnects, and requires that call to fail inside 10 s.
+- A cancel-ignoring SDK could pass the cancellation test: fixed. The test now checks the elapsed time against a
+  250 s server-side wait, and asserts the session is not closed by cancelling one call.
+- Cleanup failures could mask the test's real failure: fixed by `use` on `AutoCloseable`, so a close failure is
+  added as suppressed.
+- Deleted-but-not-asserted temp root, a tautological socket check, and an unasserted port-race retry: fixed
+  (root deletion is checked, the socket check is gone, a lost port race is retried).
+- "Core must not start" probed a racy process snapshot: fixed. The deterministic evidence is the sshd log
+  (`Accepted publickey`, `Starting session`), and the process probe is only cleanup.
+- Changed key tested only under REJECT and a tautological second assertion: fixed. The second server connects
+  under REGISTER_ON_FIRST_USE against a `KnownHostsFile`, and the test asserts the rejection, the unchanged
+  stored key, and byte-identical `known_hosts`.
+- Leak detection missed an orphaned remote command: fixed. `awaitNoSessions` now includes `hc connect` bridges,
+  and a bridge that survives a client cancel is ended by the Core stop before the leak check.
+- Stderr was asserted empty rather than separated: the wrapper now writes a known diagnostic and the test
+  requires it in `stderrTail()`; SSH-01 keeps the "stderr never enters the protocol bytes" assertion.
+- Recorded, not changed: no CI job supplies the variable (this worktree adds no CI configuration; the run
+  command is in `README.md`), no per-test watchdog beyond the coroutine deadlines, `/tmp` is hardcoded for a
+  short socket path, an older `sshd` without the configured directives fails instead of skipping, and the
+  marker is now compared exactly but the wrapper still cannot detect a replaced wrapper file.
+
+## Pre-existing failure observed once
+
+`ChannelRoutingTest.rejectsAnUnreadableClosePayload` failed once during a full `check` run: `session.stream(1)`
+returned null because the scripted transport delivers the channel reply and the CLOSE frame in one write, so the
+stream can be removed before the assertion asks for it. Ten targeted reruns of that class passed, and the file is
+unchanged in this worktree. It is a pre-existing race, reported here rather than fixed.
+
+## Known limitations
+
+- Linux only: the harness reads `/proc/<pid>/environ` and uses `/tmp`, and needs `sshd` running as the test user
+  with `StrictModes no`. It does not run on macOS or Windows.
+- Gated on `HERDR_SSH_E2E_CORE` plus `sshd` and `ssh-keygen` on PATH. Without them the class skips; a plain
+  `check` therefore reports 51 skipped cases (42 pinned-Core plus these 9), and CI has no SSH E2E job in this
+  worktree. The documented run command sets the variable and uses `--no-daemon`.
+- The pinned executable SHA-256 is a constant in the test, so a pin update must update it with `upstream.lock`.
+- Cancelling a pending RPC on a plain-mode connection returns promptly but the Core connection stays busy until
+  that Core-side call ends; the SDK does not close the session, and cleanup stops Core. The test asserts the
+  prompt cancel, not that a second RPC can run during the abandoned call, because plain mode serializes calls.
+- Disconnection is simulated by killing the sshd session child from the test host; a real network partition,
+  keyboard-interactive, SSH agent, password authentication over sshd, proxy, and jump hosts are not covered
+  end to end (password and agent are outside SSH-01 too).
+- Android is not started; no device or emulator run.
