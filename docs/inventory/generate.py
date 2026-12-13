@@ -214,6 +214,66 @@ def classify(path, name, file_sha256):
             'B',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: starts with a previously reported working status, adopts a holder tail reporting the same working state, and asserts that subscribers receive no duplicate status event. This is observable event-stream behavior under S05 status notifications and subscription snapshots (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b); class B for verifying duplicate suppression via the SDK, without porting the Core adoption mechanism.',
         ),
+        'crates/herdr-core/src/runtime/tests.rs::expiring_an_ended_terminals_image_wait_does_not_recreate_its_gate': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: expires a deadline for an ended terminal, asserts the Core-private image deadline is removed, and verifies that no Core gate is recreated. These are internal timer and gate lifecycle invariants; the test does not assert a public RPC result, frame, or event. Class C-reviewed as Core runtime bookkeeping (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::image_streams_share_one_timer_task_and_keep_the_latest_deadline': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: verifies image-query replies and DA1 bytes reach the attached terminal stream in order. Expiry of an earlier answered wait does not release the DA1 for a newer unanswered wait early; the newer deadline releases it. Further assertions keep queued answers ahead of expiry or later DA1 replies, cover partial image answers across input chunks, and verify detach does not flush held input. Class B for SDK black-box verification that terminal stream bytes and ordering are preserved, not for implementing image-query emulation. The single timer-task count and `image_deadlines` map are private Core scheduling state and are excluded (schema/README.md SHA-256 fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b; docs/spec/protocol.md; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::keys_pressed_during_a_paste_follow_its_submit': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: while terminal.send is paused before submit, viewer input is held; after the paste submit byte, the fake holder observes the viewer key. Class B for SDK black-box verification of caller input ordering on the terminal stream. The internal PASTE_GAP scheduling and send future polling are not SDK timing guarantees (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; docs/spec/protocol.md; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::server_exit_flushes_even_when_background_tasks_still_own_core': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: keeps an extra Core clone alive in the test, queues a registry snapshot, and asserts `server::finish` waits for the write before returning. This tests Core-owned server shutdown and registry persistence, not an SDK RPC, transport, or client lifecycle contract; SDK clients do not own Core references or its on-disk registry (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::server_stop_succeeds_even_when_the_registry_flush_times_out': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: calls public `server.stop` while a registry write is blocked, then asserts the RPC result has `stopped: true`. Class B for SDK black-box coverage of the stop result despite a blocked Core-owned registry flush. The injected writer and its ten-second timeout are Core persistence implementation details, not SDK timing requirements (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::a_wait_leaves_nothing_registered_however_it_ends': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: `terminal.wait` returns reason `exit` for an ended terminal and `timeout` for a quiet terminal. Class B for SDK black-box coverage of these caller-visible WaitResult reasons. The final subscription and output-watcher counts inspect Core cleanup internals and are excluded from SDK behavior (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::label_and_kill_reply_with_the_record_observed_before_flushing': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: calls `terminal.kill` and `terminal.label`, advances the stored turn while each request is waiting, and checks each RPC result retains the previously observed `turn: 0`. Class B for SDK decoding of the public Terminal result fields returned by both methods. The barrier, snapshot flush, and exact persistence race are Core implementation details; this does not make their scheduling an SDK guarantee (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::a_blocked_registry_write_does_not_hold_the_core_lock': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: blocks Core registry persistence on a FIFO, then asserts the save call returns and Core state can be locked before unblocking disk I/O. This is a private Core lock and writer-thread responsiveness invariant with no SDK RPC or wire assertion. Class C-reviewed as server persistence concurrency, not SDK responsibility (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::a_prepared_restart_survives_sigterm_and_rejects_stop': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: calls public `server.restart` and observes RPC success; after Core handoff cleanup, `server.stop` also succeeds. The intermediate `unavailable` kind is a Core `api::dispatch` assertion, not an OpenRPC error or a JSON-RPC error-envelope result, so it is excluded from SDK requirements. This test does not establish a generic JSON-RPC error-decoding contract. Class B only for SDK black-box coverage that `server.restart` and the post-cleanup `server.stop` succeed. The restart note file, stopping flag, SIGTERM hook, and prepare ordering are Core handoff internals (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::host_shutdown_is_lost_without_overriding_explicit_actions': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'B',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: the helper returns the public Terminal.reason strings `exited`, `host_shutdown`, `server_stop`, and `killed` for the listed input combinations. Class B only for SDK black-box decoding of these documented reason values. The schema and wire specification do not define precedence when host shutdown, stop, and kill overlap, so the SDK need not reproduce this private helper policy (schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8, Terminal.reason; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::a_new_holder_of_another_build_reports_both_identities': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: a fake holder handshake presents a different build ID; Core rejects takeover, reports both build IDs in its internal error, and registers no holder. These assertions cover the private Core-to-holder handshake, not SDK RPC or client-to-Core wire behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/runtime/tests.rs::waiting_for_holder_start_does_not_block_the_core_executor': (
+            '924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/runtime/tests.rs: a thread holds Core\'s private holder-start mutex while a Tokio task runs `ensure_holder`. After a 20 ms async sleep, the test reads Core\'s `stopping` flag and asserts it remains false; after releasing the thread it asserts `ensure_holder` returns an error. This checks Core executor and lock scheduling, not an SDK operation or protocol outcome; class C-reviewed as Core task management (docs/spec/scope.md; issue #3).',
+        ),
         'crates/herdr-core/tests/files.rs::files_are_written_read_and_edited_here_and_on_a_machine': (
             'ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222',
             'B',

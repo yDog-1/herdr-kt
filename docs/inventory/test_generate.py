@@ -4470,6 +4470,89 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertEqual(rows[name][5], "C-unreviewed", name)
                 self.assertIn("source SHA-256 changed", rows[name][6], name)
 
+    def test_runtime_lifecycle_reason_markers_and_sha_binding_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "expiring_an_ended_terminals_image_wait_does_not_recreate_its_gate": (
+                "C-reviewed", "Core-private image deadline", "does not assert a public RPC"
+            ),
+            "image_streams_share_one_timer_task_and_keep_the_latest_deadline": (
+                "B", "terminal stream bytes and ordering", "Expiry of an earlier answered wait does not release the DA1 for a newer unanswered wait early; the newer deadline releases it.", "single timer-task count"
+            ),
+            "keys_pressed_during_a_paste_follow_its_submit": (
+                "B", "caller input ordering", "PASTE_GAP", "viewer input"
+            ),
+            "server_exit_flushes_even_when_background_tasks_still_own_core": (
+                "C-reviewed", "server shutdown", "registry persistence", "Core references"
+            ),
+            "server_stop_succeeds_even_when_the_registry_flush_times_out": (
+                "B", "stopped: true", "ten-second timeout", "blocked Core-owned registry flush"
+            ),
+            "a_wait_leaves_nothing_registered_however_it_ends": (
+                "B", "WaitResult reasons", "exit", "subscription"
+            ),
+            "label_and_kill_reply_with_the_record_observed_before_flushing": (
+                "B", "Terminal result fields", "turn: 0", "persistence race"
+            ),
+            "a_blocked_registry_write_does_not_hold_the_core_lock": (
+                "C-reviewed", "private Core lock", "FIFO", "no SDK RPC"
+            ),
+            "a_prepared_restart_survives_sigterm_and_rejects_stop": (
+                "B", "server.restart", "post-cleanup `server.stop`", "The intermediate `unavailable` kind is a Core `api::dispatch` assertion, not an OpenRPC error or a JSON-RPC error-envelope result, so it is excluded from SDK requirements.", "This test does not establish a generic JSON-RPC error-decoding contract.", "Class B only for SDK black-box coverage that `server.restart` and the post-cleanup `server.stop` succeed"
+            ),
+            "host_shutdown_is_lost_without_overriding_explicit_actions": (
+                "B", "Terminal.reason", "host_shutdown", "do not define precedence"
+            ),
+            "a_new_holder_of_another_build_reports_both_identities": (
+                "C-reviewed", "private Core-to-holder handshake", "both build IDs", "no holder"
+            ),
+            "waiting_for_holder_start_does_not_block_the_core_executor": (
+                "C-reviewed", "20 ms", "the test reads Core's `stopping` flag and asserts it remains false", "holder-start mutex", "task management"
+            ),
+        }
+        test_source = "\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "runtime" / "tests.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(test_source, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            rows = generate()
+            self.assertEqual(set(rows), set(expected))
+            for name, (classification, *markers) in expected.items():
+                row = rows[name]
+                self.assertEqual(row[5], classification, name)
+                self.assertEqual(row[4], source_sha256, name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", row[6], name)
+                for marker in markers:
+                    self.assertIn(marker, row[6], name)
+
+            source.write_text(test_source + "x\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                self.assertEqual(rows[name][5], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name][6], name)
+
 
 if __name__ == "__main__":
     unittest.main()
