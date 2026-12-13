@@ -1,6 +1,6 @@
 # Pinned wire contract inventory
 
-This inventory is intentionally separate from `official-tests.tsv` and OpenRPC methods. It is derived from Core `schema/README.md` at `d21484342a1431b018f41e753b328ad049983649` (SHA-256 `fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b`), `schema/hc.openrpc.json` at the same commit (SHA-256 `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`), server and App sources at the pinned revisions in `upstream.lock`.
+This inventory is intentionally separate from `official-tests.tsv` and OpenRPC methods. It is derived from Core `schema/README.md` at `d21484342a1431b018f41e753b328ad049983649` (SHA-256 `fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b`), `schema/hc.openrpc.json` at the same commit (SHA-256 `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`), server and App sources at the pinned revisions in `upstream.lock`. The CLOSE detach response is also described in Core `crates/herdr-core/src/server.rs` at the same commit. SDK compliance with this behavior remains unverified.
 
 ## Frames
 
@@ -10,7 +10,7 @@ Header for all frames: channel `u32 LE`, kind `u8`, payload length `u32 LE`; pay
 |---:|---|---|---|---|
 | 0 | DATA | Bidirectional | Channel 0 JSON-RPC; other channels opaque stream bytes. Client sends input and receives output. | Pending: codec vectors, routing, stream tests |
 | 1 | CREDIT | Bidirectional | `u32 LE` bytes consumed. Client grants credit after consuming output; tracks received credit as needed. | Pending: bounds/accounting tests |
-| 2 | CLOSE | Bidirectional | Client closes with empty payload; core closes with JSON reason. | Pending: detach and termination tests |
+| 2 | CLOSE | Bidirectional | Client closes with empty payload. Core answers a detach with empty CLOSE; for terminal termination, Core sends a JSON reason. | Pending: detach and termination tests |
 | 3 | RESIZE | Viewer→core and core→observer | `u16 LE cols`, `u16 LE rows`; observers apply before subsequent DATA when negotiated. | Pending: dimensions/order/negotiation tests |
 | 4 | FOCUS | Viewer→core | One byte: 1 gained, 0 lost focus. | Pending: encoding/ownership tests |
 | 5 | FACTS | Viewer→core | JSON `Display` facts. | Pending: schema serialization tests |

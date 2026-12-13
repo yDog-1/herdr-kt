@@ -14,6 +14,15 @@ class GenerateInventoryTests(unittest.TestCase):
         import hashlib
 
         expected = {
+            "kill_wakes_stopped_foreground_job_after_foreground_poll": (
+                "C-reviewed", ("[C-reviewed] stopped foreground job ends after terminal kill",)
+            ),
+            "kill_escalation_spares_former_foreground_job_ignoring_hangup": (
+                "C-reviewed", ("[C-reviewed] hangup-ignoring former foreground job survives escalation",)
+            ),
+            "kept_recovery_does_not_sweep_after_a_normal_stop": (
+                "C-reviewed", ("[C-reviewed] detached program survives normal server stop", "[C-reviewed] detached program survives recovery and restart")
+            ),
             "kill_spares_programs_that_ignore_hangup": (
                 "C-reviewed", ("[C-reviewed] both hangup-ignoring processes survive terminal kill",)
             ),

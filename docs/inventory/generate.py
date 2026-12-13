@@ -69,6 +69,25 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/tests/ghosts.rs::kill_wakes_stopped_foreground_job_after_foreground_poll': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('C-reviewed', 'stopped foreground job ends after terminal kill', 'Core and OS process-group and signal behavior, not an SDK kill guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/ghosts.rs::kill_escalation_spares_former_foreground_job_ignoring_hangup': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('C-reviewed', 'hangup-ignoring former foreground job survives escalation', 'Core and OS process-group and signal behavior, not an SDK kill guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/ghosts.rs::kept_recovery_does_not_sweep_after_a_normal_stop': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('C-reviewed', 'detached program survives normal server stop', 'Core and OS process-lifetime behavior, not an SDK stop guarantee'),
+                ('C-reviewed', 'detached program survives recovery and restart', 'Core and OS process-lifetime behavior, not an SDK recovery guarantee'),
+            ],
+        ),
         'crates/herdr-core/tests/ghosts.rs::kill_spares_programs_that_ignore_hangup': (
             '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
             [
