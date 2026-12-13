@@ -69,6 +69,37 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/tests/issue85.rs::a_retried_first_message_stays_pending_until_the_delivered_task_finishes': (
+            '86df5c0e62ab9fc8ead4109ae108ff5a02d4a0551aac8a51fdfbb83e557ee196',
+            [
+                ('B', '`terminal.run` reports `first_message.sent: true`', 'public RunResult/FirstMessage result'),
+                ('B', 'terminal output contains the delivered task exactly once', 'SDK black-box coverage of caller-visible terminal input/output'),
+                ('B', '`terminal.wait` children results report `timeout`/`ended: false` while the sent task remains unfinished', 'public WaitResult and documented sent-launch-task completion semantics; no Core status sequence is required'),
+                ('B', 'after release, `any` reports `children` and the child is `ended: true`', 'public child wait result'),
+                ('B', 'after task completion, `all` reports `children`', 'public child wait result'),
+                ('B', 'a subsequent `any` wait reports `timeout` after the child-completion news is consumed', 'public child wait result and one-time news consumption'),
+                ('C-reviewed', 'the retry takes at least five seconds', 'test scheduling condition, not a client-visible timing promise'),
+                ('C-reviewed', 'the child wait CLI command exits successfully', 'CLI process status, not the JSON-RPC result'),
+            ],
+        ),
+        'crates/herdr-core/tests/issue85.rs::an_unsent_template_message_stays_visible_in_get': (
+            '86df5c0e62ab9fc8ead4109ae108ff5a02d4a0551aac8a51fdfbb83e557ee196',
+            [
+                ('B', '`terminal.run` reports `first_message.sent: false`', 'public RunResult/FirstMessage result'),
+                ('B', '`terminal.get` returns the same `first_message` object', 'public Terminal.first_message result'),
+                ('B', 'the unsent task is absent from terminal output', 'SDK black-box coverage of caller-visible terminal input/output'),
+                ('B', 'after `server.restart`, `terminal.get` still returns the saved `first_message`', 'public restart and terminal result behavior'),
+                ('B', 'the public RunResult/Terminal fields and terminal output are SDK black-box targets; the timer duration and ticker output are fixture details, while the task\'s absence from terminal output is the observable result', 'the observable result is not excluded with test setup'),
+            ],
+        ),
+        'crates/herdr-core/tests/issue85.rs::a_continuously_ticking_template_uses_sends_existing_startup_age_limit': (
+            '86df5c0e62ab9fc8ead4109ae108ff5a02d4a0551aac8a51fdfbb83e557ee196',
+            [
+                ('B', '`terminal.run` reports `first_message.sent: true`', 'public RunResult/FirstMessage result'),
+                ('B', 'terminal output contains the submitted task', 'SDK black-box coverage of caller-visible terminal input/output; do not require the test ticker fixture or a particular wait duration'),
+                ('B', 'SDK coverage should verify delivery through the public RunResult and terminal output without requiring the test\'s ticker fixture or a particular wait duration; Core owns its configured startup-age policy', 'public result boundary separated from Core readiness timing'),
+            ],
+        ),
         'crates/herdr-core/tests/persistence.rs::the_registry_is_private_even_with_a_leftover_temp_file': (
             '717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f',
             [

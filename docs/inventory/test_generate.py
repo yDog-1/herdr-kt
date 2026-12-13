@@ -4637,5 +4637,86 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
 
+    def test_issue3_issue85_template_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "a_retried_first_message_stays_pending_until_the_delivered_task_finishes": (
+                ("B", "`terminal.run` reports `first_message.sent: true`"),
+                ("B", "terminal output contains the delivered task exactly once"),
+                ("B", "`terminal.wait` children results report `timeout`/`ended: false` while the sent task remains unfinished"),
+                ("B", "after release, `any` reports `children` and the child is `ended: true`"),
+                ("B", "after task completion, `all` reports `children`"),
+                ("B", "a subsequent `any` wait reports `timeout` after the child-completion news is consumed"),
+                ("C-reviewed", "the retry takes at least five seconds", "test scheduling condition, not a client-visible timing promise"),
+                ("C-reviewed", "the child wait CLI command exits successfully", "CLI process status, not the JSON-RPC result"),
+            ),
+            "an_unsent_template_message_stays_visible_in_get": (
+                ("B", "`terminal.run` reports `first_message.sent: false`"),
+                ("B", "`terminal.get` returns the same `first_message` object"),
+                ("B", "the unsent task is absent from terminal output"),
+                ("B", "after `server.restart`, `terminal.get` still returns the saved `first_message`"),
+                ("B", "the public RunResult/Terminal fields and terminal output are SDK black-box targets; the timer duration and ticker output are fixture details, while the task's absence from terminal output is the observable result"),
+            ),
+            "a_continuously_ticking_template_uses_sends_existing_startup_age_limit": (
+                ("B", "`terminal.run` reports `first_message.sent: true`"),
+                ("B", "terminal output contains the submitted task"),
+                ("B", "SDK coverage should verify delivery through the public RunResult and terminal output without requiring the test's ticker fixture or a particular wait duration; Core owns its configured startup-age policy"),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = '#![cfg(unix)]\n' + "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "issue85.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace(
+                    "86df5c0e62ab9fc8ead4109ae108ff5a02d4a0551aac8a51fdfbb83e557ee196",
+                    source_sha256,
+                ),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B", name)
+                self.assertEqual(row["cfg"], "unix", name)
+                self.assertIn("Class B assertions need Kotlin black-box coverage", row["exclusion_or_action_reason"], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for decision in assertions:
+                    classification, evidence, *boundary = decision
+                    self.assertIn(f"[{classification}] {evidence}:", row["exclusion_or_action_reason"], name)
+                    if boundary:
+                        self.assertIn(boundary[0], row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
+
 if __name__ == "__main__":
     unittest.main()
