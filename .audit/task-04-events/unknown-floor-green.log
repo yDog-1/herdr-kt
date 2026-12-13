@@ -1,0 +1,25 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:81:62 Unnecessary safe call on a non-null receiver of type 'ULong'.
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:201:21 Expression is unused.
+
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses UP-TO-DATE
+> Task :jvmTest
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 3s
+5 actionable tasks: 4 executed, 1 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

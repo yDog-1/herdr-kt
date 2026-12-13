@@ -1421,7 +1421,10 @@ class RpcCodegenTest(unittest.TestCase):
         names = {method["name"] for method in pinned["methods"]}
         refused = module.REFUSED_RAW_CALLS
         self.assertTrue(set(module.UNBOUND_METHODS) <= set(refused))
-        self.assertEqual(set(refused) - set(module.BOUND_METHODS), set(module.UNBOUND_METHODS))
+        self.assertEqual(
+            set(refused) - set(module.BOUND_METHODS) - set(module.SESSION_RESULT_METHODS),
+            set(module.UNBOUND_METHODS),
+        )
         self.assertIn("hello", refused)
         for method, reason in refused.items():
             self.assertIn(method, names)

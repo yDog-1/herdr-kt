@@ -52,11 +52,13 @@ schema. The manifest preserves method, parameter, and result schema definitions.
 
 The generator derives models, decoders, method objects, and parameter encoders
 from schema descriptors: each model property and method parameter carries its
-exact JSON name, Kotlin type, requiredness, and nullability. It renders 34 of the
-pinned 36 methods: `templates.list`, `server.status`, `server.stop`,
-`server.restart`, `doc.get`, `doc.set`, `file.read`, `file.write`, `file.edit`,
+exact JSON name, Kotlin type, requiredness, and nullability. It renders all 36
+pinned methods: `templates.list`, `server.status`, `server.stop`,
+`server.restart`, `doc.get`, `doc.set`, `events.subscribe`, `file.read`,
+`file.write`, `file.edit`,
 `machine.list`, `machine.add`, `machine.connect`, `machine.rename`,
-`machine.rm`, `machine.exec`, `terminal.list`, `terminal.get`, `terminal.read`,
+`machine.rm`, `machine.exec`, `terminal.list`, `terminal.get`, `terminal.attach`,
+`terminal.read`,
 `terminal.label`, `terminal.keys`, `terminal.keep`, `terminal.kill`,
 `terminal.rm`, `terminal.run`, `terminal.send`, `terminal.wait`,
 `terminal.interrupt`, `terminal.put`, `terminal.put_begin`,
@@ -69,14 +71,17 @@ generated only for the schemas those methods reach. Call them through
 `TerminalRunRpc.run(session, argv = Optional.Value(listOf("sh", "-c", line)))`,
 or `MachineAddRpc.add(session, name = OptionalNullable.Value("vps"))`.
 
+Terminal facts and document changes come through `dev.herdr.sdk.events`:
+`Events.subscribe(session, terminal = "t7").receive()` returns typed
+`EventNotification`s in order, plus heartbeats, missed snapshots, and an
+`UnknownEvent` for a type this SDK does not name yet. Prefer framed mode: the
+reply names an event channel, and the subscription credits what it reads.
+
 `hello` is negotiated by connect, so `HelloRpc.result(session)` returns the typed
 result it negotiated and performs no second call; `HerdrSession.call("hello")` is
-refused. `events.subscribe` and `terminal.attach` stay unbound: subscribing
-reroutes this connection to event delivery, and attaching returns a logical
-stream channel, while this session carries channel 0 RPC only. `HerdrSession.call`
-refuses both with an `UnsupportedRpcMethodException` that names the method and
-the reason, and the generator fails when a pinned method is neither bound nor
-refused (`assert_complete_coverage`). `machine.add`'s `session` parameter is
+refused with an `UnsupportedRpcMethodException` that names the method and the
+reason. Every other pinned method has a typed binding, and the generator fails
+when a pinned method is neither bound nor refused (`assert_complete_coverage`). `machine.add`'s `session` parameter is
 `sessionName` in Kotlin because each binding already takes a `session`; the wire
 name stays `session`. `server.stop` and `server.restart` end the connection they
 are called on, and this session never retries or reconnects on the caller's

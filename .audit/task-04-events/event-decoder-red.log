@@ -1,0 +1,71 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:81:62 Unnecessary safe call on a non-null receiver of type 'ULong'.
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:201:21 Expression is unused.
+
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+
+> Task :jvmTest FAILED
+
+EventNotificationDecoderTest[jvm] > rejectsEndFactsWithTheWrongNullability[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > rejectsNullRecordWhenLabelsDataIncludesOne[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > rejectsQuotedBooleansInKnownEvents[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > unknownMethodDoesNotInterpretAnOpaqueSeqField[jvm] FAILED
+    dev.herdr.sdk.session.SessionException at EventNotificationDecoderTest.kt:200
+
+EventNotificationDecoderTest[jvm] > rejectsMissingEndFactsEvenWhenTheyCanBeNull[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > rejectsMissingOrMalformedRemovedData[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > rejectsMissingOrMalformedForegroundData[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > unknownMethodKeepsOmittedParams[jvm] FAILED
+    dev.herdr.sdk.session.SessionException at EventNotificationDecoderTest.kt:190
+
+EventNotificationDecoderTest[jvm] > rejectsMissingStatusAndTurnFieldsEvenWhenTheyCanBeNull[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:309
+
+EventNotificationDecoderTest[jvm] > rejectsNonNotificationEnvelopes[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:272
+
+EventNotificationDecoderTest[jvm] > unknownMethodKeepsAnArrayOfParams[jvm] FAILED
+    dev.herdr.sdk.session.SessionException at EventNotificationDecoderTest.kt:182
+
+29 tests completed, 11 failed
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 5s
+5 actionable tasks: 5 executed

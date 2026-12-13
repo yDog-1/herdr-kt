@@ -1,0 +1,337 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:25:27 Unresolved reference 'EventNotificationDecoder'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:32:41 Unresolved reference 'UnknownEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:40:32 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:40:41 Unresolved reference 'TerminalEventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:43:24 Unresolved reference 'CreatedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:43:53 Unresolved reference 'record' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:44:24 Unresolved reference 'RestartedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:44:55 Unresolved reference 'record' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:47:45 Unresolved reference 'terminal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:48:39 Unresolved reference 'address' on receiver of type 'Nothing'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:49:41 Unresolved reference 'state' on receiver of type 'Nothing'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:50:48 Unresolved reference 'cols' on receiver of type 'Nothing'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:58:17 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:58:26 Unresolved reference 'TerminalEventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:68:24 Unresolved reference 'LostEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:68:37 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:68:57 Unresolved reference 'reason' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:68:78 Unresolved reference 'exitCode' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:68:101 Unresolved reference 'signal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:68:122 Unresolved reference 'finishedMs' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:69:24 Unresolved reference 'FinishedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:69:41 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:69:61 Unresolved reference 'reason' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:69:82 Unresolved reference 'exitCode' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:69:105 Unresolved reference 'signal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:69:126 Unresolved reference 'finishedMs' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:78:28 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:78:37 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:79:41 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:80:41 Unresolved reference 'params'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:80:48 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:85:20 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:85:29 Unresolved reference 'KeepEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:86:25 Unresolved reference 'keep'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:88:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:88:22 Unresolved reference 'TurnEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:89:32 Unresolved reference 'turn'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:90:35 Unresolved reference 'state'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:91:21 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:91:30 Unresolved reference 'TitleEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:92:37 Unresolved reference 'title'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:93:20 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:93:29 Unresolved reference 'SizeEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:94:43 Unresolved reference 'cols'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:95:42 Unresolved reference 'rows'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:101:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:101:22 Unresolved reference 'StatusEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:113:46 Unresolved reference 'status'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:114:46 Unresolved reference 'records'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:114:54 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:114:70 Unresolved reference 'state'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:115:33 Unresolved reference 'reported'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:116:41 Unresolved reference 'statusMs'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:122:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:122:22 Unresolved reference 'LabelsEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:123:52 Unresolved reference 'labels'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:124:26 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:126:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:126:22 Unresolved reference 'LabelsEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:131:34 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:137:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:137:22 Unresolved reference 'ForegroundEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:142:36 Unresolved reference 'foreground'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:143:20 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:143:29 Unresolved reference 'ForegroundEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:144:25 Unresolved reference 'foreground'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:150:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:150:22 Unresolved reference 'DocEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:155:44 Unresolved reference 'machine'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:156:48 Unresolved reference 'name'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:157:40 Unresolved reference 'version'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:158:41 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:164:28 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:164:37 Unresolved reference 'UnknownEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:165:48 Unresolved reference 'type'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:166:41 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:167:47 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:168:44 Unresolved reference 'machine'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:169:54 Unresolved reference 'data'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:170:68 Unresolved reference 'params'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:176:28 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:176:37 Unresolved reference 'UnknownNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:177:45 Unresolved reference 'method'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:178:40 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:179:68 Unresolved reference 'params'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:184:25 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:184:34 Unresolved reference 'HeartbeatNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:185:37 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:187:13 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:187:22 Unresolved reference 'MissedNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:188:35 Unresolved reference 'snapshot'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:189:43 Unresolved reference 'snapshot'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt:189:68 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/rpc/RpcSurfaceContractTest.kt:179:80 Unresolved reference 'keys' on receiver of type 'Set<String>'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:3:29 Unresolved reference 'DocEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:4:29 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:5:29 Unresolved reference 'HeartbeatNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:6:29 Unresolved reference 'KeepEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:7:29 Unresolved reference 'MissedNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:8:29 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:9:29 Unresolved reference 'UnknownEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:43:17 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:50:21 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:58:82 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:59:86 Unresolved reference 'cols'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:77:21 Return type mismatch: expected 'ByteArray?', actual 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:79:45 Syntax error: Expecting '"'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:80:29 Unresolved reference 'channelZeroResult' on receiver of type 'String'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:81:52 Syntax error: Expecting ')'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:83:29 Syntax error: Expecting an expression.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:83:29 Syntax error: Expecting '->'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:83:30 Syntax error: Expecting an element.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:89:29 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:90:30 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:94:21 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:95:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:97:36 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:97:45 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:97:76 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:98:36 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:98:45 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:98:77 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:107:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:110:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:112:21 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:113:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:114:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:115:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:120:17 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:120:26 Unresolved reference 'KeepEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:129:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:132:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:134:21 Unresolved reference 'rangeFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:140:36 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:140:45 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:140:83 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:141:36 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:141:45 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:141:83 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:150:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:153:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:154:35 Unresolved reference 'notificationFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:155:33 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:156:35 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:156:44 Unresolved reference 'HeartbeatNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:156:78 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:158:21 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:159:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:170:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:173:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:175:21 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:176:25 Unresolved reference 'notificationFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:179:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:180:25 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:183:30 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:183:39 Unresolved reference 'MissedNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:184:43 Unresolved reference 'snapshot'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:185:51 Unresolved reference 'snapshot'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:185:76 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:187:82 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:188:36 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:188:45 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:188:83 Unresolved reference 'terminal'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:197:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:200:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:202:35 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:203:31 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:203:40 Unresolved reference 'UnknownEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:204:51 Unresolved reference 'type'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:205:53 Unresolved reference 'data'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:206:36 Unresolved reference 'params'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:206:43 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:215:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:218:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:220:21 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:222:27 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:222:36 Unresolved reference 'DocEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:223:41 Unresolved reference 'name'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:224:39 Unresolved reference 'version'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:233:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:236:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:239:35 Unresolved reference 'eventFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:241:30 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:242:48 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:242:79 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:244:37 Unresolved reference 'littleEndianInt'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:244:75 Unresolved reference 'payload'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:253:29 Unresolved reference 'eventsTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:256:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:257:31 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:258:29 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:259:48 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:259:79 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:261:57 Unresolved reference 'payload'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:262:35 Unresolved reference 'frameBytes'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:80 Syntax error: Expecting '->'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:81 Syntax error: Expecting an expression.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:81 Syntax error: Expecting '->'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:88 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:106 Candidate 'fun <T, R> DeepRecursiveFunction<T, R>.invoke(value: T): R' is inapplicable because of a receiver type mismatch.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:106 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:279:106 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:289:38 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:33 Unresolved reference 'seq' on receiver of type 'String'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:33 Literals must be surrounded by whitespace.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:41 Literals must be surrounded by whitespace.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:48 Literals must be surrounded by whitespace.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:58 Literals must be surrounded by whitespace.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:69 Literals must be surrounded by whitespace.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:74 Literals must be surrounded by whitespace.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:290:85 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:291:21 Syntax error: Expecting an element.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:291:22 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:292:17 Syntax error: Expecting an element.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:293:35 Unresolved reference 'subscription'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:294:28 Unresolved reference 'transport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:296:15 Unresolved reference 'finally' on receiver of type '() -> Unit'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:297:17 Unresolved reference 'session'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:299:10 Syntax error: Expecting '->'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:302:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:308:9 Return type mismatch: expected 'ByteArray?', actual 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:310:79 Syntax error: Expecting '"'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:310:79 Syntax error: Expecting '->'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:315:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:319:5 Unresolved reference 'frameBytes'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:325:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:328:16 Unresolved reference 'rangeFrame'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:330:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:333:16 Unresolved reference 'frameBytes'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:335:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:337:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:343:1 Modifier 'private' is not applicable to 'local function'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:343:1 Return type mismatch: expected 'ByteArray?', actual 'Unit'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventSubscriptionTest.kt:349:6 Syntax error: Expecting '}'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:3:29 Unresolved reference 'CreatedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:4:29 Unresolved reference 'DocEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:5:29 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:6:29 Unresolved reference 'EventSubscription'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:7:29 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:8:29 Unresolved reference 'FinishedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:9:29 Unresolved reference 'HeartbeatNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:10:29 Unresolved reference 'LabelsEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:11:29 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:41:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:46:21 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:46:30 Unresolved reference 'CreatedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:47:49 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:47:57 Unresolved reference 'CreatedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:47:76 Unresolved reference 'terminal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:49:46 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:50:47 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:53:30 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:53:39 Unresolved reference 'LabelsEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:53:76 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:53:84 Unresolved reference 'LabelsEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:53:102 Unresolved reference 'terminal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:54:43 Unresolved reference 'labels'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:58:21 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:58:30 Unresolved reference 'FinishedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:59:49 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:59:57 Unresolved reference 'FinishedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:59:77 Unresolved reference 'terminal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:61:49 Unresolved reference 'reason'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:62:37 Unresolved reference 'exitCode'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:65:41 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:65:49 Unresolved reference 'RemovedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:65:68 Unresolved reference 'terminal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:67:33 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:67:48 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:67:60 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:67:74 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:68:17 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:68:17 Type inference failed. The value of the type parameter 'T' must be mentioned in input types (argument types, receiver type, or expected type). Try to specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:68:40 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:69:56 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:85:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:87:31 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:87:40 Unresolved reference 'CreatedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:87:78 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:87:86 Unresolved reference 'CreatedEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:87:105 Unresolved reference 'terminal' on receiver of type 'Any'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:89:21 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:89:30 Unresolved reference 'HeartbeatNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:90:76 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:90:84 Unresolved reference 'HeartbeatNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:93:21 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:93:44 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:93:49 'operator' modifier is required on 'fun String.compareTo(other: String, ignoreCase: Boolean = ...): Int'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:93:60 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:94:44 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:94:88 Unresolved reference 'seq'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:107:36 Unresolved reference 'Events'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:110:29 Inapplicable candidate(s): fun <reified T> assertIs(value: Any?, message: String? = ...): T
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:110:38 Unresolved reference 'DocEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:110:72 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:110:80 Unresolved reference 'DocEvent'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:111:50 Unresolved reference 'name'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:112:41 Unresolved reference 'version'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:113:34 Unresolved reference 'machine'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:119:25 Unresolved reference 'EventSubscription'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:121:19 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:122:8 Unresolved reference 'EventNotification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/EventsCoreInteropTest.kt:125:36 Unresolved reference 'receive'.
+
+> Task :compileTestKotlinJvm FAILED
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestKotlinJvm' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'EventNotificationDecoder'.
+         Location: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonTest/kotlin/dev/herdr/sdk/events/EventNotificationDecoderTest.kt line 25
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 5s
+4 actionable tasks: 4 executed

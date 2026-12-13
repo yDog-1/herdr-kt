@@ -1,0 +1,44 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+
+> Task :compileKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:80:33 Unnecessary safe call on a non-null receiver of type 'ULong'.
+
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses UP-TO-DATE
+
+> Task :jvmTest FAILED
+
+EventSubscriptionTest[jvm] > missedReplacesTheSnapshotAndRaisesTheFloor[jvm] FAILED
+    org.junit.ComparisonFailure at EventSubscriptionTest.kt:169
+
+EventSubscriptionTest[jvm] > heartbeatsCarryTheCurrentSequenceAndRaiseTheFloor[jvm] FAILED
+    java.lang.AssertionError at EventSubscriptionTest.kt:149
+
+EventSubscriptionTest[jvm] > dropsEventsAtOrBelowTheDeliveredSequence[jvm] FAILED
+    java.lang.AssertionError at EventSubscriptionTest.kt:106
+
+11 tests completed, 3 failed
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 3s
+5 actionable tasks: 4 executed, 1 up-to-date

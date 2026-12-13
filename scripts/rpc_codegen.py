@@ -54,18 +54,17 @@ BOUND_METHODS = (
     "machine.connect",
     "machine.rename",
     "machine.rm",
+    "events.subscribe",
 )
-UNBOUND_METHODS = {
-    "events.subscribe": (
-        "this session routes channel 0 RPC only and does not carry event streams"
-    ),
-}
+UNBOUND_METHODS = {}
 REFUSED_RAW_CALLS = {
     "hello": (
         "connect negotiates hello; read HelloRpc.result(session) instead"
     ),
-    **UNBOUND_METHODS,
 }
+# Decoders the public event layer reuses, so an event's record shape comes from
+# the same generated code as the RPC result rather than a second copy.
+INTERNAL_DECODERS = frozenset({"Terminal", "Foreground", "Status"})
 # hello is negotiated while connecting: connect sends only `framed`, so the typed
 # declaration renders the result and no pinned parameter gets a Kotlin path.
 SESSION_RESULT_METHODS = frozenset({"hello"})
@@ -1159,8 +1158,9 @@ def render_decoder(model_name, model):
             + entries
             + "\n                ),"
         )
+    visibility = "internal" if model.kotlin_name in INTERNAL_DECODERS else "private"
     return (
-        f"private fun {decoder_name(model.kotlin_name)}(element: JsonElement): {model.kotlin_name} {{\n"
+        f"{visibility} fun {decoder_name(model.kotlin_name)}(element: JsonElement): {model.kotlin_name} {{\n"
         f"    val value = element.requiredObject({quoted(model.kotlin_name)})\n"
         f"    return {model.kotlin_name}(\n"
         + "\n".join(fields + [additional])

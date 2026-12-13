@@ -1,0 +1,50 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :detekt UP-TO-DATE
+> Task :loadKtlintReporters UP-TO-DATE
+> Task :runKtlintCheckOverCommonMainSourceSet UP-TO-DATE
+> Task :ktlintCommonMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverCommonTestSourceSet UP-TO-DATE
+> Task :ktlintCommonTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmMainSourceSet UP-TO-DATE
+> Task :ktlintJvmMainSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverJvmTestSourceSet UP-TO-DATE
+> Task :ktlintJvmTestSourceSetCheck UP-TO-DATE
+> Task :runKtlintCheckOverKotlinScripts UP-TO-DATE
+> Task :ktlintKotlinScriptCheck UP-TO-DATE
+
+> Task :compileKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:81:37 Unnecessary safe call on a non-null receiver of type 'ULong'.
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/commonMain/kotlin/dev/herdr/sdk/events/EventSubscription.kt:200:21 Expression is unused.
+
+> Task :rpcCodegenTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 3.644s
+
+OK
+
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :verifyRpcContracts
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+> Task :allTests
+> Task :check
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 16s
+20 actionable tasks: 8 executed, 12 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

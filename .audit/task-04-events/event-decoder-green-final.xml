@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="EventNotificationDecoderTest[jvm]" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-12-13T16:42:17.607Z" hostname="nixos" time="0.091">
+  <properties/>
+  <testcase name="restartedCarriesTheReplacementTerminal[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.065"/>
+  <testcase name="rejectsEndFactsWithTheWrongNullability[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.002"/>
+  <testcase name="rejectsNullRecordWhenLabelsDataIncludesOne[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.005"/>
+  <testcase name="createdCarriesTheWholeTerminal[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="foregroundCarriesTheWholeProcessOrAnExplicitNull[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="statusKeepsAnExplicitClearDistinctFromAnOmittedTimestamp[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.002"/>
+  <testcase name="rejectsQuotedBooleansInKnownEvents[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="turnCarriesTheCounterAndNullableEndingWord[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="documentCarriesItsNameVersionAndOptionalMachine[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="unknownMethodDoesNotInterpretAnOpaqueSeqField[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="rejectsMissingEndFactsEvenWhenTheyCanBeNull[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.002"/>
+  <testcase name="keepCarriesTheNewFlag[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="rejectsMalformedNotificationParams[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="heartbeatAndMissedCarryTheirSequenceAndSnapshot[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="titleCarriesTheNewTitle[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="sizeCarriesBothDimensions[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="removedCarriesTheAddressAndAnEmptyDataObject[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="statusCarriesTheRootStatusAndEveryRecord[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="labelsCarryTheLabelsAndTheWholeRecordWhenItNewlyMatches[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="rejectsMissingOrMalformedRemovedData[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="lostCarriesTheEndFactsWithNoFinishTimestamp[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="rejectsMissingOrMalformedForegroundData[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="unknownMethodKeepsObjectParamsAndAnUnsignedSequenceWhenPresent[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="unknownMethodKeepsOmittedParams[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="rejectsMissingStatusAndTurnFieldsEvenWhenTheyCanBeNull[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="unknownEventTypeKeepsItsWholeDataAndParams[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="finishedCarriesTheEndFactsAndTimestamp[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <testcase name="rejectsNonNotificationEnvelopes[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.001"/>
+  <testcase name="unknownMethodKeepsAnArrayOfParams[jvm]" classname="dev.herdr.sdk.events.EventNotificationDecoderTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

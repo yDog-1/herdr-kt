@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="EventsCoreInteropTest[jvm]" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-13T17:11:04.562Z" hostname="nixos" time="15.247">
+  <properties/>
+  <testcase name="documentSubscriptionHasAnEmptySnapshotAndHearsDocumentChanges[jvm]" classname="dev.herdr.sdk.session.EventsCoreInteropTest" time="0.164"/>
+  <testcase name="heartbeatCarriesTheCurrentSequence[jvm]" classname="dev.herdr.sdk.session.EventsCoreInteropTest" time="15.039"/>
+  <testcase name="snapshotThenCreatedLabelsFinishedAndRemovedInOrder[jvm]" classname="dev.herdr.sdk.session.EventsCoreInteropTest" time="0.042"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

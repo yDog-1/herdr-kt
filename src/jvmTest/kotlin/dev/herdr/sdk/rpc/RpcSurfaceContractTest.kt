@@ -156,9 +156,16 @@ class RpcSurfaceContractTest {
     }
 
     @Test
-    fun detectsMissingRefusal() {
-        val actual = compiledRpcSurface()
-        val violations = violationsFor(pinnedSchema(), actual.copy(refusals = actual.refusals - "events.subscribe"))
+    fun detectsAMethodExpectedToBeRefusedButBoundAndUnlisted() {
+        val expected = expectedRpcSurface(pinnedSchema())
+        val declared = expected.declarations.first { it.method == "events.subscribe" }
+        val refused = ExpectedDeclaration.Refused("events.subscribe", declared.objectName)
+        val violations =
+            compareRpcSurface(
+                expected.copy(declarations = expected.declarations - declared + refused),
+                compiledRpcSurface(),
+            )
+        assertViolation(violations, "events.subscribe", "still exposes")
         assertViolation(violations, "events.subscribe", "neither bound nor refused")
     }
 
@@ -167,7 +174,7 @@ class RpcSurfaceContractTest {
         // A pinned reply that names a channel opens a stream the session must route. When a method
         // stops being refused, this fails until the session's channel table lists it too.
         val fromSchema = channelNamingMethods(pinnedSchema())
-        assertEquals(fromSchema - REFUSED_METHODS, HerdrSession.STREAM_METHODS)
+        assertEquals(fromSchema - REFUSED_METHODS, HerdrSession.STREAM_METHODS.keys)
     }
 
     @Test

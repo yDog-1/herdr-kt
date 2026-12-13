@@ -18,6 +18,7 @@ private const val DISPLAY_CELL_VALUES: Int = 2
 
 internal object FrameKind {
     const val DATA: Int = 0
+    const val CREDIT: Int = 1
     const val CLOSE: Int = 2
     const val RESIZE: Int = 3
     const val FOCUS: Int = 4

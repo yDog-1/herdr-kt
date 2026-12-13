@@ -111,30 +111,6 @@ class HelloRpcTest {
         }
 }
 
-class UnsupportedRpcMethodTest {
-    @Test
-    fun eventSubscriptionCallsAreRefusedWithTheirStatedReason() =
-        runBlocking {
-            val reasons =
-                mapOf(
-                    "events.subscribe" to "event streams",
-                )
-            val session = connectedSession { request -> error("unexpected RPC ${request.methodName()}") }
-            try {
-                for ((method, expected) in reasons) {
-                    val failure = assertFailsWith<UnsupportedRpcMethodException> { session.call(method) }
-                    assertEquals(method, failure.method)
-                    assertTrue(
-                        failure.message.orEmpty().contains(expected),
-                        "unexpected message for $method: ${failure.message}",
-                    )
-                }
-            } finally {
-                session.close()
-            }
-        }
-}
-
 class RemainingBindingsRpcTest {
     @Test
     fun putChunkBindingsSendWireNamesAndDecodeTypedResults() =

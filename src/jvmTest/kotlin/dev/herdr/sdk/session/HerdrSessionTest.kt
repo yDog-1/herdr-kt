@@ -357,7 +357,7 @@ class HerdrSessionTest {
                 }
             val session = HerdrSession.connect(transport)
             try {
-                val unsupported = setOf("hello", "events.subscribe")
+                val unsupported = setOf("hello")
                 val methodsBefore = transport.sentMethods.size
                 unsupported.forEach { method ->
                     val failure = assertFailsWith<UnsupportedRpcMethodException> { session.call(method) }

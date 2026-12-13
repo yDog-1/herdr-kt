@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="EventSubscriptionTest[jvm]" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-13T16:46:12.789Z" hostname="nixos" time="0.144">
+  <properties/>
+  <testcase name="keepsAnUnknownEventTypeAndItsWholeParams[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.063"/>
+  <testcase name="documentEventsHaveNoTerminal[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.004"/>
+  <testcase name="creditsTheEventChannelForWhatItRead[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.006"/>
+  <testcase name="closeSendsAnEmptyCloseAndWaitsForCoresAnswer[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.005"/>
+  <testcase name="subscribeSendsThePinnedParamsOpensItsChannelAndReturnsTheSnapshot[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <testcase name="readsEveryLineAChannelFrameCarries[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <testcase name="plainHeartbeatDoesNotDiscardAnEarlierQueuedEvent[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <testcase name="creditsUtf8BytesAcrossTheInitialWindow[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.03"/>
+  <testcase name="missedReplacesTheSnapshotAndRaisesTheFloor[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <testcase name="unknownMethodSequenceDoesNotDiscardEvents[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <testcase name="unknownMethodsPreserveAbsentAndArrayParams[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.002"/>
+  <testcase name="plainSubscriptionReadsNotificationsWithoutAChannel[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.004"/>
+  <testcase name="framedSubscribeRequiresAChannel[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.005"/>
+  <testcase name="keepsTwoSubscriptionsOnTheirOwnChannels[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <testcase name="heartbeatsCarryTheCurrentSequenceAndRaiseTheFloor[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.002"/>
+  <testcase name="dropsEventsAtOrBelowTheDeliveredSequence[jvm]" classname="dev.herdr.sdk.session.EventSubscriptionTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

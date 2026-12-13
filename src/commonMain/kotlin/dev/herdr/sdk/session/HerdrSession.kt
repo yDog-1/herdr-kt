@@ -92,7 +92,7 @@ public class RpcOutcomeUnknownException(
 ) : SessionException("The outcome of RPC '$method' is unknown; do not retry it blindly", cause)
 
 /** Owns one byte stream and routes its plain or framed channel-0 JSON-RPC replies. */
-@Suppress("TooManyFunctions")
+@Suppress("LargeClass", "TooManyFunctions")
 public class HerdrSession private constructor(
     private val transport: ByteStreamTransport,
     private val limits: SessionLimits,
@@ -176,6 +176,15 @@ public class HerdrSession private constructor(
     private val plainCodec = JsonLineCodec(limits.jsonLine)
     private val frameCodec = BinaryFrameCodec(limits.frame)
     private val reader: Job = scope.launch { receiveLoop() }
+
+    /** What a stream-method reply must say about its channel. */
+    internal enum class ChannelPolicy {
+        /** The reply always names a channel; its absence breaks the contract. */
+        REQUIRED,
+
+        /** The reply names a channel in framed mode and none in plain mode. */
+        WHEN_PRESENT,
+    }
 
     /** Calls `hello` and settles the wire mode before returning the result. */
     internal suspend fun connectHello(framed: Boolean = false): JsonElement {
@@ -344,6 +353,21 @@ public class HerdrSession private constructor(
         }
     }
 
+    /** Tells Core that [bytes] read on [channel] were consumed, so the stream may send more. */
+    internal suspend fun creditChannel(
+        channel: UInt,
+        bytes: Int,
+    ) {
+        val payload = ByteArray(UINT_BYTES)
+        for (index in 0 until UINT_BYTES) {
+            payload[index] = (bytes ushr (index * BITS_PER_BYTE)).toByte()
+        }
+        writeChannelFrame(channel, CREDIT_KIND.toUByte(), payload)
+    }
+
+    internal val jsonLineLimits: JsonLineLimits
+        get() = limits.jsonLine
+
     /** Writes one frame on a logical channel; channel frames exist only after the framed switch. */
     @Suppress("TooGenericExceptionCaught")
     internal suspend fun writeChannelFrame(
@@ -475,10 +499,16 @@ public class HerdrSession private constructor(
     private fun openChannel(
         method: String,
         result: JsonElement?,
+        policy: ChannelPolicy,
     ) {
-        val reply = result as? JsonObject ?: sessionFailure("$method returned no channel")
-        val field = reply["channel"] as? JsonPrimitive ?: sessionFailure("$method returned no channel")
-        val channel = field.integerValue("$method returned an unusable channel") { it.toUIntOrNull() }
+        val reply = result as? JsonObject ?: sessionFailure("$method returned no object")
+        val field = reply["channel"]
+        if (field == null || field is JsonNull) {
+            if (policy == ChannelPolicy.WHEN_PRESENT && phase != Phase.FRAMED) return
+            sessionFailure("$method returned no channel")
+        }
+        val primitive = field as? JsonPrimitive ?: sessionFailure("$method returned no channel")
+        val channel = primitive.integerValue("$method returned an unusable channel") { it.toUIntOrNull() }
         if (channel == RPC_CHANNEL) sessionFailure("$method returned channel 0, which carries JSON-RPC")
         if (channel in channels) sessionFailure("Core reused channel $channel for $method")
         channels =
@@ -613,7 +643,7 @@ public class HerdrSession private constructor(
         if (phase == Phase.CLOSED) return null
         settleModeSwitch(response)
         streamOpenRequests.remove(response.id)?.let { method ->
-            if (response.error == null) openChannel(method, response.result)
+            if (response.error == null) openChannel(method, response.result, STREAM_METHODS.getValue(method))
         }
         return pending[response.id]?.let { request ->
             val routed =
@@ -798,13 +828,20 @@ public class HerdrSession private constructor(
         private const val RECEIVE_BUFFER_BYTES = 8192
         private const val RESIZE_PAYLOAD_BYTES = 4
         private const val RPC_CHANNEL = 0u
+        private const val CREDIT_KIND = FrameKind.CREDIT
+        private const val UINT_BYTES = 4
         private val DATA_KIND = FrameKind.DATA.toUByte()
         private val JSON_RPC_VERSION = JsonPrimitive("2.0")
 
         private const val ATTACH_METHOD = "terminal.attach"
+        private const val EVENTS_SUBSCRIBE_METHOD = "events.subscribe"
 
         /** Pinned methods whose reply names a logical channel the session then routes. */
-        internal val STREAM_METHODS: Set<String> = setOf(ATTACH_METHOD)
+        internal val STREAM_METHODS: Map<String, ChannelPolicy> =
+            mapOf(
+                ATTACH_METHOD to ChannelPolicy.REQUIRED,
+                EVENTS_SUBSCRIBE_METHOD to ChannelPolicy.WHEN_PRESENT,
+            )
 
         /** Opens a session and performs the mandatory hello negotiation. */
         @Suppress("TooGenericExceptionCaught")

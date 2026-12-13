@@ -1,0 +1,41 @@
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :compileTestKotlinJvm
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+
+> Task :jvmTest FAILED
+
+EventNotificationDecoderTest[jvm] > rejectsQuotedBooleansInKnownEvents[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:347
+
+EventNotificationDecoderTest[jvm] > rejectsMissingOrMalformedRemovedData[jvm] FAILED
+    java.lang.AssertionError at EventNotificationDecoderTest.kt:347
+
+EventNotificationDecoderTest[jvm] > unknownMethodKeepsOmittedParams[jvm] FAILED
+    dev.herdr.sdk.session.SessionException at EventNotificationDecoderTest.kt:215
+
+EventNotificationDecoderTest[jvm] > unknownMethodKeepsAnArrayOfParams[jvm] FAILED
+    dev.herdr.sdk.session.SessionException at EventNotificationDecoderTest.kt:207
+
+29 tests completed, 4 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-events/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 2s
+5 actionable tasks: 5 executed
