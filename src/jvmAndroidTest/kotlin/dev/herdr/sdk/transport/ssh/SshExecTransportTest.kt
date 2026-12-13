@@ -146,7 +146,7 @@ class SshExecTransportTest {
                     SshExecTransport.open(env.config())
                 }
 
-            val privateKey = Files.readString(env.user.privateKeyPath)
+            val privateKey = readUtf8(env.user.privateKeyPath)
             val text = flatten(failure) + env.config().toString()
             assertTrue("PRIVATE KEY" !in text)
             assertTrue(privateKey.substringAfter("PRIVATE KEY-----").take(32).trim() !in text)

@@ -1,6 +1,6 @@
 package dev.herdr.sdk.transport.ssh
 
-import dev.herdr.sdk.transport.LocalProcessConfig
+import dev.herdr.sdk.transport.TransportLimits
 import java.io.IOException
 
 /**
@@ -78,11 +78,11 @@ public class SshExecConfig(
     public val port: Int = DEFAULT_SSH_PORT,
     public val connectTimeoutMillis: Int = DEFAULT_CONNECT_TIMEOUT_MILLIS,
     public val remoteExitTimeoutMillis: Long = DEFAULT_REMOTE_EXIT_TIMEOUT_MILLIS,
-    public val stderrTailBytes: Int = LocalProcessConfig.DEFAULT_STDERR_TAIL_BYTES,
-    public val maxPendingReads: Int = LocalProcessConfig.DEFAULT_MAX_PENDING_READS,
-    public val maxPendingWrites: Int = LocalProcessConfig.DEFAULT_MAX_PENDING_WRITES,
-    public val maxReadBytes: Int = LocalProcessConfig.DEFAULT_MAX_READ_BYTES,
-    public val maxWriteBytes: Int = LocalProcessConfig.DEFAULT_MAX_WRITE_BYTES,
+    public val stderrTailBytes: Int = TransportLimits.DEFAULT_STDERR_TAIL_BYTES,
+    public val maxPendingReads: Int = TransportLimits.DEFAULT_MAX_PENDING_READS,
+    public val maxPendingWrites: Int = TransportLimits.DEFAULT_MAX_PENDING_WRITES,
+    public val maxReadBytes: Int = TransportLimits.DEFAULT_MAX_READ_BYTES,
+    public val maxWriteBytes: Int = TransportLimits.DEFAULT_MAX_WRITE_BYTES,
 ) {
     /** The exec command, split into an executable and its arguments. */
     public val remoteCommand: List<String> = java.util.Collections.unmodifiableList(ArrayList(remoteCommand))
@@ -105,20 +105,20 @@ public class SshExecConfig(
         require(remoteExitTimeoutMillis in 1..MAX_REMOTE_EXIT_TIMEOUT_MILLIS) {
             "remoteExitTimeoutMillis must be between 1 and $MAX_REMOTE_EXIT_TIMEOUT_MILLIS"
         }
-        require(stderrTailBytes in 0..LocalProcessConfig.MAX_STDERR_TAIL_BYTES) {
-            "stderrTailBytes must be between 0 and ${LocalProcessConfig.MAX_STDERR_TAIL_BYTES}"
+        require(stderrTailBytes in 0..TransportLimits.MAX_STDERR_TAIL_BYTES) {
+            "stderrTailBytes must be between 0 and ${TransportLimits.MAX_STDERR_TAIL_BYTES}"
         }
-        require(maxPendingReads in 1..LocalProcessConfig.MAX_PENDING_OPERATIONS) {
-            "maxPendingReads must be between 1 and ${LocalProcessConfig.MAX_PENDING_OPERATIONS}"
+        require(maxPendingReads in 1..TransportLimits.MAX_PENDING_OPERATIONS) {
+            "maxPendingReads must be between 1 and ${TransportLimits.MAX_PENDING_OPERATIONS}"
         }
-        require(maxPendingWrites in 1..LocalProcessConfig.MAX_PENDING_OPERATIONS) {
-            "maxPendingWrites must be between 1 and ${LocalProcessConfig.MAX_PENDING_OPERATIONS}"
+        require(maxPendingWrites in 1..TransportLimits.MAX_PENDING_OPERATIONS) {
+            "maxPendingWrites must be between 1 and ${TransportLimits.MAX_PENDING_OPERATIONS}"
         }
-        require(maxReadBytes in 1..LocalProcessConfig.MAX_IO_BYTES) {
-            "maxReadBytes must be between 1 and ${LocalProcessConfig.MAX_IO_BYTES}"
+        require(maxReadBytes in 1..TransportLimits.MAX_IO_BYTES) {
+            "maxReadBytes must be between 1 and ${TransportLimits.MAX_IO_BYTES}"
         }
-        require(maxWriteBytes in 1..LocalProcessConfig.MAX_IO_BYTES) {
-            "maxWriteBytes must be between 1 and ${LocalProcessConfig.MAX_IO_BYTES}"
+        require(maxWriteBytes in 1..TransportLimits.MAX_IO_BYTES) {
+            "maxWriteBytes must be between 1 and ${TransportLimits.MAX_IO_BYTES}"
         }
     }
 

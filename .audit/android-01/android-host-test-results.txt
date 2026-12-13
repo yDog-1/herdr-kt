@@ -1,0 +1,56 @@
+# produced by: python3 -c 'exec("import glob,xml.etree.ElementTree as E\nfor d in (\"testAndroidHostTest\",\"test\",\"jvmTest\"):\n    fs=sorted(glob.glob(\"build/test-results/\"+d+\"/*.xml\"))\n    if not fs:\n        print(\"== \"+d+\": no result files\")\n        continue\n    rs=[E.parse(f).getroot() for f in fs]\n    print(\"== \"+d+\" (\"+str(len(fs))+\" result files)\")\n    for r in rs:\n        print(\"  \"+r.get(\"name\")+\": tests=\"+r.get(\"tests\")+\" failures=\"+r.get(\"failures\")+\" errors=\"+r.get(\"errors\")+\" skipped=\"+r.get(\"skipped\"))\n    print(\"  TOTAL tests=%d failures=%d errors=%d skipped=%d\" % tuple(sum(int(r.get(k,0)) for r in rs) for k in (\"tests\",\"failures\",\"errors\",\"skipped\")))\n")'
+# (run in /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android after: nix develop .#android --command ./gradlew --offline check bundleAndroidMainAar)
+# note: the Kotlin JVM target test task is :jvmTest and writes build/test-results/jvmTest; build/test-results/test does not exist in this build
+
+== testAndroidHostTest (7 result files)
+  dev.herdr.sdk.events.EventNotificationDecoderTest: tests=30 failures=0 errors=0 skipped=0
+  dev.herdr.sdk.protocol.BinaryFrameCodecTest: tests=6 failures=0 errors=0 skipped=0
+  dev.herdr.sdk.protocol.JsonLineCodecTest: tests=8 failures=0 errors=0 skipped=0
+  dev.herdr.sdk.transport.ByteStreamTransportTest: tests=1 failures=0 errors=0 skipped=0
+  dev.herdr.sdk.transport.ssh.KnownHostsFileTest: tests=9 failures=0 errors=0 skipped=0
+  dev.herdr.sdk.transport.ssh.SshExecTransportTest: tests=22 failures=0 errors=0 skipped=0
+  dev.herdr.sdk.transport.ssh.SshHostKeyTest: tests=6 failures=0 errors=0 skipped=0
+  TOTAL tests=82 failures=0 errors=0 skipped=0
+== test: no result files
+== jvmTest (40 result files)
+  EventNotificationDecoderTest[jvm]: tests=30 failures=0 errors=0 skipped=0
+  BinaryFrameCodecTest[jvm]: tests=6 failures=0 errors=0 skipped=0
+  JsonLineCodecAllocationTest[jvm]: tests=1 failures=0 errors=0 skipped=0
+  JsonLineCodecCoreInteropEnvironmentTest[jvm]: tests=2 failures=0 errors=0 skipped=0
+  JsonLineCodecCoreInteropResponseTest[jvm]: tests=1 failures=0 errors=0 skipped=0
+  JsonLineCodecCoreInteropTest[jvm]: tests=2 failures=0 errors=0 skipped=2
+  JsonLineCodecTest[jvm]: tests=8 failures=0 errors=0 skipped=0
+  RpcSurfaceContractTest[jvm]: tests=17 failures=0 errors=0 skipped=0
+  ChannelCoreInteropTest[jvm]: tests=2 failures=0 errors=0 skipped=2
+  ChannelCreditCoreInteropTest[jvm]: tests=2 failures=0 errors=0 skipped=2
+  ChannelCreditTest[jvm]: tests=7 failures=0 errors=0 skipped=0
+  ChannelRoutingTest[jvm]: tests=15 failures=0 errors=0 skipped=0
+  DictionaryAndEnumRpcTest[jvm]: tests=3 failures=0 errors=0 skipped=0
+  DocGetRpcTest[jvm]: tests=3 failures=0 errors=0 skipped=0
+  EventSubscriptionTerminationTest[jvm]: tests=16 failures=0 errors=0 skipped=0
+  EventSubscriptionTest[jvm]: tests=17 failures=0 errors=0 skipped=0
+  EventsCoreInteropTest[jvm]: tests=3 failures=0 errors=0 skipped=3
+  EventsTerminationCoreInteropTest[jvm]: tests=3 failures=0 errors=0 skipped=3
+  FileRpcTest[jvm]: tests=3 failures=0 errors=0 skipped=0
+  HelloRpcTest[jvm]: tests=4 failures=0 errors=0 skipped=0
+  HerdrSessionCoreInteropTest[jvm]: tests=11 failures=0 errors=0 skipped=11
+  HerdrSessionReplyDropFixtureTest[jvm]: tests=1 failures=0 errors=0 skipped=0
+  HerdrSessionTest[jvm]: tests=14 failures=0 errors=0 skipped=0
+  NonScalarParameterRpcTest[jvm]: tests=7 failures=0 errors=0 skipped=0
+  NumericDecodeRpcTest[jvm]: tests=2 failures=0 errors=0 skipped=0
+  OptionalMemberRpcTest[jvm]: tests=2 failures=0 errors=0 skipped=0
+  RemainingBindingsCoreInteropTest[jvm]: tests=4 failures=0 errors=0 skipped=4
+  RemainingBindingsRpcTest[jvm]: tests=4 failures=0 errors=0 skipped=0
+  ServerStatusRpcTest[jvm]: tests=11 failures=0 errors=0 skipped=0
+  TemplatesRpcTest[jvm]: tests=2 failures=0 errors=0 skipped=0
+  TerminalAutomaticInputTest[jvm]: tests=6 failures=0 errors=0 skipped=0
+  TerminalCoreInteropTest[jvm]: tests=4 failures=0 errors=0 skipped=4
+  TerminalFrameRoutingTest[jvm]: tests=13 failures=0 errors=0 skipped=0
+  TerminalViewerControlInteropTest[jvm]: tests=10 failures=0 errors=0 skipped=10
+  ByteStreamTransportTest[jvm]: tests=1 failures=0 errors=0 skipped=0
+  LocalProcessTransportTest[jvm]: tests=19 failures=0 errors=0 skipped=1
+  KnownHostsFileTest[jvm]: tests=9 failures=0 errors=0 skipped=0
+  SshExecCoreInteropTest[jvm]: tests=9 failures=0 errors=0 skipped=9
+  SshExecTransportTest[jvm]: tests=22 failures=0 errors=0 skipped=0
+  SshHostKeyTest[jvm]: tests=6 failures=0 errors=0 skipped=0
+  TOTAL tests=302 failures=0 errors=0 skipped=51

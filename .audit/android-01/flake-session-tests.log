@@ -1,0 +1,137 @@
+# produced by: the same command on an earlier attempt at the same head
+# two timing-sensitive session tests failed with a null session.stream(1u); both pass in isolation
+# and in the five later full runs; the session code and tests are unchanged by ANDROID-01
+
+
+> Configure project :
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:21:5: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:22:9: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:23:13: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:24:17: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:25:17: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+
+> Task :cleanJvmTest
+> Task :cleanTestAndroidHostTest
+> Task :cleanAllTests
+> Task :cleanSwiftImportFingerprintArtifacts
+> Task :clean
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :androidPreBuild UP-TO-DATE
+> Task :preAndroidMainBuild UP-TO-DATE
+> Task :androidJar
+> Task :preAndroidHostTestBuild UP-TO-DATE
+> Task :processAndroidHostTestJavaRes NO-SOURCE
+> Task :compileKotlinJvm
+> Task :compileAndroidMain
+> Task :detekt
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :processAndroidMainJavaRes
+> Task :bundleAndroidMainClassesToCompileJar
+> Task :bundleAndroidMainClassesToRuntimeJar
+> Task :loadKtlintReporters
+
+> Task :rpcCodegenTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 3.655s
+
+OK
+
+> Task :runKtlintCheckOverAndroidHostTestSourceSet NO-SOURCE
+> Task :ktlintAndroidHostTestSourceSetCheck SKIPPED
+> Task :runKtlintCheckOverAndroidMainSourceSet NO-SOURCE
+> Task :ktlintAndroidMainSourceSetCheck SKIPPED
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :verifyRpcContracts
+> Task :checkAndroidMainAarMetadata
+> Task :mergeAndroidMainJniLibFolders
+> Task :mergeAndroidMainNativeLibs NO-SOURCE
+> Task :copyAndroidMainJniLibsProjectOnly
+> Task :extractAndroidMainAnnotations
+> Task :generateAndroidMainEmptyResourceFiles
+> Task :prepareAndroidMainArtProfile UP-TO-DATE
+> Task :prepareLintJarForPublish UP-TO-DATE
+> Task :writeAndroidMainAarMetadata
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :processAndroidMainManifest
+> Task :mergeAndroidMainJavaResource
+
+> Task :runKtlintCheckOverCommonMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :compileAndroidHostTest
+
+> Task :runKtlintCheckOverCommonTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverKotlinScripts
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmAndroidMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmAndroidTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+The Daemon will expire after the build after running out of JVM Metaspace.
+The project memory settings are likely not configured or are configured to an insufficient value.
+The daemon will restart for the next build, which may increase subsequent build times.
+These settings can be adjusted by setting 'org.gradle.jvmargs' in 'gradle.properties'.
+The currently configured max heap space is '512 MiB' and the configured max metaspace is '384 MiB'.
+For more information on how to set these values, please refer to https://docs.gradle.org/9.6.1/userguide/build_environment.html#sec:configuring_jvm_memory in the Gradle documentation.
+To disable this warning, set 'org.gradle.daemon.performance.disable-logging=true'.
+Daemon will be stopped at the end of the build after running out of JVM Metaspace
+
+> Task :jvmTest
+
+ChannelRoutingTest[jvm] > rejectsAnUnreadableClosePayload[jvm] FAILED
+    java.lang.AssertionError at ChannelRoutingTest.kt:351
+
+TerminalFrameRoutingTest[jvm] > rejectsAResizeOfTheWrongLength[jvm] FAILED
+    java.lang.AssertionError at TerminalFrameRoutingTest.kt:292
+
+302 tests completed, 2 failed, 51 skipped
+There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build/reports/tests/jvmTest/index.html
+
+> Task :testAndroidHostTest
+> Task :allTests FAILED
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':allTests' (registered in build file 'build.gradle.kts').
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build/reports/tests/allTests/index.html
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 54s
+38 actionable tasks: 36 executed, 2 up-to-date

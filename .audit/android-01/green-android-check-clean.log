@@ -1,0 +1,130 @@
+# produced by: nix develop .#android --command ./gradlew --offline clean check bundleAndroidMainAar (from scratch, final state)
+
+> Task :cleanJvmTest
+> Task :cleanTestAndroidHostTest
+> Task :cleanAllTests
+> Task :cleanSwiftImportFingerprintArtifacts
+> Task :clean
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :androidPreBuild UP-TO-DATE
+> Task :preAndroidMainBuild UP-TO-DATE
+> Task :androidJar
+> Task :preAndroidHostTestBuild UP-TO-DATE
+> Task :processAndroidHostTestJavaRes NO-SOURCE
+> Task :detekt
+> Task :loadKtlintReporters
+> Task :compileAndroidMain
+> Task :compileKotlinJvm
+
+> Task :rpcCodegenTest
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 3.607s
+
+OK
+
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :bundleAndroidMainClassesToRuntimeJar
+> Task :processAndroidMainJavaRes
+> Task :runKtlintCheckOverAndroidHostTestSourceSet NO-SOURCE
+> Task :ktlintAndroidHostTestSourceSetCheck SKIPPED
+> Task :runKtlintCheckOverAndroidMainSourceSet NO-SOURCE
+> Task :ktlintAndroidMainSourceSetCheck SKIPPED
+> Task :bundleAndroidMainClassesToCompileJar
+> Task :verifyRpcContracts
+> Task :checkAndroidMainAarMetadata
+> Task :mergeAndroidMainJniLibFolders
+> Task :mergeAndroidMainNativeLibs NO-SOURCE
+> Task :copyAndroidMainJniLibsProjectOnly
+> Task :extractAndroidMainAnnotations
+> Task :generateAndroidMainEmptyResourceFiles
+> Task :prepareAndroidMainArtProfile UP-TO-DATE
+> Task :prepareLintJarForPublish UP-TO-DATE
+> Task :writeAndroidMainAarMetadata
+> Task :mergeAndroidMainJavaResource
+> Task :processAndroidMainManifest
+> Task :syncAndroidMainLibJars
+> Task :bundleAndroidMainAar
+
+> Task :runKtlintCheckOverCommonMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :compileAndroidHostTest
+
+> Task :runKtlintCheckOverCommonTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverKotlinScripts
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmAndroidMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmAndroidTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :testAndroidHostTest
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+> Task :allTests
+
+> Task :ktlintCommonMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintCommonTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmAndroidMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :testAndroid
+
+> Task :ktlintJvmAndroidTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintKotlinScriptCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :check
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 47s
+47 actionable tasks: 45 executed, 2 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

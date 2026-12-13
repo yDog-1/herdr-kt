@@ -1,0 +1,53 @@
+# produced by these commands, run inside: nix develop .#android
+#   grep "<class name=\"java/util/Base64\"" "$ANDROID_HOME/platforms/android-36/data/api-versions.xml"
+#   the same grep for java/nio/file/Files, java/nio/file/Path, java/util/concurrent/Flow
+#   grep -rhn "^import java\.\|^import javax\." src/commonMain src/jvmAndroidMain | sed "s/.*import //" | sort -u
+
+ANDROID_HOME=/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk
+api-versions.xml=/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/platforms/android-36/data/api-versions.xml
+
+$ grep "<class name=\"java/util/Base64\"" api-versions.xml
+<class name="java/util/Base64" since="26">
+
+$ grep "<class name=\"java/nio/file/Files\"" api-versions.xml
+<class name="java/nio/file/Files" since="26">
+
+$ grep "<class name=\"java/nio/file/Path\"" api-versions.xml
+<class name="java/nio/file/Path" since="26">
+
+$ grep "<class name=\"java/util/concurrent/Flow\"" api-versions.xml
+<class name="java/util/concurrent/Flow" since="30">
+
+$ grep -rhn "^import java\.\|^import javax\." src/commonMain src/jvmAndroidMain | sed "s/.*import //" | sort -u
+java.io.IOException
+java.io.InputStream
+java.io.OutputStream
+java.nio.ByteBuffer
+java.nio.file.AtomicMoveNotSupportedException
+java.nio.file.Files
+java.nio.file.Path
+java.nio.file.StandardCopyOption
+java.nio.file.attribute.PosixFilePermission
+java.security.MessageDigest
+java.security.SecureRandom
+java.util.Base64
+java.util.Collections
+java.util.concurrent.Executor
+java.util.concurrent.ExecutorService
+java.util.concurrent.Executors
+java.util.concurrent.RejectedExecutionException
+java.util.concurrent.atomic.AtomicReference
+javax.crypto.Mac
+javax.crypto.spec.SecretKeySpec
+
+floor: java.util.Base64, java.nio.file.Files and java.nio.file.Path are each since=26, so the highest API level this main-source surface needs is 26; java.util.concurrent.Flow (since=30) is not imported anywhere in commonMain or jvmAndroidMain. minSdk = 26 matches the floor.
+
+# dependency check, same method, on the pinned SSH library:
+#   extracted com.github.mwiede:jsch:2.28.9, ran `javap -v -p` on its 201 classes, collected their
+#   java/javax class references, and looked each class up in the same api-versions.xml
+$ javap scan of jsch-2.28.9.jar classes
+classes scanned: 201
+highest class-level requirement: 26 (java/time/format/DateTimeFormatter, java/time/ZonedDateTime,
+  java/time/ZoneId, java/time/Instant, java/nio/file/attribute/PosixFilePermissions,
+  java/nio/file/attribute/FileAttribute, java/nio/file/StandardOpenOption)
+conclusion: JSch 2.28.9 needs API 26 at class level, so the dependency neither raises nor lowers minSdk 26.

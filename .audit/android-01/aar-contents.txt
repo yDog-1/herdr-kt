@@ -1,0 +1,64 @@
+# produced by: python3 -c "import io,zipfile,glob; p=glob.glob('build/outputs/aar/*.aar')[0]; a=zipfile.ZipFile(p); c=zipfile.ZipFile(io.BytesIO(a.read('classes.jar'))); n=c.namelist(); print('aar:',p); print('classes.jar class count:',len(n)); print('ssh classes:'); print('\n'.join(sorted(x for x in n if x.startswith('dev/herdr/sdk/transport/ssh/')))); print('contains LocalProcess:',any('LocalProcess' in x for x in n)); print('--- META-INF/com/android/build/gradle/aar-metadata.properties'); print(a.read('META-INF/com/android/build/gradle/aar-metadata.properties').decode()); print('--- AndroidManifest.xml'); print(a.read('AndroidManifest.xml').decode())"
+# (run in /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android, after: nix develop .#android --command ./gradlew --offline check bundleAndroidMainAar)
+
+aar: build/outputs/aar/herdr-kt.aar
+classes.jar class count: 311
+ssh classes:
+dev/herdr/sdk/transport/ssh/
+dev/herdr/sdk/transport/ssh/HeadlessUserInfo.class
+dev/herdr/sdk/transport/ssh/InMemorySshHostKeyStore$keys$lambda$0$$inlined$sortedBy$1.class
+dev/herdr/sdk/transport/ssh/InMemorySshHostKeyStore.class
+dev/herdr/sdk/transport/ssh/JschHostKeyRepository$Rejection.class
+dev/herdr/sdk/transport/ssh/JschHostKeyRepository.class
+dev/herdr/sdk/transport/ssh/KnownHostsFile$Companion.class
+dev/herdr/sdk/transport/ssh/KnownHostsFile$Entry.class
+dev/herdr/sdk/transport/ssh/KnownHostsFile.class
+dev/herdr/sdk/transport/ssh/SshCredentials$KeyFiles.class
+dev/herdr/sdk/transport/ssh/SshCredentials$Password.class
+dev/herdr/sdk/transport/ssh/SshCredentials.class
+dev/herdr/sdk/transport/ssh/SshExecConfig$Companion.class
+dev/herdr/sdk/transport/ssh/SshExecConfig.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$Companion$open$2$1.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$Companion$open$2$worker$1.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$Companion.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$WhenMappings.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$awaitExit$1.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$read$1.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$read$2.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$read$3.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$write$1.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$write$2.class
+dev/herdr/sdk/transport/ssh/SshExecTransport$write$3.class
+dev/herdr/sdk/transport/ssh/SshExecTransport.class
+dev/herdr/sdk/transport/ssh/SshExecTransportKt.class
+dev/herdr/sdk/transport/ssh/SshHostKey$Companion.class
+dev/herdr/sdk/transport/ssh/SshHostKey.class
+dev/herdr/sdk/transport/ssh/SshHostKeyKt.class
+dev/herdr/sdk/transport/ssh/SshHostKeyStore.class
+dev/herdr/sdk/transport/ssh/SshHostKeyVerification.class
+dev/herdr/sdk/transport/ssh/SshTransportException$AuthenticationFailed.class
+dev/herdr/sdk/transport/ssh/SshTransportException$ConnectionFailed.class
+dev/herdr/sdk/transport/ssh/SshTransportException$HostKeyRejected$Reason.class
+dev/herdr/sdk/transport/ssh/SshTransportException$HostKeyRejected.class
+dev/herdr/sdk/transport/ssh/SshTransportException$LimitExceeded.class
+dev/herdr/sdk/transport/ssh/SshTransportException$RemoteExitTimeout.class
+dev/herdr/sdk/transport/ssh/SshTransportException$SessionClosed.class
+dev/herdr/sdk/transport/ssh/SshTransportException.class
+dev/herdr/sdk/transport/ssh/UnknownHostKeyPolicy.class
+contains LocalProcess: False
+--- META-INF/com/android/build/gradle/aar-metadata.properties
+aarFormatVersion=1.0
+aarMetadataVersion=1.0
+minCompileSdk=36
+minCompileSdkExtension=0
+minAndroidGradlePluginVersion=1.0.0
+coreLibraryDesugaringEnabled=false
+
+--- AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.herdr.sdk" >
+
+    <uses-sdk android:minSdkVersion="26" />
+
+</manifest>

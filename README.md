@@ -21,6 +21,24 @@ Without Nix, install JDK 17 and Python 3 with PyYAML, then point `JAVA_HOME`
 to the JDK. Run the same Gradle commands. On Windows, use `gradlew.bat` instead of
 `./gradlew`. If Python is named `python`, pass `-PrpcPython=python` to Gradle.
 
+## Android target
+
+The project builds an Android library next to the JVM library, so the build also
+needs an Android SDK: set `ANDROID_HOME`, or run the Android Nix shell. The Android
+Nix shell exists for x86-64 Linux only and provides the SDK platform 36, build tools
+36.0.0, and the emulator; enter it only if you accept the SDK license terms:
+
+```sh
+nix develop .#android
+./gradlew check                 # JVM and Android host tests, lint, generators
+./gradlew bundleAndroidMainAar  # build/outputs/aar/herdr-kt.aar
+```
+
+The Android library uses `compileSdk` 36, `minSdk` 26, and the package name
+`dev.herdr.sdk`. The Android target is a proposal until the project owner approves
+the minimum supported API level. `./gradlew check` fails without an Android SDK
+because Gradle configures the Android host test task.
+
 ## JSONL codec limits
 
 `JsonLineCodec` defaults to a configurable maximum of 1 MiB of UTF-8 bytes per
@@ -183,17 +201,20 @@ pinned one; update that test constant together with [upstream.lock](upstream.loc
 
 ## Run the development checks
 
-From the repository root, run these commands inside the Nix shell:
+From the repository root, run these commands inside the Android Nix shell, because the
+check set includes the Android host tests:
 
 ```sh
+nix develop .#android
 ./gradlew check
 pre-commit run --all-files
 ```
 
-Gradle runs the JVM tests, ktlint, and Detekt. Pre-commit runs the Gradle
-check for Kotlin and Gradle changes. It also checks repository files and runs
-nixfmt and Statix on Nix changes. Run `pre-commit install` once to enable the
-Git hook. Commit from the Nix shell so the hook can find the same tools.
+Gradle runs the JVM tests, the Android host tests, ktlint, and Detekt. Pre-commit
+runs the Gradle check for Kotlin and Gradle changes, so a commit that touches Kotlin
+needs the Android shell too. It also checks repository files and runs nixfmt and
+Statix on Nix changes. Run `pre-commit install` once to enable the Git hook. Commit
+from that shell so the hook can find the same tools.
 
 To format Kotlin and Nix, run:
 

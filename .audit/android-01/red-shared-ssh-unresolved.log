@@ -1,0 +1,248 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android' is dirty
+
+> Configure project :
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:21:5: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:22:9: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:23:13: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:24:17: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build.gradle.kts:25:17: Experimental API in the Kotlin Gradle Plugin: No stability guarantees can be provided. The API could get removed in the future without replacement
+
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :androidPreBuild UP-TO-DATE
+> Task :preAndroidMainBuild UP-TO-DATE
+> Task :androidJar UP-TO-DATE
+> Task :preAndroidHostTestBuild UP-TO-DATE
+> Task :processAndroidHostTestJavaRes NO-SOURCE
+> Task :compileAndroidMain
+> Task :bundleAndroidMainClassesToRuntimeJar UP-TO-DATE
+> Task :bundleAndroidMainClassesToCompileJar UP-TO-DATE
+> Task :processAndroidMainJavaRes UP-TO-DATE
+
+> Task :compileAndroidHostTest FAILED
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/EmbeddedSshServer.kt:56:50 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/EmbeddedSshServer.kt:58:12 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/EmbeddedSshServer.kt:71:18 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:16:30 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:17:30 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:18:30 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:19:30 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:20:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:20:22 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:20:79 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:27:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:28:13 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:29:18 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:31:25 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:32:25 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:39:30 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:40:30 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:41:25 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:42:25 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:49:25 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:50:25 Unresolved reference 'keys'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:55:26 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:56:31 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:57:18 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:59:28 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:60:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:60:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:69:26 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:70:31 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:71:18 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:76:28 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:77:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:77:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:82:26 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:83:18 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:83:50 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:89:29 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:97:24 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:100:50 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:103:28 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:104:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:118:13 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:120:52 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:133:40 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:138:19 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:144:40 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/KnownHostsFileTest.kt:149:20 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:37:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:52:51 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:52:71 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:52:91 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:64:25 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:67:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:67:79 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:68:21 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:68:69 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:71:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:71:26 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:71:88 Unresolved reference 'reason'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:72:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:72:45 Unresolved reference 'fingerprint'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:72:66 Unresolved reference 'fingerprint'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:81:25 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:83:17 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:85:40 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:85:70 Unresolved reference 'UnknownHostKeyPolicy'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:90:17 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:95:26 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:95:74 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:106:25 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:110:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:110:79 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:111:21 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:113:44 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:113:74 Unresolved reference 'UnknownHostKeyPolicy'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:118:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:118:26 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:118:88 Unresolved reference 'reason'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:119:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:119:45 Unresolved reference 'fingerprint'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:119:66 Unresolved reference 'fingerprint'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:128:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:128:84 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:129:21 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:130:50 Unresolved reference 'SshCredentials'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:145:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:145:84 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:146:21 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:181:29 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:185:21 Unresolved reference 'SshExecConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:189:39 Unresolved reference 'SshCredentials'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:190:36 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:193:37 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:201:48 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:201:92 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:202:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:218:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:238:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:242:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:242:77 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:256:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:260:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:264:36 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:264:73 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:271:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:275:17 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:275:25 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:276:21 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:276:64 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:277:25 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:285:17 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:285:56 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:285:56 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:285:60 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:285:65 Unresolved reference 'await'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:286:28 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:286:52 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:286:76 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:294:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:295:26 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:299:36 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:299:73 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:306:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:318:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:318:77 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:328:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:333:21 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:333:64 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:334:25 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:336:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:336:77 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:349:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:354:57 Unresolved reference 'it'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:363:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:365:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:365:81 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:376:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:403:58 Unresolved reference 'remoteCommand'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:405:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:419:17 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:420:46 Unresolved reference 'SshCredentials'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:446:37 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:475:33 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:477:83 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:478:35 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:487:25 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:487:39 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:487:58 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:500:24 Unresolved reference 'KnownHostsFile'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:502:29 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:502:77 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:511:40 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:511:79 Argument type mismatch: actual type is 'suspend () -> Unit', but 'suspend () -> Unit' was expected.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:512:21 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:512:69 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:514:13 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:514:26 Unresolved reference 'SshTransportException'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:514:88 Unresolved reference 'reason'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:529:20 Unresolved reference 'SshExecTransport'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:533:41 Unresolved reference 'stderrTail'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:623:23 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:623:48 Unresolved reference 'SshHostKeyVerification'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:624:22 Unresolved reference 'SshCredentials'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:624:39 Unresolved reference 'SshCredentials'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:629:37 Unresolved reference 'SshExecConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:630:41 Unresolved reference 'SshExecConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:636:8 Unresolved reference 'SshExecConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:637:9 Unresolved reference 'SshExecConfig'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:653:23 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:653:49 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:653:75 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:653:81 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshExecTransportTest.kt:653:83 Unresolved reference 'record'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:14:19 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:25:19 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:36:53 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:37:53 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:38:53 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:43:21 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:44:20 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:45:21 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:47:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:49:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:54:21 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:55:21 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:56:22 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:63:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:63:22 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:64:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:64:22 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:65:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:65:22 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:71:21 Unresolved reference 'InMemorySshHostKeyStore'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:72:21 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:73:22 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:74:19 Unresolved reference 'SshHostKey'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:80:9 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:80:22 Cannot infer type for type parameter 'T'. Specify it explicitly.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/SshHostKeyTest.kt:80:84 Unresolved reference 'it'.
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileAndroidHostTest' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'SshHostKey'.
+         Location: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-05-android/src/jvmAndroidTest/kotlin/dev/herdr/sdk/transport/ssh/EmbeddedSshServer.kt line 56
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 7s
+7 actionable tasks: 3 executed, 4 up-to-date

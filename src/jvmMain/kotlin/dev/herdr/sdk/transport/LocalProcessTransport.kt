@@ -54,16 +54,16 @@ public class LocalProcessConfig(
     }
 
     public companion object {
-        public const val DEFAULT_STDERR_TAIL_BYTES: Int = 4096
-        public const val MAX_STDERR_TAIL_BYTES: Int = 64 * 1024
-        public const val DEFAULT_TERMINATION_GRACE_MILLIS: Long = 500
-        public const val MAX_TERMINATION_GRACE_MILLIS: Long = 10_000
-        public const val DEFAULT_MAX_PENDING_READS: Int = 16
-        public const val DEFAULT_MAX_PENDING_WRITES: Int = 16
-        public const val MAX_PENDING_OPERATIONS: Int = 64
-        public const val DEFAULT_MAX_READ_BYTES: Int = 1024 * 1024
-        public const val DEFAULT_MAX_WRITE_BYTES: Int = 1024 * 1024
-        public const val MAX_IO_BYTES: Int = 16 * 1024 * 1024
+        public const val DEFAULT_STDERR_TAIL_BYTES: Int = TransportLimits.DEFAULT_STDERR_TAIL_BYTES
+        public const val MAX_STDERR_TAIL_BYTES: Int = TransportLimits.MAX_STDERR_TAIL_BYTES
+        public const val DEFAULT_TERMINATION_GRACE_MILLIS: Long = TransportLimits.DEFAULT_TERMINATION_GRACE_MILLIS
+        public const val MAX_TERMINATION_GRACE_MILLIS: Long = TransportLimits.MAX_TERMINATION_GRACE_MILLIS
+        public const val DEFAULT_MAX_PENDING_READS: Int = TransportLimits.DEFAULT_MAX_PENDING_READS
+        public const val DEFAULT_MAX_PENDING_WRITES: Int = TransportLimits.DEFAULT_MAX_PENDING_WRITES
+        public const val MAX_PENDING_OPERATIONS: Int = TransportLimits.MAX_PENDING_OPERATIONS
+        public const val DEFAULT_MAX_READ_BYTES: Int = TransportLimits.DEFAULT_MAX_READ_BYTES
+        public const val DEFAULT_MAX_WRITE_BYTES: Int = TransportLimits.DEFAULT_MAX_WRITE_BYTES
+        public const val MAX_IO_BYTES: Int = TransportLimits.MAX_IO_BYTES
     }
 }
 

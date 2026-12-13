@@ -1,0 +1,20 @@
+# produced by: nix develop .#android --command ./gradlew --offline -q -I /tmp/hierarchy-init.gradle diagnoseSourceSets
+# (a temporary init script, no project file changed)
+
+TARGET android platformType=androidJvm
+  COMPILATION hostTest allSourceSets=[androidHostTest, jvmAndroidTest, commonTest]
+  COMPILATION main allSourceSets=[androidMain, jvmAndroidMain, commonMain]
+TARGET jvm platformType=jvm
+  COMPILATION main allSourceSets=[jvmMain, jvmAndroidMain, commonMain]
+  COMPILATION test allSourceSets=[jvmTest, jvmAndroidTest, commonTest]
+TARGET metadata platformType=common
+  COMPILATION commonMain allSourceSets=[commonMain]
+  COMPILATION jvmAndroidMain allSourceSets=[jvmAndroidMain, commonMain]
+  COMPILATION main allSourceSets=[commonMain]
+
+# why the hierarchy uses withCompilations instead of withAndroidTarget:
+# $ javap -p -c on org/jetbrains/kotlin/gradle/plugin/hierarchy/KotlinHierarchyBuilderImpl$withAndroidTarget$$inlined$withTargets$1
+#   matching predicate is: return target instanceof org.jetbrains.kotlin.gradle.plugin.mpp.KotlinAndroidTarget
+# AGP 9 KMP library plugin creates com.android.build.api.variant.impl.KotlinMultiplatformAndroidLibraryTargetImpl,
+# which is not a KotlinAndroidTarget, so withAndroidTarget() left androidMain/androidHostTest outside the jvmAndroid group
+# (verified: androidHostTest compiled only commonTest and Red 2 wrongly passed).

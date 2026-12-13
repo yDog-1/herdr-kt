@@ -1,0 +1,62 @@
+# produced by: ls -l /dev/kvm; grep -m1 -o -E "(vmx|svm)" /proc/cpuinfo  (on the host, outside the nix shell)
+# and, inside: nix develop .#android --command bash -c '$ANDROID_HOME/emulator/emulator -version; ls $ANDROID_HOME/system-images; $ANDROID_HOME/platform-tools/adb --version; avdmanager list avd'
+# this records feasibility only: no emulator was started and no device test was run
+
+$ ls -l /dev/kvm
+crw-rw-rw- 1 root kvm 10, 232 12月 14 05:20 /dev/kvm
+
+$ grep -m1 -o -E "vmx|svm" /proc/cpuinfo
+svm
+svm
+
+ANDROID_HOME=/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk
+
+$ ls -l $ANDROID_HOME/emulator $ANDROID_HOME/system-images $ANDROID_HOME/platform-tools
+lrwxrwxrwx 3 root root  100  1月  1  1970 /nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/emulator -> /nix/store/jjnrz1sx11yysmnypj57vkbyx485ziq9-android-sdk-emulator-37.3.9/libexec/android-sdk/emulator
+lrwxrwxrwx 3 root root  112  1月  1  1970 /nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/platform-tools -> /nix/store/vxz8i3wpyz6jsc58ic0lacqbkh8bxrp6-android-sdk-platform-tools-37.0.1/libexec/android-sdk/platform-tools
+dr-xr-xr-x 3 root root 4096  1月  1  1970 /nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/system-images
+
+$ $ANDROID_HOME/emulator/emulator -version
+WARNING: CPU random generator seem to be failing, disabling hardware random number generation
+WARNING: RDRND generated: 0xffffffff 0xffffffff 0xffffffff 0xffffffff
+Android emulator version 37.3.9.0 (build_id 16863232) (CL:N/A)
+Copyright (C) 2006-2024 The Android Open Source Project and many others.
+This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+
+  This software is licensed under the terms of the GNU General Public
+  License version 2, as published by the Free Software Foundation, and
+
+$ ls $ANDROID_HOME/system-images
+android-36
+
+$ find $ANDROID_HOME/system-images -maxdepth 4 -type d
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/system-images
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/system-images/android-36
+
+$ $ANDROID_HOME/platform-tools/adb --version
+Android Debug Bridge version 1.0.41
+Version 37.0.1-15733141
+Installed as /nix/store/vxz8i3wpyz6jsc58ic0lacqbkh8bxrp6-android-sdk-platform-tools-37.0.1/libexec/android-sdk/platform-tools/adb
+Running on Linux 6.18.64 (x86_64)
+
+$ avdmanager list avd
+Available Android Virtual Devices:
+$ ls -lR $ANDROID_HOME/system-images
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/system-images:
+total 4
+dr-xr-xr-x 2 root root 4096  1月  1  1970 android-36
+
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/libexec/android-sdk/system-images/android-36:
+total 4
+lrwxrwxrwx 3 root root 157  1月  1  1970 default -> /nix/store/s6k0h1yxj69drnq8nksanwvr3qrsqm2b-android-sdk-system-image-36-default-x86_64-36-default-x86_64/libexec/android-sdk/system-images/android-36/default
+
+$ $ANDROID_HOME/platform-tools/adb devices
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+List of devices attached
+
+
+$ which sdkmanager avdmanager emulator
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/bin/sdkmanager
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/bin/avdmanager
+/nix/store/3x7d9bx21ir9pm8hq7m4w0x1fiz4k4sv-androidsdk/bin/emulator

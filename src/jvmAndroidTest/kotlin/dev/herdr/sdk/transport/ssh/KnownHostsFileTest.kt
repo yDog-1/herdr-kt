@@ -72,7 +72,7 @@ class KnownHostsFileTest {
 
             val hashedLines = Files.readAllLines(path).filter { it.startsWith("|1|") }
             assertEquals(1, hashedLines.size, hashedLines.toString())
-            assertFalse(Files.readString(path).contains("hashed.example.com"))
+            assertFalse(readUtf8(path).contains("hashed.example.com"))
             val reloaded = KnownHostsFile.load(path)
             assertEquals(listOf(replacement), reloaded.keys("hashed.example.com", 22))
         }
@@ -82,7 +82,7 @@ class KnownHostsFileTest {
         withKnownHosts { file, path ->
             file.record("plain.example.com", 22, SshHostKey.fromBlob(SshHostKeyTest.RSA_VECTOR))
 
-            val written = Files.readString(path)
+            val written = readUtf8(path)
             assertTrue(written.contains("@revoked revoked.example.com"), written)
             assertTrue(written.contains(HASHED_LINE), written)
             assertFalse(written.contains("hashed.example.com"), "a hashed host name must stay hashed")
