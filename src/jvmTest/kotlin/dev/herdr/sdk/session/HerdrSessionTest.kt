@@ -357,7 +357,7 @@ class HerdrSessionTest {
                 }
             val session = HerdrSession.connect(transport)
             try {
-                val unsupported = setOf("hello", "events.subscribe", "terminal.attach")
+                val unsupported = setOf("hello", "events.subscribe")
                 val methodsBefore = transport.sentMethods.size
                 unsupported.forEach { method ->
                     val failure = assertFailsWith<UnsupportedRpcMethodException> { session.call(method) }
@@ -628,6 +628,14 @@ internal class ScriptedTransport(
     val sentFrames = mutableListOf<ByteArray>()
     val sentMethods = mutableListOf<String>()
     val sentIds = mutableListOf<Long>()
+    private val sentFrameSignal = Channel<BinaryFrame>(Channel.UNLIMITED)
+
+    suspend fun awaitSentFrame(matching: (BinaryFrame) -> Boolean = { true }): BinaryFrame {
+        while (true) {
+            val frame = sentFrameSignal.receive()
+            if (matching(frame)) return frame
+        }
+    }
 
     suspend fun respond(bytes: ByteArray) {
         incoming.send(IncomingChunk(bytes))
@@ -750,7 +758,12 @@ internal class ScriptedTransport(
                 outgoing.reset()
                 sentFrames += bytes
                 val encoded = BinaryFrameCodec().feed(bytes).single()
-                Json.parseToJsonElement(encoded.payload.decodeToString()).jsonObject to bytes
+                sentFrameSignal.trySend(encoded)
+                if (encoded.channel != 0u || encoded.kind != 0u.toUByte() || encoded.payload.isEmpty()) {
+                    null
+                } else {
+                    Json.parseToJsonElement(encoded.payload.decodeToString()).jsonObject to bytes
+                }
             }
         }
 

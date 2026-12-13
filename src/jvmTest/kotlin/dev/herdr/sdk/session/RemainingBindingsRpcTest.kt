@@ -113,12 +113,11 @@ class HelloRpcTest {
 
 class UnsupportedRpcMethodTest {
     @Test
-    fun eventAndAttachCallsAreRefusedWithTheirStatedReason() =
+    fun eventSubscriptionCallsAreRefusedWithTheirStatedReason() =
         runBlocking {
             val reasons =
                 mapOf(
                     "events.subscribe" to "event streams",
-                    "terminal.attach" to "logical channel",
                 )
             val session = connectedSession { request -> error("unexpected RPC ${request.methodName()}") }
             try {

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ChannelRoutingTest[jvm]" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-13T15:32:15.789Z" hostname="nixos" time="0.106">
+  <properties/>
+  <testcase name="endsTheStreamWithTheReasonCoreSent[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.022"/>
+  <testcase name="writesInputBytesAsDataOnTheChannel[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.005"/>
+  <testcase name="endsAStreamThatOutgrowsItsBuffer[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.012"/>
+  <testcase name="ignoresACloseOnTheRpcChannel[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.003"/>
+  <testcase name="rejectsDataOnAChannelNoStreamOwns[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.005"/>
+  <testcase name="rejectsACloseOnAChannelNoStreamOwns[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.003"/>
+  <testcase name="rejectsACoreReplyThatReusesAChannelNumber[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.006"/>
+  <testcase name="rejectsAWriteAfterTheChannelEnded[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.003"/>
+  <testcase name="keepsEverySmallFrameThatArrivesInOneRead[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.016"/>
+  <testcase name="failsOpenStreamsWhenTheSessionCloses[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.003"/>
+  <testcase name="ignoresDataThatArrivesAfterCoreClosedTheChannel[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.005"/>
+  <testcase name="rejectsAnUnreadableClosePayload[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.004"/>
+  <testcase name="refusesAnOptInThisSessionCannotHonour[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.003"/>
+  <testcase name="keepsTheFirstPaintThatArrivesWithTheAttachReply[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.004"/>
+  <testcase name="detachSendsAnEmptyCloseAndWaitsForTheCoreToAnswer[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.005"/>
+  <testcase name="routesEachChannelToItsOwnStreamAndLeavesChannelZeroWorking[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -2,9 +2,9 @@
 // Schema SHA-256: bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8.
 // Bound methods: doc.get, doc.set, file.edit, file.read, file.write, hello, machine.add, machine.connect,
 //   machine.exec, machine.list, machine.rename, machine.rm, rpc.discover, server.restart, server.status, server.stop,
-//   templates.list, terminal.get, terminal.interrupt, terminal.keep, terminal.keys, terminal.kill, terminal.label,
-//   terminal.list, terminal.put, terminal.put_abort, terminal.put_begin, terminal.put_chunk, terminal.put_finish,
-//   terminal.read, terminal.rm, terminal.run, terminal.send, terminal.wait.
+//   templates.list, terminal.attach, terminal.get, terminal.interrupt, terminal.keep, terminal.keys, terminal.kill,
+//   terminal.label, terminal.list, terminal.put, terminal.put_abort, terminal.put_begin, terminal.put_chunk,
+//   terminal.put_finish, terminal.read, terminal.rm, terminal.run, terminal.send, terminal.wait.
 @file:Suppress("LongMethod", "LongParameterList", "TooManyFunctions")
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
@@ -282,6 +282,14 @@ public sealed interface IdleOrWorking {
         public val value: String,
     ) : IdleOrWorking
 }
+
+public data class AttachResult(
+    public val channel: UInt,
+    public val terminal: Terminal,
+    public val resizeNotifications: Boolean,
+    public val automaticInput: Boolean,
+    public val additionalProperties: Map<String, JsonElement> = emptyMap(),
+)
 
 public data class CoreInfo(
     public val id: String,
@@ -888,6 +896,39 @@ public object TemplatesRpc {
         )
 }
 
+public object TerminalAttachRpc {
+    /**
+     * Open a raw stream to a live terminal on this framed connection (see `hello` with `framed`). Loss ends the stream
+     * even when kept; reattach after the restarted event.
+     */
+    public suspend fun attach(
+        session: HerdrSession,
+        cols: UShort,
+        rows: UShort,
+        terminal: String,
+        caller: OptionalNullable<String> = OptionalNullable.Omitted,
+        display: Optional<Display> = Optional.Omitted,
+        history: Optional<ULong> = Optional.Omitted,
+        observe: Optional<Boolean> = Optional.Omitted,
+        resizeNotifications: Optional<Boolean> = Optional.Omitted,
+        resumed: Optional<Boolean> = Optional.Omitted,
+    ): AttachResult {
+        val params =
+            buildJsonObject {
+                put("cols", JsonPrimitive(cols))
+                put("rows", JsonPrimitive(rows))
+                put("terminal", JsonPrimitive(terminal))
+                caller.writeTo("caller", this) { JsonPrimitive(it) }
+                display.writeTo("display", this) { encodeDisplay(it) }
+                history.writeTo("history", this) { JsonPrimitive(it) }
+                observe.writeTo("observe", this) { JsonPrimitive(it) }
+                resizeNotifications.writeTo("resize_notifications", this) { JsonPrimitive(it) }
+                resumed.writeTo("resumed", this) { JsonPrimitive(it) }
+            }
+        return decodeAttachResult(session.call("terminal.attach", params))
+    }
+}
+
 public object TerminalGetRpc {
     /** One terminal's facts, live or finished. */
     public suspend fun get(
@@ -1267,8 +1308,25 @@ public object UnsupportedRpcMethods {
         mapOf(
             "events.subscribe" to "this session routes channel 0 RPC only and does not carry event streams",
             "hello" to "connect negotiates hello; read HelloRpc.result(session) instead",
-            "terminal.attach" to "needs logical channel support; this session carries channel 0 RPC only",
         )
+}
+
+private fun decodeAttachResult(element: JsonElement): AttachResult {
+    val value = element.requiredObject("AttachResult")
+    return AttachResult(
+        channel = value.requiredValue("channel").requiredUInt("channel"),
+        terminal = decodeTerminal(value.requiredValue("terminal")),
+        resizeNotifications = value.requiredValue("resize_notifications").requiredBoolean("resize_notifications"),
+        automaticInput = value.requiredValue("automatic_input").requiredBoolean("automatic_input"),
+        additionalProperties =
+            value -
+                setOf(
+                    "channel",
+                    "terminal",
+                    "resize_notifications",
+                    "automatic_input",
+                ),
+    )
 }
 
 private fun decodeCoreInfo(element: JsonElement): CoreInfo {

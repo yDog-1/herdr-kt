@@ -87,7 +87,7 @@ internal data class RpcSurface(
 internal val RESULT_ONLY_METHODS: Set<String> = setOf("hello")
 
 /** Methods this SDK refuses on purpose, each with a reason the session reports. */
-internal val REFUSED_METHODS: Set<String> = setOf("events.subscribe", "terminal.attach")
+internal val REFUSED_METHODS: Set<String> = setOf("events.subscribe")
 
 private const val COMPONENT_REF_PREFIX = "#/components/schemas/"
 private const val META_SCHEMA_REF = "https://meta.open-rpc.org/"

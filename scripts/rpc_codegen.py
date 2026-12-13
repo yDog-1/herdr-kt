@@ -49,6 +49,7 @@ BOUND_METHODS = (
     "terminal.put_chunk",
     "terminal.put_finish",
     "terminal.put_abort",
+    "terminal.attach",
     "machine.add",
     "machine.connect",
     "machine.rename",
@@ -57,9 +58,6 @@ BOUND_METHODS = (
 UNBOUND_METHODS = {
     "events.subscribe": (
         "this session routes channel 0 RPC only and does not carry event streams"
-    ),
-    "terminal.attach": (
-        "needs logical channel support; this session carries channel 0 RPC only"
     ),
 }
 REFUSED_RAW_CALLS = {

@@ -1,11 +1,13 @@
 package dev.herdr.sdk.rpc
 
+import dev.herdr.sdk.session.HerdrSession
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -156,8 +158,16 @@ class RpcSurfaceContractTest {
     @Test
     fun detectsMissingRefusal() {
         val actual = compiledRpcSurface()
-        val violations = violationsFor(pinnedSchema(), actual.copy(refusals = actual.refusals - "terminal.attach"))
-        assertViolation(violations, "terminal.attach", "neither bound nor refused")
+        val violations = violationsFor(pinnedSchema(), actual.copy(refusals = actual.refusals - "events.subscribe"))
+        assertViolation(violations, "events.subscribe", "neither bound nor refused")
+    }
+
+    @Test
+    fun theSessionRoutesExactlyTheBoundMethodsThatNameAChannel() {
+        // A pinned reply that names a channel opens a stream the session must route. When a method
+        // stops being refused, this fails until the session's channel table lists it too.
+        val fromSchema = channelNamingMethods(pinnedSchema())
+        assertEquals(fromSchema - REFUSED_METHODS, HerdrSession.STREAM_METHODS)
     }
 
     @Test
@@ -209,6 +219,48 @@ private fun unpinnedMethod(): JsonElement =
     Json.parseToJsonElement(
         """{"name":"terminal.fetch","params":[],"result":{"schema":{"${'$'}ref":"#/components/schemas/ReadResult"}}}""",
     )
+
+private fun channelNamingMethods(schemaText: String): Set<String> {
+    val root = Json.parseToJsonElement(schemaText).jsonObject
+    val schemas =
+        root
+            .getValue("components")
+            .jsonObject
+            .getValue("schemas")
+            .jsonObject
+    return root
+        .getValue("methods")
+        .jsonArray
+        .map { element ->
+            val method = element.jsonObject
+            val result =
+                method
+                    .getValue("result")
+                    .jsonObject
+                    .getValue("schema")
+                    .jsonObject
+            val reference = result["\u0024ref"]?.jsonPrimitive?.content
+            val model =
+                when {
+                    reference == null -> {
+                        result
+                    }
+
+                    reference.startsWith("#/components/schemas/") -> {
+                        schemas.getValue(reference.removePrefix("#/components/schemas/")).jsonObject
+                    }
+
+                    // rpc.discover answers with the external OpenRPC meta-schema, which names no channel.
+                    else -> {
+                        JsonObject(emptyMap())
+                    }
+                }
+            method.getValue("name").jsonPrimitive.content to
+                (model["properties"]?.jsonObject?.containsKey("channel") == true)
+        }.filter { (_, names) -> names }
+        .map { (method, _) -> method }
+        .toSet()
+}
 
 private fun pinnedSchema(): String {
     val path = Path.of("schema", "hc.openrpc.json")

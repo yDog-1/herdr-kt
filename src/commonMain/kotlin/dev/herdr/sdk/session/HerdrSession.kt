@@ -29,6 +29,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -48,10 +49,19 @@ public data class SessionLimits(
     public val frame: BinaryFrameLimits = BinaryFrameLimits(),
     public val maxPendingRequests: Int = 256,
     public val requestTimeoutMillis: Long = 30_000,
+    /** Bytes a channel stream buffers for a caller that is not reading; one frame is always accepted. */
+    public val maxBufferedStreamBytes: Int = CORE_STREAM_BACKLOG_BYTES,
 ) {
     init {
         require(maxPendingRequests in 1..MAX_PENDING_REQUESTS)
         require(requestTimeoutMillis > 0)
+        require(maxBufferedStreamBytes in 1..MAX_BUFFERED_STREAM_BYTES)
+    }
+
+    public companion object {
+        /** Core's own slow-consumer backlog threshold, from the pinned wire specification. */
+        public const val CORE_STREAM_BACKLOG_BYTES: Int = 4 * 1024 * 1024
+        private const val MAX_BUFFERED_STREAM_BYTES: Int = 64 * 1024 * 1024
     }
 }
 
@@ -71,6 +81,13 @@ public open class SessionException(
 /** A pinned method whose direct call this session refuses before anything is sent. */
 public class UnsupportedRpcMethodException(
     public val method: String,
+    message: String,
+) : SessionException(message)
+
+/** A pinned capability this session cannot honor, refused before anything is sent. */
+public class UnsupportedRpcFeatureException(
+    public val method: String,
+    public val feature: String,
     message: String,
 ) : SessionException(message)
 
@@ -143,7 +160,11 @@ public class HerdrSession private constructor(
     private val writeLock = Mutex()
     private val transportCloseLock = Mutex()
     private val pending = mutableMapOf<Long, PendingRequest>()
+    private val streamOpenRequests = mutableMapOf<Long, String>()
     private val notifications = Channel<JsonObject>(capacity = MAX_QUEUED_NOTIFICATIONS)
+
+    @Volatile
+    private var channels: Map<UInt, ChannelStream> = emptyMap()
     private var nextId = 1L
     private var phase = Phase.PLAIN
     private var switchAfterId: Long? = null
@@ -187,8 +208,15 @@ public class HerdrSession private constructor(
         UnsupportedRpcMethods.reasons[method]?.let { reason ->
             throw UnsupportedRpcMethodException(method, "$method is not callable directly: $reason")
         }
+        rejectUnsupportedFeature(method, params)
         return callInternal(method, params, timeoutMillis, switchToFramed = false, deadline = deadline)
     }
+
+    /**
+     * The stream a pinned reply opened on [channel], or null when nothing opened it. A channel stays
+     * registered for the life of the session, so a caller can still drain a stream Core already closed.
+     */
+    public fun stream(channel: UInt): ChannelStream? = channels[channel]
 
     /** Waits for the next server notification. Queue overflow fails the session rather than dropping messages. */
     public suspend fun receiveNotification(): JsonObject = notifications.receive()
@@ -223,7 +251,7 @@ public class HerdrSession private constructor(
             try {
                 Result.success(
                     withTimeout(timeoutMillis) {
-                        val request = registerRequest(switchToFramed, deadline)
+                        val request = registerRequest(method, switchToFramed, deadline)
                         registeredRequest = request
                         val (id, pendingRequest) = request
                         writeRequest(id, method, params, requestWrite)
@@ -265,6 +293,7 @@ public class HerdrSession private constructor(
     }
 
     private suspend fun registerRequest(
+        method: String,
         switchToFramed: Boolean,
         deadline: TimeMark,
     ): Pair<Long, PendingRequest> =
@@ -277,6 +306,7 @@ public class HerdrSession private constructor(
             val response = PendingRequest(deadline)
             pending[id] = response
             if (switchToFramed) switchAfterId = id
+            if (method in STREAM_METHODS) streamOpenRequests[id] = method
             id to response
         }
 
@@ -315,6 +345,29 @@ public class HerdrSession private constructor(
                 transport.writeFully(bytes)
             } catch (error: Exception) {
                 val failure = error as? SessionException ?: SessionException("Request write failed", error)
+                withContext(NonCancellable) { terminate(failure) }
+                throw failure
+            }
+        }
+    }
+
+    /** Writes one frame on a logical channel; channel frames exist only after the framed switch. */
+    @Suppress("TooGenericExceptionCaught")
+    internal suspend fun writeChannelFrame(
+        channel: UInt,
+        kind: UByte,
+        payload: ByteArray,
+    ) {
+        val bytes = frameCodec.encode(BinaryFrame(channel, kind, payload))
+        writeLock.withLock {
+            stateLock.withLock {
+                ensureOpen()
+                if (phase != Phase.FRAMED) sessionFailure("Channel $channel requires framed mode")
+            }
+            try {
+                transport.writeFully(bytes)
+            } catch (error: Exception) {
+                val failure = error as? SessionException ?: SessionException("Channel write failed", error)
                 withContext(NonCancellable) { terminate(failure) }
                 throw failure
             }
@@ -370,12 +423,121 @@ public class HerdrSession private constructor(
         offset: Int,
         length: Int,
     ): Int {
-        frameCodec.feed(bytes, offset, length).forEach { frame ->
-            if (frame.channel == RPC_CHANNEL && frame.kind == DATA_KIND) {
+        frameCodec.feed(bytes, offset, length).forEach { frame -> routeFrame(frame) }
+        return length
+    }
+
+    private suspend fun routeFrame(frame: BinaryFrame) {
+        when {
+            frame.channel == RPC_CHANNEL && frame.kind == DATA_KIND -> {
                 processMessage(frame.payload.decodeToString(throwOnInvalidSequence = true))
             }
+
+            frame.kind == DATA_KIND -> {
+                deliverStreamData(frame)
+            }
+
+            frame.kind == CLOSE_KIND -> {
+                deliverStreamClose(frame)
+            }
         }
-        return length
+    }
+
+    private suspend fun deliverStreamData(frame: BinaryFrame) {
+        val stream =
+            channels[frame.channel]
+                ?: sessionFailure("Core sent DATA on unregistered channel ${frame.channel}")
+        stream.deliverData(frame.payload)
+    }
+
+    private suspend fun deliverStreamClose(frame: BinaryFrame) {
+        // Channel 0 carries JSON-RPC; the pinned Core ignores a close there and never sends one.
+        if (frame.channel == RPC_CHANNEL) return
+        val stream = channels[frame.channel] ?: sessionFailure("Core closed unregistered channel ${frame.channel}")
+        stream.deliverClose(parseCloseReason(frame.payload))
+    }
+
+    /**
+     * Refuses a pinned option this session cannot honour yet, before anything reaches Core. An
+     * observer that opts into RESIZE would get paints with no grid updates, because this session does
+     * not route RESIZE frames onto its streams.
+     */
+    private fun rejectUnsupportedFeature(
+        method: String,
+        params: JsonObject,
+    ) {
+        if (method != ATTACH_METHOD) return
+        val optIn = params["resize_notifications"] as? JsonPrimitive
+        if (optIn != null && !optIn.isString && optIn.content == "true") {
+            throw UnsupportedRpcFeatureException(
+                method,
+                "resize_notifications",
+                "$method cannot request resize_notifications: this session does not route RESIZE frames",
+            )
+        }
+    }
+
+    private fun openChannel(
+        method: String,
+        result: JsonElement?,
+    ) {
+        val reply = result as? JsonObject ?: sessionFailure("$method returned no channel")
+        val field = reply["channel"] as? JsonPrimitive ?: sessionFailure("$method returned no channel")
+        val channel = field.integerValue("$method returned an unusable channel") { it.toUIntOrNull() }
+        if (channel == RPC_CHANNEL) sessionFailure("$method returned channel 0, which carries JSON-RPC")
+        if (channel in channels) sessionFailure("Core reused channel $channel for $method")
+        channels =
+            channels +
+            (
+                channel to
+                    ChannelStream(
+                        channel,
+                        this,
+                        limits.requestTimeoutMillis,
+                        limits.maxBufferedStreamBytes,
+                    )
+            )
+    }
+
+    @Suppress("SwallowedException")
+    private fun parseCloseReason(payload: ByteArray): ChannelCloseReason? {
+        if (payload.isEmpty()) return null
+        val element =
+            try {
+                Json.parseToJsonElement(payload.decodeToString(throwOnInvalidSequence = true))
+            } catch (error: kotlinx.serialization.SerializationException) {
+                sessionFailure("Core sent an unreadable close reason")
+            }
+        val fields = element as? JsonObject ?: sessionFailure("Core close reason is not an object")
+        return ChannelCloseReason(
+            reason = fields.nullableString("reason"),
+            exitCode = fields.nullableInt("exit_code"),
+            signal = fields.nullableInt("signal"),
+            finishedMs = fields.nullableULong("finished_ms"),
+            payload = fields,
+        )
+    }
+
+    private fun JsonObject.nullableString(name: String): String? {
+        val primitive = nullableScalar(name) ?: return null
+        if (!primitive.isString) sessionFailure("Core close field $name is not a string")
+        return primitive.content
+    }
+
+    private fun JsonObject.nullableInt(name: String): Int? {
+        val primitive = nullableScalar(name) ?: return null
+        return primitive.integerValue("Core close field $name is not an integer") { it.toIntOrNull() }
+    }
+
+    private fun JsonObject.nullableULong(name: String): ULong? {
+        val primitive = nullableScalar(name) ?: return null
+        return primitive.integerValue("Core close field $name is not an integer") { it.toULongOrNull() }
+    }
+
+    private fun JsonObject.nullableScalar(name: String): JsonPrimitive? {
+        val element = this[name]
+        if (element == null || element is JsonNull) return null
+        return element as? JsonPrimitive ?: sessionFailure("Core close field $name is not a scalar")
     }
 
     private suspend fun processMessage(text: String) {
@@ -439,53 +601,45 @@ public class HerdrSession private constructor(
         val isSwitchResponse = stateLock.withLock { response.id == switchAfterId }
         val routedResponse =
             if (isSwitchResponse) {
-                writeLock.withLock {
-                    stateLock.withLock {
-                        if (phase == Phase.CLOSED) {
-                            null
-                        } else {
-                            if (response.id == switchAfterId) {
-                                switchAfterId = null
-                                if (response.error == null) {
-                                    hello = parseHello(response.result, framed = true)
-                                    phase = Phase.FRAMED
-                                }
-                            }
-                            pending[response.id]?.let { request ->
-                                val routed =
-                                    request.routedResponse
-                                        ?: RoutedResponse(
-                                            response.result,
-                                            response.error,
-                                            !request.deadline.hasPassedNow(),
-                                        )
-                                request.routedResponse = routed
-                                request to routed
-                            }
-                        }
-                    }
-                }
+                writeLock.withLock { stateLock.withLock { routeResponseLocked(response) } }
             } else {
-                stateLock.withLock {
-                    if (phase == Phase.CLOSED) {
-                        null
-                    } else {
-                        pending[response.id]?.let { request ->
-                            val routed =
-                                request.routedResponse
-                                    ?: RoutedResponse(
-                                        response.result,
-                                        response.error,
-                                        !request.deadline.hasPassedNow(),
-                                    )
-                            request.routedResponse = routed
-                            request to routed
-                        }
-                    }
-                }
+                stateLock.withLock { routeResponseLocked(response) }
             } ?: return
         val (waiter, reply) = routedResponse
         waiter.response.complete(reply)
+    }
+
+    /**
+     * Settles one reply while [stateLock] is held: the mode switch, then any channel the reply opens,
+     * then the waiting call. Opening the channel before the waiter resumes is what keeps the first
+     * paint that arrives in the same read as the reply.
+     */
+    private fun routeResponseLocked(response: IncomingMessage.Response): Pair<PendingRequest, RoutedResponse>? {
+        if (phase == Phase.CLOSED) return null
+        settleModeSwitch(response)
+        streamOpenRequests.remove(response.id)?.let { method ->
+            if (response.error == null) openChannel(method, response.result)
+        }
+        return pending[response.id]?.let { request ->
+            val routed =
+                request.routedResponse
+                    ?: RoutedResponse(
+                        response.result,
+                        response.error,
+                        !request.deadline.hasPassedNow(),
+                    )
+            request.routedResponse = routed
+            request to routed
+        }
+    }
+
+    private fun settleModeSwitch(response: IncomingMessage.Response) {
+        if (response.id != switchAfterId) return
+        switchAfterId = null
+        if (response.error == null) {
+            hello = parseHello(response.result, framed = true)
+            phase = Phase.FRAMED
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -573,6 +727,8 @@ public class HerdrSession private constructor(
         terminalCause = cause
         pending.values.forEach { it.response.completeExceptionally(cause) }
         pending.clear()
+        channels.values.forEach { it.sessionEnded(cause) }
+        channels = emptyMap()
         notifications.close(cause)
         return true
     }
@@ -646,8 +802,14 @@ public class HerdrSession private constructor(
         private const val SUPPORTED_GENERATION = 1
         private const val RECEIVE_BUFFER_BYTES = 8192
         private const val RPC_CHANNEL = 0u
-        private val DATA_KIND = 0u.toUByte()
+        private val DATA_KIND = FrameKind.DATA.toUByte()
+        private val CLOSE_KIND = FrameKind.CLOSE.toUByte()
         private val JSON_RPC_VERSION = JsonPrimitive("2.0")
+
+        private const val ATTACH_METHOD = "terminal.attach"
+
+        /** Pinned methods whose reply names a logical channel the session then routes. */
+        internal val STREAM_METHODS: Set<String> = setOf(ATTACH_METHOD)
 
         /** Opens a session and performs the mandatory hello negotiation. */
         @Suppress("TooGenericExceptionCaught")

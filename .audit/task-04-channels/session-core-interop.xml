@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="HerdrSessionCoreInteropTest[jvm]" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-13T15:32:15.943Z" hostname="nixos" time="3.949">
+  <properties/>
+  <testcase name="templatesListDecodesAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.023"/>
+  <testcase name="discoversThePinnedCoreOverPlainMode[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.104"/>
+  <testcase name="serverStatusDecodesAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.023"/>
+  <testcase name="docGetBindingDecodesAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.025"/>
+  <testcase name="fileWriteAndReadBindingsDecodeAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.025"/>
+  <testcase name="negotiatesAndCallsThePinnedCoreOverFramedMode[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.045"/>
+  <testcase name="terminalSendKeepInterruptPutKillBindingsDecodeAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="3.109"/>
+  <testcase name="terminalLifecycleBindingsDecodeAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.126"/>
+  <testcase name="pinnedCoreMayApplyFileWriteBeforeItsReplyIsDropped[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.274"/>
+  <testcase name="docSetAndFileEditBindingsDecodeAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.026"/>
+  <testcase name="machineListAndExecBindingsDecodeAgainstThePinnedCore[jvm]" classname="dev.herdr.sdk.session.HerdrSessionCoreInteropTest" time="0.167"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
