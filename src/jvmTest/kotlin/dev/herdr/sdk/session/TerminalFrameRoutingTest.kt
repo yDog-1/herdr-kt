@@ -309,9 +309,7 @@ class TerminalFrameRoutingTest {
                 }
             val session = HerdrSession.connect(transport, framed = true)
             try {
-                session.call("terminal.attach", attachParams())
-                val stream = assertNotNull(session.stream(1u))
-                val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
+                val failure = attachAndExpectSessionFailure(session, "resize of 3 bytes")
                 assertTrue(messagesOf(failure).contains("resize of 3 bytes"), messagesOf(failure))
             } finally {
                 session.close()
