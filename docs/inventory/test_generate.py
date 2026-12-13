@@ -9,6 +9,50 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_installer_cases_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "a_macos_system_install_uses_the_standalone_release": (
+                "success", "regular file", "not a symlink", "no current bundle"
+            ),
+            "bundle_completion_skips_releases_without_a_bundle": (
+                "success", "no install directory", "no binary swap or restart"
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            source = core / "crates/herdr-core/tests/distribution.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "28e3a7d628ae147874815ab1a0d97ffca7994f9193cbac7000f883ed5db3d10e", source_hash
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
+
+            rows = generate()
+            self.assertEqual(set(rows), set(expected))
+            for name, markers in expected.items():
+                self.assertEqual(rows[name]["class"], "C-reviewed", name)
+                for marker in markers:
+                    self.assertIn(marker, rows[name]["exclusion_or_action_reason"], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", rows[name]["exclusion_or_action_reason"])
+            source.write_text(source.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
+            for row in generate().values():
+                self.assertEqual(row["class"], "C-unreviewed")
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
     def test_windows_via_inventory_review_requires_matching_source_hash(self):
         import csv
         import hashlib

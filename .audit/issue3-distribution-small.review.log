@@ -1,0 +1,2 @@
+Independent reviewer a3c4353953be1cb05, model openai/gpt-6.1-terra: no blocking findings. Both cases are correctly C-reviewed against pinned source and SDK scope. The bundle test checks installer exit success and absence of the install directory; the upstream no-binary-swap-or-restart message is not a separate restart assertion. Reviewer checked source SHA, source-bound regression and stale-source fallback, and reran all 76 inventory tests.
+Comment reviewer a19d9e6c4bb7ab622: no comments to remove, no files changed.

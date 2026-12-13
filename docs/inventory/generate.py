@@ -900,6 +900,16 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_env.rs: the test first requires opening the current process token, then calls Core’s private ExpandEnvironmentStringsForUserW helper with a path containing %ProgramFiles% and %APPDATA% and asserts those resolve to the current user/system values while %HC_UNKNOWN_WINPATH_VAR% remains literal. platform/mod.rs uses windows_env::refresh when Core prepares a Windows process environment (SHA-256 4864f9fbcb18f179a6758a9e3d0b470d14768dd3020e7dea7172a9f747fdefb1). This tests Core-owned Windows environment construction, not SDK RPC serialization or transport behavior. The public terminal.run env field overrides the Core process environment (OpenRPC schema/hc.openrpc.json SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8), but does not assign this Core PATH-expansion policy to the SDK (docs/spec/scope.md).',
         ),
+        'crates/herdr-core/tests/distribution.rs::a_macos_system_install_uses_the_standalone_release': (
+            '28e3a7d628ae147874815ab1a0d97ffca7994f9193cbac7000f883ed5db3d10e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/distribution.rs: the mocked macOS root installer returns success and produces a regular file at system-bin/herdr-core, not a symlink, with no current bundle under the user data directory. These assertions cover Core installation layout and release selection, not SDK RPC or transport behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/distribution.rs::bundle_completion_skips_releases_without_a_bundle': (
+            '28e3a7d628ae147874815ab1a0d97ffca7994f9193cbac7000f883ed5db3d10e',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/distribution.rs: the bundle-only installer returns success when a release has no bundle and leaves no install directory; the assertion describes no binary swap or restart. These are Core installer decisions, not SDK RPC or transport behavior (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/windows_exec.rs::windows_via_preserves_paths_quoted_arguments_and_the_remote_line': (
             '0ad30c1d88ce595e13d883cc663af564aacedd39d0a9ee73aa9bd36b9f68e21c',
             'C-reviewed',
