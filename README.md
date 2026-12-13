@@ -124,9 +124,12 @@ pre-commit run --all-files
 ```
 
 Gradle runs the JVM tests, ktlint, and Detekt. Pre-commit runs the Gradle
-check for Kotlin and Gradle changes. It also checks repository files and runs
-nixfmt and Statix on Nix changes. Run `pre-commit install` once to enable the
-Git hook. Commit from the Nix shell so the hook can find the same tools.
+check and verifies Actions lockfile coverage on every commit, including commits
+without Kotlin changes. It also checks repository files and runs nixfmt and
+Statix on Nix changes. Install the GitHub CLI and its `actions-lock` extension
+as described below, then run `pre-commit install` once to enable the Git hook.
+Commit from the Nix shell so the hook can find the other tools. The offline
+lockfile check does not verify action provenance; CI verifies it online.
 
 To format Kotlin and Nix, run:
 
@@ -136,6 +139,22 @@ nix fmt -- flake.nix
 ```
 
 Run `nix flake check` to check the flake and its Nix style without running Gradle.
+
+## Update GitHub Actions dependencies
+
+GitHub Actions dependencies are pinned in `.github/workflows/actions.lock`.
+After changing workflow action references, install the authenticated
+[GitHub CLI extension](https://github.com/github/gh-actions-lock) and run:
+
+```sh
+gh extension install github/gh-actions-lock --pin v0.5.1
+gh actions-lock
+gh actions-lock --verify
+```
+
+Review both the workflow and lockfile changes. CI verifies the lockfile online.
+Reusable workflows and container images are not covered by this lockfile; pin
+those separately. See the extension's documentation for its other limitations.
 
 ## Use the Android tools
 
