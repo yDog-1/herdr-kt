@@ -22,7 +22,7 @@ class ServerStatusRpcTest {
                             .toLong()
                     when (request.getValue("method").jsonPrimitive.content) {
                         "hello" -> {
-                            plainResult(id, """{"generation":1,"framed":false}""")
+                            plainResult(id, helloResult())
                         }
 
                         "server.status" -> {
@@ -244,7 +244,7 @@ private fun statusTransport(payload: String): ScriptedTransport =
                 .jsonPrimitive.content
                 .toLong()
         when (request.getValue("method").jsonPrimitive.content) {
-            "hello" -> plainResult(id, """{"generation":1,"framed":false}""")
+            "hello" -> plainResult(id, helloResult())
             "server.status" -> plainResult(id, payload)
             else -> error("Unexpected RPC method")
         }

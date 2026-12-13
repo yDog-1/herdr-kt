@@ -27,7 +27,7 @@ class TemplatesRpcTest {
                             .toLong()
                     when (request.getValue("method").jsonPrimitive.content) {
                         "hello" -> {
-                            plainResult(id, """{"generation":1,"framed":false}""")
+                            plainResult(id, helloResult())
                         }
 
                         "templates.list" -> {
@@ -69,7 +69,7 @@ class TemplatesRpcTest {
                             .content
                             .toLong()
                     when (request.getValue("method").jsonPrimitive.content) {
-                        "hello" -> plainResult(id, """{"generation":1,"framed":false}""")
+                        "hello" -> plainResult(id, helloResult())
                         "templates.list" -> plainResult(id, """{"templates":[{"name":"incomplete","command":"run"}]}""")
                         else -> error("Unexpected RPC method")
                     }

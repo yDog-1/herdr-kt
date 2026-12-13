@@ -26,7 +26,7 @@ class DocGetRpcTest {
                         val id = request.requestId()
                         when (request.methodName()) {
                             "hello" -> {
-                                plainResult(id, """{"generation":1,"framed":false}""")
+                                plainResult(id, helloResult())
                             }
 
                             "doc.get" -> {
@@ -63,7 +63,7 @@ class DocGetRpcTest {
                         val id = request.requestId()
                         when (request.methodName()) {
                             "hello" -> {
-                                plainResult(id, """{"generation":1,"framed":false}""")
+                                plainResult(id, helloResult())
                             }
 
                             "doc.get" -> {
@@ -118,7 +118,7 @@ class FileRpcTest {
                         val id = request.requestId()
                         when (request.methodName()) {
                             "hello" -> {
-                                plainResult(id, """{"generation":1,"framed":false}""")
+                                plainResult(id, helloResult())
                             }
 
                             "file.read" -> {
@@ -166,7 +166,7 @@ class FileRpcTest {
                         val id = request.requestId()
                         when (request.methodName()) {
                             "hello" -> {
-                                plainResult(id, """{"generation":1,"framed":false}""")
+                                plainResult(id, helloResult())
                             }
 
                             "file.write" -> {
@@ -220,7 +220,7 @@ internal fun transportReplying(
     ScriptedTransport { request, _ ->
         val id = request.requestId()
         when (request.methodName()) {
-            "hello" -> plainResult(id, """{"generation":1,"framed":false}""")
+            "hello" -> plainResult(id, helloResult())
             method -> plainResult(id, result)
             else -> error("Unexpected RPC method")
         }

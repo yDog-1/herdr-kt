@@ -7,16 +7,17 @@ import json
 import math
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import yaml
 
 
-GENERATOR_VERSION = "0.5.0"
+GENERATOR_VERSION = "0.6.0"
 ROOT = Path(__file__).resolve().parents[1]
 KOTLIN_OUTPUT = ROOT / "src/commonMain/kotlin/dev/herdr/sdk/rpc/generated/TemplatesRpc.kt"
+PINNED_SCHEMA = ROOT / "schema/hc.openrpc.json"
 BOUND_METHODS = (
     "templates.list",
     "server.status",
@@ -41,7 +42,36 @@ BOUND_METHODS = (
     "terminal.interrupt",
     "terminal.put",
     "rpc.discover",
+    "hello",
+    "server.stop",
+    "server.restart",
+    "terminal.put_begin",
+    "terminal.put_chunk",
+    "terminal.put_finish",
+    "terminal.put_abort",
+    "machine.add",
+    "machine.connect",
+    "machine.rename",
+    "machine.rm",
 )
+UNBOUND_METHODS = {
+    "events.subscribe": (
+        "this session routes channel 0 RPC only and does not carry event streams"
+    ),
+    "terminal.attach": (
+        "needs logical channel support; this session carries channel 0 RPC only"
+    ),
+}
+REFUSED_RAW_CALLS = {
+    "hello": (
+        "connect negotiates hello; read HelloRpc.result(session) instead"
+    ),
+    **UNBOUND_METHODS,
+}
+# hello is negotiated while connecting: connect sends only `framed`, so the typed
+# declaration renders the result and no pinned parameter gets a Kotlin path.
+SESSION_RESULT_METHODS = frozenset({"hello"})
+PARAM_KOTLIN_NAMES = {("machine.add", "session"): "sessionName"}
 
 
 class CodegenError(Exception):
@@ -305,6 +335,7 @@ class MethodDescriptor:
     function_name: str
     params: tuple
     result_type: object
+    description: str
 
 
 INTEGER_FORMATS = {
@@ -751,6 +782,9 @@ def parse_method(methods, name, resolver):
     )
     if method.get("paramStructure") != "by-name":
         raise CodegenError(f"unsupported {name} parameter structure")
+    description = method.get("description", "")
+    if not isinstance(description, str):
+        raise CodegenError(f"method description must be a string at {location}")
 
     parts = name.split(".")
     if any(not part for part in parts):
@@ -786,6 +820,9 @@ def parse_method(methods, name, resolver):
             required,
             object_base + title_case(camel_name(param_location, param_name)),
         )
+        override_name = PARAM_KOTLIN_NAMES.get((name, param_name))
+        if override_name is not None:
+            member = replace(member, kotlin_name=override_name)
         if member.kotlin_name in kotlin_names:
             raise CodegenError(f"Kotlin parameter name collides at {location}")
         if member.kotlin_name in RESERVED_METHOD_NAMES:
@@ -816,6 +853,7 @@ def parse_method(methods, name, resolver):
         function_name=function_name,
         params=tuple(params),
         result_type=result_type,
+        description=description,
     )
 
 
@@ -854,6 +892,8 @@ def encoder_names(descriptors, models, enums):
     """Names reachable from a method parameter, which need an encoder."""
     found = []
     for descriptor in descriptors:
+        if descriptor.json_name in SESSION_RESULT_METHODS:
+            continue
         for param in descriptor.params:
             collect_references(param.type, found)
     pending = list(found)
@@ -1125,9 +1165,7 @@ def render_decoder(model_name, model):
         f"private fun {decoder_name(model.kotlin_name)}(element: JsonElement): {model.kotlin_name} {{\n"
         f"    val value = element.requiredObject({quoted(model.kotlin_name)})\n"
         f"    return {model.kotlin_name}(\n"
-        + "\n".join(fields)
-        + "\n"
-        + additional
+        + "\n".join(fields + [additional])
         + "\n    )\n"
         "}"
     )
@@ -1159,7 +1197,65 @@ def render_param_encoding(param):
     return render_member_encoding("                ", param, param.kotlin_name)
 
 
+def render_kdoc(indent, description):
+    words = description.split()
+    single = f"{indent}/** {' '.join(words)} */"
+    if len(single) <= MAX_LINE_LENGTH:
+        return [single] if words else []
+    lines = [f"{indent}/**"]
+    current = f"{indent} *"
+    for word in words:
+        if len(current) + len(word) + 1 > MAX_LINE_LENGTH and current != f"{indent} *":
+            lines.append(current)
+            current = f"{indent} *"
+        current += f" {word}"
+    lines.append(current)
+    lines.append(f"{indent} */")
+    return lines
+
+
+def method_kdoc(method):
+    if method.json_name in SESSION_RESULT_METHODS:
+        description = " ".join(
+            [
+                method.description,
+                "HerdrSession negotiates hello during connect; this reads the result it"
+                " negotiated and performs no RPC. Connect sends only the `framed`"
+                " parameter, so the other pinned hello parameters have no typed path.",
+            ]
+        )
+        return render_kdoc("    ", description.strip())
+    return render_kdoc("    ", method.description)
+
+
+def render_session_result_method(method):
+    if method.json_name != "hello":
+        raise CodegenError(
+            f"session result rendering is defined only for hello, not {method.json_name}"
+        )
+    if not isinstance(method.result_type, Ref):
+        raise CodegenError(
+            f"session result method {method.json_name} must return one component reference"
+        )
+    return_type = kotlin_type_text(method.result_type)
+    decoder = decoder_name(method.result_type.name)
+    decode = f"    public fun decode(element: JsonElement): {return_type} = {decoder}(element)"
+    result = f"    public fun result(session: HerdrSession): {return_type} = decode(session.hello)"
+    return "\n".join(
+        [
+            f"public object {method.object_name} {{",
+            *method_kdoc(method),
+            decode,
+            "",
+            result,
+            "}",
+        ]
+    )
+
+
 def render_method(method):
+    if method.json_name in SESSION_RESULT_METHODS:
+        return render_session_result_method(method)
     ordered = [param for param in method.params if param.required] + [
         param for param in method.params if not param.required
     ]
@@ -1196,8 +1292,16 @@ def render_method(method):
                 f"            {quoted(method.json_name)},\n"
                 "        )"
             )
-        return f"public object {method.object_name} {{\n{method_body}\n}}"
+        return "\n".join(
+            [
+                f"public object {method.object_name} {{",
+                *method_kdoc(method),
+                method_body,
+                "}",
+            ]
+        )
     lines = [f"public object {method.object_name} {{"]
+    lines.extend(method_kdoc(method))
     lines.append(f"    public suspend fun {method.function_name}(")
     lines.extend(declaration)
     lines.append(f"    ): {return_type} {{")
@@ -1497,6 +1601,59 @@ def wrap_comment(prefix, items):
     return "\n".join(lines)
 
 
+def assert_complete_coverage(document):
+    names = {method["name"] for method in document.get("methods", [])}
+    bound = set(BOUND_METHODS)
+    unbound = set(UNBOUND_METHODS)
+    overlap = bound & unbound
+    if overlap:
+        raise CodegenError(
+            f"RPC method(s) cannot be both bound and unbound: {sorted(overlap)}"
+        )
+    missing = names - bound - unbound
+    if missing:
+        raise CodegenError(f"RPC method(s) have no typed outcome: {sorted(missing)}")
+    unknown = (bound | unbound) - names
+    if unknown:
+        raise CodegenError(
+            f"declared RPC method(s) are not in the schema: {sorted(unknown)}"
+        )
+    if not set(UNBOUND_METHODS) <= set(REFUSED_RAW_CALLS):
+        raise CodegenError("every unbound RPC method must refuse a raw call")
+    for table, label in ((UNBOUND_METHODS, "unbound"), (REFUSED_RAW_CALLS, "refused")):
+        for method, reason in table.items():
+            if method not in names:
+                raise CodegenError(f"{label} RPC method {method!r} is not in the schema")
+            if not reason.strip():
+                raise CodegenError(f"{label} RPC method {method!r} needs a reason")
+    methods = {method["name"]: method for method in document.get("methods", [])}
+    for (method, wire_name), kotlin_name in PARAM_KOTLIN_NAMES.items():
+        if method not in methods:
+            raise CodegenError(f"parameter name override names missing method {method!r}")
+        param_names = {param["name"] for param in methods[method].get("params", [])}
+        if wire_name not in param_names:
+            raise CodegenError(
+                f"parameter name override names missing {method!r} parameter {wire_name!r}"
+            )
+        if kotlin_name in param_names:
+            raise CodegenError(
+                f"parameter name override {kotlin_name!r} renames another {method!r} parameter"
+            )
+
+
+def render_unsupported_methods():
+    lines = [
+        "/** Methods whose direct session call is refused, with the reported reason. */",
+        "public object UnsupportedRpcMethods {",
+        "    public val reasons: Map<String, String> =",
+        "        mapOf(",
+    ]
+    for method in sorted(REFUSED_RAW_CALLS):
+        lines.append(f"            {quoted(method)} to {quoted(REFUSED_RAW_CALLS[method])},")
+    lines.extend(["        )", "}"])
+    return "\n".join(lines)
+
+
 def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
     methods, models, enums = collect_descriptors(document, bound_methods)
     models_by_name = {model.kotlin_name: model for model in models}
@@ -1516,6 +1673,7 @@ def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
     parts.extend(render_enum(enum) for enum in enums)
     parts.extend(render_model(model.kotlin_name, model) for model in models)
     parts.extend(render_method(method) for method in methods)
+    parts.append(render_unsupported_methods())
     parts.extend(render_decoder(model.kotlin_name, model) for model in models)
     parts.extend(render_enum_decoder(enum) for enum in enums)
     for name in encoders:
@@ -1550,6 +1708,8 @@ def main(argv=None):
 
     try:
         manifest = generate_manifest(args.schema, args.lock)
+        if args.schema.resolve() == PINNED_SCHEMA.resolve():
+            assert_complete_coverage(manifest)
         expected = render_manifest(manifest)
         expected_kotlin = generate_kotlin_bindings(manifest) if args.kotlin_output else None
         if args.check:

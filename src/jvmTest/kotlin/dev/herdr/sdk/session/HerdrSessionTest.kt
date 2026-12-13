@@ -45,7 +45,7 @@ class HerdrSessionTest {
                             .toLong()
                     val method = request.getValue("method").jsonPrimitive.content
                     if (method == "hello") {
-                        return@ScriptedTransport plainResult(id, """{"generation":1,"framed":false}""")
+                        return@ScriptedTransport plainResult(id, helloResult())
                     }
                     val previous = delayed
                     if (previous == null) {
@@ -96,7 +96,7 @@ class HerdrSessionTest {
                             .toLong()
                     when (request.getValue("method").jsonPrimitive.content) {
                         "hello" -> {
-                            plainResult(id, """{"generation":1,"framed":false}""")
+                            plainResult(id, helloResult())
                         }
 
                         "server.status" -> {
@@ -149,7 +149,7 @@ class HerdrSessionTest {
                             .toLong()
                     when (request.getValue("method").jsonPrimitive.content) {
                         "hello" -> {
-                            plainResult(id, """{"generation":1,"framed":true}""") +
+                            plainResult(id, helloResult(framed = true)) +
                                 frame("""{"jsonrpc":"2.0","method":"event","params":{"seq":1}}""")
                         }
 
@@ -187,7 +187,7 @@ class HerdrSessionTest {
                             .jsonPrimitive.content
                             .toLong()
                     if (request.getValue("method").jsonPrimitive.content == "hello") {
-                        plainResult(id, """{"generation":1,"framed":true}""") +
+                        plainResult(id, helloResult(framed = true)) +
                             frame("""{"jsonrpc":"2.0","id":$id,"result":{"generation":2,"framed":true}}""")
                     } else {
                         frame("""{"jsonrpc":"2.0","id":$id,"result":{"ok":true}}""")
@@ -229,7 +229,7 @@ class HerdrSessionTest {
     @Test
     fun scriptedWriteFailsOnlyAfterItsOwnReplyWasConsumed(): Unit =
         runBlocking {
-            val helloReply = plainResult(1, """{"generation":1,"framed":false}""")
+            val helloReply = plainResult(1, helloResult())
             val targetReply = plainResult(2, """{"ok":true}""")
             val notification = jsonLine("""{"jsonrpc":"2.0","method":"event"}""")
             val peer =
@@ -273,7 +273,7 @@ class HerdrSessionTest {
                             .getValue("id")
                             .jsonPrimitive.content
                             .toLong()
-                    plainResult(id, """{"generation":1,"framed":false}""")
+                    plainResult(id, helloResult())
                 }
             val session = HerdrSession.connect(transport)
             val stateLock =
@@ -314,7 +314,7 @@ class HerdrSessionTest {
                                 .jsonPrimitive.content
                                 .toLong()
                         if (request.getValue("method").jsonPrimitive.content == "hello") {
-                            plainResult(id, """{"generation":1,"framed":false}""")
+                            plainResult(id, helloResult())
                         } else {
                             jsonLine(template.replace("TOKEN", "$prefix$id"))
                         }
@@ -353,14 +353,19 @@ class HerdrSessionTest {
                             .getValue("id")
                             .jsonPrimitive.content
                             .toLong()
-                    plainResult(id, """{"generation":1,"framed":false}""")
+                    plainResult(id, helloResult())
                 }
             val session = HerdrSession.connect(transport)
             try {
-                val unsupported = setOf("hello", "events.subscribe", "terminal.attach", "terminal.put_begin")
+                val unsupported = setOf("hello", "events.subscribe", "terminal.attach")
                 val methodsBefore = transport.sentMethods.size
-                unsupported.forEach { method -> assertFailsWith<SessionException> { session.call(method) } }
+                unsupported.forEach { method ->
+                    val failure = assertFailsWith<UnsupportedRpcMethodException> { session.call(method) }
+                    assertEquals(method, failure.method)
+                }
                 assertEquals(methodsBefore, transport.sentMethods.size)
+                session.call("terminal.put_begin")
+                assertEquals(methodsBefore + 1, transport.sentMethods.size)
             } finally {
                 session.close()
             }
@@ -377,7 +382,7 @@ class HerdrSessionTest {
                             .jsonPrimitive.content
                             .toLong()
                     if (request.getValue("method").jsonPrimitive.content == "hello") {
-                        plainResult(id, """{"generation":1,"framed":false}""")
+                        plainResult(id, helloResult())
                     } else {
                         jsonLine("""{"jsonrpc":"2.0","id":$id,"error":{"code":-32601,"message":"unknown"}}""")
                     }
@@ -403,7 +408,7 @@ class HerdrSessionTest {
                             .jsonPrimitive.content
                             .toLong()
                     if (request.getValue("method").jsonPrimitive.content == "hello") {
-                        plainResult(id, """{"generation":1,"framed":false}""")
+                        plainResult(id, helloResult())
                     } else {
                         jsonLine("""{"jsonrpc":"2.0","id":$id,"error":{"code":"-32601","message":"unknown"}}""")
                     }
@@ -449,7 +454,7 @@ class HerdrSessionTest {
                             .toLong()
                     when (request.getValue("method").jsonPrimitive.content) {
                         "hello" -> {
-                            plainResult(id, """{"generation":1,"framed":false}""")
+                            plainResult(id, helloResult())
                         }
 
                         "timeout" -> {
@@ -511,7 +516,7 @@ class HerdrSessionTest {
                             .jsonPrimitive.content
                             .toLong()
                     if (request.getValue("method").jsonPrimitive.content == "hello") {
-                        plainResult(id, """{"generation":1,"framed":false}""")
+                        plainResult(id, helloResult())
                     } else {
                         requestStarted.complete(Unit)
                         null
@@ -545,7 +550,7 @@ class HerdrSessionTest {
                             .jsonPrimitive.content
                             .toLong()
                     if (request.getValue("method").jsonPrimitive.content == "hello") {
-                        plainResult(id, """{"generation":1,"framed":false}""")
+                        plainResult(id, helloResult())
                     } else {
                         plainResult(id, """{"ok":true}""")
                     }

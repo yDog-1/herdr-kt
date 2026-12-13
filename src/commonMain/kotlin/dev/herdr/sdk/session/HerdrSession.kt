@@ -5,6 +5,8 @@ import dev.herdr.sdk.protocol.BinaryFrameCodec
 import dev.herdr.sdk.protocol.BinaryFrameLimits
 import dev.herdr.sdk.protocol.JsonLineCodec
 import dev.herdr.sdk.protocol.JsonLineLimits
+import dev.herdr.sdk.rpc.generated.HelloRpc
+import dev.herdr.sdk.rpc.generated.UnsupportedRpcMethods
 import dev.herdr.sdk.transport.ByteStreamTransport
 import dev.herdr.sdk.transport.writeFully
 import kotlinx.coroutines.CancellationException
@@ -39,16 +41,6 @@ import kotlin.time.TimeSource
 
 private const val MAX_PENDING_REQUESTS = 4096
 private val JSON_INTEGER = Regex("-?(0|[1-9][0-9]*)")
-private val SESSION_MANAGED_METHODS =
-    setOf(
-        "hello",
-        "events.subscribe",
-        "terminal.attach",
-        "terminal.put_begin",
-        "terminal.put_chunk",
-        "terminal.put_finish",
-        "terminal.put_abort",
-    )
 
 /** Resource limits for a single RPC session. */
 public data class SessionLimits(
@@ -75,6 +67,12 @@ public open class SessionException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+/** A pinned method whose direct call this session refuses before anything is sent. */
+public class UnsupportedRpcMethodException(
+    public val method: String,
+    message: String,
+) : SessionException(message)
 
 /** The request may have reached Core, but no correlated response confirmed its outcome. */
 public class RpcOutcomeUnknownException(
@@ -154,7 +152,10 @@ public class HerdrSession private constructor(
     private var transportClosed = false
     private val transportCloseFailures = mutableListOf<Throwable>()
 
-    /** Pinned hello result, including advertised methods and capabilities. */
+    /**
+     * Pinned hello result, including advertised methods and capabilities. Every handshake validates
+     * it against the typed contract; read it typed through [HelloRpc.result].
+     */
     public lateinit var hello: JsonObject
         private set
     private val plainCodec = JsonLineCodec(limits.jsonLine)
@@ -170,7 +171,7 @@ public class HerdrSession private constructor(
                 limits.requestTimeoutMillis,
                 framed,
             )
-        hello = parseHello(result, framed)
+        adoptHello(result, framed)
         return hello
     }
 
@@ -183,8 +184,8 @@ public class HerdrSession private constructor(
         val deadline = TimeSource.Monotonic.markNow() + timeoutMillis.milliseconds
         require(method.isNotBlank())
         require(timeoutMillis > 0)
-        if (method in SESSION_MANAGED_METHODS) {
-            sessionFailure("$method requires connection or channel management that this session does not provide")
+        UnsupportedRpcMethods.reasons[method]?.let { reason ->
+            throw UnsupportedRpcMethodException(method, "$method is not callable directly: $reason")
         }
         return callInternal(method, params, timeoutMillis, switchToFramed = false, deadline = deadline)
     }
@@ -574,6 +575,19 @@ public class HerdrSession private constructor(
         pending.clear()
         notifications.close(cause)
         return true
+    }
+
+    private fun adoptHello(
+        result: JsonElement?,
+        framed: Boolean,
+    ) {
+        val parsed = parseHello(result, framed)
+        try {
+            HelloRpc.decode(parsed)
+        } catch (failure: IllegalArgumentException) {
+            failHandshake("hello result does not match the pinned contract: ${failure.message}")
+        }
+        hello = parsed
     }
 
     private fun parseHello(

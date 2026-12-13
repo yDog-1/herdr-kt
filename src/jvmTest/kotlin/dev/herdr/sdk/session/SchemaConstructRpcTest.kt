@@ -60,7 +60,7 @@ private suspend fun recordingSession(seen: MutableList<JsonObject>): HerdrSessio
             val id = request.requestId()
             when (request.methodName()) {
                 "hello" -> {
-                    plainResult(id, """{"generation":1,"framed":false}""")
+                    plainResult(id, helloResult())
                 }
 
                 else -> {
@@ -381,7 +381,7 @@ private suspend fun sessionReplying(
             val id = request.requestId()
             when (request.methodName()) {
                 "hello" -> {
-                    plainResult(id, """{"generation":1,"framed":false}""")
+                    plainResult(id, helloResult())
                 }
 
                 method -> {

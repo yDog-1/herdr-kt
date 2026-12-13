@@ -95,7 +95,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         }
         expected = {
-            "generator_version": "0.5.0",
+            "generator_version": "0.6.0",
             "schema_sha256": hashlib.sha256(json.dumps(schema).encode()).hexdigest(),
             "openrpc": "1.3.2",
             "info": {"version": "0.1.23", "title": "Independent fixture"},
@@ -1357,6 +1357,197 @@ class RpcCodegenTest(unittest.TestCase):
             attach_display_schema["default"],
             {"bg": None, "cell": None, "cursor": None, "fg": None},
         )
+
+    def test_every_pinned_method_is_bound_or_unbound_with_a_stated_reason(self):
+        module = load_generator_module()
+        pinned = json.loads(
+            (ROOT / "schema" / "hc.openrpc.json").read_text(encoding="utf-8")
+        )
+        names = {method["name"] for method in pinned["methods"]}
+        bound = set(module.BOUND_METHODS)
+        unbound = set(module.UNBOUND_METHODS)
+        self.assertEqual(len(names), 36)
+        self.assertEqual(bound & unbound, set(), "a method cannot be both bound and unbound")
+        self.assertEqual(bound | unbound, names, "every pinned method needs one outcome")
+        self.assertIn("hello", bound, "hello keeps a typed result accessor")
+        for method, reason in module.UNBOUND_METHODS.items():
+            self.assertIn(method, names)
+            self.assertTrue(reason.strip(), f"{method} needs a stated refusal reason")
+
+    def test_complete_coverage_check_rejects_a_method_without_an_outcome(self):
+        module = load_generator_module()
+        document = descriptor_document(
+            schemas={"SampleResult": {"type": "object", "properties": {}}},
+            methods=[
+                {"name": method, "params": [], "result": {"schema": {}}}
+                for method in sorted(module.BOUND_METHODS)
+            ]
+            + [
+                {
+                    "name": "sample.unbound",
+                    "params": [],
+                    "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+                }
+            ],
+        )
+        with self.assertRaises(module.CodegenError) as error:
+            module.assert_complete_coverage(document)
+        self.assertIn("no typed outcome", str(error.exception))
+        self.assertIn("sample.unbound", str(error.exception))
+
+    def test_session_result_rendering_is_defined_only_for_hello(self):
+        module = load_generator_module()
+        module.SESSION_RESULT_METHODS = frozenset({"sample.get"})
+        document = descriptor_document(
+            schemas={"SampleResult": {"type": "object", "properties": {}}},
+            methods=[
+                {
+                    "name": "sample.get",
+                    "paramStructure": "by-name",
+                    "params": [],
+                    "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+                }
+            ],
+        )
+        with self.assertRaises(module.CodegenError) as error:
+            module.generate_kotlin_bindings(document, ("sample.get",))
+        self.assertIn("defined only for hello", str(error.exception))
+
+    def test_raw_call_refusals_cover_every_unbound_method_and_name_their_reason(self):
+        module = load_generator_module()
+        pinned = json.loads(
+            (ROOT / "schema" / "hc.openrpc.json").read_text(encoding="utf-8")
+        )
+        names = {method["name"] for method in pinned["methods"]}
+        refused = module.REFUSED_RAW_CALLS
+        self.assertTrue(set(module.UNBOUND_METHODS) <= set(refused))
+        self.assertEqual(set(refused) - set(module.BOUND_METHODS), set(module.UNBOUND_METHODS))
+        self.assertIn("hello", refused)
+        for method, reason in refused.items():
+            self.assertIn(method, names)
+            self.assertTrue(reason.strip(), f"{method} needs a stated refusal reason")
+
+    def test_generated_output_refuses_raw_calls_with_the_stated_reasons(self):
+        module = load_generator_module()
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "contracts.json"
+            kotlin_path = Path(directory) / "TemplatesRpc.kt"
+            result = self.run_generator(
+                ROOT / "schema" / "hc.openrpc.json",
+                ROOT / "upstream.lock",
+                output_path,
+                kotlin_output=kotlin_path,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            generated = kotlin_path.read_text(encoding="utf-8")
+        self.assertIn("public object UnsupportedRpcMethods", generated)
+        for method, reason in module.REFUSED_RAW_CALLS.items():
+            self.assertIn(f'"{method}" to ', generated)
+            self.assertIn(reason, generated)
+        for method in module.UNBOUND_METHODS:
+            object_name = "".join(part.title() for part in method.split(".")) + "Rpc"
+            self.assertNotIn(f"public object {object_name}", generated)
+
+    def test_hello_binding_reads_the_negotiated_result_without_calling_hello(self):
+        module = load_generator_module()
+        document = descriptor_document(
+            schemas={
+                "HelloResult": {
+                    "type": "object",
+                    "properties": {"version": {"type": "string"}},
+                    "required": ["version"],
+                }
+            },
+            methods=[
+                {
+                    "name": "hello",
+                    "paramStructure": "by-name",
+                    "params": [
+                        {
+                            "name": "framed",
+                            "required": False,
+                            "schema": {"type": "boolean"},
+                        }
+                    ],
+                    "result": {"schema": {"$ref": "#/components/schemas/HelloResult"}},
+                }
+            ],
+        )
+        source = module.generate_kotlin_bindings(document, ("hello",))
+        self.assertIn("public object HelloRpc", source)
+        self.assertIn("public fun decode(element: JsonElement): HelloResult", source)
+        self.assertIn("public fun result(session: HerdrSession): HelloResult = decode(session.hello)", source)
+        self.assertIn("decodeHelloResult(element)", source)
+        self.assertNotIn('session.call("hello"', source)
+        self.assertNotIn("framed:", source.split("public object HelloRpc")[1])
+        self.assertIn("sends only the `framed` parameter", source)
+
+    def test_parameter_name_overrides_keep_the_pinned_wire_name(self):
+        module = load_generator_module()
+        pinned = json.loads(
+            (ROOT / "schema" / "hc.openrpc.json").read_text(encoding="utf-8")
+        )
+        methods = {method["name"]: method for method in pinned["methods"]}
+        for (method, wire_name), kotlin_name in module.PARAM_KOTLIN_NAMES.items():
+            self.assertIn(method, methods)
+            param_names = [param["name"] for param in methods[method]["params"]]
+            self.assertIn(wire_name, param_names)
+            self.assertNotIn(kotlin_name, param_names)
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "contracts.json"
+            kotlin_path = Path(directory) / "TemplatesRpc.kt"
+            result = self.run_generator(
+                ROOT / "schema" / "hc.openrpc.json",
+                ROOT / "upstream.lock",
+                output_path,
+                kotlin_output=kotlin_path,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            generated = kotlin_path.read_text(encoding="utf-8")
+        self.assertIn('sessionName.writeTo("session", this)', generated)
+
+    def test_method_descriptions_render_as_binding_kdoc(self):
+        module = load_generator_module()
+        document = descriptor_document(
+            schemas={"SampleResult": {"type": "object", "properties": {}}},
+            methods=[
+                {
+                    "name": "sample.get",
+                    "description": "Changes the machine before it answers.",
+                    "paramStructure": "by-name",
+                    "params": [],
+                    "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+                }
+            ],
+        )
+        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        self.assertIn("/** Changes the machine before it answers. */", source)
+
+    def test_pinned_descriptions_reach_every_binding_that_has_one(self):
+        module = load_generator_module()
+        pinned = json.loads(
+            (ROOT / "schema" / "hc.openrpc.json").read_text(encoding="utf-8")
+        )
+        methods = {method["name"]: method for method in pinned["methods"]}
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "contracts.json"
+            kotlin_path = Path(directory) / "TemplatesRpc.kt"
+            result = self.run_generator(
+                ROOT / "schema" / "hc.openrpc.json",
+                ROOT / "upstream.lock",
+                output_path,
+                kotlin_output=kotlin_path,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            generated = kotlin_path.read_text(encoding="utf-8")
+        documented = 0
+        for name in module.BOUND_METHODS:
+            description = " ".join(methods[name].get("description", "").split())
+            if not description:
+                continue
+            documented += 1
+            self.assertIn(description[:40], generated, name)
+        self.assertGreater(documented, 20)
 
     def run_with_schema_bytes(self, schema_bytes):
         directory = tempfile.TemporaryDirectory()
