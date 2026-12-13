@@ -68,6 +68,50 @@ def module_cfgs(base, source):
     return cfgs
 
 def classify(path, name, file_sha256):
+    assertion_level_core_tests = {
+        'crates/herdr-core/tests/persistence.rs::the_registry_is_private_even_with_a_leftover_temp_file': (
+            '717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f',
+            [
+                ('C-reviewed', 'initial registry mode is 0600', 'Core-owned state-file permissions'),
+                ('C-reviewed', 'registry mode remains 0600 after a 0644 leftover temporary file and another save', 'Core-owned temporary-file handling'),
+            ],
+        ),
+        'crates/herdr-core/tests/persistence.rs::a_linked_registry_temp_file_is_replaced_without_changing_its_target': (
+            '717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f',
+            [
+                ('C-reviewed', 'hard-link and symlink target contents remain unchanged', 'Core-owned atomic state-file replacement'),
+                ('C-reviewed', 'hard-link and symlink target mode remains 0640', 'Core-owned filesystem permissions'),
+                ('C-reviewed', 'replacement registry is a regular file', 'Core-owned atomic state-file replacement'),
+                ('C-reviewed', 'replacement registry mode is 0600', 'Core-owned filesystem permissions'),
+            ],
+        ),
+        'crates/herdr-core/tests/persistence.rs::failed_registry_and_stderr_writes_do_not_stop_persistence': (
+            '717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f',
+            [
+                ('B', 'CLI error kind is `unavailable`', '`terminal.run` declares this public RPC error kind; SDK black-box decoding coverage applies'),
+                ('C-reviewed', 'CLI diagnostic mentions the run may already have completed', 'Core CLI diagnostic wording'),
+                ('C-reviewed', 'registry retry persists a count of two terminals', 'Core persistence snapshot mechanics'),
+                ('B', 'both public terminal records retain their PIDs across `server.restart`', 'SDK black-box coverage of caller-visible terminal state'),
+            ],
+        ),
+        'crates/herdr-core/tests/persistence.rs::failed_environment_and_stderr_writes_do_not_block_restart': (
+            '717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f',
+            [
+                ('B', '`server.status` reports the original Core PID before restart', 'public status result'),
+                ('B', '`server.restart` reports a different Core PID', 'public restart result'),
+                ('B', 'the running terminal retains its PID after restart', 'SDK black-box coverage of caller-visible terminal state'),
+            ],
+        ),
+        'crates/herdr-core/tests/persistence.rs::server_stop_replies_when_its_registry_flush_times_out': (
+            '717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f',
+            [
+                ('C-reviewed', 'FIFO creation succeeds', 'Linux test setup'),
+                ('C-reviewed', 'the stop process is still blocked after 15 seconds', 'Core persistence timeout and process scheduling'),
+                ('C-reviewed', 'public `server.stop` exits successfully', 'CLI process exit status is Core CLI behavior, not the SDK RPC result'),
+                ('B', 'public `server.stop` result contains `stopped: true`', 'schema/hc.openrpc.json StopResult'),
+            ],
+        ),
+    }
     audited_core_tests = {
         'crates/herdr-core/src/restart.rs::inherited_keys_that_cannot_be_unset_are_skipped': (
             '62798ce3b964189272e11294682ae8aaf17013395a58123331d80a9eb54ad1ff',
@@ -1728,6 +1772,23 @@ def classify(path, name, file_sha256):
         ),
     }
     test_id = f'{path.as_posix()}::{name}'
+    if test_id in assertion_level_core_tests:
+        audited_sha, assertions = assertion_level_core_tests[test_id]
+        if file_sha256 != audited_sha:
+            return ('C-unreviewed', 'Audited decision not applied: source SHA-256 changed; individual assertion review required.')
+        classification = 'B' if any(item[0] == 'B' for item in assertions) else 'C-reviewed'
+        details = '; '.join(f'[{kind}] {assertion}: {boundary}' for kind, assertion, boundary in assertions)
+        coverage = (
+            'Class B assertions need Kotlin black-box coverage; C-reviewed assertions are Core-owned or CLI/test mechanics'
+            if classification == 'B'
+            else 'All assertions are Core-owned or CLI/test mechanics and remain outside SDK responsibility'
+        )
+        reason = (
+            f'Pinned d21484342a1431b018f41e753b328ad049983649, {path.as_posix()}: assertion-level decisions: {details}. '
+            f'{coverage} (docs/spec/scope.md; schema/hc.openrpc.json SHA-256 '
+            'bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8; issue #3).'
+        )
+        return classification, reason
     if test_id in audited_core_tests:
         audited_sha, classification, reason = audited_core_tests[test_id]
         if file_sha256 != audited_sha:

@@ -4554,5 +4554,88 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", rows[name][6], name)
 
 
+    def test_issue3_persistence_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            "the_registry_is_private_even_with_a_leftover_temp_file": (
+                ("C-reviewed", "initial registry mode is 0600"),
+                ("C-reviewed", "registry mode remains 0600 after a 0644 leftover temporary file and another save"),
+            ),
+            "a_linked_registry_temp_file_is_replaced_without_changing_its_target": (
+                ("C-reviewed", "hard-link and symlink target contents remain unchanged"),
+                ("C-reviewed", "hard-link and symlink target mode remains 0640"),
+                ("C-reviewed", "replacement registry is a regular file"),
+                ("C-reviewed", "replacement registry mode is 0600"),
+            ),
+            "failed_registry_and_stderr_writes_do_not_stop_persistence": (
+                ("B", "CLI error kind is `unavailable`"),
+                ("C-reviewed", "CLI diagnostic mentions the run may already have completed"),
+                ("C-reviewed", "registry retry persists a count of two terminals"),
+                ("B", "both public terminal records retain their PIDs across `server.restart`"),
+            ),
+            "failed_environment_and_stderr_writes_do_not_block_restart": (
+                ("B", "`server.status` reports the original Core PID before restart"),
+                ("B", "`server.restart` reports a different Core PID"),
+                ("B", "the running terminal retains its PID after restart"),
+            ),
+            "server_stop_replies_when_its_registry_flush_times_out": (
+                ("C-reviewed", "FIFO creation succeeds"),
+                ("C-reviewed", "the stop process is still blocked after 15 seconds"),
+                ("C-reviewed", "public `server.stop` exits successfully"),
+                ("B", "public `server.stop` result contains `stopped: true`"),
+            ),
+        }
+        pinned_sha = "717bfa5cb9dca0185bfbf841a3e0ef6e3e4eb2eb39800e427553f59ca6e6827f"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "tests" / "persistence.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "#![cfg(target_os = \"linux\")]\n"
+                + "\n".join(f"#[test] fn {name}() {{}}" for name in decisions)
+                + "\n",
+                encoding="utf-8",
+            )
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(pinned_sha, source_sha256), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                expected_class = "B" if any(kind == "B" for kind, _ in assertions) else "C-reviewed"
+                self.assertEqual(row["class"], expected_class, name)
+                if expected_class == "B":
+                    self.assertIn("Class B assertions need Kotlin black-box coverage", row["exclusion_or_action_reason"], name)
+                else:
+                    self.assertNotIn("Class B assertions need Kotlin black-box coverage", row["exclusion_or_action_reason"], name)
+                self.assertEqual(row["cfg"], 'target_os = "linux"', name)
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                for classification, assertion in assertions:
+                    self.assertIn(f"[{classification}] {assertion}:", row["exclusion_or_action_reason"], name)
+                self.assertIn("d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in decisions:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+
+
 if __name__ == "__main__":
     unittest.main()
