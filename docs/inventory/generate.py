@@ -69,6 +69,19 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/tests/ghosts.rs::kill_spares_programs_that_ignore_hangup': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('C-reviewed', 'both hangup-ignoring processes survive terminal kill', 'Core and OS process-lifetime behavior, not an SDK kill guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/ghosts.rs::detached_programs_survive_a_normal_exit': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('B', 'terminal.get reports state `finished`', 'public terminal state result after normal exit'),
+                ('C-reviewed', 'both hangup-ignoring processes survive normal exit', 'Core and OS process-lifetime behavior, not an SDK guarantee'),
+            ],
+        ),
         'crates/herdr-core/src/resume/launch.rs::a_launch_file_can_only_be_claimed_once': (
             '82f78a57144382cd9edeb6d112cd827dd455ca75b413894948b8d0a93cfc55c9',
             [

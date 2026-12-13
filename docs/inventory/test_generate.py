@@ -9,6 +9,49 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_ghost_survival_assertions_are_classified_and_source_bound(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "kill_spares_programs_that_ignore_hangup": (
+                "C-reviewed", ("[C-reviewed] both hangup-ignoring processes survive terminal kill",)
+            ),
+            "detached_programs_survive_a_normal_exit": (
+                "B", ("[B] terminal.get reports state `finished`", "[C-reviewed] both hangup-ignoring processes survive normal exit")
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            source = core / "crates/herdr-core/tests/ghosts.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677", source_hash
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
+
+            rows = generate()
+            self.assertEqual(set(rows), set(expected))
+            for name, (classification, markers) in expected.items():
+                self.assertEqual(rows[name]["class"], classification, name)
+                for marker in markers:
+                    self.assertIn(marker, rows[name]["exclusion_or_action_reason"], name)
+            source.write_text(source.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
+            for row in generate().values():
+                self.assertEqual(row["class"], "C-unreviewed")
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
     def test_installer_cases_are_source_bound_and_fail_closed(self):
         import csv
         import hashlib
