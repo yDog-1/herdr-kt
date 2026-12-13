@@ -1601,6 +1601,21 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_bundle.rs: keeps a bundle containing a live executable path and removes an unused bundle directory. This is Core installer bundle reclamation, not SDK cleanup behavior or client-visible stream state (docs/spec/scope.md; issue #3).',
         ),
+        'crates/herdr-core/src/platform/macos_shutdown.rs::only_an_uncancelled_recent_shutdown_intent_arms_no_return': (
+            '19d01786b111a17042ec0af61537c27071ed7a9c7d85768ee918a709a935a0ce',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_shutdown.rs: this test covers Core\'s `loginwindow` shutdown policy for restart/shutdown intents. That policy is not an SDK RPC or stream contract. The SDK transports public terminal state and reason values but does not observe Darwin shutdown notifications (docs/spec/scope.md; schema/README.md host-shutdown behavior; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_shutdown.rs::abandoned_shutdown_requests_expire': (
+            '19d01786b111a17042ec0af61537c27071ed7a9c7d85768ee918a709a935a0ce',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_shutdown.rs: this test covers Core\'s process-local grace window for abandoned shutdown requests. That window is not an SDK timing or retry contract. Public terminal reason decoding remains separate SDK value coverage (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/macos_shutdown.rs::private_loginwindow_notifications_keep_shutdown_exits_but_not_explicit_kills': (
+            '19d01786b111a17042ec0af61537c27071ed7a9c7d85768ee918a709a935a0ce',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_shutdown.rs: this test covers Darwin shutdown notifications and Core registry lifecycle across host shutdown and explicit kill. It reads Core\'s private registry, not SDK RPC results. Public terminal state and reason decoding remain separate SDK value tests; the SDK does not implement macOS notification policy (schema/README.md host-shutdown and kept-terminal behavior; issue #3).',
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:

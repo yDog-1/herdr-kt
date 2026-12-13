@@ -4281,5 +4281,63 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                             self.assertEqual(row["file_sha256"], fixture_hashes[filename], name)
 
 
+    def test_macos_shutdown_assertions_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "only_an_uncancelled_recent_shutdown_intent_arms_no_return": (
+                "C-reviewed", "restart/shutdown intents", "shutdown policy", "public terminal state and reason values",
+            ),
+            "abandoned_shutdown_requests_expire": (
+                "C-reviewed", "process-local grace window", "Public terminal reason decoding",
+            ),
+            "private_loginwindow_notifications_keep_shutdown_exits_but_not_explicit_kills": (
+                "C-reviewed", "Darwin shutdown notifications", "Core registry lifecycle", "Public terminal state and reason decoding",
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "macos_shutdown.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in expected) + "\n", encoding="utf-8")
+            (source.parent / "mod.rs").write_text('#[cfg(target_os = "macos")]\nmod macos_shutdown;\n', encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "19d01786b111a17042ec0af61537c27071ed7a9c7d85768ee918a709a935a0ce",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, *markers) in expected.items():
+                row = rows[name]
+                self.assertEqual(row[5], classification, name)
+                self.assertEqual(row[4], source_sha256, name)
+                self.assertEqual(row[7], 'target_os = "macos"', name)
+                for marker in markers:
+                    self.assertIn(marker, row[6], name)
+                self.assertIn("issue #3", row[6], name)
+                self.assertIn("SDK", row[6], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                self.assertEqual(rows[name][5], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name][6], name)
+
+
 if __name__ == "__main__":
     unittest.main()
