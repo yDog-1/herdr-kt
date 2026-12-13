@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class TemplatesRpcTest {
     @Test
@@ -50,6 +51,31 @@ class TemplatesRpcTest {
                 assertEquals("true", review.additionalProperties.getValue("future").toString())
                 assertEquals(OptionalNullableString.Omitted, result.templates[1].error)
                 assertEquals("1", result.additionalProperties.getValue("serverExtension").toString())
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun templatesListPreservesMissingRequiredFieldException(): Unit =
+        runBlocking {
+            val transport =
+                ScriptedTransport { request, _ ->
+                    val id =
+                        request
+                            .getValue("id")
+                            .jsonPrimitive
+                            .content
+                            .toLong()
+                    when (request.getValue("method").jsonPrimitive.content) {
+                        "hello" -> plainResult(id, """{"generation":1,"framed":false}""")
+                        "templates.list" -> plainResult(id, """{"templates":[{"name":"incomplete","command":"run"}]}""")
+                        else -> error("Unexpected RPC method")
+                    }
+                }
+            val session = HerdrSession.connect(transport)
+            try {
+                assertFailsWith<NoSuchElementException> { TemplatesRpc.list(session) }
             } finally {
                 session.close()
             }

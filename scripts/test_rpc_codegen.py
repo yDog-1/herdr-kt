@@ -70,7 +70,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         }
         expected = {
-            "generator_version": "0.2.0",
+            "generator_version": "0.3.0",
             "schema_sha256": hashlib.sha256(json.dumps(schema).encode()).hexdigest(),
             "openrpc": "1.3.2",
             "info": {"version": "0.1.23", "title": "Independent fixture"},
@@ -425,6 +425,10 @@ class RpcCodegenTest(unittest.TestCase):
             self.assertEqual(first.returncode, 0, first.stderr)
             generated = kotlin_path.read_bytes()
             self.assertIn(b"public object TemplatesRpc", generated)
+            self.assertIn(b"public object ServerStatusRpc", generated)
+            self.assertIn(b"public data class StatusResult", generated)
+            self.assertIn(b"public sealed interface OptionalNullable", generated)
+            self.assertIn(b"public suspend fun status", generated)
             self.assertIn(b"public suspend fun list", generated)
             self.assertIn(b"session.call(\"templates.list\")", generated)
             self.assertIn(b"additionalProperties", generated)
@@ -448,6 +452,11 @@ class RpcCodegenTest(unittest.TestCase):
             cases = (
                 ("property type change", lambda schema: schema["components"]["schemas"]["TemplateInfo"]["properties"]["name"].update(type="integer")),
                 ("additionalProperties keyword", lambda schema: schema["components"]["schemas"]["TemplateInfo"].update(additionalProperties=False)),
+                ("status requiredness drift", lambda schema: schema["components"]["schemas"]["StatusResult"]["required"].remove("pid")),
+                ("status nested type drift", lambda schema: schema["components"]["schemas"]["HolderInfo"]["properties"]["pid"].update(format="uint64")),
+                ("status additional field", lambda schema: schema["components"]["schemas"]["StatusResult"]["properties"].update(future={"type": "string"})),
+                ("status boolean number mismatch", lambda schema: schema["components"]["schemas"]["StatusResult"]["properties"]["uptime_ms"].update(minimum=False)),
+                ("status parameter structure", lambda schema: next(method for method in schema["methods"] if method["name"] == "server.status").update(paramStructure="by-position")),
             )
 
             for expected_error, change in cases:
@@ -460,7 +469,17 @@ class RpcCodegenTest(unittest.TestCase):
 
                     result = self.run_generator(changed_schema, lock, output_path, kotlin_output=kotlin_path)
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("unsupported TemplateInfo schema shape", result.stderr)
+                    if expected_error == "status parameter structure":
+                        self.assertIn("unsupported server.status parameter structure", result.stderr)
+                    else:
+                        shape = (
+                            "HolderInfo"
+                            if expected_error == "status nested type drift"
+                            else "StatusResult"
+                            if expected_error.startswith("status ")
+                            else "TemplateInfo"
+                        )
+                        self.assertIn(f"unsupported {shape} schema shape", result.stderr)
 
     def test_pinned_schema_manifest_matches_independently_extracted_contracts(self):
         pinned_schema = json.loads(

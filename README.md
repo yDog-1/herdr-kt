@@ -49,11 +49,14 @@ Pass `-PrpcPython=python` to Gradle checks that run the generator.
 `./gradlew check` runs generator tests and verifies that both
 `codegen/rpc-contracts.json` and the generated `TemplatesRpc.kt` match the pinned
 schema. The manifest preserves method, parameter, and result schema definitions.
-The typed Kotlin output currently covers only `templates.list`; it is not full
-RPC coverage. The generator rejects unsupported changes to that method's model
-shape rather than silently producing an incorrect binding. The remaining typed
-binding and conformance requirements stay open in the
-[phase 3 checklist](docs/progress/03-typed-rpc.md).
+The generated API currently covers `templates.list` and `server.status`, not all
+36 methods. Use `TemplatesRpc.list(session)` or `ServerStatusRpc.status(session)`
+to call them through `HerdrSession`. The status models retain unknown JSON fields,
+check required fields and numeric ranges, and distinguish omitted, null, and
+supplied optional nullable values. The generator rejects unsupported changes to
+the schema shapes it currently handles rather than silently producing an
+incorrect binding. Remaining binding and conformance requirements stay open in
+the [phase 3 checklist](docs/progress/03-typed-rpc.md).
 
 ## Run the development checks
 

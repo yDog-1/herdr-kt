@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 
-GENERATOR_VERSION = "0.2.0"
+GENERATOR_VERSION = "0.3.0"
 ROOT = Path(__file__).resolve().parents[1]
 KOTLIN_OUTPUT = ROOT / "src/commonMain/kotlin/dev/herdr/sdk/rpc/generated/TemplatesRpc.kt"
 
@@ -139,6 +139,21 @@ def validate_methods(document):
     return methods
 
 
+def json_values_equal(actual, expected):
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            json_values_equal(actual[key], expected[key]) for key in expected
+        )
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            json_values_equal(actual_item, expected_item)
+            for actual_item, expected_item in zip(actual, expected)
+        )
+    return actual == expected
+
+
 def parse_schema_float(token):
     try:
         exact = Decimal(token)
@@ -205,16 +220,18 @@ def generate_manifest(schema_path, lock_path):
     }
 
 
-def generate_templates_rpc(document):
+def generate_kotlin_bindings(document):
     methods = {method["name"]: method for method in document.get("methods", [])}
-    method = methods.get("templates.list")
-    if method is None or method["params"]:
-        raise CodegenError("templates.list must exist and have no parameters")
-    components = document.get("components", {}).get("schemas", {})
-    result_schema = method["result"]["schema"]
-    if result_schema != {"$ref": "#/components/schemas/TemplatesResult"}:
-        raise CodegenError("templates.list result must reference TemplatesResult")
+    for method_name, result_name in (("templates.list", "TemplatesResult"), ("server.status", "StatusResult")):
+        method = methods.get(method_name)
+        if method is None or method["params"]:
+            raise CodegenError(f"{method_name} must exist and have no parameters")
+        if method.get("paramStructure") != "by-name":
+            raise CodegenError(f"unsupported {method_name} parameter structure")
+        if method["result"]["schema"] != {"$ref": f"#/components/schemas/{result_name}"}:
+            raise CodegenError(f"{method_name} result must reference {result_name}")
 
+    components = document.get("components", {}).get("schemas", {})
     expected_shapes = {
         "TemplateInfo": {
             "type": "object",
@@ -226,21 +243,49 @@ def generate_templates_rpc(document):
             "properties": {"templates": {"type": "array", "items": {"$ref": "#/components/schemas/TemplateInfo"}}},
             "required": ["templates"],
         },
+        "CoreInfo": {
+            "properties": {"id": {"description": "Permanent random id, reset only when state is wiped.", "type": "string"}, "name": {"description": "Display name, the hostname by default.", "type": "string"}},
+            "required": ["id", "name"],
+            "type": "object",
+        },
+        "HolderInfo": {
+            "properties": {"current": {"description": "Same build as the core: takes new terminals. Others drain.", "type": "boolean"}, "instance": {"type": "string"}, "pid": {"format": "uint32", "minimum": 0, "type": "integer"}, "terminals": {"description": "Live terminals it runs.", "format": "uint", "minimum": 0, "type": "integer"}},
+            "required": ["pid", "instance", "current", "terminals"],
+            "type": "object",
+        },
+        "StatusResult": {
+            "properties": {
+                "core": {"$ref": "#/components/schemas/CoreInfo"},
+                "finished": {"format": "uint", "minimum": 0, "type": "integer"},
+                "holder": {"anyOf": [{"$ref": "#/components/schemas/HolderInfo"}, {"type": "null"}], "description": "The holder new terminals go to."},
+                "holders": {"description": "Every holder: after an update, older ones run their terminals to the end.", "items": {"$ref": "#/components/schemas/HolderInfo"}, "type": "array"},
+                "installed_by": {"description": "The package manager this hc came from (homebrew, nix, mise, or\nsystem package manager): it updates hc, `hc update` won't.\nNull for a replaceable plain install.", "type": ["string", "null"]},
+                "keeps_running_after_logout": {"description": "True: systemd lingering is enabled; false: programs stop at last logout.\nNull: unsupported, not applicable or unknown. Checked on every request.", "type": ["boolean", "null"]},
+                "live": {"format": "uint", "minimum": 0, "type": "integer"},
+                "logout_linger_user": {"description": "Account for the administrator's loginctl enable-linger command.", "type": ["string", "null"]},
+                "pid": {"format": "uint32", "minimum": 0, "type": "integer"},
+                "uptime_ms": {"format": "uint64", "minimum": 0, "type": "integer"},
+                "version": {"type": "string"},
+            },
+            "required": ["core", "version", "pid", "uptime_ms", "holders", "live", "finished"],
+            "type": "object",
+        },
     }
     for name, expected in expected_shapes.items():
-        actual = components.get(name)
-        if actual != expected:
-            raise CodegenError(f"unsupported {name} schema shape")
+        if not json_values_equal(components.get(name), expected):
+            raise CodegenError(f"unsupported {name} schema shape: {components.get(name)!r}")
 
     source = '''// Generated by scripts/rpc_codegen.py __GENERATOR_VERSION__.
 // Schema SHA-256: __SCHEMA_SHA256__.
+@file:Suppress("TooManyFunctions")
+
 package dev.herdr.sdk.rpc.generated
 
 import dev.herdr.sdk.session.HerdrSession
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Distinguishes an omitted optional nullable string from explicit null and a value. */
@@ -254,39 +299,78 @@ public sealed interface OptionalNullableString {
     ) : OptionalNullableString
 }
 
+/** Distinguishes omission, explicit null, and a supplied value for optional nullable fields. */
+public sealed interface OptionalNullable<out T> {
+    public data object Omitted : OptionalNullable<Nothing>
+
+    public data object Null : OptionalNullable<Nothing>
+
+    public data class Value<T>(
+        public val value: T,
+    ) : OptionalNullable<T>
+}
+
 /** A template offered by the connected Core. */
 public data class TemplateInfo(
     public val name: String,
     public val description: String,
     public val command: String,
     public val error: OptionalNullableString = OptionalNullableString.Omitted,
-    /** Schema fields not known to this generated SDK version. */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
-/** Result of the `templates.list` RPC. */
 public data class TemplatesResult(
     public val templates: List<TemplateInfo>,
-    /** Schema fields not known to this generated SDK version. */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
-/** Typed binding for `templates.list` from the pinned OpenRPC schema. */
+public data class CoreInfo(
+    public val id: String,
+    public val name: String,
+    public val additionalProperties: Map<String, JsonElement> = emptyMap(),
+)
+
+public data class HolderInfo(
+    public val pid: UInt,
+    public val instance: String,
+    public val current: Boolean,
+    public val terminals: ULong,
+    public val additionalProperties: Map<String, JsonElement> = emptyMap(),
+)
+
+public data class StatusResult(
+    public val core: CoreInfo,
+    public val version: String,
+    public val pid: UInt,
+    public val uptimeMs: ULong,
+    public val holders: List<HolderInfo>,
+    public val live: ULong,
+    public val finished: ULong,
+    public val holder: OptionalNullable<HolderInfo> = OptionalNullable.Omitted,
+    public val installedBy: OptionalNullable<String> = OptionalNullable.Omitted,
+    public val keepsRunningAfterLogout: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    public val logoutLingerUser: OptionalNullable<String> = OptionalNullable.Omitted,
+    public val additionalProperties: Map<String, JsonElement> = emptyMap(),
+)
+
 public object TemplatesRpc {
-    /** Lists the templates available from the connected Core. */
-    public suspend fun list(session: HerdrSession): TemplatesResult = decode(session.call("templates.list"))
+    public suspend fun list(session: HerdrSession) = decodeTemplates(session.call("templates.list"))
 }
 
-private fun decode(element: JsonElement): TemplatesResult {
-    val value = element.jsonObject
+public object ServerStatusRpc {
+    public suspend fun status(session: HerdrSession) = decodeStatus(session.call("server.status"))
+}
+
+private fun decodeTemplates(element: JsonElement): TemplatesResult {
+    val value = element.requiredObject("TemplatesResult")
     return TemplatesResult(
-        templates = value.getValue("templates").jsonArray.map(::decodeTemplateInfo),
+        templates = value.getValue("templates").requiredArray("templates").map(::decodeTemplateInfo),
         additionalProperties = value - setOf("templates"),
     )
 }
 
 private fun decodeTemplateInfo(element: JsonElement): TemplateInfo {
-    val value = element.jsonObject
+    val value = element.requiredObject("TemplateInfo")
     return TemplateInfo(
         name = value.getValue("name").requiredString("name"),
         description = value.getValue("description").requiredString("description"),
@@ -296,10 +380,82 @@ private fun decodeTemplateInfo(element: JsonElement): TemplateInfo {
     )
 }
 
+private fun decodeStatus(element: JsonElement): StatusResult {
+    val value = element.requiredObject("StatusResult")
+    return StatusResult(
+        core = decodeCoreInfo(value.requiredValue("core")),
+        version = value.requiredValue("version").requiredString("version"),
+        pid = value.requiredValue("pid").requiredUInt("pid"),
+        uptimeMs = value.requiredValue("uptime_ms").requiredULong("uptime_ms"),
+        holders = value.requiredValue("holders").requiredArray("holders").map(::decodeHolderInfo),
+        live = value.requiredValue("live").requiredULong("live"),
+        finished = value.requiredValue("finished").requiredULong("finished"),
+        holder = value.optionalNullable("holder", ::decodeHolderInfo),
+        installedBy = value.optionalNullable("installed_by", ::decodeString),
+        keepsRunningAfterLogout = value.optionalNullable("keeps_running_after_logout", ::decodeBoolean),
+        logoutLingerUser = value.optionalNullable("logout_linger_user", ::decodeString),
+        additionalProperties =
+            value -
+                setOf(
+                    "core",
+                    "version",
+                    "pid",
+                    "uptime_ms",
+                    "holders",
+                    "live",
+                    "finished",
+                    "holder",
+                    "installed_by",
+                    "keeps_running_after_logout",
+                    "logout_linger_user",
+                ),
+    )
+}
+
+private fun decodeCoreInfo(element: JsonElement): CoreInfo {
+    val value = element.requiredObject("CoreInfo")
+    return CoreInfo(
+        id = value.requiredValue("id").requiredString("id"),
+        name = value.requiredValue("name").requiredString("name"),
+        additionalProperties = value - setOf("id", "name"),
+    )
+}
+
+private fun decodeHolderInfo(element: JsonElement): HolderInfo {
+    val value = element.requiredObject("HolderInfo")
+    return HolderInfo(
+        pid = value.requiredValue("pid").requiredUInt("pid"),
+        instance = value.requiredValue("instance").requiredString("instance"),
+        current = value.requiredValue("current").requiredBoolean("current"),
+        terminals = value.requiredValue("terminals").requiredULong("terminals"),
+        additionalProperties = value - setOf("pid", "instance", "current", "terminals"),
+    )
+}
+
+private fun JsonObject.requiredValue(name: String): JsonElement =
+    get(name) ?: throw IllegalArgumentException("Missing required field '$name'")
+
+private fun JsonElement.requiredObject(name: String): JsonObject =
+    this as? JsonObject ?: throw IllegalArgumentException("Expected object for '$name'")
+
+private fun JsonElement.requiredArray(name: String) =
+    (this as? kotlinx.serialization.json.JsonArray)
+        ?: throw IllegalArgumentException("Expected array for '$name'")
+
+private fun <T> JsonObject.optionalNullable(
+    name: String,
+    decode: (JsonElement) -> T,
+): OptionalNullable<T> =
+    when (val element = this[name]) {
+        null -> OptionalNullable.Omitted
+        JsonNull -> OptionalNullable.Null
+        else -> OptionalNullable.Value(decode(element))
+    }
+
 private fun JsonObject.optionalNullableString(name: String): OptionalNullableString =
     when (val element = this[name]) {
         null -> OptionalNullableString.Omitted
-        kotlinx.serialization.json.JsonNull -> OptionalNullableString.Null
+        JsonNull -> OptionalNullableString.Null
         else -> OptionalNullableString.Value(element.requiredString(name))
     }
 
@@ -308,6 +464,97 @@ private fun JsonElement.requiredString(name: String): String {
     require(value.isString) { "Expected string for '$name'" }
     return value.content
 }
+
+private fun JsonElement.requiredUInt(name: String): UInt {
+    val value = requiredULong(name)
+    require(value <= UInt.MAX_VALUE.toULong()) { "Unsigned integer is out of range for '$name'" }
+    return value.toUInt()
+}
+
+private fun JsonElement.requiredULong(name: String): ULong {
+    val value = jsonPrimitive
+    require(!value.isString) { "Expected unsigned integer for '$name'" }
+    return value.content.toUnsignedIntegerOrNull()
+        ?: throw IllegalArgumentException("Invalid unsigned integer for '$name'")
+}
+
+private fun JsonElement.requiredBoolean(name: String): Boolean {
+    val value = jsonPrimitive
+    require(!value.isString) { "Expected boolean for '$name'" }
+    return when (value.content) {
+        "true" -> true
+        "false" -> false
+        else -> throw IllegalArgumentException("Expected boolean for '$name'")
+    }
+}
+
+private fun decodeString(element: JsonElement): String = element.requiredString("value")
+
+private fun decodeBoolean(element: JsonElement): Boolean = element.requiredBoolean("value")
+
+private const val NO_DECIMAL_SHIFT = 0
+private const val MAX_UNSIGNED_DECIMAL_DIGITS = 20
+private val JSON_NUMBER = Regex("""-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?""")
+
+private fun String.toUnsignedIntegerOrNull(): ULong? =
+    if (!JSON_NUMBER.matches(this)) {
+        null
+    } else {
+        val exponentMarker = indexOfAny(charArrayOf('e', 'E'))
+        val mantissa = if (exponentMarker < 0) this else substring(0, exponentMarker)
+        val decimalPoint = mantissa.indexOf('.')
+        val fractionDigits = if (decimalPoint < 0) NO_DECIMAL_SHIFT else mantissa.length - decimalPoint - 1
+        val digits = mantissa.removePrefix("-").replace(".", "")
+        val exponent =
+            if (exponentMarker < 0) {
+                NO_DECIMAL_SHIFT
+            } else {
+                substring(exponentMarker + 1).toIntOrNull()
+            }
+        when {
+            digits.all { it == '0' } -> {
+                0uL
+            }
+
+            startsWith('-') || exponent == null -> {
+                null
+            }
+
+            else -> {
+                digits
+                    .dropWhile { it == '0' }
+                    .withDecimalScale(exponent.toLong() - fractionDigits)
+                    ?.toULongOrNull()
+            }
+        }
+    }
+
+private fun String.withDecimalScale(scale: Long): String? =
+    when {
+        scale == NO_DECIMAL_SHIFT.toLong() -> {
+            this
+        }
+
+        scale < NO_DECIMAL_SHIFT -> {
+            val trailingZeroCount = -scale
+            if (trailingZeroCount > length) {
+                null
+            } else {
+                val digitsToDrop = trailingZeroCount.toInt()
+                if (takeLast(digitsToDrop).all { it == '0' }) dropLast(digitsToDrop) else null
+            }
+        }
+
+        scale > MAX_UNSIGNED_DECIMAL_DIGITS -> {
+            null
+        }
+
+        else -> {
+            this + "0".repeat(scale.toInt())
+        }
+    }.takeIf {
+        it != null && it.length <= MAX_UNSIGNED_DECIMAL_DIGITS
+    }
 '''
     return source.replace("__GENERATOR_VERSION__", GENERATOR_VERSION).replace(
         "__SCHEMA_SHA256__", document["schema_sha256"]
@@ -333,7 +580,7 @@ def main(argv=None):
     try:
         manifest = generate_manifest(args.schema, args.lock)
         expected = render_manifest(manifest)
-        expected_kotlin = generate_templates_rpc(manifest) if args.kotlin_output else None
+        expected_kotlin = generate_kotlin_bindings(manifest) if args.kotlin_output else None
         if args.check:
             try:
                 actual = args.output.read_bytes()

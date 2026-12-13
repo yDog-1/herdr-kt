@@ -1,6 +1,7 @@
 package dev.herdr.sdk.session
 
 import dev.herdr.sdk.protocol.requireIsolatedCoreExecutable
+import dev.herdr.sdk.rpc.generated.ServerStatusRpc
 import dev.herdr.sdk.rpc.generated.TemplatesRpc
 import dev.herdr.sdk.transport.ByteStreamTransport
 import dev.herdr.sdk.transport.LocalProcessConfig
@@ -43,6 +44,38 @@ class HerdrSessionCoreInteropTest {
                     assertEquals(fields.getValue("description").jsonPrimitive.content, template.description)
                     assertEquals(fields.getValue("command").jsonPrimitive.content, template.command)
                 }
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun serverStatusDecodesAgainstThePinnedCore() =
+        runBlocking {
+            val session = connectToPinnedCore(framed = false)
+            try {
+                val status = ServerStatusRpc.status(session)
+                assertEquals("0.1.23", status.version)
+                assertTrue(status.pid > 0u)
+                assertTrue(status.uptimeMs > 0uL)
+                assertTrue(status.core.id.isNotBlank())
+                assertTrue(status.core.name.isNotBlank())
+                val raw = session.call("server.status").jsonObject
+                assertEquals(
+                    raw
+                        .getValue("pid")
+                        .jsonPrimitive.content
+                        .toUInt(),
+                    status.pid,
+                )
+                assertTrue(
+                    status.uptimeMs <=
+                        raw
+                            .getValue("uptime_ms")
+                            .jsonPrimitive.content
+                            .toULong(),
+                )
+                assertEquals((raw.getValue("holders") as JsonArray).size, status.holders.size)
             } finally {
                 session.close()
             }
