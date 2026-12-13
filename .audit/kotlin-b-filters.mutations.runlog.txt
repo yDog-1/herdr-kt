@@ -1,0 +1,39 @@
+m01 OK  documentSubscriberHearsTheNamesItNamed -> java.lang.AssertionError: app2 still raised the sequence, so Core sent and filtered it: {&
+m02 OK  documentSubscriberHearsTheNamesItNamed -> java.lang.AssertionError: a doc event names no terminal: {&quot;data&quot;:{&quot;name&quo
+m03 OK  documentSubscriberHearsTheNamesItNamed -> java.lang.AssertionError: expected:&lt;2&gt; but was:&lt;1&gt;
+m04 OK  documentSubscriberHearsTheNamesItNamed -> org.junit.ComparisonFailure: a trailing star is a prefix: {&quot;data&quot;:{&quot;name&qu
+m05 OK  documentSubscriberHearsTheNamesItNamed -> java.lang.AssertionError: jobs is not under the job. prefix and was filtered: {&quot;data&
+m06 OK  documentSubscriberHearsTheNamesItNamed -> org.junit.ComparisonFailure: an empty tail matches the prefix: {&quot;data&quot;:{&quot;na
+m07 OK  documentSubscriberHearsTheNamesItNamed -> java.lang.AssertionError: a plain subscription has a null channel: {&quot;channel&quot;:nu
+m08 OK  documentSubscriberHearsTheNamesItNamed -> java.lang.AssertionError: documents alone ask for no terminal: {&quot;channel&quot;:null,&
+m09 OK  documentsAreHeardUnlessATerminalIsSelected -> java.lang.AssertionError: everything includes the live terminal: {&quot;channel&quot;:null
+m10 OK  documentsAreHeardUnlessATerminalIsSelected -> org.junit.ComparisonFailure: a terminal selection excludes unnamed documents: {&quot;data&
+m11 OK  documentsAreHeardUnlessATerminalIsSelected -> java.lang.AssertionError: the document still raised the sequence, so the filter dropped it
+m12 OK  documentsAreHeardUnlessATerminalIsSelected -> org.junit.ComparisonFailure: a named document is heard beside a terminal: {&quot;data&quot
+m13 OK  documentsAreHeardUnlessATerminalIsSelected -> java.lang.AssertionError: expected:&lt;7&gt; but was:&lt;6&gt;
+m14 OK  namingDocumentsAsksForDocumentsAlone -> java.lang.AssertionError: documents alone name no terminal, though one is live: {&quot;cha
+m15 OK  namingDocumentsAsksForDocumentsAlone -> java.lang.AssertionError: the terminal fact still raised the sequence, so the filter dropp
+m16 OK  namingDocumentsAsksForDocumentsAlone -> java.lang.AssertionError: naming both asks for both: {&quot;channel&quot;:null,&quot;seq&q
+m17 OK  namingDocumentsAsksForDocumentsAlone -> java.lang.AssertionError: expected:&lt;4&gt; but was:&lt;5&gt;
+m18 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: an address filter snapshots its terminal: {&quot;channel&quot;:n
+m19 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: only the labelled terminal matches: {&quot;channel&quot;:null,&q
+m20 OK  filtersPickTerminalsByAddressOrLabel -> org.junit.ComparisonFailure: an address filter hears only its terminal: {&quot;data&quot;:
+m21 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: the other terminal raised the sequence and was filtered: {&quot;
+m22 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: expected:&lt;4&gt; but was:&lt;3&gt;
+m23 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: the unlabelled terminal's fact was filtered: {&quot;data&quot;:{
+m24 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: every named label must match expected:&lt;[]&gt; but was:&lt;[t1
+m25 OK  filtersPickTerminalsByAddressOrLabel -> java.lang.AssertionError: an unknown terminal is refused: {&quot;error&quot;:{&quot;code&q
+m26 OK  filtersPickTerminalsByAddressOrLabel -> org.junit.ComparisonFailure: expected:&lt;[invalid_params]&gt; but was:&lt;[not_found]&gt;
+m27 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> java.lang.AssertionError: only a child matches the parent filter: {&quot;channel&quot;:nul
+m28 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> org.junit.ComparisonFailure: the parent's own fact is not a child fact: {&quot;data&quot;:
+m29 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> java.lang.AssertionError: expected:&lt;3&gt; but was:&lt;4&gt;
+m30 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> java.lang.AssertionError: a label filter excludes documents, which still raise the sequenc
+m31 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> java.lang.AssertionError: expected:&lt;6&gt; but was:&lt;7&gt;
+m32 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> java.lang.AssertionError: with its whole record: {&quot;data&quot;:{&quot;labels&quot;:{&q
+m34 OK  filtersPickTerminalsByAddressOrLabel -> org.junit.ComparisonFailure: a label change is the fact an address filter hears: {&quot;da
+m35 OK  filtersPickTerminalsByAddressOrLabel -> org.junit.ComparisonFailure: expected:&lt;[foreground]&gt; but was:&lt;[labels]&gt;
+m36 OK  filtersPickTerminalsByAddressOrLabel -> org.junit.ComparisonFailure: expected:&lt;[doc]&gt; but was:&lt;[labels]&gt;
+m37 OK  documentsAreHeardUnlessATerminalIsSelected -> org.junit.ComparisonFailure: expected:&lt;[app]&gt; but was:&lt;[named]&gt;
+m33 OK  childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive -> java.lang.AssertionError: a terminal that leaves the view carries no record: {&quot;data&q
+
+37/37 mutations fail their named test
