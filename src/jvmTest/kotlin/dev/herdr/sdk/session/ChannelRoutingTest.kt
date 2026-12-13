@@ -295,9 +295,13 @@ class ChannelRoutingTest {
                         }
 
                         "terminal.attach" -> {
-                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
-                                streamFrame(1u, DATA_KIND, "abc".encodeToByteArray()) +
-                                streamFrame(1u, DATA_KIND, "def".encodeToByteArray())
+                            channelZeroResult(request.requestId(), ATTACH_RESULT)
+                        }
+
+                        "server.status" -> {
+                            streamFrame(1u, DATA_KIND, "abc".encodeToByteArray()) +
+                                streamFrame(1u, DATA_KIND, "def".encodeToByteArray()) +
+                                channelZeroResult(request.requestId(), """{"pid":7}""")
                         }
 
                         else -> {
@@ -310,7 +314,8 @@ class ChannelRoutingTest {
             try {
                 session.call("terminal.attach", attachParams())
                 val stream = assertNotNull(session.stream(1u))
-                assertContentEquals("abc".encodeToByteArray(), stream.nextData(), "one frame is always accepted")
+                // The RPC reply follows both DATA frames, so neither can be drained before overflow.
+                withTimeout(1_000) { session.call("server.status") }
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("4-byte buffer"), messagesOf(failure))
             } finally {
@@ -349,8 +354,7 @@ class ChannelRoutingTest {
                         }
 
                         "terminal.attach" -> {
-                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
-                                streamFrame(1u, CLOSE_KIND, "not json".encodeToByteArray())
+                            channelZeroResult(request.requestId(), ATTACH_RESULT)
                         }
 
                         else -> {
@@ -362,6 +366,7 @@ class ChannelRoutingTest {
             try {
                 session.call("terminal.attach", attachParams())
                 val stream = assertNotNull(session.stream(1u))
+                transport.respond(streamFrame(1u, CLOSE_KIND, "not json".encodeToByteArray()))
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("unreadable close reason"), messagesOf(failure))
             } finally {
