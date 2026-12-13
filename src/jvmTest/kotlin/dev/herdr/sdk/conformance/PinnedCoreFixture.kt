@@ -139,14 +139,87 @@ class PinnedCoreFixture private constructor(
             }
         }
 
-        fun readFrame(): Frame = stashedFrames.removeFirstOrNull() ?: readNewFrame()
+        fun readFrame() = stashedFrames.removeFirstOrNull() ?: readNewFrame(deadlineIn(REPLY_TIMEOUT_SECONDS * 1000))
 
-        private fun readNewFrame(): Frame {
-            val header = readExactly(FRAME_HEADER)
+        /** Reads the next frame, or returns null when no frame starts within [millis]. */
+        fun readFrameWithin(millis: Long) = stashedFrames.removeFirstOrNull() ?: readUnstashed(deadlineIn(millis))
+
+        fun sendData(
+            channel: Int,
+            bytes: ByteArray,
+        ) = writeFrame(channel, DATA, bytes)
+
+        fun sendCredit(
+            channel: Int,
+            bytes: Int,
+        ) = writeFrame(channel, CREDIT, littleEndian(4) { putInt(bytes) })
+
+        fun sendResize(
+            channel: Int,
+            cols: Int,
+            rows: Int,
+        ) = writeFrame(
+            channel,
+            RESIZE,
+            littleEndian(4) {
+                putShort(cols.toShort())
+                putShort(rows.toShort())
+            },
+        )
+
+        fun sendClose(channel: Int) = writeFrame(channel, CLOSE, ByteArray(0))
+
+        private fun littleEndian(
+            size: Int,
+            fill: ByteBuffer.() -> Unit,
+        ): ByteArray =
+            ByteBuffer
+                .allocate(size)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .apply(fill)
+                .array()
+
+        /**
+         * Reads frames until one matches [accept], keeping the others stashed in arrival order.
+         * Returns null when no frame starts before [millis]. A partial frame still raises.
+         */
+        fun readFrameWhere(
+            millis: Long,
+            accept: (Frame) -> Boolean,
+        ): Frame? {
+            val deadline = deadlineIn(millis)
+            val queued = mutableListOf<Frame>()
+            while (stashedFrames.isNotEmpty()) queued += stashedFrames.removeFirst()
+            val kept = mutableListOf<Frame>()
+            var taken: Frame? = null
+            for (frame in queued) {
+                if (taken == null && accept(frame)) taken = frame else kept += frame
+            }
+            while (taken == null) {
+                val frame = readUnstashed(deadline) ?: break
+                if (accept(frame)) taken = frame else kept += frame
+            }
+            kept.asReversed().forEach { stashedFrames.addFirst(it) }
+            return taken
+        }
+
+        private fun deadlineIn(millis: Long): Long = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
+
+        private fun readUnstashed(deadline: Long): Frame? {
+            while (input.available() == 0) {
+                if (!process.isAlive) throw IllegalStateException("core closed its stream for session $session")
+                if (System.nanoTime() > deadline) return null
+                Thread.sleep(POLL_MILLIS)
+            }
+            return readNewFrame(deadline)
+        }
+
+        private fun readNewFrame(deadline: Long): Frame {
+            val header = readExactly(FRAME_HEADER, deadline)
             val buffer = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
             val channel = buffer.int
             val kind = buffer.get().toInt() and 0xFF
-            val payload = readExactly(buffer.int)
+            val payload = readExactly(buffer.int, deadline)
             return Frame(channel, kind, payload)
         }
 
@@ -154,11 +227,14 @@ class PinnedCoreFixture private constructor(
          * Reads exactly [size] bytes. Reading one byte at a time keeps the next line or frame
          * intact on the same stream; the poll bounds the wait instead of blocking forever.
          */
-        private fun readExactly(size: Int): ByteArray {
+        private fun readExactly(
+            size: Int,
+            deadline: Long,
+        ): ByteArray {
             val bytes = ByteArray(size)
             var offset = 0
             while (offset < size) {
-                awaitByte()
+                awaitByte(deadline)
                 val read = input.read(bytes, offset, minOf(input.available(), size - offset))
                 if (read < 0) throw IllegalStateException("core closed its stream for session $session")
                 offset += read
@@ -169,7 +245,7 @@ class PinnedCoreFixture private constructor(
         private fun readLine(): String {
             val bytes = ByteArrayOutputStream()
             while (true) {
-                awaitByte()
+                awaitByte(deadlineIn(REPLY_TIMEOUT_SECONDS * 1000))
                 val next = input.read()
                 if (next < 0) throw IllegalStateException("core closed its stream for session $session")
                 if (next == '\n'.code) return bytes.toString(Charsets.UTF_8.name())
@@ -177,14 +253,11 @@ class PinnedCoreFixture private constructor(
             }
         }
 
-        private fun awaitByte() {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(REPLY_TIMEOUT_SECONDS)
+        private fun awaitByte(deadline: Long) {
             while (input.available() == 0) {
                 if (!process.isAlive) throw IllegalStateException("core closed its stream for session $session")
                 if (System.nanoTime() > deadline) {
-                    throw IllegalStateException(
-                        "no data within $REPLY_TIMEOUT_SECONDS s from session $session; stderr=${stderrText()}",
-                    )
+                    throw IllegalStateException("frame timed out from session $session; stderr=${stderrText()}")
                 }
                 Thread.sleep(POLL_MILLIS)
             }
@@ -245,6 +318,9 @@ class PinnedCoreFixture private constructor(
     companion object {
         const val CONTROL_CHANNEL = 0
         const val DATA = 0
+        const val CREDIT = 1
+        const val CLOSE = 2
+        const val RESIZE = 3
         const val FRAME_HEADER = 9
         private const val REPLY_TIMEOUT_SECONDS = 20L
         private const val POLL_MILLIS = 2L

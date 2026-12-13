@@ -8,13 +8,13 @@ Header for all frames: channel `u32 LE`, kind `u8`, payload length `u32 LE`; pay
 
 | Kind | Name | Direction | Payload / client behavior | Verification mapping |
 |---:|---|---|---|---|
-| 0 | DATA | Bidirectional | Channel 0 JSON-RPC; other channels opaque stream bytes. Client sends input and receives output. | Channel-0 request and reply frames verified against pinned Core (`PinnedCoreSessionContractTest.pipelinedRequestIdsKeepTheirOwnReplies`); event channel DATA verified (`::framedSubscriberGetsEventsOnItsOwnChannel`). Codec vectors and terminal stream bytes pending. |
-| 1 | CREDIT | Bidirectional | `u32 LE` bytes consumed. Client grants credit after consuming output; tracks received credit as needed. | Pending: bounds/accounting tests |
-| 2 | CLOSE | Bidirectional | Client closes with empty payload. Core answers a detach with empty CLOSE; for terminal termination, Core sends a JSON reason. | Pending: detach and termination tests |
-| 3 | RESIZE | Viewer→core and core→observer | `u16 LE cols`, `u16 LE rows`; observers apply before subsequent DATA when negotiated. | Pending: dimensions/order/negotiation tests |
+| 0 | DATA | Bidirectional | Channel 0 JSON-RPC; other channels opaque stream bytes. Client sends input and receives output. | Channel-0 request and reply frames verified against pinned Core (`PinnedCoreSessionContractTest.pipelinedRequestIdsKeepTheirOwnReplies`); event channel DATA verified (`::framedSubscriberGetsEventsOnItsOwnChannel`); attach stream DATA verified: first paint before any client input, typed bytes reach the program, output returns on the same channel (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Codec vectors pending. |
+| 1 | CREDIT | Bidirectional | `u32 LE` bytes consumed. Client grants credit after consuming output; tracks received credit as needed. | Verified against pinned Core: an unacknowledged stream stops at the 256 KiB starting window while channel 0 keeps answering, and one credit resumes delivery under 6 MiB, not the whole 8 MB backlog (`PinnedCoreAttachContractTest.stalledViewerStaysWithinItsCreditWindow`). The 4 MiB pending bound and per-byte accounting stay pending. |
+| 2 | CLOSE | Bidirectional | Client closes with empty payload. Core answers a detach with empty CLOSE; for terminal termination, Core sends a JSON reason. | Verified against pinned Core: a viewer CLOSE detaches and is answered with an empty CLOSE (`PinnedCoreAttachContractTest.detachAnswersWithAnEmptyClose`); a program that exits sends a JSON reason with `exit_code`, `signal`, and `finished_ms` (`::viewerLearnsWhenTheProgramEnds`). Reasons `killed` and `server_stop` pending. |
+| 3 | RESIZE | Viewer→core and core→observer | `u16 LE cols`, `u16 LE rows`; observers apply before subsequent DATA when negotiated. | Verified against pinned Core: a viewer RESIZE changes the terminal size, and an opted-in observer receives RESIZE before the repaint DATA for both an active attach and a viewer resize (`PinnedCoreAttachContractTest.activeViewerTakesSizeAndObserverSeesTheResize`). Pending: an observer that did not opt in, and size leadership by typing. |
 | 4 | FOCUS | Viewer→core | One byte: 1 gained, 0 lost focus. | Pending: encoding/ownership tests |
 | 5 | FACTS | Viewer→core | JSON `Display` facts. | Pending: schema serialization tests |
-| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | Pending: capability/fallback tests |
+| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | Attach confirms it per path: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Sending kind 6 and the fallback stay pending. |
 
 ## Events
 
@@ -44,22 +44,25 @@ Unknown event behavior must be determined from pinned server and client implemen
 
 | Flag | Advertised / confirmed at | Client rule | Verification mapping |
 |---|---|---|---|
-| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | Pending |
-| `resize_notifications` | hello request/reply and per-attach confirmation | For confirmed observer, apply server RESIZE before following paint DATA; otherwise rely on size events. | Pending |
+| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | Partial: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Sending kind 6 and the fallback stay pending. |
+| `resize_notifications` | hello request/reply and per-attach confirmation | For confirmed observer, apply server RESIZE before following paint DATA; otherwise rely on size events. | Partial: an observer attach with the flag replies `true` and receives RESIZE before the repaint; an active attach replies `false` (`PinnedCoreAttachContractTest.observerKeepsTheSizeTheTerminalStartedWith`, `::activeViewerTakesSizeAndObserverSeesTheResize`). |
 
-Kotlin verification of the two capability flags is pending. The pinned Core advertises both hello features as established by `.audit/upstream-01/hello-plain.jsonl` and `hello-framed.jsonl`; per-attach confirmations and stream behavior remain unverified in this inventory run.
+The pinned Core advertises both hello features as established by `.audit/upstream-01/hello-plain.jsonl` and
+`hello-framed.jsonl`. Per-attach confirmation and the observer RESIZE order are now verified at the wire
+level for the two tests above; sending AUTOMATIC_INPUT bytes and the non-negotiated fallback remain unverified
+in this inventory run.
 
 ## Stream lifecycle and state transitions
 
 | State / transition | Contract | Verification mapping |
 |---|---|---|
 | Plain → framed | Start newline-delimited JSON-RPC. Switch only after successful `hello` with `framed:true`; reply precedes frames. | Verified against pinned Core (`framedHelloSwitchesChannelZeroToDataFrames`, `connectKeepsTheProtocolOverStdio`); SDK session mapping pending. |
-| Attach pending → active | `terminal.attach` returns channel; reply precedes stream frames, including first paint/data. | Pending |
-| Active → output consumption | Core starts with 256 KiB credit. Client consumes output and sends CREDIT for consumed bytes. | Pending |
-| Slow consumer | More than 4 MiB behind receives fresh repaint; channel 0 and unrelated streams remain unblocked. | Pending |
-| Active → detached | Viewer sends CLOSE; core answers empty CLOSE. | Pending |
-| Active → terminal ended | Core sends CLOSE JSON reason (`exited`, `killed`, `server_stop`, etc.). | Pending |
+| Attach pending → active | `terminal.attach` returns channel; reply precedes stream frames, including first paint/data. | Verified against pinned Core: the reply carries the channel and terminal record, then the stream sends RESIZE (observer) and the grid paint (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`, `::observerKeepsTheSizeTheTerminalStartedWith`). SDK mapping pending. |
+| Active → output consumption | Core starts with 256 KiB credit. Client consumes output and sends CREDIT for consumed bytes. | Partial: the starting window holds and a credit resumes delivery (`PinnedCoreAttachContractTest.stalledViewerStaysWithinItsCreditWindow`); per-byte accounting over many frames pending. |
+| Slow consumer | More than 4 MiB behind receives fresh repaint; channel 0 and unrelated streams remain unblocked. | Partial: channel 0 stays responsive under a stalled stream and resume delivers under 6 MiB, not the 8 MB backlog (`PinnedCoreAttachContractTest.stalledViewerStaysWithinItsCreditWindow`). The 4 MiB bound, unrelated streams, and coalescing pending. |
+| Active → detached | Viewer sends CLOSE; core answers empty CLOSE. | Verified against pinned Core (`PinnedCoreAttachContractTest.detachAnswersWithAnEmptyClose`); SDK mapping pending. |
+| Active → terminal ended | Core sends CLOSE JSON reason (`exited`, `killed`, `server_stop`, etc.). | Verified for `exited` with `exit_code`, `signal`, and `finished_ms` (`PinnedCoreAttachContractTest.viewerLearnsWhenTheProgramEnds`); the other reasons pending. |
 | Capable path → capability lost | Close stream after reconnect; reattach and negotiate fallback. | Pending |
-| Observer resize | With confirmed opt-in, RESIZE precedes authoritative repaint; pending output superseded and intermediate grids coalesced. | Pending |
+| Observer resize | With confirmed opt-in, RESIZE precedes authoritative repaint; pending output superseded and intermediate grids coalesced. | Partial: RESIZE precedes the repaint for an active attach and a viewer resize (`PinnedCoreAttachContractTest.activeViewerTakesSizeAndObserverSeesTheResize`). Superseding and coalescing pending. |
 | Events connected → gap | `missed` replaces terminal snapshot; ignore stale/equal sequence events and refetch documents as applicable. | Partial: heartbeat sequence and strictly rising event sequence verified; `missed` recovery pending. |
 | Disconnect → reconnect | New session, fresh channel/capabilities/credits; snapshot required; do not replay state blindly. | Pending |
