@@ -298,8 +298,7 @@ class TerminalFrameRoutingTest {
                         }
 
                         "terminal.attach" -> {
-                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
-                                streamFrame(1u, RESIZE_KIND, byteArrayOf(0x50, 0x00, 0x18))
+                            channelZeroResult(request.requestId(), ATTACH_RESULT)
                         }
 
                         else -> {
@@ -311,6 +310,8 @@ class TerminalFrameRoutingTest {
             try {
                 session.call("terminal.attach", attachParams())
                 val stream = assertNotNull(session.stream(1u))
+                transport.respond(streamFrame(1u, RESIZE_KIND, byteArrayOf(0x50, 0x00, 0x18)))
+                withTimeout(1_000) { transport.awaitClosed() }
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("resize of 3 bytes"), messagesOf(failure))
             } finally {
