@@ -1631,6 +1631,41 @@ def classify(path, name, file_sha256):
             'C-reviewed',
             'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/macos_shutdown.rs: this test covers Darwin shutdown notifications and Core registry lifecycle across host shutdown and explicit kill. It reads Core\'s private registry, not SDK RPC results. Public terminal state and reason decoding remain separate SDK value tests; the SDK does not implement macOS notification policy (schema/README.md host-shutdown and kept-terminal behavior; issue #3).',
         ),
+        'crates/herdr-core/src/platform/unix.rs::nofile_target_respects_hard_limit_cap_and_existing_soft_limit': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: checks Core\'s private RLIMIT_NOFILE startup calculation: soft 256 with an infinite hard limit becomes 8192; hard limit 1024 caps the target at 1024; soft 16384 stays above the 8192 cap; and equal soft/hard limit 256 remains 256. This does not exercise an RPC, stream, or SDK-owned resource limit; it verifies Core process setup (docs/spec/scope.md and security.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/unix.rs::a_display_whose_server_is_gone_is_not_handed_out': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: calls the private `display_is_live` probe for a live `:1` socket in `:1`, `:1.0`, and `unix:1` forms; requires missing `:2` to be false; preserves host/TCP and localhost-forwarded displays without a local socket; observes `:1` become false after its listener closes; and on Linux treats a regular file at `X2` as a dead local socket. It does not call the environment filter. These local X11 reachability assertions are Core platform behavior, not SDK RPC or wire behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/unix.rs::an_abstract_x_socket_needs_no_filesystem_entry': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: creates a Linux abstract X11 socket without a filesystem entry, checks `display_is_live` for `:1` and `unix:1.0` while listening, then checks the probe returns false after listener close. It does not assert environment removal. This is Linux socket discovery for Core platform behavior, not SDK transport selection or RPC behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/unix.rs::a_full_listener_backlog_does_not_block_or_remove_a_display': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: sets the Wayland listener backlog to zero, queues one connection, and requires both `socket_is_live` and `wayland_is_live` to return true. It does not assert an environment mutation. This exercises Core\'s OS-level Wayland liveness probe; it is not an SDK timeout or transport contract (docs/spec/scope.md and security.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/unix.rs::an_uncertain_socket_error_keeps_the_display': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: uses a regular file as a non-directory path component in `file/not-a-socket` and requires `wayland_is_live` to remain true for the resulting uncertain socket error. This is Core OS-level Wayland liveness handling; the test does not exercise SDK JSON-RPC error mapping or stream behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/unix.rs::a_missing_cookie_does_not_remove_a_host_display': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: asserts that `drop_unreachable_displays` leaves the complete environment unchanged when it contains `DISPLAY=localhost:10.0` and a nonexistent XAUTHORITY path. This is Core\'s host-forwarded display policy, not SDK display-fact serialization or wire behavior (docs/spec/scope.md; issue #3).',
+        ),
+        'crates/herdr-core/src/platform/unix.rs::a_wayland_listener_inherited_at_fork_closes_in_the_child': (
+            'eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/unix.rs: verifies fork succeeds, the inherited Wayland listener keeps the probe live while the child holds its descriptor, then releases the child and waits until the probe reports the endpoint is no longer live before reaping it. The test does not distinguish explicit close from close during child exit and does not assert filesystem path disappearance. These assertions cover Core process-fork descriptor lifecycle and local display probing, not SDK stream/process ownership (docs/spec/scope.md; issue #3).',
+        ),
     }
     test_id = f'{path.as_posix()}::{name}'
     if test_id in audited_core_tests:

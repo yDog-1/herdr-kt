@@ -4391,5 +4391,85 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
                 self.assertIn("source SHA-256 changed", rows[name][6], name)
 
 
+    def test_unix_platform_helpers_are_individually_classified_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "nofile_target_respects_hard_limit_cap_and_existing_soft_limit": (
+                "C-reviewed", "RLIMIT_NOFILE", "8192", "hard limit 1024", "soft 16384", "limit 256 remains 256", "Core process setup",
+            ),
+            "a_display_whose_server_is_gone_is_not_handed_out": (
+                "C-reviewed", "missing `:2` to be false", "host/TCP and localhost-forwarded displays", "does not call the environment filter"
+            ),
+            "an_abstract_x_socket_needs_no_filesystem_entry": (
+                "C-reviewed", "Linux abstract X11 socket", "filesystem entry", "probe returns false", "does not assert environment removal",
+            ),
+            "a_full_listener_backlog_does_not_block_or_remove_a_display": (
+                "C-reviewed", "sets the Wayland listener backlog to zero", "socket_is_live", "does not assert an environment mutation",
+            ),
+            "an_uncertain_socket_error_keeps_the_display": (
+                "C-reviewed", "regular file as a non-directory path component", "file/not-a-socket", "uncertain socket error"
+            ),
+            "a_missing_cookie_does_not_remove_a_host_display": (
+                "C-reviewed", "localhost:10.0", "XAUTHORITY", "complete environment"
+            ),
+            "a_wayland_listener_inherited_at_fork_closes_in_the_child": (
+                "C-reviewed", "fork succeeds", "inherited Wayland listener", "probe reports the endpoint is no longer live", "does not distinguish explicit close from close during child exit", "does not assert filesystem path disappearance",
+            ),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "unix.rs"
+            source.parent.mkdir(parents=True)
+            linux_tests = {"an_abstract_x_socket_needs_no_filesystem_entry", "a_full_listener_backlog_does_not_block_or_remove_a_display"}
+            declarations = [
+                f'#[cfg(target_os = "linux")]\n#[test]\nfn {name}() {{}}' if name in linux_tests else f"#[test] fn {name}() {{}}"
+                for name in expected if name != "nofile_target_respects_hard_limit_cap_and_existing_soft_limit"
+            ]
+            source.write_text(
+                "#[cfg(test)]\nmod nofile_tests {\n#[test] fn nofile_target_respects_hard_limit_cap_and_existing_soft_limit() {}\n}\n"
+                "#[cfg(test)]\nmod tests {\n" + "\n".join(declarations) + "\n}\n",
+                encoding="utf-8",
+            )
+            (source.parent / "mod.rs").write_text('#[cfg(unix)]\nmod unix;\n', encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    check=True, capture_output=True, text=True,
+                )
+                return {row[3]: row for row in csv.reader(output.read_text(encoding="utf-8").splitlines()[1:], delimiter="\t")}
+
+            rows = generate()
+            for name, (classification, *markers) in expected.items():
+                row = rows[name]
+                self.assertEqual(row[5], classification, name)
+                self.assertEqual(row[4], source_sha256, name)
+                expected_cfg = "unix;test;target_os = \"linux\"" if name in linux_tests else "unix;test"
+                self.assertEqual(row[7], expected_cfg, name)
+                for marker in markers:
+                    self.assertIn(marker, row[6], name)
+                self.assertIn("issue #3", row[6], name)
+                self.assertIn("SDK", row[6], name)
+
+            source.write_text(source.read_text(encoding="utf-8") + "// changed source\n", encoding="utf-8")
+            rows = generate()
+            for name in expected:
+                self.assertEqual(rows[name][5], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name][6], name)
+
+
 if __name__ == "__main__":
     unittest.main()

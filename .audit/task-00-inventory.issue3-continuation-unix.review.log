@@ -1,0 +1,9 @@
+# Independent review record
+
+Scope: the seven previously `C-unreviewed` tests in pinned Core `crates/herdr-core/src/platform/unix.rs`, SHA-256 `eb72cdbc59cd0f746b50ab979d45527b3d524bb84e2a9c797654e6bfdf043062`, at Core commit `d21484342a1431b018f41e753b328ad049983649`.
+
+- Classification reviewer (`openai/gpt-6.2-sol`) reviewed the assertions in all seven tests, the SHA-bound decisions, exact cfgs, and regression. The first review identified rationale overclaims. In follow-up, the reviewer identified the fixture's missing enclosing `cfg(test)` modules; we corrected the rationale and fixture. The final follow-up confirmed those fixes but still flagged the stale generated manifest. We then regenerated the manifest from both exact pins, updating all seven rows.
+- Comment reviewer (`openai/gpt-6-luna`) reviewed `generate.py` and `test_generate.py`; no findings.
+- Trail reviewer (`openai/gpt-6.2-sol`) confirmed the final seven-test artifact, 68-test pass, repeated exact-pin generation, and no commit. The reviewer identified three audit-record inaccuracies. The baseline source-file count is 16, the earlier “clean” review label omitted the stale-manifest finding that was fixed afterward, and the unit should be described as seven previously unreviewed tests. These points were corrected in the todo/trail and progress record.
+
+Final verification: `.audit/task-00-inventory.issue3-continuation-unix.final-tests.log` reports 68 tests passed. `gen1.tsv`, `gen2.tsv`, and `docs/inventory/official-tests.tsv` are byte-identical with SHA-256 `7f3e1d0576ddcdbd0e3c29101f59488be7f02a72e284ccbe76153d3079a201e2`. The generated output differs from the saved baseline only in the seven reviewed rows. The broader inventory, SDK A/B verification, and wire-contract gate remain open.
