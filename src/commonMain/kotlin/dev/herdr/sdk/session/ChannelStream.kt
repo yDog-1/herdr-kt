@@ -70,8 +70,13 @@ public class ChannelCloseReason(
  * data when Core announces a grid, and one repeated [ChannelEvent.Closed] at the end. A stream the
  * caller stops reading keeps buffering up to [maxBufferedBytes], and one DATA frame is always
  * accepted even when it alone is larger, so a legal frame is never lost. Past the budget the stream
- * ends with a [SessionException] rather than growing without limit. Credit accounting is not part of
- * this type yet.
+ * ends with a [SessionException] rather than growing without limit.
+ *
+ * Credit follows consumption: the bytes of each [ChannelEvent.Data] that [receive] hands over are
+ * credited back to Core on this channel, so a caller that keeps reading is never stopped at Core's
+ * starting 256 KiB window. A caller that stops reading grants nothing, so Core holds at most that window in flight and
+ * this stream buffers at most that much. A grid announcement and a close carry no output and are
+ * never credited, and neither is data drained after Core closed the channel.
  */
 @Suppress("TooManyFunctions")
 public class ChannelStream internal constructor(
@@ -84,6 +89,8 @@ public class ChannelStream internal constructor(
     private val queued = ArrayDeque<ChannelEvent>()
     private val signal = Channel<Unit>(Channel.CONFLATED)
     private val confirmedClose = CompletableDeferred<Unit>()
+
+    @Volatile
     private var bufferedBytes = 0
     private var closeReason: ChannelCloseReason? = null
 
@@ -98,22 +105,45 @@ public class ChannelStream internal constructor(
 
     /**
      * The next event in wire order: data, a grid announcement, and then one [ChannelEvent.Closed]
-     * repeated.
+     * repeated. Handing over data writes a CREDIT frame on this channel, so this call is a write as
+     * well as a read; the write completes even if the caller is cancelled during it.
      */
     public suspend fun receive(): ChannelEvent {
         while (true) {
+            var next: ChannelEvent? = null
+            var consumed = 0
             lock.withLock {
                 terminalFailure?.let { throw it }
                 val event = queued.removeFirstOrNull()
-                if (event != null) {
-                    if (event is ChannelEvent.Data) bufferedBytes -= event.bytes.size
-                    return event
+                when {
+                    event is ChannelEvent.Data -> {
+                        bufferedBytes -= event.bytes.size
+                        // Credit is what a closed channel no longer needs; Core has dropped the stream.
+                        if (!ended) consumed = event.bytes.size
+                        next = event
+                    }
+
+                    event != null -> {
+                        next = event
+                    }
+
+                    ended -> {
+                        next = ChannelEvent.Closed(closeReason)
+                    }
                 }
-                if (ended) return ChannelEvent.Closed(closeReason)
+            }
+            val event = next
+            if (event != null) {
+                if (consumed > 0) session.creditChannel(channel, consumed)
+                return event
             }
             signal.receive()
         }
     }
+
+    /** Bytes queued for a caller that has not read them yet, the quantity the credit rule bounds. */
+    internal val bufferedByteCount: Int
+        get() = bufferedBytes
 
     /** Sends raw bytes as DATA on this channel, as terminal input or another stream's payload. */
     public suspend fun write(bytes: ByteArray) {

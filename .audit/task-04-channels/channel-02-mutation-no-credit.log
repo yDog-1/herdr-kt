@@ -1,0 +1,59 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-channels' is dirty
+hc 0.1.23
+{"core":{"id":"5039553cd47a53e9c950ae85d262d2c1","name":"nixos"},"finished":0,"holder":null,"holders":[],"installed_by":null,"keeps_running_after_logout":null,"live":0,"logout_linger_user":null,"pid":744904,"uptime_ms":4,"version":"0.1.23"}
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :compileTestKotlinJvm UP-TO-DATE
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses UP-TO-DATE
+
+> Task :jvmTest
+
+ChannelCreditCoreInteropTest[jvm] > keepsDeliveringPastTheStartingWindowOnThePinnedCore[jvm] FAILED
+    kotlinx.coroutines.TimeoutCancellationException at CoroutineDebugging.kt:42
+        Caused by: kotlinx.coroutines.TimeoutCancellationException at Timeout.kt:189
+
+ChannelCreditTest[jvm] > givesUpOnACreditWriteThatCannotComplete[jvm] FAILED
+    kotlinx.coroutines.TimeoutCancellationException at CoroutineDebugging.kt:42
+        Caused by: kotlinx.coroutines.TimeoutCancellationException at Timeout.kt:189
+
+ChannelCreditTest[jvm] > grantsNoCreditForAGridAnnouncement[jvm] FAILED
+    java.util.NoSuchElementException at ChannelCreditTest.kt:124
+
+ChannelCreditTest[jvm] > creditsOnlyTheStreamItReadFrom[jvm] FAILED
+    java.lang.AssertionError at ChannelCreditTest.kt:91
+
+ChannelCreditTest[jvm] > keepsTheSessionAliveWhenACallerCancelsMidCredit[jvm] FAILED
+    kotlinx.coroutines.TimeoutCancellationException at CoroutineDebugging.kt:42
+        Caused by: kotlinx.coroutines.TimeoutCancellationException at Timeout.kt:189
+
+ChannelCreditTest[jvm] > creditsExactlyTheBytesTheCallerReads[jvm] FAILED
+    java.lang.AssertionError at ChannelCreditTest.kt:38
+
+8 tests completed, 6 failed
+
+> Task :jvmTest FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':jvmTest'.
+> There were failing tests. See the report at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-channels/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 41s
+5 actionable tasks: 4 executed, 1 up-to-date
+{"stopped":true}
+gradle exit=1

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ChannelCreditTest[jvm]" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-13T17:42:37.532Z" hostname="nixos" time="0.317">
+  <properties/>
+  <testcase name="givesUpOnACreditWriteThatCannotComplete[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.237"/>
+  <testcase name="grantsNoCreditForAGridAnnouncement[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.012"/>
+  <testcase name="creditsOnlyTheStreamItReadFrom[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.008"/>
+  <testcase name="grantsNoCreditAfterCoreClosedTheChannel[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.008"/>
+  <testcase name="keepsChannelZeroAnsweringWhileAStreamIsStalled[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.033"/>
+  <testcase name="keepsTheSessionAliveWhenACallerCancelsMidCredit[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.008"/>
+  <testcase name="creditsExactlyTheBytesTheCallerReads[jvm]" classname="dev.herdr.sdk.session.ChannelCreditTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

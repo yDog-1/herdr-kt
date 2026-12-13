@@ -163,7 +163,7 @@ public object Events {
                 session.stream(channel)
                     ?: throw SessionException("The session did not register event channel $channel")
             EventSubscription(
-                ChannelNotificationSource(stream, session, session.jsonLineLimits),
+                ChannelNotificationSource(stream, session.jsonLineLimits),
                 closeAction = stream::close,
                 initialSnapshot = snapshot,
             )
@@ -186,10 +186,9 @@ private fun <K, V> Map<K, V>.orOmitted(): Optional<Map<K, V>> =
         Optional.Value(this)
     }
 
-/** Reads JSON lines Core sends on the subscription's framed channel, and credits what it read. */
+/** Reads JSON lines Core sends on the subscription's framed channel; the stream credits what it read. */
 private class ChannelNotificationSource(
     private val channel: ChannelStream,
-    private val session: HerdrSession,
     limits: JsonLineLimits,
 ) : NotificationSource {
     private val codec = JsonLineCodec(limits)
@@ -199,16 +198,11 @@ private class ChannelNotificationSource(
         while (true) {
             lines.removeFirstOrNull()?.let { return parse(it) }
             when (val event = channel.receive()) {
-                is ChannelEvent.Data -> read(event.bytes)
+                is ChannelEvent.Data -> feed(event.bytes)
                 is ChannelEvent.Resize -> Unit
                 is ChannelEvent.Closed -> throw SessionException("Core closed the event subscription channel")
             }
         }
-    }
-
-    private suspend fun read(bytes: ByteArray) {
-        session.creditChannel(channel.channel, bytes.size)
-        feed(bytes)
     }
 
     /** Splits the frame into JSON lines under the session's line limit, as a session error when it cannot. */

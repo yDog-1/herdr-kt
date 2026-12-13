@@ -637,6 +637,12 @@ internal class ScriptedTransport(
         }
     }
 
+    /** Every framed message written so far, decoded in wire order, without consuming the signal. */
+    fun framesSent(): List<BinaryFrame> =
+        synchronized(outgoing) {
+            sentFrames.map { BinaryFrameCodec().feed(it).single() }
+        }
+
     suspend fun respond(bytes: ByteArray) {
         incoming.send(IncomingChunk(bytes))
     }
@@ -670,6 +676,10 @@ internal class ScriptedTransport(
 
     suspend fun awaitWriteHeld() {
         writeHeld.await()
+    }
+
+    fun releaseHeldWrite() {
+        releaseWrite.complete(Unit)
     }
 
     fun failNextWriteAfterReply(fail: suspend () -> Nothing = { throw IOException("scripted I/O after reply") }) {

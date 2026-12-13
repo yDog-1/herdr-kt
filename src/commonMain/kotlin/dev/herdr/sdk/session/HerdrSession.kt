@@ -353,7 +353,13 @@ public class HerdrSession private constructor(
         }
     }
 
-    /** Tells Core that [bytes] read on [channel] were consumed, so the stream may send more. */
+    /**
+     * Tells Core that [bytes] read on [channel] were consumed, so the stream may send more. The write
+     * is not cancellable: a half-written frame would leave the connection unusable, and a caller that
+     * walks away from a read must not take the session down with it. It is still bounded by the
+     * session request timeout, so a Core that stops reading cannot pin that caller forever; a write
+     * that runs out of time fails the session the way any other failed write does.
+     */
     internal suspend fun creditChannel(
         channel: UInt,
         bytes: Int,
@@ -362,7 +368,9 @@ public class HerdrSession private constructor(
         for (index in 0 until UINT_BYTES) {
             payload[index] = (bytes ushr (index * BITS_PER_BYTE)).toByte()
         }
-        writeChannelFrame(channel, CREDIT_KIND.toUByte(), payload)
+        withContext(NonCancellable) {
+            withTimeout(limits.requestTimeoutMillis) { writeChannelFrame(channel, CREDIT_KIND.toUByte(), payload) }
+        }
     }
 
     internal val jsonLineLimits: JsonLineLimits
