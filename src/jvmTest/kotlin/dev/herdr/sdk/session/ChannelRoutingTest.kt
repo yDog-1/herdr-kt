@@ -357,8 +357,7 @@ class ChannelRoutingTest {
                         }
 
                         "terminal.attach" -> {
-                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
-                                streamFrame(1u, CLOSE_KIND, "not json".encodeToByteArray())
+                            channelZeroResult(request.requestId(), ATTACH_RESULT)
                         }
 
                         else -> {
@@ -370,6 +369,7 @@ class ChannelRoutingTest {
             try {
                 session.call("terminal.attach", attachParams())
                 val stream = assertNotNull(session.stream(1u))
+                transport.respond(streamFrame(1u, CLOSE_KIND, "not json".encodeToByteArray()))
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("unreadable close reason"), messagesOf(failure))
             } finally {
