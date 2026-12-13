@@ -1,0 +1,7 @@
+WAIT flicker: {"reply": [{"id": 4, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "blocked", "terminal": "t1", "turn": 1}}, []], "elapsed": 0.005}
+WAIT output pre-printed timeout=0.75: {"children": [], "ended": false, "exit_code": null, "reason": "timeout", "signal": null, "status": "working", "terminal": "t2", "turn": 0}
+WAIT output after idle: {"reply": [{"id": 9, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": null, "reason": "output", "signal": null, "status": "idle", "terminal": "t2", "turn": 1}}, []], "elapsed": 0.026}
+WAIT output then exit: {"reply": [{"id": 12, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": 4, "reason": "exit", "signal": null, "status": null, "terminal": "t2", "turn": 1}}, []], "elapsed": 0.026}
+WAIT finished: {"children": [], "ended": true, "exit_code": 4, "reason": "exit", "signal": null, "status": null, "terminal": "t2", "turn": 1}
+WAIT error on output wait: {"reply": [{"id": 17, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "error", "terminal": "t3", "turn": 1}}, []], "elapsed": 0.005}
+STOP: {"stopped":true}

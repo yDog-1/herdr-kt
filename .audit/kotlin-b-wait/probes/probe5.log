@@ -1,0 +1,7 @@
+wait started while working; record now: {"turn": 0, "reported": true}
+WAIT ends on status: {"reply": [{"id": 4, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "done", "terminal": "t1", "turn": 1}}, []], "elapsed": 0.006}
+WAIT ends on exit: {"reply": [{"id": 10, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": 4, "reason": "exit", "signal": null, "status": null, "terminal": "t2", "turn": 1}}, []], "elapsed": 0.007}
+WAIT unknown: {"error": {"code": -32000, "data": {"hint": "see `hc ls --all`", "kind": "not_found"}, "message": "no terminal \"t99\""}, "id": 11, "jsonrpc": "2.0"}
+WAIT negative: {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "timeout must be 0 or more seconds, not -1"}, "id": 12, "jsonrpc": "2.0"}
+WAIT no target: {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "give a terminal, or children"}, "id": 13, "jsonrpc": "2.0"}
+STOP: {"stopped":true}

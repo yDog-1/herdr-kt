@@ -1,0 +1,11 @@
+INTERRUPT stops : {"key": "esc", "outcome": "stopped"}
+INTERRUPT stubborn : {"key": "esc", "outcome": "still_working"}
+INTERRUPT quits : {"key": "esc", "outcome": "exited"}
+SEND to shell: {"started": null, "status": null, "turn": 0}
+INTERRUPT shell: {"key": "ctrl+c", "outcome": "stopped"}
+INTERRUPT deaf: {"key": "ctrl+c", "outcome": "unknown"}
+SEND after exit: {"error": {"code": -32000, "data": {"hint": "hc read t3", "kind": "finished"}, "message": "t3 has finished"}, "id": 22, "jsonrpc": "2.0"}
+KEYS: {"status": null, "turn": 0}
+KEYS TEXT: "ready\n      1b 4f 41 03 61 61 61"
+KEYS invalid: {"error": {"code": -32602, "data": {"hint": "see `hc schema`", "kind": "invalid_params"}, "message": "unknown key \"hyper+q\" (try enter, esc, up, ctrl+c, alt+x, f5, a)"}, "id": 29, "jsonrpc": "2.0"}
+STOP: {"stopped":true}

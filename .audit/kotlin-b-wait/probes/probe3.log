@@ -1,0 +1,12 @@
+CALLER: t1
+SEND: {"started": true, "status": "idle", "turn": 0}
+WAIT after ended turn (0.000s): {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "done", "terminal": "t2", "turn": 1}
+WAIT again (0.000s): {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "done", "terminal": "t2", "turn": 1}
+SEND wait: {"started": true, "status": "done", "turn": 1, "wait": {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "done", "terminal": "t2", "turn": 2}}
+SEND wait not started (1.703s): {"started": false, "status": "idle", "turn": 0, "wait": {"children": [], "ended": false, "exit_code": null, "reason": "not_started", "signal": null, "status": "idle", "terminal": "t3", "turn": 0}}
+WAIT plain after not_started: {"reply": [{"id": 14, "jsonrpc": "2.0", "result": {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "done", "terminal": "t3", "turn": 1}}, []], "elapsed": 0.015}
+SEND retry: {"started": true, "status": "idle", "turn": 0}
+WAIT during sent turn timeout=0.05: {"children": [], "ended": false, "exit_code": null, "reason": "timeout", "signal": null, "status": "working", "terminal": "t4", "turn": 0}
+WAIT retry (0.000s): {"children": [], "ended": true, "exit_code": null, "reason": "status", "signal": null, "status": "working", "terminal": "t4", "turn": 1}
+SEND silent (0.201s): {"started": null, "status": null, "turn": 0}
+STOP: {"stopped":true}
