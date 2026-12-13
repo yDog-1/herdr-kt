@@ -1,0 +1,4 @@
+HerdrSessionCoreInteropTest[jvm]: 3 tests, 0 failures, 0 skipped
+  discoversThePinnedCoreOverPlainMode[jvm]
+  negotiatesAndCallsThePinnedCoreOverFramedMode[jvm]
+  pinnedCoreMayApplyFileWriteBeforeItsReplyIsDropped[jvm]

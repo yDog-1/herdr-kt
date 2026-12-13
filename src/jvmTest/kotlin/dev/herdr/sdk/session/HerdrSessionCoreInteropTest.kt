@@ -1,20 +1,30 @@
 package dev.herdr.sdk.session
 
 import dev.herdr.sdk.protocol.requireIsolatedCoreExecutable
+import dev.herdr.sdk.transport.ByteStreamTransport
 import dev.herdr.sdk.transport.LocalProcessConfig
 import dev.herdr.sdk.transport.LocalProcessTransport
+import dev.herdr.sdk.transport.writeFully
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
 import org.junit.Assume.assumeTrue
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class HerdrSessionCoreInteropTest {
@@ -35,6 +45,43 @@ class HerdrSessionCoreInteropTest {
                 assertAdvertisedHelloMatchesDiscovery(session.hello, discovered, pinnedSchema)
             } finally {
                 session.close()
+            }
+        }
+
+    @Test
+    fun pinnedCoreMayApplyFileWriteBeforeItsReplyIsDropped() =
+        runBlocking {
+            val core = pinnedCoreConfig()
+            val home = Path.of(core.environment.getValue("HOME"))
+            val directory = Files.createTempDirectory(home, "session-03-")
+            val path = directory.resolve("written.txt")
+            val content = "write completed before the reply was dropped"
+            try {
+                val droppingTransport = DropRpcResponseTransport(LocalProcessTransport.start(core), "file.write")
+                val session = HerdrSession.connect(droppingTransport)
+                try {
+                    val failure =
+                        assertFailsWith<RpcOutcomeUnknownException> {
+                            session.call(
+                                "file.write",
+                                buildJsonObject {
+                                    put("path", path.toString())
+                                    put("data", Base64.getEncoder().encodeToString(content.encodeToByteArray()))
+                                },
+                                timeoutMillis = 250,
+                            )
+                        }
+                    assertEquals("file.write", failure.method)
+                    withTimeout(5_000) { droppingTransport.awaitDroppedResponse() }
+                    assertEquals(content, Files.readString(path))
+                    session.call("server.status")
+                    assertEquals(listOf("hello", "file.write", "server.status"), droppingTransport.sentMethods)
+                } finally {
+                    session.close()
+                }
+            } finally {
+                Files.deleteIfExists(path)
+                Files.deleteIfExists(directory)
             }
         }
 
@@ -62,10 +109,52 @@ class HerdrSessionCoreInteropTest {
         }
 }
 
-private suspend fun connectToPinnedCore(framed: Boolean): HerdrSession {
-    val configured = System.getenv("HERDR_CORE_EXECUTABLE")
-    assumeTrue("Run this test through scripts/build-03/lifecycle.py", configured != null)
+class HerdrSessionReplyDropFixtureTest {
+    @Test
+    fun dropsReplyExposedBeforeFinalShortWriteReturns(): Unit =
+        runBlocking {
+            val passedThrough = plainResult(3, """{"ok":true}""")
+            val peer = ScriptedTransport { _, _ -> plainResult(2, """{"ok":true}""") + passedThrough }
+            val readFinished = CompletableDeferred<Unit>()
+            val delegate =
+                object : ByteStreamTransport by peer {
+                    override suspend fun write(
+                        source: ByteArray,
+                        offset: Int,
+                        length: Int,
+                    ): Int {
+                        val count = peer.write(source, offset, minOf(length, 8))
+                        if (source[offset + count - 1] == '\n'.code.toByte()) readFinished.await()
+                        return count
+                    }
+                }
+            val dropping = DropRpcResponseTransport(delegate, "file.write")
+            val writing =
+                async {
+                    dropping.writeFully(jsonLine("""{"jsonrpc":"2.0","id":2,"method":"file.write"}"""))
+                }
+            try {
+                val bytes = ByteArray(256)
+                val read = withTimeout(1_000) { dropping.read(bytes) }
+                assertEquals(passedThrough.decodeToString(), bytes.decodeToString(endIndex = read))
+                withTimeout(1_000) { dropping.awaitDroppedResponse() }
+            } finally {
+                readFinished.complete(Unit)
+                withTimeout(1_000) { writing.await() }
+                dropping.close()
+            }
+        }
+}
+
+private suspend fun connectToPinnedCore(framed: Boolean) =
+    HerdrSession.connect(
+        LocalProcessTransport.start(pinnedCoreConfig()),
+        framed,
+    )
+
+private fun pinnedCoreConfig(): LocalProcessConfig {
     val systemEnvironment = System.getenv()
+    assumeTrue("Run this test through scripts/build-03/lifecycle.py", "HERDR_CORE_EXECUTABLE" in systemEnvironment)
     val executable = requireIsolatedCoreExecutable(systemEnvironment)
     val environment =
         systemEnvironment.filterKeys { key ->
@@ -80,15 +169,102 @@ private suspend fun connectToPinnedCore(framed: Boolean): HerdrSession {
                     "XDG_DATA_HOME",
                 )
         }
-    val transport =
-        LocalProcessTransport.start(
-            LocalProcessConfig(
-                executable = executable,
-                arguments = listOf("connect"),
-                environment = environment,
-            ),
-        )
-    return HerdrSession.connect(transport, framed)
+    return LocalProcessConfig(executable = executable, arguments = listOf("connect"), environment = environment)
+}
+
+private class DropRpcResponseTransport(
+    private val delegate: ByteStreamTransport,
+    private val targetMethod: String,
+) : ByteStreamTransport {
+    private val droppedResponse = CompletableDeferred<Unit>()
+    private var outgoing = ByteArray(0)
+    private var incoming = ByteArray(0)
+    private var readable = ByteArray(0)
+    private var readOffset = 0
+
+    @Volatile
+    private var targetId: Long? = null
+    val sentMethods = mutableListOf<String>()
+
+    suspend fun awaitDroppedResponse() {
+        droppedResponse.await()
+    }
+
+    override suspend fun write(
+        source: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int {
+        val offered = source.copyOfRange(offset, offset + length)
+        val newline = offered.indexOf('\n'.code.toByte())
+        val count = if (newline < 0) length else newline + 1
+        val method =
+            if (newline < 0) {
+                null
+            } else {
+                val line = (outgoing + offered.copyOfRange(0, newline)).decodeToString()
+                val request = Json.parseToJsonElement(line).jsonObject
+                request.getValue("method").jsonPrimitive.content.also {
+                    if (it == targetMethod) targetId = request.getValue("id").jsonPrimitive.long
+                }
+            }
+        val written = delegate.write(source, offset, count)
+        if (method != null && written == count) {
+            sentMethods += method
+            outgoing = ByteArray(0)
+        } else if (written > 0) {
+            outgoing += offered.copyOfRange(0, written)
+        }
+        return written
+    }
+
+    override suspend fun read(
+        destination: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int =
+        if (length == 0) {
+            0
+        } else {
+            val available = readAvailable()
+            if (available <= 0) {
+                available
+            } else {
+                val count = minOf(length, available)
+                readable.copyInto(destination, offset, readOffset, readOffset + count)
+                readOffset += count
+                count
+            }
+        }
+
+    private suspend fun readAvailable(): Int {
+        while (readOffset == readable.size) {
+            readable = ByteArray(0)
+            readOffset = 0
+            val buffer = ByteArray(8192)
+            val count = delegate.read(buffer)
+            if (count <= 0) return count
+            incoming += buffer.copyOfRange(0, count)
+            while (true) {
+                val newline = incoming.indexOf('\n'.code.toByte())
+                if (newline < 0) break
+                val line = incoming.copyOfRange(0, newline + 1)
+                incoming = incoming.copyOfRange(newline + 1, incoming.size)
+                val response = Json.parseToJsonElement(line.decodeToString()).jsonObject
+                val responseId = response["id"]?.jsonPrimitive?.content?.toLongOrNull()
+                if (responseId != null && responseId == targetId && "method" !in response) {
+                    droppedResponse.complete(Unit)
+                } else {
+                    readable += line
+                }
+            }
+        }
+        return readable.size - readOffset
+    }
+
+    override fun close() {
+        delegate.close()
+    }
 }
 
 private fun assertAdvertisedHelloMatchesDiscovery(

@@ -1,0 +1,7 @@
+HerdrSessionLifecycleTest[jvm] tests=15 failures=0 errors=0 skipped=0
+routedRpcErrorWinsOverTheCallsOwnDeadline[jvm]: PASS
+failedConnectPreservesReaderCleanupFailureWhenHelloWriteAlsoFails[jvm]: PASS
+callerCancellationWinsOverRoutedRpcErrorAndWriteIoFailure[jvm]: PASS
+HerdrSessionReplyDropFixtureTest[jvm] tests=1 failures=0 errors=0 skipped=0
+HerdrSessionTest[jvm] tests=14 failures=0 errors=0 skipped=0
+scriptedWriteFailsOnlyAfterItsOwnReplyWasConsumed[jvm]: PASS

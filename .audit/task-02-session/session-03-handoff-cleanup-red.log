@@ -1,0 +1,16 @@
+Command:
+
+```sh
+nix develop --command ./gradlew jvmTest --tests dev.herdr.sdk.session.HerdrSessionLifecycleTest.failedConnectPreservesReaderCleanupFailureWhenHelloWriteAlsoFails --tests dev.herdr.sdk.session.HerdrSessionLifecycleTest.failedConnectPreservesHandshakeFailureWhenCleanupAlsoFails --no-daemon
+```
+
+Before the cleanup fix, the reader-close suppression assertion reported:
+
+```text
+expected: <[hello write failed, reader close failed, connect close failed]>
+but was:  <[connect close failed, hello write failed]>
+```
+
+The test output reported `2 tests completed, 1 failed`. The reader's close failure did not reach the primary handshake failure.
+
+After the fix, both tests passed in the same targeted run. The full focused suite, full `check`, and isolated pinned-Core run also passed. See `session-03-handoff-focused.log`, `session-03-handoff-check.log`, and `session-03-handoff-core.log`.

@@ -4,12 +4,15 @@ import dev.herdr.sdk.protocol.BinaryFrame
 import dev.herdr.sdk.protocol.BinaryFrameCodec
 import dev.herdr.sdk.protocol.JsonLineCodec
 import dev.herdr.sdk.transport.ByteStreamTransport
+import dev.herdr.sdk.transport.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.selects.select
@@ -19,8 +22,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -218,6 +223,43 @@ class HerdrSessionTest {
                 connecting.cancel()
                 dispatcher.runQueued()
                 transport.close()
+            }
+        }
+
+    @Test
+    fun scriptedWriteFailsOnlyAfterItsOwnReplyWasConsumed(): Unit =
+        runBlocking {
+            val helloReply = plainResult(1, """{"generation":1,"framed":false}""")
+            val targetReply = plainResult(2, """{"ok":true}""")
+            val notification = jsonLine("""{"jsonrpc":"2.0","method":"event"}""")
+            val peer =
+                ScriptedTransport { request, _ ->
+                    if (request.getValue("method").jsonPrimitive.content == "hello") helloReply else targetReply
+                }
+            try {
+                val buffer = ByteArray(256)
+
+                suspend fun readMessage() = buffer.copyOf(peer.read(buffer))
+
+                peer.writeFully(jsonLine("""{"jsonrpc":"2.0","id":1,"method":"hello"}"""))
+                assertContentEquals(helloReply, readMessage())
+                peer.respond(notification)
+                peer.failNextWriteAfterReply()
+                val writing =
+                    async(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                        runCatching { peer.writeFully(jsonLine("""{"jsonrpc":"2.0","id":2,"method":"file.write"}""")) }
+                    }
+                withTimeout(1_000) {
+                    assertContentEquals(notification, readMessage())
+                    assertFalse(writing.isCompleted, "Write failed after reading hello, not its reply")
+                    assertContentEquals(targetReply, readMessage())
+                    assertFalse(writing.isCompleted, "Write failed before the reader advanced past its reply")
+                    peer.respond(notification)
+                    assertContentEquals(notification, readMessage())
+                    assertEquals("scripted I/O after reply", writing.await().exceptionOrNull()?.message)
+                }
+            } finally {
+                peer.close()
             }
         }
 
@@ -426,9 +468,11 @@ class HerdrSessionTest {
                 }
             val session = HerdrSession.connect(transport, limits = SessionLimits(maxPendingRequests = 1))
             try {
-                assertFailsWith<kotlinx.coroutines.TimeoutCancellationException> {
-                    session.call("timeout", timeoutMillis = 20)
-                }
+                val unknown =
+                    assertFailsWith<RpcOutcomeUnknownException> {
+                        session.call("timeout", timeoutMillis = 20)
+                    }
+                assertEquals("timeout", unknown.method)
                 val cancelled = async { session.call("cancel") }
                 cancelStarted.await()
                 cancelled.cancelAndJoin()
@@ -440,7 +484,8 @@ class HerdrSessionTest {
                         .getValue("ok")
                         .jsonPrimitive.content,
                 )
-                transport.respond(plainResult(3, """{"late":true}"""))
+                transport.respond(plainResult(3, """{"late":"cancelled"}"""))
+                transport.respond(plainResult(2, """{"late":"timed-out"}"""))
                 assertEquals(
                     "true",
                     session
@@ -508,8 +553,8 @@ class HerdrSessionTest {
             val session = HerdrSession.connect(transport)
             transport.failNextWriteAfterOneByte()
             try {
-                val failingCall = async { session.call("broken-write") }
-                assertFailsWith<CancellationException> { failingCall.await() }
+                val failure = assertFailsWith<RpcOutcomeUnknownException> { session.call("broken-write") }
+                assertEquals("broken-write", failure.method)
                 assertFailsWith<SessionException> { session.call("after-broken-write") }
                 withTimeout(1_000) { transport.awaitClosed() }
             } finally {
@@ -518,9 +563,9 @@ class HerdrSessionTest {
         }
 }
 
-private fun jsonLine(message: String): ByteArray = JsonLineCodec().encode(message)
+internal fun jsonLine(message: String): ByteArray = JsonLineCodec().encode(message)
 
-private fun plainResult(
+internal fun plainResult(
     id: Long,
     result: String,
 ): ByteArray = jsonLine("""{"jsonrpc":"2.0","id":$id,"result":$result}""")
@@ -548,24 +593,39 @@ private class QueuedDispatcher : CoroutineDispatcher() {
     }
 }
 
-private class ScriptedTransport(
+internal class ScriptedTransport(
     private val onRequest: suspend (JsonObject, ByteArray?) -> ByteArray?,
 ) : ByteStreamTransport {
-    private val incoming = kotlinx.coroutines.channels.Channel<ByteArray>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+    private class IncomingChunk(
+        val bytes: ByteArray,
+        val consumed: CompletableDeferred<Unit>? = null,
+    )
+
+    private val incoming = Channel<IncomingChunk>(Channel.UNLIMITED)
     private val closeSignal = CompletableDeferred<Unit>()
-    private val readAheadConsumed = CompletableDeferred<Unit>()
+    private val helloReplyConsumed = CompletableDeferred<Unit>()
     private val outgoing = java.io.ByteArrayOutputStream()
-    private var current = ByteArray(0)
+    private var current = IncomingChunk(ByteArray(0))
     private var readOffset = 0
     private var failAfterFirstByte = false
     private var firstByteWritten = false
+    private var holdWrite = false
+    private var failHeldWriteOnCancellation = false
+    private var failAfterReply: (suspend () -> Nothing)? = null
+    private var closeFailures = 0
+    private var closeFailure: Throwable? = null
+    private val writeHeld = CompletableDeferred<Unit>()
+    private val releaseWrite = CompletableDeferred<Unit>()
     var closed = false
+        private set
+    var closeAttempts = 0
         private set
     val sentFrames = mutableListOf<ByteArray>()
     val sentMethods = mutableListOf<String>()
+    val sentIds = mutableListOf<Long>()
 
     suspend fun respond(bytes: ByteArray) {
-        incoming.send(bytes)
+        incoming.send(IncomingChunk(bytes))
     }
 
     fun cancelRead() {
@@ -578,12 +638,37 @@ private class ScriptedTransport(
 
     suspend fun closedBeforeReadAheadWasConsumed(): Boolean =
         select {
-            readAheadConsumed.onAwait { false }
+            helloReplyConsumed.onAwait { false }
             closeSignal.onAwait { true }
         }
 
     fun failNextWriteAfterOneByte() {
         failAfterFirstByte = true
+    }
+
+    fun holdNextWrite() {
+        holdWrite = true
+    }
+
+    fun failHeldWriteWhenCancelled() {
+        holdWrite = true
+        failHeldWriteOnCancellation = true
+    }
+
+    suspend fun awaitWriteHeld() {
+        writeHeld.await()
+    }
+
+    fun failNextWriteAfterReply(fail: suspend () -> Nothing = { throw IOException("scripted I/O after reply") }) {
+        failAfterReply = fail
+    }
+
+    fun failNextClose() {
+        closeFailures += 1
+    }
+
+    fun failNextCloseWith(error: Throwable) {
+        closeFailure = error
     }
 
     override suspend fun read(
@@ -592,13 +677,13 @@ private class ScriptedTransport(
         length: Int,
     ): Int {
         if (length == 0) return 0
-        while (readOffset == current.size) {
-            if (current.isNotEmpty()) readAheadConsumed.complete(Unit)
+        while (readOffset == current.bytes.size) {
+            current.consumed?.complete(Unit)
             current = incoming.receive()
             readOffset = 0
         }
-        val count = minOf(length, current.size - readOffset)
-        current.copyInto(destination, offset, readOffset, readOffset + count)
+        val count = minOf(length, current.bytes.size - readOffset)
+        current.bytes.copyInto(destination, offset, readOffset, readOffset + count)
         readOffset += count
         return count
     }
@@ -608,46 +693,95 @@ private class ScriptedTransport(
         offset: Int,
         length: Int,
     ): Int {
-        var accepted = length
-        if (failAfterFirstByte && !firstByteWritten) {
+        waitForHeldWrite()
+        if (failAfterFirstByte) return writeWithPartialFailure(source, offset, length)
+        takeOutgoingMessage(source, offset, length)?.let { routeMessage(it) }
+        return length
+    }
+
+    private suspend fun waitForHeldWrite() {
+        if (!holdWrite) return
+        holdWrite = false
+        writeHeld.complete(Unit)
+        try {
+            releaseWrite.await()
+        } catch (error: CancellationException) {
+            if (failHeldWriteOnCancellation) throw java.io.IOException("scripted I/O failure")
+            throw error
+        }
+    }
+
+    private fun writeWithPartialFailure(
+        source: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int {
+        if (!firstByteWritten) {
             outgoing.write(source, offset, 1)
             firstByteWritten = true
-            accepted = 1
-        } else if (failAfterFirstByte) {
-            failAfterFirstByte = false
-            throw CancellationException("scripted partial write failure")
-        } else {
-            val message =
-                synchronized(outgoing) {
-                    outgoing.write(source, offset, length)
-                    val bytes = outgoing.toByteArray()
-                    if (bytes.firstOrNull() == '{'.code.toByte()) {
-                        val lineEnd = bytes.indexOf('\n'.code.toByte())
-                        if (lineEnd < 0) {
-                            null
-                        } else {
-                            outgoing.reset()
-                            Json.parseToJsonElement(bytes.copyOfRange(0, lineEnd).decodeToString()).jsonObject to null
-                        }
-                    } else {
-                        outgoing.reset()
-                        sentFrames += bytes
-                        val encoded = BinaryFrameCodec().feed(bytes).single()
-                        Json.parseToJsonElement(encoded.payload.decodeToString()).jsonObject to bytes
-                    }
+            return 1
+        }
+        failAfterFirstByte = false
+        throw CancellationException("scripted partial write failure")
+    }
+
+    private fun takeOutgoingMessage(
+        source: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Pair<JsonObject, ByteArray?>? =
+        synchronized(outgoing) {
+            outgoing.write(source, offset, length)
+            val bytes = outgoing.toByteArray()
+            if (bytes.firstOrNull() == '{'.code.toByte()) {
+                val lineEnd = bytes.indexOf('\n'.code.toByte())
+                if (lineEnd < 0) {
+                    null
+                } else {
+                    outgoing.reset()
+                    Json.parseToJsonElement(bytes.copyOfRange(0, lineEnd).decodeToString()).jsonObject to null
                 }
-            if (message != null) {
-                sentMethods +=
-                    message.first
-                        .getValue("method")
-                        .jsonPrimitive.content
-                onRequest(message.first, message.second)?.let { incoming.send(it) }
+            } else {
+                outgoing.reset()
+                sentFrames += bytes
+                val encoded = BinaryFrameCodec().feed(bytes).single()
+                Json.parseToJsonElement(encoded.payload.decodeToString()).jsonObject to bytes
             }
         }
-        return accepted
+
+    private suspend fun routeMessage(message: Pair<JsonObject, ByteArray?>) {
+        val method =
+            message.first
+                .getValue("method")
+                .jsonPrimitive.content
+        sentMethods += method
+        sentIds +=
+            message.first
+                .getValue("id")
+                .jsonPrimitive.content
+                .toLong()
+        val response = onRequest(message.first, message.second) ?: return
+        val fail = failAfterReply
+        if (fail != null) {
+            failAfterReply = null
+            val consumed = CompletableDeferred<Unit>()
+            incoming.send(IncomingChunk(response, consumed))
+            consumed.await()
+            fail()
+        }
+        incoming.send(IncomingChunk(response, helloReplyConsumed.takeIf { method == "hello" }))
     }
 
     override fun close() {
+        closeAttempts += 1
+        closeFailure?.let {
+            closeFailure = null
+            throw it
+        }
+        if (closeFailures > 0) {
+            closeFailures -= 1
+            throw IllegalStateException("scripted close failure")
+        }
         closed = true
         closeSignal.complete(Unit)
         incoming.close()

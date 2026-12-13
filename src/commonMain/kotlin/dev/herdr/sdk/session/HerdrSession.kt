@@ -14,8 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,6 +33,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 private const val MAX_PENDING_REQUESTS = 4096
 private val JSON_INTEGER = Regex("-?(0|[1-9][0-9]*)")
@@ -65,10 +71,16 @@ public class RpcException(
 ) : Exception(message)
 
 /** A request, framing, or connection failure in a session. */
-public class SessionException(
+public open class SessionException(
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+/** The request may have reached Core, but no correlated response confirmed its outcome. */
+public class RpcOutcomeUnknownException(
+    public val method: String,
+    cause: Throwable,
+) : SessionException("The outcome of RPC '$method' is unknown; do not retry it blindly", cause)
 
 /** Owns one byte stream and routes its plain or framed channel-0 JSON-RPC replies. */
 @Suppress("TooManyFunctions")
@@ -77,6 +89,26 @@ public class HerdrSession private constructor(
     private val limits: SessionLimits,
 ) {
     private enum class Phase { PLAIN, FRAMED, CLOSED }
+
+    private class PendingRequest(
+        val deadline: TimeMark,
+    ) {
+        val response = CompletableDeferred<RoutedResponse>()
+        var routedResponse: RoutedResponse? = null
+    }
+
+    private class RequestWrite(
+        private val deadline: TimeMark,
+    ) {
+        var started = false
+            private set
+
+        suspend fun start() {
+            currentCoroutineContext().ensureActive()
+            if (deadline.hasPassedNow()) withTimeout(0) { Unit }
+            started = true
+        }
+    }
 
     private sealed interface IncomingMessage {
         data class Notification(
@@ -96,15 +128,31 @@ public class HerdrSession private constructor(
         val data: JsonElement?,
     )
 
+    private data class RoutedResponse(
+        val result: JsonElement?,
+        val error: RpcError?,
+        val routedBeforeDeadline: Boolean,
+    ) {
+        fun resultOrThrow(): JsonElement {
+            val rpcError = error
+            if (rpcError != null) throw RpcException(rpcError.code, rpcError.message, rpcError.data)
+            return checkNotNull(result)
+        }
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val stateLock = Mutex()
     private val writeLock = Mutex()
-    private val pending = mutableMapOf<Long, CompletableDeferred<JsonElement>>()
+    private val transportCloseLock = Mutex()
+    private val pending = mutableMapOf<Long, PendingRequest>()
     private val notifications = Channel<JsonObject>(capacity = MAX_QUEUED_NOTIFICATIONS)
     private var nextId = 1L
     private var phase = Phase.PLAIN
     private var switchAfterId: Long? = null
     private var terminalCause: Throwable? = null
+    private var connectionEstablished = false
+    private var transportClosed = false
+    private val transportCloseFailures = mutableListOf<Throwable>()
 
     /** Pinned hello result, including advertised methods and capabilities. */
     public lateinit var hello: JsonObject
@@ -126,71 +174,106 @@ public class HerdrSession private constructor(
         return hello
     }
 
-    /** Sends one request and returns its JSON result. Errors remain correlated to this request. */
+    /** A pre-write timeout remains a timeout; post-write timeout or connection failure may have unknown outcome. */
     public suspend fun call(
         method: String,
         params: JsonObject = JsonObject(emptyMap()),
         timeoutMillis: Long = limits.requestTimeoutMillis,
     ): JsonElement {
+        val deadline = TimeSource.Monotonic.markNow() + timeoutMillis.milliseconds
         require(method.isNotBlank())
         require(timeoutMillis > 0)
         if (method in SESSION_MANAGED_METHODS) {
             sessionFailure("$method requires connection or channel management that this session does not provide")
         }
-        return callInternal(method, params, timeoutMillis, switchToFramed = false)
+        return callInternal(method, params, timeoutMillis, switchToFramed = false, deadline = deadline)
     }
 
     /** Waits for the next server notification. Queue overflow fails the session rather than dropping messages. */
     public suspend fun receiveNotification(): JsonObject = notifications.receive()
 
-    /** Closes the session and completes outstanding calls without retrying them. */
+    /** Closes the session, completes pending calls, and reports transport shutdown failure. */
     public suspend fun close() {
-        val cause = SessionException("Session closed by caller")
-        val shouldClose = stateLock.withLock { closeState(cause) }
-        if (shouldClose) {
+        withContext(NonCancellable) {
+            val cause = SessionException("Session closed by caller")
+            stateLock.withLock { closeState(cause) }
             try {
-                transport.close()
+                transportCloseLock.withLock { closeTransportLocked() }
             } finally {
                 scope.cancel()
             }
+            reader.join()
         }
-        reader.join()
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun callInternal(
         method: String,
         params: JsonObject,
         timeoutMillis: Long,
         switchToFramed: Boolean,
+        deadline: TimeMark = TimeSource.Monotonic.markNow() + timeoutMillis.milliseconds,
     ): JsonElement {
-        var registeredId: Long? = null
-        try {
-            return withTimeout(timeoutMillis) {
-                val (id, response) = registerRequest(switchToFramed)
-                registeredId = id
-                writeRequest(id, method, params)
-                response.await()
-            }
-        } finally {
-            registeredId?.let { id ->
-                withContext(NonCancellable) {
-                    stateLock.withLock {
-                        pending.remove(id)
-                        if (switchAfterId == id) switchAfterId = null
+        val callerJob = currentCoroutineContext()[Job]
+        val requestWrite = RequestWrite(deadline)
+        var registeredRequest: Pair<Long, PendingRequest>? = null
+        var routedResponse: RoutedResponse? = null
+        val outcome =
+            try {
+                Result.success(
+                    withTimeout(timeoutMillis) {
+                        val request = registerRequest(switchToFramed, deadline)
+                        registeredRequest = request
+                        val (id, pendingRequest) = request
+                        writeRequest(id, method, params, requestWrite)
+                        val response = pendingRequest.response.await()
+                        if (!response.routedBeforeDeadline) withTimeout(0) { Unit }
+                        response.resultOrThrow()
+                    },
+                )
+            } catch (error: Throwable) {
+                Result.failure(error)
+            } finally {
+                registeredRequest?.let { (id, request) ->
+                    withContext(NonCancellable) {
+                        stateLock.withLock {
+                            routedResponse = request.routedResponse
+                            pending.remove(id)
+                            if (switchAfterId == id) switchAfterId = null
+                        }
                     }
                 }
+            }
+        try {
+            callerJob?.ensureActive()
+        } catch (cancelled: CancellationException) {
+            outcome.exceptionOrNull()?.let { cancelled.suppressDistinct(it) }
+            throw cancelled
+        }
+        return outcome.getOrElse { error ->
+            val reply = routedResponse
+            val canRecoverReply = error is TimeoutCancellationException || error is SessionException
+            if (canRecoverReply && requestWrite.started && reply?.routedBeforeDeadline == true) {
+                return reply.resultOrThrow()
+            }
+            throw when (error) {
+                is CancellationException, is SessionException -> outcomeFailure(method, error, requestWrite.started)
+                else -> error
             }
         }
     }
 
-    private suspend fun registerRequest(switchToFramed: Boolean): Pair<Long, CompletableDeferred<JsonElement>> =
+    private suspend fun registerRequest(
+        switchToFramed: Boolean,
+        deadline: TimeMark,
+    ): Pair<Long, PendingRequest> =
         stateLock.withLock {
             ensureOpen()
             if (pending.size >= limits.maxPendingRequests) sessionFailure("Pending RPC limit reached")
             if (switchToFramed && phase != Phase.PLAIN) sessionFailure("Session is not in plain mode")
             if (nextId == Long.MAX_VALUE) sessionFailure("RPC request ID space exhausted")
             val id = nextId++
-            val response = CompletableDeferred<JsonElement>()
+            val response = PendingRequest(deadline)
             pending[id] = response
             if (switchToFramed) switchAfterId = id
             id to response
@@ -201,6 +284,7 @@ public class HerdrSession private constructor(
         id: Long,
         method: String,
         params: JsonObject,
+        requestWrite: RequestWrite,
     ) {
         val request =
             buildJsonObject {
@@ -225,11 +309,13 @@ public class HerdrSession private constructor(
                 ensureOpen()
                 if (phase != writePhase) sessionFailure("Session mode changed while preparing a request")
             }
+            requestWrite.start()
             try {
                 transport.writeFully(bytes)
             } catch (error: Exception) {
-                withContext(NonCancellable) { terminate(SessionException("Request write failed", error)) }
-                throw error
+                val failure = error as? SessionException ?: SessionException("Request write failed", error)
+                withContext(NonCancellable) { terminate(failure) }
+                throw failure
             }
         }
     }
@@ -350,7 +436,7 @@ public class HerdrSession private constructor(
 
     private suspend fun deliverResponse(response: IncomingMessage.Response) {
         val isSwitchResponse = stateLock.withLock { response.id == switchAfterId }
-        val waiter =
+        val routedResponse =
             if (isSwitchResponse) {
                 writeLock.withLock {
                     stateLock.withLock {
@@ -364,31 +450,119 @@ public class HerdrSession private constructor(
                                     phase = Phase.FRAMED
                                 }
                             }
-                            pending[response.id]
+                            pending[response.id]?.let { request ->
+                                val routed =
+                                    request.routedResponse
+                                        ?: RoutedResponse(
+                                            response.result,
+                                            response.error,
+                                            !request.deadline.hasPassedNow(),
+                                        )
+                                request.routedResponse = routed
+                                request to routed
+                            }
                         }
                     }
                 }
             } else {
                 stateLock.withLock {
-                    if (phase == Phase.CLOSED) null else pending[response.id]
+                    if (phase == Phase.CLOSED) {
+                        null
+                    } else {
+                        pending[response.id]?.let { request ->
+                            val routed =
+                                request.routedResponse
+                                    ?: RoutedResponse(
+                                        response.result,
+                                        response.error,
+                                        !request.deadline.hasPassedNow(),
+                                    )
+                            request.routedResponse = routed
+                            request to routed
+                        }
+                    }
                 }
             } ?: return
-        val rpcError = response.error
-        if (rpcError != null) {
-            waiter.completeExceptionally(RpcException(rpcError.code, rpcError.message, rpcError.data))
-        } else {
-            waiter.complete(checkNotNull(response.result))
+        val (waiter, reply) = routedResponse
+        waiter.response.complete(reply)
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun closeAfterFailedConnect(failure: Throwable): Nothing {
+        withContext(NonCancellable) {
+            stateLock.withLock { closeState(failure) }
+            val shutdownSucceeded =
+                try {
+                    transportCloseLock.withLock {
+                        try {
+                            closeTransportLocked()
+                            true
+                        } catch (_: Throwable) {
+                            false
+                        } finally {
+                            transportCloseFailures.forEach { failure.suppressDistinct(it) }
+                        }
+                    }
+                } finally {
+                    scope.cancel()
+                }
+            if (shutdownSucceeded) reader.join()
+        }
+        throw failure
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun terminate(error: Exception) {
+        val cause = if (error is SessionException) error else SessionException("Session connection failed", error)
+        transportCloseLock.withLock {
+            val established =
+                stateLock.withLock {
+                    if (!closeState(cause)) return
+                    connectionEstablished
+                }
+            try {
+                closeTransportLocked()
+            } catch (cleanupFailure: Throwable) {
+                cause.suppressDistinct(cleanupFailure)
+                if (established && cleanupFailure is Error) throw cleanupFailure
+            } finally {
+                scope.cancel()
+            }
         }
     }
 
-    private suspend fun terminate(error: Exception) {
-        val cause = if (error is SessionException) error else SessionException("Session connection failed", error)
-        val shouldClose = stateLock.withLock { closeState(cause) }
-        if (!shouldClose) return
+    private fun Throwable.suppressDistinct(failure: Throwable) {
+        if (!containsThrowable(this, failure) && !containsThrowable(failure, this)) {
+            addSuppressed(failure)
+        }
+    }
+
+    private fun containsThrowable(
+        root: Throwable,
+        target: Throwable,
+    ): Boolean {
+        val visited = mutableSetOf<Throwable>()
+        val pending = mutableListOf(root)
+        while (pending.isNotEmpty()) {
+            val current = pending.removeAt(pending.lastIndex)
+            if (current === target) return true
+            if (visited.add(current)) {
+                current.cause?.let(pending::add)
+                current.suppressed.forEach(pending::add)
+            }
+        }
+        return false
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun closeTransportLocked() {
+        if (transportClosed) return
         try {
             transport.close()
-        } finally {
-            scope.cancel()
+            transportClosed = true
+        } catch (failure: Throwable) {
+            transportCloseFailures += failure
+            throw failure
         }
     }
 
@@ -396,7 +570,7 @@ public class HerdrSession private constructor(
         if (phase == Phase.CLOSED) return false
         phase = Phase.CLOSED
         terminalCause = cause
-        pending.values.forEach { it.completeExceptionally(cause) }
+        pending.values.forEach { it.response.completeExceptionally(cause) }
         pending.clear()
         notifications.close(cause)
         return true
@@ -440,6 +614,17 @@ public class HerdrSession private constructor(
             parse(content) ?: sessionFailure(message)
         }
 
+    private fun outcomeFailure(
+        method: String,
+        error: Exception,
+        requestMayHaveBeenSent: Boolean,
+    ): Exception =
+        if (!requestMayHaveBeenSent || error is RpcOutcomeUnknownException) {
+            error
+        } else {
+            RpcOutcomeUnknownException(method, error)
+        }
+
     private fun sessionFailure(message: String): Nothing = throw SessionException(message)
 
     public companion object {
@@ -451,19 +636,22 @@ public class HerdrSession private constructor(
         private val JSON_RPC_VERSION = JsonPrimitive("2.0")
 
         /** Opens a session and performs the mandatory hello negotiation. */
+        @Suppress("TooGenericExceptionCaught")
         public suspend fun connect(
             transport: ByteStreamTransport,
             framed: Boolean = false,
             limits: SessionLimits = SessionLimits(),
         ): HerdrSession {
             val session = HerdrSession(transport, limits)
-            var connected = false
             try {
                 session.connectHello(framed)
-                connected = true
+                session.stateLock.withLock {
+                    session.ensureOpen()
+                    session.connectionEstablished = true
+                }
                 return session
-            } finally {
-                if (!connected) withContext(NonCancellable) { session.close() }
+            } catch (failure: Throwable) {
+                session.closeAfterFailedConnect(failure)
             }
         }
     }

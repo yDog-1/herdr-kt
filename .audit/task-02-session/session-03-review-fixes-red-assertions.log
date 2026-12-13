@@ -1,0 +1,8 @@
+HerdrSessionLifecycleTest[jvm]: 4 tests, 4 failures, 0 skipped
+failedConnectPreservesHandshakeFailureWhenCleanupAlsoFails[jvm]: java.lang.AssertionError: Expected an exception of class dev.herdr.sdk.session.RpcOutcomeUnknownException to be thrown, but was java.lang.IllegalStateException: scripted close failure
+expiredDeadlineDoesNotStartWriteWhileTimeoutDeliveryIsDelayed[jvm]: java.lang.AssertionError: Expected value to be of type <kotlinx.coroutines.TimeoutCancellationException (Kotlin reflection is not available)>, actual <null>.
+callerCancellationWinsOverRoutedRpcErrorAndWriteIoFailure[jvm]: java.lang.AssertionError: Expected value to be of type <java.util.concurrent.CancellationException (Kotlin reflection is not available)>, actual <class dev.herdr.sdk.session.RpcException (Kotlin reflection is not available)>.
+routedRpcErrorWinsOverTransportLocalCancellation[jvm]: java.lang.AssertionError: Expected an exception of class dev.herdr.sdk.session.RpcException to be thrown, but was dev.herdr.sdk.session.RpcOutcomeUnknownException: The outcome of RPC 'file.write' is unknown; do not retry it blindly
+HerdrSessionReplyDropFixtureTest[jvm]: 1 tests, 1 failures, 0 skipped
+dropsReplyExposedBeforeFinalShortWriteReturns[jvm]: org.junit.ComparisonFailure: expected:<...jsonrpc":"2.0","id":[]3,"result":{"ok":tru...> but was:<...jsonrpc":"2.0","id":[2,"result":{"ok":true}}
+{"jsonrpc":"2.0","id":]3,"result":{"ok":tru...>

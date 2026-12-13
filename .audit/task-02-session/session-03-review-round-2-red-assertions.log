@@ -1,0 +1,3 @@
+routedRpcErrorWinsOverTheCallsOwnDeadline[jvm]: java.lang.AssertionError: Expected value to be of type <dev.herdr.sdk.session.RpcException (Kotlin reflection is not available)>, actual <class dev.herdr.sdk.session.RpcOutcomeUnknownException (Kotlin reflection is not available)>.
+failedConnectPreservesReaderCleanupFailureWhenHelloWriteAlsoFails[jvm]: java.lang.AssertionError: expected:<[hello write failed, reader close failed, connect close failed]> but was:<[connect close failed, hello write failed]>
+scriptedWriteFailsOnlyAfterItsOwnReplyWasConsumed[jvm]: java.lang.AssertionError: Write failed after reading hello, not its reply
