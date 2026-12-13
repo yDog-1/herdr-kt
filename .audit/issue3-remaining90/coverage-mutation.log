@@ -1,0 +1,20 @@
+== mutation drop-marker: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/ghosts.rs: 1 problems
+  a_run_while_stopping_is_refused: assertion line 356 uncovered: assert!(stop.join().unwrap().status.success())
+== mutation cite-non-assert: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/ghosts.rs: 2 problems
+  a_run_while_stopping_is_refused: marker line 347 is not an assertion statement
+  a_run_while_stopping_is_refused: assertion line 355 uncovered: assert_eq!(err["error"]["kind"], "unavailable", "{err}")
+== mutation drop-helper: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/ghosts.rs: 1 problems
+  closing_detached_terminals_releases_the_holders_pty_masters: helper call line 238 (json) unlisted
+== mutation empty-assertion: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/ghosts.rs: 1 problems
+  a_run_while_stopping_is_refused: marker 0 has empty assertion
+== mutation drop-whole-test: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/ghosts.rs: 1 problems
+  expected_tests 5 does not match 4 fragment entries; a test entry was dropped
+== mutation wrong-expected-count: exit 1
+FAIL /tmp/herdr-core-inventory-task00/crates/herdr-core/tests/ghosts.rs: 1 problems
+  expected_tests 6 does not match 5 fragment entries; a test entry was dropped
+all six mutations failed the gate as intended

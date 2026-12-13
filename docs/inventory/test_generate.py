@@ -5210,6 +5210,755 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
             self.assertEqual(row["class"], "C-unreviewed")
             self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
 
+    def test_issue3_ghosts_remaining_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            'a_program_that_starts_after_its_run_gave_up_is_ended': (
+                ('B', 'terminal.run returns error kind `spawn_failed` when the holder misses the spawn window', 'public terminal.run error-kind decoding'),
+                ('C-reviewed', 'a program that starts after the run gave up does not live on', 'Core and OS process cleanup after a refused run, conditional on the late program writing its pid file, not an SDK guarantee'),
+            ),
+            'a_replacement_whose_holder_was_lost_is_recovered_and_cleaned_up': (
+                ('B', 'terminal.get reports a numeric pid for the kept replacement after holder-loss recovery', 'public terminal.get result decoding'),
+                ('C-reviewed', 'the shell that wrote the abandoned scope record exits successfully', 'test fixture launch and CLI exit status, not an SDK assertion'),
+                ('C-reviewed', 'the abandoned scope program is ended during recovery', 'Core orphan cleanup by scope token, not an SDK operation'),
+            ),
+            'a_run_while_stopping_is_refused': (
+                ('B', 'terminal.run returns error kind `unavailable` while the server is stopping', 'public terminal.run error-kind decoding'),
+                ('C-reviewed', 'CLI server stop exits successfully', 'Core CLI process exit status, not an SDK RPC result'),
+            ),
+            'a_terminal_that_started_another_hc_session_does_not_take_it_down': (
+                ('C-reviewed', 'the inner session core is still running after its terminal is killed', 'Core and OS process lifetime across sessions, not an SDK kill guarantee'),
+            ),
+            'closing_detached_terminals_releases_the_holders_pty_masters': (
+                ('C-reviewed', 'detached programs survive terminal kill', 'Core and OS process lifetime, not an SDK kill guarantee'),
+                ('C-reviewed', 'the holder holds no PTY master after the warm terminal ends and after three detached terminals close', 'Core holder descriptor bookkeeping, not an SDK resource guarantee'),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core.joinpath(*'crates/herdr-core/tests/ghosts.rs'.split("/"))
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace('0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677', source_sha256),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for classification, evidence, boundary in assertions:
+                    self.assertIn(f"[{classification}] {evidence}: {boundary}", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+    def test_issue3_machines_remaining_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            'a_box_that_asks_for_a_code_is_added_from_a_terminal': (
+                ('C-reviewed', 'machine.add answers an un-promptable login with error kind `needs_login`, which the pinned schema does not declare', 'Core login-prompt policy and an undeclared error kind; the declared machine.list state `needs_login` is covered by the state marker'),
+                ('B', 'machine.list reports the machine name Core assigned for an interactive add', 'public machine.list result field `name`'),
+                ('B', 'machine.list `state` moves to connected for a live line and to needs_login once the login lapses', 'public machine.list result field `state` transitions the SDK must decode; who schedules the reconnect is Core'),
+                ('C-reviewed', 'a lapsed login is not retried within 600 ms', 'Core reconnect backoff policy and the fake-SSH attempt log, not an SDK retry rule'),
+            ),
+            'a_box_without_hc_gets_this_one_when_you_say_yes': (
+                ('B', 'machine.add returns error kind `hc_missing` when the target has no Core and stdin is not a terminal', 'public machine.add error-kind decoding'),
+                ('C-reviewed', 'the hc_missing hint tells the user to run the command in a terminal', 'Core error-hint wording; the SDK decodes the hint field but does not own this text'),
+                ('C-reviewed', 'the approved install leaves herdr-core and hc under .local/bin on the remote box', 'Core installer layout and fixture filesystem, not an SDK artifact'),
+                ('B', 'machine.list reports state connected for the newly installed machine', 'public machine.list result field `state`'),
+                ('C-reviewed', 'the CLI `machine update` prints a version string beginning `hc `', 'CLI command output; machine.update is absent from the pinned OpenRPC methods, so no SDK method carries it'),
+                ('C-reviewed', 'the updated machine\'s core restarts on the new binary, changing server.status pid', 'Core update and restart policy; the pid field itself is already covered elsewhere'),
+            ),
+            'a_failed_windows_probe_keeps_the_original_posix_error': (
+                ('B', 'machine.add returns error kind `unreachable` when the first line fails and the retry also fails', 'public machine.add error-kind decoding'),
+                ('C-reviewed', 'the retained message is Core\'s own connection-closed wording', 'Core dial-failure wording, not an SDK decode guarantee; the SDK only carries the message it is given'),
+                ('C-reviewed', 'the discarded Windows retry error never surfaces in the caller-visible error', 'Core probe-fallback policy; the assertion proves the retry error is dropped, not an SDK error-shape rule'),
+            ),
+            'a_login_banner_does_not_get_in_the_way': (
+                ('B', 'machine.add returns a JSON result rather than an RPC error for a machine whose login prints a banner first', 'public machine.add result presence; parsing the banner out of the login output is Core behavior'),
+            ),
+            'a_machine_reached_through_any_command_works_like_one_over_ssh': (
+                ('B', 'machine.add returns error kind `invalid_params` when --via is given without a name', 'public machine.add parameter validation and error-kind decoding'),
+                ('B', 'machine.add echoes `target`, sets `via` true, and sets `temporary` true for a --via --temp add', 'public machine.add result fields `target`, `via`, `temporary`'),
+                ('B', 'machine.exec returns the program stdout bytes unchanged, printed verbatim by `hc exec`', 'public machine.exec `ExecResult.stdout` bytes the SDK must deliver; reading them through the CLI relay follows the exec.rs precedent, while Core routing is excluded'),
+                ('B', 'machine.list keeps state connected and the target/via/temporary values across a server restart', 'public machine.list result fields and the state transition; Core persistence is excluded'),
+                ('B', 'machine.add returns error kind `hc_missing` through a wrapper that collapses remote failures to exit 1', 'public machine.add error-kind decoding'),
+                ('C-reviewed', 'the approved --install copied a Core to .local/bin on the --via box', 'Core installer and fixture filesystem, not an SDK operation'),
+            ),
+            'a_machine_shows_the_version_its_line_last_saw': (
+                ('B', 'machine.list item `version` carries Core\'s version string and is refreshed after a stale stored value', 'public machine.list result field `version` (OpenRPC method machine.list); the on-disk machines.json rewrite and the refresh trigger are Core storage behavior'),
+            ),
+            'a_missing_unix_core_does_not_try_the_windows_line': (
+                ('B', 'machine.add returns error kind `hc_missing` when the target has no Core', 'public machine.add error-kind decoding (stable JSON-RPC error kind per schema/README.md); Core\'s probe policy is excluded'),
+                ('C-reviewed', 'the missing-core probe dials the target exactly once and never tries the Windows line', 'Core SSH probe policy and the fake-SSH fixture\'s call log, not an SDK transport guarantee'),
+            ),
+            'a_windows_machine_with_git_sh_installs_the_native_build_when_missing': (
+                ('B', 'machine.add returns error kind `hc_missing` before --install is approved', 'public machine.add error-kind decoding'),
+                ('B', 'machine.add after --install returns the id of the core the copy actually starts', 'public machine.add result field `id` (OpenRPC method machine.add)'),
+                ('C-reviewed', 'the native Windows installer ran and unpacked the archived build', 'Core installer, scp/zip packaging, and fixture filesystem markers; not an SDK responsibility'),
+            ),
+            'a_windows_probe_keeps_a_native_protocol_mismatch': (
+                ('B', 'machine.add maps a native probe\'s unsupported_generation to error kind `incompatible` instead of the original Windows retry error', 'public machine.add error-kind decoding; which native error maps to which kind is Core probe policy and is not asserted separately'),
+            ),
+            'a_windows_probe_keeps_native_core_errors': (
+                ('B', 'machine.add returns error kind `unavailable` from the native core\'s own error object', 'public machine.add error-kind decoding'),
+                ('B', 'the machine.add error message is the native core\'s `native startup failed` unchanged', 'verbatim preservation of the JSON-RPC error `message` the SDK decodes and exposes; the fake core supplies this text, so this is passthrough, not Core wording'),
+            ),
+            'a_windows_shell_with_sh_on_path_retries_the_native_line': (
+                ('B', 'machine.add returns the remote core\'s id as the machine id after Core falls back to the native Windows line', 'public machine.add result field `id` (OpenRPC method machine.add); the CLI drive and Core\'s sh/native retry policy are excluded'),
+            ),
+            'adding_says_what_went_wrong_and_saves_nothing': (
+                ('B', 'machine.add returns error kind `hc_missing` for a box without Core', 'public machine.add error-kind decoding'),
+                ('B', 'machine.add returns error kind `unreachable` for an unresolvable host', 'public machine.add error-kind decoding'),
+                ('C-reviewed', 'the unresolvable-host message contains Core\'s `Could not resolve` wording', 'Core dial-failure wording, not an SDK decode guarantee'),
+                ('B', 'machine.add returns error kind `invalid_params` when the target is this machine itself', 'public machine.add error-kind decoding'),
+                ('B', 'machine.add returns error kind `already_added` for an already registered target', 'public machine.add error-kind decoding'),
+                ('B', 'machine.add returns error kind `already_added` when the same target is added under a new name', 'public machine.add error-kind decoding'),
+                ('C-reviewed', 'adding a copy of a known core reports that it looks like a copy of rohan', 'Core copy-detection policy and its wording; the kind is not asserted here'),
+                ('B', 'machine.add returns error kind `invalid_params` for each invalid explicit name, including empty and option-shaped values', 'public machine.add name parameter validation error kind'),
+                ('B', 'machine.rename returns error kind `machine_unknown` for an unknown machine', 'public machine.rename error-kind decoding'),
+                ('B', 'machine.rm returns error kind `machine_unknown` for an unknown machine', 'public machine.rm error-kind decoding'),
+                ('B', 'machine.list still holds exactly the one successfully added machine after every failed add, rename, and remove', 'public machine.list result length; that a failed add persists nothing is visible only through it'),
+            ),
+            'another_session_on_the_same_box_is_another_machine': (
+                ('B', 'adding the same box with another session returns a different machine id', 'public machine.add result field `id`; the identity rule itself is Core'),
+                ('B', 'machine.add returns the requested `session` value', 'public machine.add result field `session` (OpenRPC method machine.add)'),
+            ),
+            'interactive_add_uses_the_same_ssh_target_for_login_and_install': (
+                ('C-reviewed', 'the interactive `machine add --install` exits 0 in a terminal', 'Core CLI interactive exit status; the SDK has no terminal UI'),
+                ('B', 'machine.list reports the normalized target `ssh://can@bare:2222` for the machine added from a terminal', 'public machine.list result field `target`; target normalization wording is Core, the field is what the SDK must decode'),
+                ('C-reviewed', 'the Core was installed at the normalized target\'s .local/bin path', 'Core installer and fixture filesystem, not an SDK operation'),
+            ),
+            'powershell_with_git_sh_retries_after_a_mangled_script': (
+                ('B', 'machine.add returns the remote core\'s id when the first line fails with a mangled-script error and Core retries', 'public machine.add result field `id` (OpenRPC method machine.add); the mangled-script text and Core\'s retry decision are excluded'),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core.joinpath(*'crates/herdr-core/tests/machines.rs'.split("/"))
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace('6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3', source_sha256),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for classification, evidence, boundary in assertions:
+                    self.assertIn(f"[{classification}] {evidence}: {boundary}", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+    def test_issue3_distribution_remaining_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            'a_bare_development_core_never_downloads_or_migrates_on_startup': (
+                ('C-reviewed', 'server.status reports the same pid after a run on a bare core', 'Core startup policy that a bare build does not self-migrate; the SDK decodes StatusResult.pid elsewhere'),
+                ('C-reviewed', 'the bare core is still not a symlink', 'Core startup migration policy'),
+                ('C-reviewed', 'no Herdr Core.app is created under the data dir', 'Core startup migration policy'),
+            ),
+            'a_bundle_install_preserves_an_unrelated_hc_symlink': (
+                ('C-reviewed', 'the install script succeeds where hc already links to /usr/bin/true', 'Core installer exit status'),
+                ('C-reviewed', 'the unrelated hc symlink still points to /usr/bin/true', 'Core installer alias policy, excluding existing foreign links'),
+            ),
+            'a_bundle_installer_never_replaces_a_host_application': (
+                ('C-reviewed', 'the bundle installer refuses a host application path with a non-zero exit', 'Core bundle installer refusal, not an SDK operation'),
+                ('C-reviewed', 'stderr names `host application`', 'Core CLI diagnostic wording'),
+                ('C-reviewed', 'the host binary bytes are unchanged', 'Core install atomicity'),
+            ),
+            'a_bundle_update_preserves_read_only_aliases_to_the_active_executable': (
+                ('C-reviewed', 'the first bundle install into an empty dir succeeds', 'Core bundle installer exit status'),
+                ('C-reviewed', 'reinstalling the already-installed bundle in a 0555 dir succeeds', 'Core alias policy for an already-correct link in a read-only dir'),
+                ('C-reviewed', 'reinstalling with correct direct and chained PATH aliases in 0555 dirs succeeds', 'Core alias policy for chained links in read-only dirs'),
+                ('C-reviewed', 'hc still links to the active executable', 'Core alias target preservation'),
+                ('C-reviewed', 'the PATH alias still links to hc, keeping the chain', 'Core alias target preservation'),
+                ('C-reviewed', 'the chained alias resolves to the active executable', 'Core alias chain resolution'),
+            ),
+            'a_machine_of_another_cpu_gets_the_released_build_for_it': (
+                ('C-reviewed', 'the remote machine ends up with `.local/bin/herdr-core` after the copy answer', 'Core machine install over a fake ssh; the released build\'s identity is not asserted, only the default-path file'),
+            ),
+            'a_root_remote_gets_the_independently_signed_standalone_release': (
+                ('C-reviewed', 'the root remote gets a standalone file, not a symlink', 'Core install layout chosen for a root remote'),
+                ('C-reviewed', 'no current bundle dir is created on a root remote', 'Core bundle policy for a root remote'),
+                ('C-reviewed', 'the remote hc alias resolves to the same standalone executable', 'Core alias policy on a root remote'),
+                ('C-reviewed', 'codesign accepts the standalone release binary', 'macOS release signing and packaging, not an SDK behavior'),
+            ),
+            'an_explicit_bundle_upgrade_restarts_before_its_first_new_holder': (
+                ('C-reviewed', '`update --from <bundle>` replaces the bare binary with a symlink', 'Core bundle install layout'),
+                ('C-reviewed', 'the upgrade restarts the core, so server.status pid changes', 'Core updater restart policy; the SDK decodes StatusResult.pid elsewhere'),
+                ('C-reviewed', 'the installed bundle has Contents/Info.plist at the fixed path', 'Core bundle layout'),
+                ('B', 'a terminal created after migration still receives input after an explicit server.restart', 'public terminal.send input and terminal.read text result delivered across a Core update; Core holder adoption itself is not an SDK guarantee'),
+            ),
+            'concurrent_bundle_installers_and_a_self_update_share_one_active_path': (
+                ('C-reviewed', 'the first concurrent bundle installer exits successfully', 'Core bundle install locking policy, not an SDK concurrency rule'),
+                ('C-reviewed', 'the second concurrent bundle installer exits successfully', 'Core bundle install locking policy'),
+                ('C-reviewed', 'the installed bin resolves into the active bundle', 'Core bundle layout with one active path'),
+                ('C-reviewed', 'installing the active bundle onto itself succeeds', 'Core copy-then-swap policy when source and destination are the same bundle'),
+                ('C-reviewed', 'the active path is unchanged after the self install', 'Core bundle layout'),
+                ('C-reviewed', 'the resulting binary answers `--version` successfully', 'Core CLI exit status of the swapped binary'),
+            ),
+            'hc_update_downloads_checks_and_swaps': (
+                ('C-reviewed', '`hc update` reports restarted true and the newer release', 'CLI updater result fields; `update` is not an OpenRPC method and these are not RPC result fields'),
+                ('C-reviewed', 'the update restarts the core, so server.status pid changes', 'Core updater restart policy; the SDK decodes StatusResult.pid elsewhere'),
+                ('C-reviewed', 'a damaged download is refused with kind `refused`', 'CLI updater error kind; `refused` is not an OpenRPC error kind'),
+            ),
+            'hc_update_never_takes_a_release_of_another_generation': (
+                ('C-reviewed', 'a generation-2 latest list is refused with kind `refused`', 'Core updater generation gate and CLI error kind; `refused` is not an OpenRPC error kind'),
+                ('C-reviewed', 'the error message names `generation`', 'Core CLI message wording'),
+            ),
+            'hc_update_to_a_version_takes_at_least_that_one': (
+                ('C-reviewed', '`update --version NEWER` reports restarted true and the newer release', 'CLI updater result fields; `update` is not an OpenRPC method'),
+                ('C-reviewed', '`update --version 0.0.1` reports updated false and release 0.0.1', 'Core updater version-selection policy, the no-downgrade rule'),
+                ('C-reviewed', 'an unknown version is refused as `unavailable`', 'CLI updater error kind; not an OpenRPC error kind for an RPC method'),
+                ('C-reviewed', 'a non-version argument is a `usage` error', 'Core CLI argument validation, not RPC invalid_params'),
+            ),
+            'machine_installs_keep_the_complete_bundle_and_both_aliases': (
+                ('C-reviewed', 'the local `--hc-install-bundle` exits successfully', 'Core bundle installer exit status, not an SDK operation'),
+                ('C-reviewed', 'the installed hc at the target is a symlink', 'Core bundle alias creation'),
+                ('B', '`machine add --install` returns the requested `name` in its result', 'public machine.add result `name` field; the SDK must decode MachineAddResult (schema/hc.openrpc.json, method machine.add)'),
+                ('C-reviewed', 'the remote gets `.local/share/herdr-core/current` containing Contents/Info.plist', 'Core bundle layout installed over a fake ssh, not an SDK transport claim'),
+                ('C-reviewed', 'the remote hc resolves to the remote herdr-core, one bundle behind both aliases', 'Core alias policy on a remote machine'),
+                ('C-reviewed', 'the alias pair still resolves together after `machine update`', 'Core update alias policy; `machine update` is not an RPC method'),
+                ('C-reviewed', 'a local core without a complete bundle makes `machine update` fail with kind `install_failed`', 'CLI updater error kind from stderr JSON; `install_failed` is not an OpenRPC error kind and `machine update` is not an RPC method'),
+                ('C-reviewed', 'the message names the missing `complete bundle`', 'Core CLI message wording'),
+                ('C-reviewed', 'the remote binary link is unchanged after the refused update', 'Core install atomicity on a refusal'),
+                ('C-reviewed', 'the remote hc alias is unchanged after the refused update', 'Core alias policy on a refusal'),
+                ('C-reviewed', 'the remote binary bytes are unchanged after the refused update', 'Core install atomicity on a refusal'),
+            ),
+            'the_install_script_installs_and_then_updates_without_stopping_anything': (
+                ('C-reviewed', 'the install script exits successfully for a fresh install', 'Core installer script exit status, not an SDK RPC result'),
+                ('C-reviewed', 'the install script prints `installed`', 'installer stdout text, Core distribution output'),
+                ('C-reviewed', 'the install dir gets a regular herdr-core and an hc symlink', 'Core installer layout and alias creation'),
+                ('C-reviewed', 'a macOS install materializes active/Herdr Core.app with Contents/Info.plist', 'Core bundle layout, not an SDK operation'),
+                ('C-reviewed', 'bin/herdr-core resolves to the active bundle executable', 'Core bundle alias target'),
+                ('C-reviewed', '`hc update --from` a bare binary is refused with kind `refused`', 'CLI updater error kind from stderr JSON; `refused` is not an OpenRPC error kind and `update` is not an RPC method'),
+                ('C-reviewed', 'the refusal hint names `Herdr Core.app`', 'Core CLI hint wording for the updater'),
+                ('C-reviewed', '`update --from <bundle>` reports `now` as this build\'s version', 'CLI update result field `now`, not an RPC result'),
+                ('C-reviewed', 'a second install prints `updated`', 'Core installer update path and stdout text'),
+                ('C-reviewed', 'the update restarts the core, so server.status pid changes', 'Core updater restart policy; the SDK decodes StatusResult.pid elsewhere, and this CLI-driven test does not exercise an SDK reconnect or restart handover'),
+                ('B', 'the terminal created before the update keeps running and receives `got-still`', 'public terminal.send input and terminal.read text result delivered across a Core update; Core holder adoption itself is not an SDK guarantee'),
+                ('C-reviewed', 'the active bundle keeps one fixed physical path', 'Core bundle version-slot layout'),
+                ('C-reviewed', 'the fixed path now holds the new image, since the inode differs', 'Core bundle swap mechanics'),
+                ('C-reviewed', 'exactly one retained version slot still holds the original holder\'s bundle', 'Core versions retention policy'),
+                ('C-reviewed', 'the original holder still runs from that retained slot', 'Core holder process identity and retained bundle'),
+                ('C-reviewed', 'the holder\'s executable inode is the original image', 'Core holder process identity'),
+                ('C-reviewed', 'a third install prints `updated`', 'Core installer update path and stdout text'),
+                ('C-reviewed', 'the fixed physical path survives another update', 'Core bundle version-slot layout'),
+                ('C-reviewed', 'the fixed path holds a new image again', 'Core bundle swap mechanics'),
+                ('C-reviewed', 'retained slots for both earlier holders still exist', 'Core versions retention policy'),
+                ('B', 'both pre-update terminals survive two further updates', 'public terminal.send input and terminal.read text result delivered across a Core update; Core holder adoption itself is not an SDK guarantee'),
+                ('C-reviewed', 'a retained executable can restart the newest core, exiting 0', 'Core CLI restart through an archived executable, not an SDK restart call'),
+                ('C-reviewed', 'the restarted core\'s pid runs the active holder path executable', 'Core holder process identity'),
+                ('C-reviewed', 'a terminal created after the update runs under the newest core', 'Core holder selection for new terminals, not an SDK operation'),
+            ),
+            'the_install_script_installs_when_the_temp_dir_cannot_execute': (
+                ('C-reviewed', 'the noexec TMPDIR is not misread as a wrong machine (no `does not run` diagnostic)', 'Core installer diagnostic wording on a noexec mount, not an SDK behavior'),
+                ('C-reviewed', 'both install runs under the noexec mount succeed', 'Core installer exit status'),
+                ('C-reviewed', 'the first run prints `installed`', 'Core installer stdout text'),
+                ('C-reviewed', 'the second run prints `updated`', 'Core installer stdout text'),
+                ('C-reviewed', 'herdr-core exists in the install dir', 'Core installer staging on the destination filesystem'),
+                ('C-reviewed', 'the `.staged` file is cleaned up', 'Core installer staging cleanup'),
+            ),
+            'the_install_script_marks_only_plain_release_downloads': (
+                ('C-reviewed', 'a plain release URL is fetched with `?src=install`', 'Core install script download-counter policy, not an SDK behavior'),
+                ('C-reviewed', 'a plain release URL is fetched with `?src=update` when hc is installed', 'Core install script download-counter policy'),
+                ('C-reviewed', 'signed, already-marked, fragment, mirror-host, and look-alike-host URLs are fetched exactly as the list gives them', 'Core install script URL policy for mirrors and signed URLs'),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core.joinpath(*'crates/herdr-core/tests/distribution.rs'.split("/"))
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace('28e3a7d628ae147874815ab1a0d97ffca7994f9193cbac7000f883ed5db3d10e', source_sha256),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for classification, evidence, boundary in assertions:
+                    self.assertIn(f"[{classification}] {evidence}: {boundary}", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+    def test_issue3_keep_remaining_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            'a_kept_run_timeout_retains_the_claim_until_the_holder_answers': (
+                ('B', 'terminal.get reports state `live` for a terminal whose spawn timed out', 'public terminal.get state decoding of a claimed record'),
+                ('B', 'terminal.get reports pid null while the spawn is pending', 'public terminal.get pid decoding; pid is null until the holder answers'),
+                ('B', 'terminal.get reports reason `spawn_pending` while the spawn is pending', 'public terminal.get reason decoding (schema/README.md spawn_pending)'),
+                ('B', 'terminal.send, terminal.keys, terminal.interrupt, and terminal.attach fail with kind `unavailable` while the claim is pending (assert_pending_input, called at line 312, lines 222-223)', 'public error-kind decoding for four RPC methods while a spawn is claimed'),
+                ('B', 'terminal.get reports a numeric pid once the holder answers the late spawn', 'public terminal.get pid decoding after reconciliation'),
+            ),
+            'a_kept_terminal_lost_to_a_reboot_or_its_holder_shows_what_its_program_left_above_the_new_shell': (
+                ('B', 'terminal.read places the pre-loss output before the restored shell banner and the banner before new output (shows_what_was_left assert 451)', 'public terminal.read text ordering after screen restore'),
+                ('B', 'terminal.read shows the pre-loss output exactly once (shows_what_was_left assert 455)', 'public terminal.read text content after screen restore'),
+                ('B', 'terminal.read shows the restored shell banner exactly once (shows_what_was_left assert 456)', 'public terminal.read text content; the banner string itself is Core-generated, not an SDK string promise'),
+            ),
+            'a_saved_screen_comes_back_once_not_after_a_later_loss_that_saved_nothing': (
+                ('B', 'terminal.read shows the program output before the planned restart', 'public terminal.read text as the pre-restart evidence'),
+                ('B', 'terminal.get reports screen `exact` after server.restart restored a saved screen', 'public terminal.get screen decoding (exact or inexact)'),
+                ('B', 'terminal.get reports a new pid, so a new shell started after the power cut', 'public terminal.get pid decoding after a core loss'),
+                ('B', 'terminal.read no longer holds the pre-update output after a loss that saved nothing', 'public terminal.read text; a saved screen comes back at most once'),
+            ),
+            'children_waits_also_end_on_program_loss': (
+                ('B', 'terminal.wait with children any and all reports ended true after the kept child is lost', 'public terminal.wait children result decoding (WaitResult.ended)'),
+                ('B', 'each child entry reports reason `exit` for the lost kept child', 'public WaitResult.children reason decoding'),
+            ),
+            'disabling_keep_during_a_failed_spawn_finishes_the_record': (
+                ('B', 'terminal.get reports state `finished` after keep is disabled on a failed spawn', 'public terminal.get state decoding of the finished record'),
+            ),
+            'failed_shell_restart_stays_live_and_retries': (
+                ('B', 'terminal.get reports state `live` while the replacement shell cannot start', 'public terminal.get state decoding for a kept terminal between retries'),
+                ('B', 'terminal.get reports finished_ms null while the kept terminal is live', 'public terminal.get finished_ms decoding'),
+                ('B', 'terminal.get reports a numeric pid once the retry supplies a working shell', 'public terminal.get pid decoding after a successful retry'),
+                ('B', 'terminal.list returns exactly one terminal across the failed restarts', 'public terminal.list result length; retries reuse one record'),
+                ('B', 'terminal.get reports reason null for the live terminal', 'public terminal.get reason decoding'),
+                ('B', 'terminal.get fails with error kind `not_found` after --rm removed the record', 'public terminal.get error-kind decoding'),
+            ),
+            'keep_off_on_a_lost_terminal_reports_it_finished': (
+                ('B', 'terminal.get reports pid null while the terminal is lost without a holder', 'public terminal.get pid decoding after holder loss'),
+                ('B', 'terminal.keep with --off reports state `finished` for a lost terminal', 'public terminal.keep result state decoding'),
+                ('B', 'terminal.keep with --off reports reason `holder_lost`', 'public terminal.keep result reason decoding'),
+            ),
+            'kept_terminal_survives_core_crash_and_recovers_if_its_holder_is_also_lost': (
+                ('B', 'terminal.get returns the same pid after the core is killed, so the surviving holder is adopted', 'public terminal.get pid decoding across a core crash'),
+                ('B', 'terminal.get reports state `live` and a pid different from the lost one after core and holder loss', 'public terminal.get state and pid decoding after recovery'),
+                ('B', 'terminal.read exposes the restored configured shell\'s output (configured-restore)', 'public terminal.read text after holder-loss recovery'),
+                ('C-reviewed', 'the pre-recovery program pid is no longer alive', 'Core and OS process cleanup after recovery, not an SDK guarantee'),
+            ),
+            'kept_terminals_close_only_on_exit_or_kill': (
+                ('B', 'terminal.get reports state `finished` and reason `exited` for a kept shell that exits 3', 'public terminal.get state and reason decoding for an ordinary exit'),
+                ('B', 'terminal.keep reports keep true for a kept terminal', 'public terminal.keep result decoding (Terminal.keep)'),
+                ('B', 'terminal.keep with --off reports keep false', 'public terminal.keep result decoding (Terminal.keep)'),
+                ('B', 'terminal.kill reports reason `killed`', 'public terminal.kill result decoding (Terminal.reason)'),
+                ('B', 'terminal.get reports keep true for a freshly kept shell', 'public terminal.get keep decoding'),
+                ('B', 'terminal.get reports a numeric pid for a live shell', 'public terminal.get pid decoding'),
+            ),
+            'kill_intent_wins_over_holder_loss': (
+                ('C-reviewed', 'the hc kill process exits successfully while the holder dies mid-call', 'Core CLI process exit status, not an SDK RPC result'),
+                ('B', 'terminal.kill reports state `finished` when kill intent wins', 'public terminal.kill result state decoding'),
+                ('B', 'terminal.kill reports reason `killed` when kill intent wins', 'public terminal.kill result reason decoding'),
+            ),
+            'late_initial_spawn_failure_is_handled_after_timeout_even_after_keep_off': (
+                ('B', 'terminal.get reports a numeric pid when kept, or state `finished` when keep was disabled, after the late spawn failure is reconciled', 'public terminal.get pid and state decoding after the holder answers'),
+                ('B', 'terminal.get reports keep false or true to match the case', 'public terminal.get keep decoding'),
+            ),
+            'lost_kept_terminal_restarts_in_place_in_its_last_folder': (
+                ('B', 'events.subscribe replies with a JSON object snapshot', 'public events.subscribe result decoding'),
+                ('B', 'terminal.get foreground.cwd reaches the folder the program moved into before the loss', 'public Terminal.foreground.cwd decoding'),
+                ('B', 'the attach stream closes with reason `holder_lost` on holder loss', 'attach-stream CLOSE frame reason (schema/README.md attach streams)'),
+                ('B', 'the `restarted` event data.address is the same terminal address', '`restarted` event payload; data is the whole Terminal record'),
+                ('B', 'terminal.get returns the terminal\'s last folder as cwd after recovery', 'public terminal.get cwd decoding'),
+                ('B', 'terminal.get returns the terminal name `kept` after recovery', 'public terminal.get name decoding'),
+                ('B', 'terminal.get returns identity `ghostty <version>` after recovery', 'public terminal.get identity decoding'),
+                ('B', 'terminal.get returns cols 91 and rows 29 after recovery', 'public terminal.get cols and rows decoding'),
+                ('B', 'terminal.get reports state `live` with a pid different from the lost one after holder loss', 'public terminal.get state and pid decoding of a recovered kept terminal'),
+                ('B', 'terminal.list still returns exactly one terminal after recovery', 'public terminal.list result length; the replacement reuses the record'),
+                ('C-reviewed', 'the replaced program\'s old pid is no longer alive', 'Core and OS process cleanup of the replaced program, not an SDK guarantee'),
+            ),
+            'ordinary_exit_stays_finished_across_a_core_restart_in_the_same_boot': (
+                ('B', 'terminal.get reports state `finished` for an ordinary exit both before and after the server.stop handover', 'public terminal.get state decoding across a Core restart'),
+                ('B', 'terminal.get reports exit_code 1 after the restart', 'public terminal.get exit_code decoding'),
+            ),
+            'recovery_saves_only_client_overrides_and_refreshes_the_core_environment': (
+                ('C-reviewed', 'Core\'s private state/terminals.json holds no HC_KEEP_BASE value after the run', 'Core private registry persistence behind state/herdr-core/test/terminals.json, which no SDK client reads'),
+                ('C-reviewed', 'restart_env holds exactly the client\'s env overrides {HC_KEEP_OVERRIDE: saved, TERM: vt100}', 'Core-private restart_env registry field, not an SDK-visible result'),
+                ('B', 'terminal.get reports a numeric pid after recovery restarts the kept program', 'public terminal.get pid decoding after a core restart'),
+                ('B', 'terminal.read shows the refreshed base value with the saved overrides (recovery:fresh:saved:vt100)', 'public terminal.read text after recovery with terminal.run env overrides'),
+            ),
+            'screen_restore_is_opt_in_and_enabling_it_later_does_not_replay_a_discarded_screen': (
+                ('B', 'with restore unset and with restore false, terminal.read shows neither the pre-loss output nor the restored banner (shows_what_was_left assert 458)', 'public terminal.read text after holder loss with screen restore off'),
+                ('B', 'after enabling restore later, a loss that saved nothing still replays neither text (shows_what_was_left assert 471)', 'public terminal.read text after a second loss with no saved screen'),
+            ),
+            'signal_death_is_lost_only_when_kept': (
+                ('B', 'the `lost` event data.reason is `signaled` for a kept program killed by SIGTERM', '`lost` event payload; reason values per schema/README.md'),
+                ('B', 'terminal.send, terminal.keys, terminal.interrupt, and terminal.attach fail with kind `unavailable` and message `lost, waiting for its new shell` before the new shell starts (assert_pending_input lines 222-223)', 'public error-kind and error-message decoding for four RPC methods during recovery'),
+                ('B', 'terminal.get reports a numeric pid different from the killed one once the new shell starts', 'public terminal.get pid decoding after a signaled kept loss'),
+                ('B', 'a non-kept signaled terminal reports state `finished` and reason `exited`', 'public terminal.get state and reason decoding for a non-kept program'),
+            ),
+            'stopped_kept_terminal_returns_at_next_start': (
+                ('B', 'terminal.get reports state `live` after server.stop parked the kept terminal', 'public terminal.get state decoding across a Core stop'),
+                ('B', 'terminal.get reports a numeric pid once the next start gives it a fresh shell', 'public terminal.get pid decoding after the next start'),
+            ),
+            'waits_end_when_a_kept_program_is_lost': (
+                ('B', 'terminal.run wait result reports ended true for a kept program that dies by signal', 'public terminal.run wait result decoding (WaitResult.ended)'),
+                ('B', 'terminal.run wait result reports reason `exit` as on finished for a lost program', 'public WaitResult.reason decoding; waits follow the program, not the kept record'),
+                ('B', 'terminal.run wait result reports signal 9', 'public WaitResult.signal decoding'),
+                ('B', 'a later terminal.wait reports ended true', 'public terminal.wait result decoding'),
+                ('B', 'a later terminal.wait reports reason `exit`', 'public terminal.wait result reason decoding'),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core.joinpath(*'crates/herdr-core/tests/keep.rs'.split("/"))
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace('471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b', source_sha256),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for classification, evidence, boundary in assertions:
+                    self.assertIn(f"[{classification}] {evidence}: {boundary}", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
+    def test_issue3_windows_remaining_assertions_are_source_bound_and_fail_closed(self):
+        import csv
+        import hashlib
+
+        decisions = {
+            'a_cmd_shim_gets_its_arguments_literally': (
+                ('C-reviewed', 'the .cmd shim prints the three arguments verbatim, ampersand and percent signs included', 'Core\'s Windows argv quoting for a .cmd shim (platform/windows_exec.rs precedent); the SDK only passes argv strings through'),
+                ('C-reviewed', 'no separate INJECTED command runs out of the argument text', 'the same Core argument-quoting boundary; Windows shell splitting is not an SDK rule'),
+            ),
+            'a_copied_disks_restart_environment_does_not_replace_the_new_machines': (
+                ('C-reviewed', '`server start` succeeds over a copied-disk restart environment', 'CLI server start process result'),
+                ('C-reviewed', 'the program run exits 0', 'CLI run exit status'),
+                ('C-reviewed', 'the terminal\'s HC_SESSION_VALUE is the new machine\'s, not the snapshot\'s', 'Core\'s machine_id and boot_id validation of a saved restart environment'),
+            ),
+            'a_core_started_from_cmd_keeps_its_environment_across_restart': (
+                ('C-reviewed', '`server start` from a cmd.exe wrapper succeeds', 'CLI server start process result'),
+                ('C-reviewed', '`server restart` from another caller succeeds', 'CLI restart process result'),
+                ('C-reviewed', 'the program run exits 0', 'CLI run exit status'),
+                ('C-reviewed', 'the new terminal sees saved-from-cmd', 'Core\'s saved-environment handoff, including cmd.exe\'s hidden drive entry (platform/windows_env.rs precedent)'),
+            ),
+            'a_core_that_would_die_at_ssh_logout_is_refused_not_started': (
+                ('C-reviewed', '`hc ls` fails under SSH_CONNECTION inside a kill-on-close job', 'Core\'s ssh startup policy and the CLI exit status'),
+                ('C-reviewed', 'the failure message mentions logging out or a desktop session', 'Core CLI error copy'),
+            ),
+            'a_failed_environment_handoff_still_restarts_the_core': (
+                ('C-reviewed', '`server restart` exits 0 when the environment handoff cannot be written', 'CLI restart process result'),
+                ('B', 'server.status reports a different core pid after the restart', 'public server.status result decoding of StatusResult.pid across a restart'),
+            ),
+            'a_lost_kept_terminal_shows_what_its_program_left_above_the_new_shell': (
+                ('B', 'terminal.read text shows left-on-screen, then the new shell banner, then after-2 in that order', 'public terminal.read result decoding of ReadResult.text; the screen restoration that produces the order is Core\'s'),
+                ('B', 'terminal.read text contains left-on-screen while the program runs', 'public terminal.read result decoding of ReadResult.text'),
+                ('B', 'terminal.get reports a new pid for the kept terminal after holder loss', 'public terminal.get result decoding of Terminal.pid after holder loss'),
+                ('B', 'terminal.read text contains after-2 once the replacement shell answers', 'public terminal.read result decoding of ReadResult.text'),
+            ),
+            'a_program_reporting_7501_has_a_status_and_send_wait_waits_for_its_turn': (
+                ('B', 'terminal.send --wait reports wait.status `done`', 'public terminal.send result decoding of SendResult.wait.status'),
+                ('B', 'the send\'s wait turn is 1', 'public terminal.send result decoding of SendResult.wait.turn'),
+                ('B', 'terminal.read text contains answer to: hi', 'public terminal.read result decoding of ReadResult.text'),
+                ('B', 'terminal.get reports status.state `idle` once the program\'s 7501 status arrives', 'public terminal.get result decoding of Terminal.status.state'),
+            ),
+            'a_shell_line_runs_in_cmd_quotes_and_all_and_no_program_is_powershell': (
+                ('B', 'run stdout contains "hi  there" with the quotes kept', 'terminal.run output as the SDK sees it'),
+                ('B', 'run reports exit code 3', 'terminal.run exit code'),
+                ('B', 'machine.exec stdout is exactly `"a  b"\\r\\n`', 'public machine.exec result decoding of ExecResult.stdout bytes'),
+                ('B', 'machine.exec stdout is `Windows_NT a^b C:\\dir\\ \\r\\n` under cmd\'s own rules', 'public machine.exec result decoding of ExecResult.stdout bytes'),
+                ('B', 'terminal.run result argv[0] is powershell.exe or an absolute pwsh.exe that exists', 'public terminal.run result decoding of RunResult.argv for the default shell'),
+            ),
+            'a_terminal_started_from_inside_a_terminal_has_it_as_parent': (
+                ('B', 'terminal.get reports the spawning terminal\'s address as the new terminal\'s parent', 'public terminal.get result decoding of Terminal.parent'),
+            ),
+            'an_implicit_windows_start_uses_the_user_environment': (
+                ('C-reviewed', '`hc ls` succeeds, starting the core implicitly', 'CLI implicit-start process result'),
+                ('C-reviewed', 'the `hc exec` program exits 0', 'CLI exec exit status'),
+                ('C-reviewed', 'the program\'s environment has neither HC_PROCESS_ONLY nor HC_STALE_PATH', 'Core\'s Windows user-environment refresh for an implicitly started core (platform/windows_env.rs precedent)'),
+                ('C-reviewed', 'the program\'s environment carries HC_SESSION for its session', 'Core\'s session environment variables'),
+            ),
+            'an_ssh_client_uses_an_existing_core_instead_of_starting_another': (
+                ('C-reviewed', '`hc ls` succeeds when SSH_CONNECTION is set and a core already runs', 'Core\'s ssh startup policy and the CLI process result'),
+                ('C-reviewed', 'server.status reports the core that was already running', 'Core\'s ssh-client reuse policy; StatusResult.pid is only the observable'),
+            ),
+            'configured_shell_uses_argv_and_is_read_live_for_new_and_recovered_terminals': (
+                ('C-reviewed', 'a terminal run with an explicit argv shows no output from the configured shell', 'Core\'s shell-config precedence; the SDK passes argv and decodes terminal.read text, neither altered here'),
+                ('C-reviewed', '`run --bg` fails with an empty shell array and with a missing shell', 'CLI run exit status for a bad shell configuration'),
+                ('B', 'the failure kind is `config` for an empty shell array and `spawn_failed` for a missing shell', 'public terminal.run error decoding; both `config` and `spawn_failed` are declared terminal.run error kinds'),
+            ),
+            'exec_returns_exact_bytes_and_ends_what_it_started_at_its_timeout': (
+                ('B', 'machine.exec stdout bytes are exactly `a\\tb\\r\\n` (`hc exec` prints the program bytes)', 'public machine.exec result decoding of `ExecResult.stdout` bytes; the CLI exit status asserted in the same statement is CLI process behavior'),
+                ('C-reviewed', 'the CLI reports the timeout as process exit status 124; the partial output is ignored and not asserted', 'CLI-synthesized timeout status; the test never reads `ExecResult.timed_out` or `code`, and the discarded output is not an assertion (exec.rs precedent keeps 124 out of the RPC contract)'),
+                ('C-reviewed', 'the powershell grandchild that exec started is gone at the timeout', 'Core process-tree cleanup at timeout; Windows process lifetime, not an SDK guarantee'),
+                ('C-reviewed', 'the CLI exits with the program own status 3', 'CLI process exit status, not an ExecResult field'),
+            ),
+            'explicit_start_is_allowed_even_from_an_ssh_client': (
+                ('C-reviewed', '`hc server start` succeeds with SSH_CLIENT set', 'Core\'s explicit-start policy and the CLI process result'),
+            ),
+            'fresh_restart_uses_the_callers_environment_and_keeps_running_programs': (
+                ('C-reviewed', '`server start` succeeds with a dirty NO_COLOR and HC_SESSION_VALUE', 'CLI server start process result'),
+                ('C-reviewed', '`server restart --fresh` succeeds', 'CLI restart process result'),
+                ('B', 'terminal.get reports the same pid for the running terminal after a fresh restart', 'public terminal.get result decoding of Terminal.pid across a restart; the SDK must preserve this identity'),
+                ('C-reviewed', 'the new program run exits 0', 'CLI run exit status'),
+                ('C-reviewed', 'the new terminal\'s program sees `ENV:|fresh`', 'Core\'s caller-environment handoff on a fresh restart (platform/windows_env.rs precedent)'),
+            ),
+            'implicit_ssh_start_reports_desktop_conflict_or_starts_headless': (
+                ('C-reviewed', 'server.status reports a numeric pid after a headless implicit start', 'Core\'s headless startup policy for an ssh-client start; only pid presence is asserted'),
+                ('C-reviewed', 'the refusal error message names a desktop session', 'Core CLI error copy for the ssh start policy'),
+                ('C-reviewed', 'the refusal hint names opening Herdr on that Windows machine', 'Core CLI hint copy'),
+                ('C-reviewed', 'server.status fails after the refused start, so no core was left', 'Core startup policy plus CLI exit status'),
+            ),
+            'interrupt_is_ctrl_c_the_program_takes': (
+                ('C-reviewed', 'the ping program ends after terminal.interrupt', 'Core\'s Windows console Ctrl+C delivery to a program started from a Ctrl+C-ignoring context; the outcome field is not asserted'),
+            ),
+            'kill_ends_what_the_program_started_too': (
+                ('C-reviewed', 'the powershell grandchild pid is alive before the kill', 'Windows tasklist fixture check of a program Core started'),
+                ('C-reviewed', 'terminal.kill ends the grandchild the program started', 'Core\'s job-object kill of the whole process tree on Windows'),
+            ),
+            'new_terminals_refresh_windows_settings_without_losing_runtime_variables': (
+                ('C-reviewed', '`hc server start` succeeds with a stale PATH entry and a process-only variable', 'CLI server start process result'),
+                ('C-reviewed', 'the program run exits 0', 'CLI run exit status for one program'),
+                ('C-reviewed', 'the new terminal\'s PATH no longer contains HC_STALE_PATH', 'Core\'s Windows registry refresh of the user environment (platform/windows_env.rs precedent)'),
+                ('C-reviewed', 'the process-only variable reaches the new terminal', 'Core\'s Windows process-environment construction'),
+                ('C-reviewed', 'the new terminal\'s environment carries HC_SESSION for its session', 'Core\'s session environment variables; the SDK selects no variable name'),
+            ),
+            'only_this_account_may_open_the_cores_pipe': (
+                ('C-reviewed', 'reading the named pipe\'s security info succeeds', 'Windows Named Pipe ACL read through Win32; the SDK ships no pipe transport adapter'),
+                ('C-reviewed', 'the pipe DACL converts to SDDL text', 'the same Windows security-descriptor fixture'),
+                ('C-reviewed', 'the DACL grants SYSTEM and exactly one account', 'Core\'s Named Pipe ACL construction on Windows'),
+                ('C-reviewed', 'the granted account is not one of the well-known groups WD, AN, BA, BU, AU or IU', 'the same Core pipe ACL policy'),
+            ),
+            'pipe_shutdown_wakes_reads_even_when_none_was_pending': (
+                ('C-reviewed', 'a byte written before the shutdown arrives intact', 'Core\'s platform Named Pipe read and write helpers; the test calls platform::listen and platform::connect directly, not the wire'),
+                ('C-reviewed', 'after the client half-closes, a pending read returns 0 within two seconds', 'Core platform pipe shutdown semantics on Windows'),
+            ),
+            'planned_restarts_preserve_the_environment_for_new_terminals': (
+                ('C-reviewed', '`server start` from the installed exe succeeds', 'CLI server start process result'),
+                ('C-reviewed', '`server restart` and `update --from` both succeed', 'CLI restart and update process results'),
+                ('B', 'server.status reports a different core pid after each restart path', 'public server.status result decoding of StatusResult.pid across restart and update'),
+                ('C-reviewed', 'the new terminal\'s program exits 0', 'CLI run exit status'),
+                ('C-reviewed', 'the new terminal\'s program sees the original saved environment', 'Core\'s saved-environment handoff; updater-only variables are filtered'),
+                ('C-reviewed', '`server start` after a stop succeeds', 'CLI server start process result'),
+                ('C-reviewed', 'a fresh start gives the new terminal the caller\'s NO_COLOR', 'Core\'s caller-environment handoff on a fresh start (platform/windows_env.rs precedent)'),
+                ('C-reviewed', '`server restart` succeeds', 'CLI restart process result'),
+                ('C-reviewed', 'an intentional NO_COLOR survives a restart', 'Core\'s saved-environment filtering policy'),
+            ),
+            'programs_get_the_cores_answers_to_their_questions': (
+                ('C-reviewed', 'the ConPTY fixture conpty.dll exists next to the test binary', 'test fixture presence for Core\'s ConPTY backend (scripts/fetch-conpty.ps1)'),
+                ('C-reviewed', 'the program\'s output shows the answer it read, `GOT:ESC]7501;?:states=`', 'Core answers a program\'s OSC 7501 query through ConPTY; the bytes are program output, not an RPC field the SDK decodes'),
+            ),
+            'registry_changes_after_start_are_seen_by_each_new_terminal': (
+                ('C-reviewed', 'the PowerShell fixture writes and deletes the registry value successfully', 'test fixture registry write reached through the assert inside the local `set` helper; not an SDK operation'),
+                ('C-reviewed', 'the new terminal\'s program exits 0', 'CLI run exit status'),
+                ('C-reviewed', 'the new terminal sees the value with SystemRoot expanded', 'Core\'s Windows registry refresh and REG_EXPAND_SZ expansion (platform/windows_env.rs precedent)'),
+                ('C-reviewed', 'the value carries no literal %SystemRoot%', 'the same Core registry-expansion policy'),
+            ),
+            'restart_and_a_core_crash_keep_terminals_and_stop_leaves_nothing': (
+                ('B', 'terminal.get reports state live after a planned restart', 'public terminal.get result decoding of Terminal.state across a restart'),
+                ('B', 'server.status reports the same holder pid after the core was killed', 'public server.status result decoding of StatusResult.holder across a core crash'),
+                ('B', 'terminal.get still reports state live after the core crash', 'public terminal.get result decoding of Terminal.state across a crash'),
+                ('C-reviewed', 'no program, holder or core process survives `server stop`', 'Core process lifetime on Windows; the SDK owns no process cleanup'),
+            ),
+            'resume_helper_checks_the_account_profile_and_keeps_the_pane_environment': (
+                ('C-reviewed', 'the `hc __resume` helper exits successfully for a pane launch record', 'Core\'s private `__resume` CLI helper exit status; no OpenRPC method, frame, event or byte stream is involved (platform/windows_resume.rs precedent)'),
+                ('C-reviewed', 'the resumed cmd.exe prints the launch record\'s USERPROFILE override, not the account default', 'Core resume-helper environment construction for the pane program; the SDK publishes no resume contract to cover'),
+            ),
+            'send_types_a_line_into_a_program_waiting_for_one': (
+                ('B', 'terminal.wait reports reason `exit` for the terminal', 'public terminal.wait result decoding of WaitResult.reason'),
+                ('B', 'terminal.read text contains the answer got-bob', 'public terminal.read result decoding of ReadResult.text after terminal.send'),
+            ),
+            'sessions_select_distinct_pipes_even_with_the_same_state_home': (
+                ('C-reviewed', '`hc server start` exits successfully for a session name', 'CLI server start process result, not a value the SDK decodes'),
+                ('C-reviewed', 'two session names under one state home start cores with different pids', 'Windows Named Pipe naming per HC_SESSION; the pid is only the observable and the SDK chooses no pipe name'),
+                ('C-reviewed', 'starting the same session again reports the first core\'s pid', 'same-session endpoint resolution and start idempotence in Core; StatusResult.pid is only the observable'),
+            ),
+            'ssh_auth_failure_points_to_keys_instead_of_repeating_login': (
+                ('C-reviewed', '`hc machine add` reports error kind `needs_login` for a publickey failure', 'the pinned schema declares no needs_login error for machine.add; this kind is Core\'s CLI ssh-auth classification, not a typed SDK error'),
+                ('C-reviewed', 'the error hint mentions keys or an agent and not `hc machine add`', 'Core CLI hint wording, a presentation rule outside the RPC contract'),
+            ),
+            'ssh_reaches_the_host_without_a_control_socket': (
+                ('C-reviewed', '`hc machine add ssh://host:port` reaches the host over ssh', 'Core\'s ssh invocation for machine add; the listener, the target URL and the fake ssh environment are Core transport fixtures'),
+            ),
+            'ssh_transport_has_no_console_and_keeps_its_pipes': (
+                ('C-reviewed', 'the ssh-transported program\'s hello error kind `probe` reaches machine.add', 'the probe\'s own error passed through machine.add; the pinned schema declares no such kind for machine.add'),
+                ('C-reviewed', 'the ssh-transported program runs with no console window', 'Windows console attachment for Core\'s ssh child process (CreateProcess console and pipe setup)'),
+            ),
+            'status_does_not_start_a_core': (
+                ('C-reviewed', '`hc server status` fails when no core runs', 'CLI server status process result'),
+                ('C-reviewed', 'the failure names `hc server start`', 'CLI hint copy'),
+                ('C-reviewed', 'no runtime state directory is created', 'Core filesystem side effect of a status query'),
+            ),
+            'the_exe_needs_no_visual_cpp_runtime_installed': (
+                ('C-reviewed', 'herdr-core.exe contains none of the vcruntime140, msvcp140 or api-ms-win-crt- strings', 'release packaging and MSVC runtime linkage (docs/spec/release.md); not an SDK API'),
+            ),
+            'the_folder_a_shell_moves_to_is_seen_and_a_lost_kept_shell_returns_there': (
+                ('B', 'terminal.get reports the kept shell\'s cwd as the folder it moved to after holder-loss replacement', 'public terminal.get result decoding of Terminal.cwd'),
+                ('B', 'terminal.get foreground.cwd reports the folder the cmd.exe shell changed to', 'public terminal.get result decoding of Terminal.foreground.cwd'),
+                ('B', 'terminal.get foreground.cwd reports the folder the kept shell changed to', 'public terminal.get result decoding of Terminal.foreground.cwd'),
+                ('B', 'the kept shell is live with a new pid after the holder is killed', 'public terminal.get result decoding of Terminal.state and Terminal.pid after holder loss'),
+            ),
+            'update_swaps_the_whole_release_while_its_terminals_run': (
+                ('C-reviewed', '`hc update --from` exits successfully', 'Core CLI updater process result, not an RPC result'),
+                ('C-reviewed', 'files that are not hc\'s survive the update', 'Core updater file-ownership scope (installer behaviour)'),
+                ('C-reviewed', 'a previous update\'s .old-<build> leftover is removed', 'Core updater leftover-cleanup policy'),
+                ('C-reviewed', 'herdr-core.exe is replaced with the new build', 'Core updater exe-swap mechanics'),
+                ('C-reviewed', 'the hard-linked hc.exe follows the swapped exe', 'Core updater hard-link handling'),
+                ('B', 'terminal.get reports state live for a terminal that ran through the update', 'public terminal.get result decoding of Terminal.state across an update (tests/upgrade.rs precedent)'),
+            ),
+            'via_runs_without_a_console_and_passes_the_remote_line_whole': (
+                ('C-reviewed', '`hc machine add --via` surfaces the via probe\'s hello error kind `probe`', 'the kind is the remote probe\'s own error passed through machine.add; the pinned schema declares only invalid_params, name_taken, already_added, unreachable, hc_missing and incompatible for machine.add'),
+                ('C-reviewed', 'the via command runs with no console window (GetConsoleWindow is 0)', 'Windows CreateProcess console and pipe setup inside Core\'s via launcher (platform/windows_exec.rs precedent)'),
+                ('C-reviewed', 'the remote line reaches the probe as one argument, from `sh -c \'p=$(command -v herdr-core)` to `exec "$p" connect\'`', 'Core\'s Windows via command-line construction; the SDK owns local and SSH startup of hc connect, not this argv string'),
+            ),
+            'what_a_shell_runs_is_in_front_until_it_ends': (
+                ('B', 'terminal.interrupt reports outcome `stopped`', 'public terminal.interrupt result decoding of InterruptResult.outcome'),
+                ('B', 'terminal.get foreground.name reports cmd.exe as the shell starts', 'public terminal.get result decoding of Terminal.foreground.name'),
+                ('B', 'terminal.get foreground.name reports ping.exe while the shell runs it', 'public terminal.get result decoding of Terminal.foreground.name'),
+                ('B', 'terminal.get foreground.name is cmd.exe again after the interrupt', 'public terminal.get result decoding of Terminal.foreground.name'),
+            ),
+        }
+        names = tuple(decisions)
+        source_text = "\n".join(f"#[test] fn {name}() {{}}" for name in names) + "\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core.joinpath(*'crates/herdr-core/tests/windows.rs'.split("/"))
+            source.parent.mkdir(parents=True)
+            source.write_text(source_text, encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(
+                GENERATOR.read_text(encoding="utf-8").replace('42c458cefd3280c588a5626f3eaeb4bbd083eb298010774c2a66ee11ea83a4d8', source_sha256),
+                encoding="utf-8",
+            )
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return {row["function"]: row for row in csv.DictReader(manifest, delimiter="\t")}
+
+            rows = generate()
+            for name, assertions in decisions.items():
+                row = rows[name]
+                self.assertEqual(row["file_sha256"], source_sha256, name)
+                self.assertEqual(row["class"], "B" if any(item[0] == "B" for item in assertions) else "C-reviewed", name)
+                self.assertIn("Pinned d21484342a1431b018f41e753b328ad049983649", row["exclusion_or_action_reason"], name)
+                self.assertIn("bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8", row["exclusion_or_action_reason"], name)
+                for classification, evidence, boundary in assertions:
+                    self.assertIn(f"[{classification}] {evidence}: {boundary}", row["exclusion_or_action_reason"], name)
+
+            source.write_text(source_text + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-unreviewed", name)
+                self.assertIn("source SHA-256 changed", rows[name]["exclusion_or_action_reason"], name)
 
 if __name__ == "__main__":
     unittest.main()
