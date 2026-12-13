@@ -90,7 +90,7 @@ private fun describeRpc(kclass: KClass<*>): DeclaredRpc {
 
 private fun KType.isHerdrSession(): Boolean = (classifier as? KClass<*>)?.qualifiedName == HERDR_SESSION
 
-private fun KType.render(): String {
+internal fun KType.render(): String {
     val base =
         when (val classifier = classifier) {
             is KClass<*> -> classifier.simpleName ?: classifier.qualifiedName ?: classifier.toString()

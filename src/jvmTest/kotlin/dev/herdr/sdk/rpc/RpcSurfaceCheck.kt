@@ -426,7 +426,7 @@ private fun expectedParam(
     return ExpectedParam(kotlinName, expectedParamType(schema, "$name.$wireName", required), required)
 }
 
-private fun expectedParamType(
+internal fun expectedParamType(
     schema: JsonObject,
     location: String,
     required: Boolean,
