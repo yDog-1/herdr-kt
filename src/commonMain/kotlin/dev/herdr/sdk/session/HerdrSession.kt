@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -466,6 +467,7 @@ public class HerdrSession private constructor(
             FrameKind.CLOSE -> deliverStreamClose(frame)
 
             // CREDIT, FOCUS, FACTS and AUTOMATIC_INPUT travel viewer to Core, never toward a client.
+            // An unknown kind is ignored, as the pinned Core ignores one from a viewer.
             else -> Unit
         }
     }
@@ -528,9 +530,22 @@ public class HerdrSession private constructor(
                         this,
                         limits.requestTimeoutMillis,
                         limits.maxBufferedStreamBytes,
+                        automaticInput = method == ATTACH_METHOD && confirmsAutomaticInput(reply),
                     )
             )
     }
+
+    /**
+     * The pinned rule needs both confirmations before kind 6 may be sent: a `hello.features` entry
+     * and a `terminal.attach` reply of `automatic_input: true`. Anything else means the legacy DATA
+     * path, which every Core accepts, because an old Core ignores an unknown local frame kind.
+     */
+    private fun confirmsAutomaticInput(reply: JsonObject): Boolean =
+        helloListsFeature(AUTOMATIC_INPUT_FEATURE) &&
+            (reply["automatic_input"] as? JsonPrimitive)?.booleanOrNull == true
+
+    private fun helloListsFeature(feature: String): Boolean =
+        (hello["features"] as? JsonArray)?.any { (it as? JsonPrimitive)?.content == feature } == true
 
     @Suppress("SwallowedException")
     private fun parseCloseReason(payload: ByteArray): ChannelCloseReason? {
@@ -843,6 +858,7 @@ public class HerdrSession private constructor(
 
         private const val ATTACH_METHOD = "terminal.attach"
         private const val EVENTS_SUBSCRIBE_METHOD = "events.subscribe"
+        private const val AUTOMATIC_INPUT_FEATURE = "automatic_input"
 
         /** Pinned methods whose reply names a logical channel the session then routes. */
         internal val STREAM_METHODS: Map<String, ChannelPolicy> =

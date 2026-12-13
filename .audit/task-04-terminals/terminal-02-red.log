@@ -1,0 +1,40 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals' is dirty
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+
+> Task :compileTestKotlinJvm FAILED
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt:43:24 Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt:59:24 Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt:73:28 Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt:104:24 Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt:105:24 Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+e: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt:142:60 Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestKotlinJvm' (registered in build file 'build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Kotlin compiler: UNRESOLVED_REFERENCE
+       Kotlin compiler error
+         Unresolved reference 'writeAutomaticInput' on receiver of type 'ChannelStream'.
+         Location: /home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-04-terminals/src/jvmTest/kotlin/dev/herdr/sdk/session/TerminalAutomaticInputTest.kt line 43
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 3s
+4 actionable tasks: 4 executed

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="TerminalCoreInteropTest[jvm]" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-13T18:28:45.894Z" hostname="nixos" time="0.281">
+  <properties/>
+  <testcase name="displayFactsAnswerTheProgramsDisplayQueries[jvm]" classname="dev.herdr.sdk.session.TerminalCoreInteropTest" time="0.168"/>
+  <testcase name="attachesPaintsTypesAndDetachesOnThePinnedCore[jvm]" classname="dev.herdr.sdk.session.TerminalCoreInteropTest" time="0.04"/>
+  <testcase name="resizesTheGridAndTellsAnOptedInObserverFirst[jvm]" classname="dev.herdr.sdk.session.TerminalCoreInteropTest" time="0.037"/>
+  <testcase name="focusTakesSizeControlAndReachesTheProgram[jvm]" classname="dev.herdr.sdk.session.TerminalCoreInteropTest" time="0.033"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,26 @@
+=== always-tag ===
+always-tag exit 1
+> Task :jvmTest FAILED
+TerminalAutomaticInputTest[jvm] > fallsBackToDataWhenHelloDoesNotAdvertiseTheFeature[jvm] FAILED
+TerminalAutomaticInputTest[jvm] > fallsBackToDataWhenTheAttachReplyDoesNotConfirm[jvm] FAILED
+
+=== never-tag ===
+never-tag exit 1
+> Task :jvmTest FAILED
+TerminalAutomaticInputTest[jvm] > sendsAutomaticInputAsKindSixWhenHelloAndAttachConfirm[jvm] FAILED
+TerminalAutomaticInputTest[jvm] > forwardsDuplicateAutomaticBytesUnchanged[jvm] FAILED
+
+=== skip-hello-check ===
+skip-hello-check exit 1
+> Task :jvmTest FAILED
+TerminalAutomaticInputTest[jvm] > fallsBackToDataWhenHelloDoesNotAdvertiseTheFeature[jvm] FAILED
+
+=== ignore-attach-confirmation ===
+ignore-attach-confirmation exit 1
+> Task :jvmTest FAILED
+TerminalAutomaticInputTest[jvm] > fallsBackToDataWhenTheAttachReplyDoesNotConfirm[jvm] FAILED
+
+=== dedupe-replies ===
+dedupe-replies exit 1
+> Task :jvmTest FAILED
+TerminalAutomaticInputTest[jvm] > forwardsDuplicateAutomaticBytesUnchanged[jvm] FAILED

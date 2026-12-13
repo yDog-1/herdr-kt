@@ -77,6 +77,11 @@ class TerminalCoreInteropTest {
                     viewer.resizeNotifications,
                     "an active viewer sizes the terminal itself, so Core confirms no grid announcements",
                 )
+                val viewerStream = assertNotNull(session.stream(viewer.channel))
+                // Read the program's marker before the observer attaches. Output that arrived while no
+                // observer watched is then in the paint instead of racing it as live DATA, which made
+                // the RESIZE-before-repaint assertion below fail on a slower run.
+                viewerStream.readTextUntil("|ready|")
                 val observer =
                     TerminalAttachRpc.attach(
                         session,
@@ -93,8 +98,6 @@ class TerminalCoreInteropTest {
                 assertEquals(24u.toUShort(), initialGrid.rows)
                 assertIs<ChannelEvent.Data>(observerStream.nextEvent(), "the first paint follows the grid")
 
-                val viewerStream = assertNotNull(session.stream(viewer.channel))
-                viewerStream.readTextUntil("|ready|")
                 viewerStream.resize(100u.toUShort(), 40u.toUShort())
                 val resized = TerminalGetRpc.get(session, terminal = address)
                 assertEquals(100u.toUShort(), resized.cols, "a viewer RESIZE changes the terminal's grid")

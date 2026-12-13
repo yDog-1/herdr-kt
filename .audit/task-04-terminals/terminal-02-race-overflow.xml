@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ChannelRoutingTest[jvm]" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-13T18:26:32.316Z" hostname="nixos" time="0.128">
+  <properties/>
+  <testcase name="endsAStreamThatOutgrowsItsBuffer[jvm]" classname="dev.herdr.sdk.session.ChannelRoutingTest" time="0.126">
+    <failure message="dev.herdr.sdk.session.SessionException: Channel 1 exceeded its 4-byte buffer" type="dev.herdr.sdk.session.SessionException">dev.herdr.sdk.session.SessionException: Channel 1 exceeded its 4-byte buffer
+	at dev.herdr.sdk.session.ChannelStream.deliverData$herdr_kt(ChannelStream.kt:289)
+	at dev.herdr.sdk.session.HerdrSession.deliverStreamData(HerdrSession.kt:479)
+	at dev.herdr.sdk.session.HerdrSession.routeFrame(HerdrSession.kt:463)
+	at dev.herdr.sdk.session.HerdrSession.consumeFrames(HerdrSession.kt:452)
+	at dev.herdr.sdk.session.HerdrSession.consumeBytes(HerdrSession.kt:431)
+	at dev.herdr.sdk.session.HerdrSession.receiveLoop(HerdrSession.kt:412)
+	at dev.herdr.sdk.session.HerdrSession.access$receiveLoop(HerdrSession.kt:96)
+	at dev.herdr.sdk.session.HerdrSession$receiveLoop$1.invokeSuspend(HerdrSession.kt)
+	at _COROUTINE._BOUNDARY._(CoroutineDebugging.kt:42)
+	at dev.herdr.sdk.session.ChannelRoutingTest$endsAStreamThatOutgrowsItsBuffer$1.invokeSuspend(ChannelRoutingTest.kt:313)
+Caused by: dev.herdr.sdk.session.SessionException: Channel 1 exceeded its 4-byte buffer
+	at dev.herdr.sdk.session.ChannelStream.deliverData$herdr_kt(ChannelStream.kt:289)
+	at dev.herdr.sdk.session.HerdrSession.deliverStreamData(HerdrSession.kt:479)
+	at dev.herdr.sdk.session.HerdrSession.routeFrame(HerdrSession.kt:463)
+	at dev.herdr.sdk.session.HerdrSession.consumeFrames(HerdrSession.kt:452)
+	at dev.herdr.sdk.session.HerdrSession.consumeBytes(HerdrSession.kt:431)
+	at dev.herdr.sdk.session.HerdrSession.receiveLoop(HerdrSession.kt:412)
+	at dev.herdr.sdk.session.HerdrSession.access$receiveLoop(HerdrSession.kt:96)
+	at dev.herdr.sdk.session.HerdrSession$receiveLoop$1.invokeSuspend(HerdrSession.kt)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:829)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

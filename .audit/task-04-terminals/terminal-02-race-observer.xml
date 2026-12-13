@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="TerminalCoreInteropTest[jvm]" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-13T18:27:37.290Z" hostname="nixos" time="0.237">
+  <properties/>
+  <testcase name="resizesTheGridAndTellsAnOptedInObserverFirst[jvm]" classname="dev.herdr.sdk.session.TerminalCoreInteropTest" time="0.234"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

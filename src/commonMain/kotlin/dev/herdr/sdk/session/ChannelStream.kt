@@ -23,6 +23,7 @@ internal object FrameKind {
     const val RESIZE: Int = 3
     const val FOCUS: Int = 4
     const val FACTS: Int = 5
+    const val AUTOMATIC_INPUT: Int = 6
 }
 
 /** One event of a logical channel stream. */
@@ -84,6 +85,7 @@ public class ChannelStream internal constructor(
     private val session: HerdrSession,
     private val closeTimeoutMillis: Long,
     private val maxBufferedBytes: Int,
+    private val automaticInput: Boolean,
 ) {
     private val lock = Mutex()
     private val queued = ArrayDeque<ChannelEvent>()
@@ -145,9 +147,32 @@ public class ChannelStream internal constructor(
     internal val bufferedByteCount: Int
         get() = bufferedBytes
 
-    /** Sends raw bytes as DATA on this channel, as terminal input or another stream's payload. */
+    /**
+     * Sends raw bytes as DATA on this channel, as human terminal input or another stream's payload.
+     * A person's keys count as activity: Core gives this viewer size and display ownership, resets
+     * the quiet period before an agent may type, and forwards the bytes to the program.
+     */
     public suspend fun write(bytes: ByteArray) {
         sendFrame(FrameKind.DATA, bytes)
+    }
+
+    /**
+     * Sends bytes a terminal engine generated in answer to the program, such as a DA, color, cell
+     * size, in-band resize (mode 2048), kitty graphics, or XTGETTCAP reply. These are not a person's
+     * keys: Core forwards them to the program unchanged, duplicates from several viewers included,
+     * without touching size or display ownership and without resetting the quiet period. The SDK
+     * neither inspects nor deduplicates them, and it does not wait for a whole sequence: arbitrary
+     * splits are valid.
+     *
+     * Sent as AUTOMATIC_INPUT only on an attach stream whose `hello.features` advertised
+     * `automatic_input` and whose attach reply confirmed `automatic_input: true`. Any other stream
+     * sends DATA, the legacy behavior every Core accepts, because an older Core ignores a kind-6
+     * frame and loses the reply. Core drops automatic input from an observing viewer, so a reply
+     * sent on an `observe` stream never reaches the program. Like [write], it fails with
+     * [SessionException] once the channel has ended.
+     */
+    public suspend fun writeAutomaticInput(bytes: ByteArray) {
+        sendFrame(if (automaticInput) FrameKind.AUTOMATIC_INPUT else FrameKind.DATA, bytes)
     }
 
     /**

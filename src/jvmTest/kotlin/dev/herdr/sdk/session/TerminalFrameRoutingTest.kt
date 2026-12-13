@@ -25,6 +25,8 @@ private const val CLOSE_KIND = 2
 private const val RESIZE_KIND = 3
 private const val FOCUS_KIND = 4
 private const val FACTS_KIND = 5
+private const val AUTOMATIC_INPUT_KIND = 6
+private const val UNKNOWN_KIND = 99
 
 /**
  * TERMINAL-01 frame routing: RESIZE reaches the attach stream in wire order, a viewer sends
@@ -347,6 +349,42 @@ class TerminalFrameRoutingTest {
                         .getValue("pid")
                         .jsonPrimitive.content
                         .toInt(),
+                )
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun ignoresViewerToCoreKindsOnAStreamChannel(): Unit =
+        runBlocking {
+            val transport =
+                ScriptedTransport { request, _ ->
+                    when (request.methodName()) {
+                        "hello" -> {
+                            plainResult(request.requestId(), helloResult(framed = true))
+                        }
+
+                        "terminal.attach" -> {
+                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
+                                streamFrame(1u, AUTOMATIC_INPUT_KIND, byteArrayOf(1, 2, 3)) +
+                                streamFrame(1u, UNKNOWN_KIND, byteArrayOf(4)) +
+                                streamFrame(1u, DATA_KIND, "paint".encodeToByteArray())
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                session.call("terminal.attach", attachParams())
+                val stream = assertNotNull(session.stream(1u))
+                assertContentEquals(
+                    "paint".encodeToByteArray(),
+                    stream.nextData(),
+                    "an automatic-input frame or an unknown kind from Core is dropped, not routed",
                 )
             } finally {
                 session.close()

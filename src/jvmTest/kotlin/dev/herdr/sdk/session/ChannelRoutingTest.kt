@@ -300,6 +300,10 @@ class ChannelRoutingTest {
                                 streamFrame(1u, DATA_KIND, "def".encodeToByteArray())
                         }
 
+                        "server.status" -> {
+                            channelZeroResult(request.requestId(), """{"pid":7}""")
+                        }
+
                         else -> {
                             error("unexpected RPC $method")
                         }
@@ -309,10 +313,14 @@ class ChannelRoutingTest {
                 HerdrSession.connect(transport, framed = true, limits = SessionLimits(maxBufferedStreamBytes = 4))
             try {
                 session.call("terminal.attach", attachParams())
+                // A later reply on the same connection is routed only after the two DATA frames are,
+                // so waiting for it keeps this caller from draining the queue between them and makes
+                // the overflow, not the read order, decide the outcome.
+                session.call("server.status")
                 val stream = assertNotNull(session.stream(1u))
-                assertContentEquals("abc".encodeToByteArray(), stream.nextData(), "one frame is always accepted")
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("4-byte buffer"), messagesOf(failure))
+                assertEquals(3, stream.bufferedByteCount, "the accepted frame stays queued behind the failure")
             } finally {
                 session.close()
             }
