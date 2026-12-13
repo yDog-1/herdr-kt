@@ -298,7 +298,8 @@ class TerminalFrameRoutingTest {
                         }
 
                         "terminal.attach" -> {
-                            channelZeroResult(request.requestId(), ATTACH_RESULT)
+                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
+                                streamFrame(1u, RESIZE_KIND, byteArrayOf(0x50, 0x00, 0x18))
                         }
 
                         else -> {
@@ -308,11 +309,7 @@ class TerminalFrameRoutingTest {
                 }
             val session = HerdrSession.connect(transport, framed = true)
             try {
-                session.call("terminal.attach", attachParams())
-                val stream = assertNotNull(session.stream(1u))
-                transport.respond(streamFrame(1u, RESIZE_KIND, byteArrayOf(0x50, 0x00, 0x18)))
-                withTimeout(1_000) { transport.awaitClosed() }
-                val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
+                val failure = attachAndExpectSessionFailure(session, "resize of 3 bytes")
                 assertTrue(messagesOf(failure).contains("resize of 3 bytes"), messagesOf(failure))
             } finally {
                 session.close()
