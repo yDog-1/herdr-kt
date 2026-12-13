@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_recorded_assertion_hashes_match_the_pinned_manifest (test_generate.GenerateInventoryTests.test_recorded_assertion_hashes_match_the_pinned_manifest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.slVSs805ql/test_generate.py", line 200, in test_recorded_assertion_hashes_match_the_pinned_manifest
+    self.assertEqual(pinned[file], recorded_hash, key)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'eef2aa8d9e96c8e96b0bb682a66dfe4bbb793c2cd20056df3845b98e6185fee3' != '0000000000000000000000000000000000000000000000000000000000000000'
+- eef2aa8d9e96c8e96b0bb682a66dfe4bbb793c2cd20056df3845b98e6185fee3
++ 0000000000000000000000000000000000000000000000000000000000000000
+ : crates/herdr-core/tests/skill.rs::the_installable_stub_is_a_valid_skill
+
+----------------------------------------------------------------------
+Ran 1 test in 0.006s
+
+FAILED (failures=1)

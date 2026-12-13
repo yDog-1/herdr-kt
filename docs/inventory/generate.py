@@ -69,6 +69,142 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/tests/skill.rs::the_installable_stub_is_a_valid_skill': (
+            'eef2aa8d9e96c8e96b0bb682a66dfe4bbb793c2cd20056df3845b98e6185fee3',
+            [
+                ('C-reviewed', 'stub front matter and manual pointer', 'documentation stub content, not an SDK RPC or wire behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::calendar_and_reminder_descriptions_cover_macos_13_and_14': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'Info.plist usage descriptions', 'macOS bundle metadata in Core release packaging, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::mac_sign_uses_runtime_and_entitlements_even_for_ad_hoc_builds': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'ad-hoc signing command order and options', 'Core release signing script invocation, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::release_archive_binaries_verify_independently': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'archive extraction and independent signature verification', 'Core release archive layout and codesign results, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::production_signing_covers_both_release_targets': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'release workflow signing of both targets', 'Core release workflow text and signing script calls, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::advertised_personal_information_has_runtime_entitlements': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'entitlement plist keys', 'Core bundle entitlement metadata, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::notarization_requires_acceptance_before_gatekeeper_assessment': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'notarization acceptance gate', 'Core release notarization script control flow, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos_distribution.rs::gatekeeper_assessment_waits_for_a_fresh_ticket': (
+            '6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187',
+            [
+                ('C-reviewed', 'Gatekeeper ticket retry bound', 'Core release notarization retry count, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::executable_has_bound_core_identity_and_usage_descriptions': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'Mach-O embedded identity and usage strings', 'Core binary packaging and code identity, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::launchd_core_and_program_survive_the_launcher_and_leave_no_job': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'one-shot launchd job is removed', 'Core launchd registration detail, not SDK behavior'),
+                ('C-reviewed', 'core log file is owned by the caller', 'Core log path and ownership after the launchd handoff, not SDK behavior'),
+                ('C-reviewed', 'detached core and holder keep responsibility', 'Core process responsibility and coalition bookkeeping'),
+                ('C-reviewed', 'program survives restart and stops with the server', 'Core and OS process lifetime across restart, not an SDK guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::launchd_core_registers_the_host_shutdown_watch': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'host shutdown watch registration', 'Core launchd host shutdown integration, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::a_direct_serve_from_an_old_launcher_relaunches_before_taking_the_lock': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'old launcher fallback marker does not skip relaunch', 'Core launcher fallback and lock arbitration, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::launchd_preserves_environment_bytes_and_hard_file_limit_without_its_own_variables': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'environment bytes and descriptor limits inherited through launchd', 'Core launchd environment handoff and OS limits, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::resource_limits_survive_launchd_except_the_raised_nofile_soft_limit': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'resource limits inherited except the raised NOFILE soft limit', 'Core launchd descriptor-limit policy, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::serve_help_does_not_start_a_core_and_leading_global_options_still_escape': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'help prints usage and neither help nor invalid flags start a core', 'Core CLI help text and side-effect-free parsing, not SDK behavior'),
+                ('C-reviewed', 'leading global options still escape through launchd', 'Core launcher startup path and exit status, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::ssh_starts_directly_without_an_app_lifetime_warning': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'SSH sessions start directly rather than through launchd', 'Core startup path selection and diagnostic log, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::launchd_failure_logs_once_and_preserves_direct_start': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('C-reviewed', 'launchd failure logs once and starts directly', 'Core launchd fallback diagnostic text and count, not SDK behavior'),
+            ],
+        ),
+        'crates/herdr-core/tests/macos.rs::an_old_core_hands_over_to_an_independent_fixed_core': (
+            '7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e',
+            [
+                ('B', 'retained terminal stays `live` and receives input after an updater handover', 'public terminal.get state and terminal.send input across a Core update'),
+                ('C-reviewed', 'update replaces the installed binary and starts a fixed core', 'Core updater install mechanics, not an SDK operation'),
+                ('C-reviewed', 'new holder and terminals share the fixed core coalition', 'Core process coalition bookkeeping, not an SDK guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/ghosts.rs::a_lost_holder_takes_its_programs_with_it': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('B', 'terminal.get reports reason `holder_lost`', 'public Terminal.reason decoding after holder loss'),
+                ('C-reviewed', 'log records one unexpected lost holder', 'Core-private diagnostic log count and text'),
+                ('C-reviewed', 'leader and detached programs end', 'Core and OS process cleanup, not an SDK guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/ghosts.rs::a_stop_right_after_a_lost_holder_still_ends_its_programs': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('C-reviewed', 'public server.status holders becomes empty', 'Core holder-lifecycle invariant observed through a required RPC field, used to arrange the CLI stop'),
+                ('C-reviewed', 'leader and detached programs end before CLI stop returns', 'Core and OS process cleanup timing, not an SDK stop guarantee'),
+            ],
+        ),
+        'crates/herdr-core/tests/ghosts.rs::a_holder_dying_during_stop_still_has_its_programs_ended_before_stop_returns': (
+            '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
+            [
+                ('C-reviewed', 'CLI stop exits successfully', 'Core CLI process exit status, not an SDK RPC assertion'),
+                ('C-reviewed', 'detached program ends before CLI stop returns', 'Core and OS process cleanup timing, not an SDK stop guarantee'),
+            ],
+        ),
         'crates/herdr-core/tests/ghosts.rs::kill_wakes_stopped_foreground_job_after_foreground_poll': (
             '0a1d020d824c1a307dc00349eb701532ab2ca88122ce102e14d1d996b8a8b677',
             [

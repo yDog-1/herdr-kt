@@ -14,6 +14,15 @@ class GenerateInventoryTests(unittest.TestCase):
         import hashlib
 
         expected = {
+            "a_lost_holder_takes_its_programs_with_it": (
+                "B", ("[B] terminal.get reports reason `holder_lost`", "[C-reviewed] log records one unexpected lost holder", "[C-reviewed] leader and detached programs end")
+            ),
+            "a_stop_right_after_a_lost_holder_still_ends_its_programs": (
+                "C-reviewed", ("[C-reviewed] public server.status holders becomes empty", "[C-reviewed] leader and detached programs end before CLI stop returns")
+            ),
+            "a_holder_dying_during_stop_still_has_its_programs_ended_before_stop_returns": (
+                "C-reviewed", ("[C-reviewed] CLI stop exits successfully", "[C-reviewed] detached program ends before CLI stop returns")
+            ),
             "kill_wakes_stopped_foreground_job_after_foreground_poll": (
                 "C-reviewed", ("[C-reviewed] stopped foreground job ends after terminal kill",)
             ),
@@ -60,6 +69,135 @@ class GenerateInventoryTests(unittest.TestCase):
             for row in generate().values():
                 self.assertEqual(row["class"], "C-unreviewed")
                 self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+    def test_macos_and_skill_assertions_are_classified_and_source_bound(self):
+        import csv
+        import hashlib
+
+        expected = {
+            "crates/herdr-core/tests/skill.rs": {
+                "eef2aa8d9e96c8e96b0bb682a66dfe4bbb793c2cd20056df3845b98e6185fee3": {
+                    "the_installable_stub_is_a_valid_skill": (
+                        "C-reviewed", ("[C-reviewed] stub front matter and manual pointer",)
+                    ),
+                }
+            },
+            "crates/herdr-core/tests/macos_distribution.rs": {
+                "6f4fe8972eabed2a01036484dd0ba8b5d7f390a06fff2512611b1ce836c22187": {
+                    "calendar_and_reminder_descriptions_cover_macos_13_and_14": (
+                        "C-reviewed", ("[C-reviewed] Info.plist usage descriptions",)
+                    ),
+                    "mac_sign_uses_runtime_and_entitlements_even_for_ad_hoc_builds": (
+                        "C-reviewed", ("[C-reviewed] ad-hoc signing command order and options",)
+                    ),
+                    "release_archive_binaries_verify_independently": (
+                        "C-reviewed", ("[C-reviewed] archive extraction and independent signature verification",)
+                    ),
+                    "production_signing_covers_both_release_targets": (
+                        "C-reviewed", ("[C-reviewed] release workflow signing of both targets",)
+                    ),
+                    "advertised_personal_information_has_runtime_entitlements": (
+                        "C-reviewed", ("[C-reviewed] entitlement plist keys",)
+                    ),
+                    "notarization_requires_acceptance_before_gatekeeper_assessment": (
+                        "C-reviewed", ("[C-reviewed] notarization acceptance gate",)
+                    ),
+                    "gatekeeper_assessment_waits_for_a_fresh_ticket": (
+                        "C-reviewed", ("[C-reviewed] Gatekeeper ticket retry bound",)
+                    ),
+                }
+            },
+            "crates/herdr-core/tests/macos.rs": {
+                "7e2303efd62ce046c4c9e9b40fce4aed2c9ebb46dd7de1a5086ebb58d046f28e": {
+                    "executable_has_bound_core_identity_and_usage_descriptions": (
+                        "C-reviewed", ("[C-reviewed] Mach-O embedded identity and usage strings",)
+                    ),
+                    "launchd_core_and_program_survive_the_launcher_and_leave_no_job": (
+                        "C-reviewed", ("[C-reviewed] one-shot launchd job is removed", "[C-reviewed] core log file is owned by the caller", "[C-reviewed] detached core and holder keep responsibility", "[C-reviewed] program survives restart and stops with the server")
+                    ),
+                    "launchd_core_registers_the_host_shutdown_watch": (
+                        "C-reviewed", ("[C-reviewed] host shutdown watch registration",)
+                    ),
+                    "a_direct_serve_from_an_old_launcher_relaunches_before_taking_the_lock": (
+                        "C-reviewed", ("[C-reviewed] old launcher fallback marker does not skip relaunch",)
+                    ),
+                    "launchd_preserves_environment_bytes_and_hard_file_limit_without_its_own_variables": (
+                        "C-reviewed", ("[C-reviewed] environment bytes and descriptor limits inherited through launchd",)
+                    ),
+                    "resource_limits_survive_launchd_except_the_raised_nofile_soft_limit": (
+                        "C-reviewed", ("[C-reviewed] resource limits inherited except the raised NOFILE soft limit",)
+                    ),
+                    "serve_help_does_not_start_a_core_and_leading_global_options_still_escape": (
+                        "C-reviewed", ("[C-reviewed] help prints usage and neither help nor invalid flags start a core", "[C-reviewed] leading global options still escape through launchd")
+                    ),
+                    "ssh_starts_directly_without_an_app_lifetime_warning": (
+                        "C-reviewed", ("[C-reviewed] SSH sessions start directly rather than through launchd",)
+                    ),
+                    "launchd_failure_logs_once_and_preserves_direct_start": (
+                        "C-reviewed", ("[C-reviewed] launchd failure logs once and starts directly",)
+                    ),
+                    "an_old_core_hands_over_to_an_independent_fixed_core": (
+                        "B", ("[B] retained terminal stays `live` and receives input after an updater handover", "[C-reviewed] update replaces the installed binary and starts a fixed core", "[C-reviewed] new holder and terminals share the fixed core coalition")
+                    ),
+                }
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            generator_text = GENERATOR.read_text(encoding="utf-8")
+            for relative, cases in expected.items():
+                source = core / relative
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text(
+                    "\n".join(f"#[test] fn {name}() {{}}" for name in cases[next(iter(cases))]) + "\n",
+                    encoding="utf-8",
+                )
+                for pinned, names in cases.items():
+                    generator_text = generator_text.replace(pinned, hashlib.sha256(source.read_bytes()).hexdigest())
+            generator = root / "generate.py"
+            generator.write_text(generator_text, encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
+
+            rows = generate()
+            for relative, cases in expected.items():
+                for names in cases.values():
+                    for name, (classification, markers) in names.items():
+                        self.assertEqual(rows[name]["class"], classification, name)
+                        for marker in markers:
+                            self.assertIn(marker, rows[name]["exclusion_or_action_reason"], name)
+            for relative, cases in expected.items():
+                source = core / relative
+                source.write_text(source.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
+            for row in generate().values():
+                self.assertEqual(row["class"], "C-unreviewed")
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+    def test_recorded_assertion_hashes_match_the_pinned_manifest(self):
+        import csv
+        import re
+
+        manifest = pathlib.Path(__file__).with_name("official-tests.tsv")
+        with manifest.open(encoding="utf-8", newline="") as stream:
+            pinned = {}
+            for row in csv.DictReader(stream, delimiter="\t"):
+                pinned.setdefault(row["file"], row["file_sha256"])
+        recorded = re.findall(
+            r"'([^']+::[A-Za-z_][A-Za-z0-9_]*)':\s*\(\s*'([0-9a-f]{64})'",
+            GENERATOR.read_text(encoding="utf-8"),
+        )
+        self.assertGreater(len(recorded), 300)
+        for key, recorded_hash in recorded:
+            file = key.split("::", 1)[0]
+            self.assertIn(file, pinned, key)
+            self.assertEqual(pinned[file], recorded_hash, key)
 
     def test_installer_cases_are_source_bound_and_fail_closed(self):
         import csv

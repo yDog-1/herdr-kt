@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_ghost_survival_assertions_are_classified_and_source_bound (test_generate.GenerateInventoryTests.test_ghost_survival_assertions_are_classified_and_source_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-00-inventory/docs/inventory/test_generate.py", line 65, in test_ghost_survival_assertions_are_classified_and_source_bound
+    self.assertEqual(rows[name]["class"], classification, name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'C-unreviewed' != 'B'
+- C-unreviewed
++ B
+ : a_lost_holder_takes_its_programs_with_it
+
+----------------------------------------------------------------------
+Ran 1 test in 0.063s
+
+FAILED (failures=1)
