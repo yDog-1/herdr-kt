@@ -4924,5 +4924,58 @@ fn reads_give_whole_lines_from_an_offset_within_a_byte_cap() {
             self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
 
 
+    def test_windows_resume_command_is_classified_and_fails_closed(self):
+        import csv
+        import hashlib
+
+        name = "powershell_resume_quotes_both_paths_as_literals"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core = root / "core"
+            app = root / "app"
+            source = core / "crates" / "herdr-core" / "src" / "platform" / "windows_resume.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[cfg(windows)]\n#[test]\nfn {name}() {{}}\n", encoding="utf-8")
+            source_sha256 = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "4c15b4838aea8d5512b261d08e4e972096f28c07721efde44c810fc10311f48a",
+                source_sha256,
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src" / "hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                result = subprocess.run(
+                    [sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with output.open(encoding="utf-8", newline="") as manifest:
+                    return next(csv.DictReader(manifest, delimiter="\t"))
+
+            row = generate()
+            self.assertEqual(row["file_sha256"], source_sha256)
+            self.assertEqual(row["class"], "C-reviewed")
+            reason = row["exclusion_or_action_reason"]
+            for marker in (
+                "`pwsh.exe -NoExit -Command` argv prefix",
+                "exact `argv[3]` value after stripping `PROMPT_HOOK`",
+                "PowerShell `&` runs the executable at the helper path, passing private `__resume` and the state-file path as arguments",
+                "straight apostrophe in `C:\\O'Name\\hc.exe` and curly apostrophes in `C:\\‘folder’\\$x.json` are doubled",
+                "`$x` remains literal",
+                "Core-owned Windows kept-terminal recovery command construction",
+                "not SDK RPC, frame, or transport behavior",
+            ):
+                self.assertIn(marker, reason)
+            self.assertIn("d21484342a1431b018f41e753b328ad049983649", reason)
+
+            source.write_text(source.read_text(encoding="utf-8") + "#[test] fn changed_source() {}\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed")
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

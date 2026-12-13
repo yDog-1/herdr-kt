@@ -235,6 +235,11 @@ def classify(path, name, file_sha256):
         ),
     }
     audited_core_tests = {
+        'crates/herdr-core/src/platform/windows_resume.rs::powershell_resume_quotes_both_paths_as_literals': (
+            '4c15b4838aea8d5512b261d08e4e972096f28c07721efde44c810fc10311f48a',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/platform/windows_resume.rs: checks the `pwsh.exe -NoExit -Command` argv prefix and the exact `argv[3]` value after stripping `PROMPT_HOOK`. PowerShell `&` runs the executable at the helper path, passing private `__resume` and the state-file path as arguments; the straight apostrophe in `C:\\O\'Name\\hc.exe` and curly apostrophes in `C:\\‘folder’\\$x.json` are doubled in the PowerShell single-quoted literals, while `$x` remains literal. These assertions cover Core-owned Windows kept-terminal recovery command construction, not SDK RPC, frame, or transport behavior. Public terminal recovery and raw output handling remain separate SDK test targets (docs/spec/scope.md; issue #3).',
+        ),
         'crates/herdr-core/src/restart.rs::inherited_keys_that_cannot_be_unset_are_skipped': (
             '62798ce3b964189272e11294682ae8aaf17013395a58123331d80a9eb54ad1ff',
             'C-reviewed',
