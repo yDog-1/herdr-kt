@@ -11,14 +11,15 @@ On x86-64 Linux, ARM64 Linux, or Apple silicon macOS, enable Nix flakes and run:
 nix develop
 ```
 
-The shell provides JDK 17, Git, OpenSSH, pre-commit, nixfmt, and Statix. Nix
-pins these tools in [flake.lock](flake.lock). Use the Gradle Wrapper instead
+The shell provides JDK 17, Python 3 with PyYAML, Git, OpenSSH, pre-commit,
+nixfmt, and Statix. Nix pins these tools in [flake.lock](flake.lock). Use the Gradle Wrapper instead
 of installing Gradle or Kotlin globally. Gradle verifies its distribution
 checksum and resolves the Kotlin compiler, runtime, and quality plugins from
 the pinned versions in [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
-Without Nix, install a JDK 17 and point `JAVA_HOME` to it. Run the same
-Gradle commands. On Windows, use `gradlew.bat` instead of `./gradlew`.
+Without Nix, install JDK 17 and Python 3 with PyYAML, then point `JAVA_HOME`
+to the JDK. Run the same Gradle commands. On Windows, use `gradlew.bat` instead of
+`./gradlew`. If Python is named `python`, pass `-PrpcPython=python` to Gradle.
 
 ## JSONL codec limits
 
@@ -31,6 +32,24 @@ of that size. The pinned Core JSONL specification defines message boundaries but
 line-length limit, so this SDK default is a local resource policy, not an upstream
 protocol guarantee. The codec frames UTF-8 text and leaves JSON parsing
 to its caller.
+
+## RPC contract manifest
+
+Regenerate the schema-derived contract manifest after changing the pinned OpenRPC
+schema or its `upstream.lock` entry:
+
+```sh
+python3 scripts/rpc_codegen.py
+```
+
+If your Python 3 executable is named `python`, use `python` for this command.
+Pass `-PrpcPython=python` to Gradle checks that run the generator.
+
+`./gradlew check` runs the generator tests and verifies that
+`codegen/rpc-contracts.json` matches the pinned schema. The manifest preserves
+method, parameter, and result schema definitions for downstream generation. It
+is not itself a public typed RPC API; typed binding coverage remains open in the
+[phase 3 checklist](docs/progress/03-typed-rpc.md).
 
 ## Run the development checks
 

@@ -27,3 +27,19 @@ ktlint {
 tasks.named<dev.detekt.gradle.Detekt>("detekt") {
     setSource(fileTree("src") { include("**/*.kt") })
 }
+
+val rpcPython = providers.gradleProperty("rpcPython").orElse("python3")
+
+val rpcCodegenTest =
+    tasks.register<Exec>("rpcCodegenTest") {
+        commandLine(rpcPython.get(), "-m", "unittest", "scripts.test_rpc_codegen")
+    }
+
+val verifyRpcContracts =
+    tasks.register<Exec>("verifyRpcContracts") {
+        commandLine(rpcPython.get(), "scripts/rpc_codegen.py", "--check")
+    }
+
+tasks.named("check") {
+    dependsOn(rpcCodegenTest, verifyRpcContracts)
+}
