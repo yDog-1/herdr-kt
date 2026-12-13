@@ -1,15 +1,11 @@
 package dev.herdr.sdk.conformance
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -23,74 +19,48 @@ class PinnedCoreWireContractTest {
     @Test
     fun helloAndDiscoveryMatchThePinnedContract() {
         PinnedCoreFixture.start().use { core ->
-            core.connect()
+            val conn = core.connect()
 
-            val hello = core.callJson(1, "hello", "{}")
-            assertEquals(1, hello["id"]?.jsonPrimitive?.content?.toInt())
-            val helloResult = hello["result"]!!.jsonObject
-            assertEquals("0.1.23", helloResult["version"]!!.jsonPrimitive.content)
-            assertEquals(1, helloResult["generation"]!!.jsonPrimitive.content.toInt())
-            assertEquals("false", helloResult["framed"]!!.jsonPrimitive.content)
+            val hello = conn.callJson(1, "hello")
+            assertEquals(1, hello.intValue("id"))
+            val helloResult = hello.objectValue("result")!!
+            assertEquals("0.1.23", helloResult.textValue("version"))
+            assertEquals(1, helloResult.intValue("generation"))
+            assertEquals("false", helloResult.textValue("framed"))
+            assertEquals(32, helloResult.objectValue("core")!!.textValue("id")!!.length)
 
-            val discover = core.callJson(2, "rpc.discover", "{}")
-            val discovered = discover["result"]!!
-            assertEquals(committedSchema(), discovered)
+            val discover = conn.callJson(2, "rpc.discover")
+            val discovered = discover.objectValue("result")!!
+            assertEquals(CommittedSchema.document(), discovered)
 
-            val helloMethods = helloResult["methods"]!!.jsonArray.map { it.jsonPrimitive.content }
+            val helloMethods = helloResult.arrayValue("methods")!!.map { it.jsonPrimitive.content }
             val discoveredMethods =
-                discovered.jsonObject["methods"]!!
-                    .jsonArray
-                    .map { it.jsonObject["name"]!!.jsonPrimitive.content }
+                discovered.arrayValue("methods")!!.map { it.jsonObject.textValue("name")!! }
             assertEquals(discoveredMethods, helloMethods)
             assertTrue(
                 helloMethods.containsAll(listOf("hello", "server.status", "server.stop", "rpc.discover")),
                 "required methods missing from $helloMethods",
             )
+            discovered.arrayValue("methods")!!.forEach { declared ->
+                val method = declared.jsonObject
+                assertTrue(method.textValue("description")!!.isNotEmpty(), "missing description: $method")
+                assertNotNull(method.arrayValue("params"), "missing params: $method")
+                assertTrue(
+                    method.objectValue("result")!!.objectValue("schema") != null,
+                    "missing result schema: $method",
+                )
+            }
 
-            val unknown = core.callRaw("""{"jsonrpc":"2.0","id":3,"method":"no.such","params":{}}""")
+            val unknown = conn.callRaw("""{"jsonrpc":"2.0","id":3,"method":"no.such","params":{}}""")
             assertEquals(-32601, unknown.errorCode())
             assertEquals("unknown_method", unknown.errorKind())
 
-            val bad = core.callRaw("""{"jsonrpc":"2.0","id":4,"method":"hello","params":{"framed":"yes"}}""")
+            val bad = conn.callRaw("""{"jsonrpc":"2.0","id":4,"method":"hello","params":{"framed":"yes"}}""")
             assertEquals(-32602, bad.errorCode())
             assertEquals("invalid_params", bad.errorKind())
 
-            val parse = core.callRaw("not json")
+            val parse = conn.callRaw("not json")
             assertEquals(-32700, parse.errorCode())
         }
     }
-
-    private fun committedSchema(): JsonElement {
-        val path = repositoryRoot().resolve("schema/hc.openrpc.json")
-        assertTrue(Files.isRegularFile(path), "committed schema missing at $path")
-        return Json.parseToJsonElement(Files.readString(path))
-    }
-
-    private fun repositoryRoot(): Path {
-        var current: Path? = Path.of(System.getProperty("user.dir")).toAbsolutePath()
-        while (current != null) {
-            if (Files.isRegularFile(current.resolve("schema/hc.openrpc.json"))) {
-                return current
-            }
-            current = current.parent
-        }
-        error("schema/hc.openrpc.json not found above ${System.getProperty("user.dir")}")
-    }
-
-    private fun JsonObject.errorCode(): Int? =
-        this["error"]
-            ?.jsonObject
-            ?.get("code")
-            ?.jsonPrimitive
-            ?.content
-            ?.toInt()
-
-    private fun JsonObject.errorKind(): String? =
-        this["error"]
-            ?.jsonObject
-            ?.get("data")
-            ?.jsonObject
-            ?.get("kind")
-            ?.jsonPrimitive
-            ?.content
 }

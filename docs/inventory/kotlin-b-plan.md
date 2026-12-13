@@ -91,10 +91,13 @@ Files:
 - `src/jvmTest/kotlin/dev/herdr/sdk/conformance/PinnedCoreWireContractTest.kt`
 
 The fixture takes the binary path from `HERDR_CORE_BIN`. It creates a private temporary root with a
-unique `HC_SESSION`, isolated `HOME`, `XDG_RUNTIME_DIR`, `XDG_STATE_HOME`, and `XDG_CONFIG_HOME`, and
-a sanitized environment with `HC_TERMINAL_ID`, `HC_SOCKET`, and `SSH_*` removed. It starts
-`herdr-core connect`, writes one JSON line, reads one line with a deadline, and on close runs
-`herdr-core server stop` with the same session and verifies the daemon pid is gone.
+unique `test-*` `HC_SESSION`, isolated `HOME`, `XDG_RUNTIME_DIR`, `XDG_STATE_HOME`, and
+`XDG_CONFIG_HOME`, and a sanitized environment with `HC_TERMINAL_ID`, `HC_SOCKET`, and `SSH_*`
+removed. Each `connect()` call runs `herdr-core connect` as one connection that speaks plain JSON
+lines and, after a framed `hello`, framed channel/kind/length bytes. Reads have a deadline, tests can
+add environment entries such as a heartbeat interval, and on close the fixture runs
+`herdr-core server stop` with the same session, requires `{"stopped":true}`, and removes the tree.
+Checking the stopped daemon pid against the reply does not exist yet.
 
 The first test asserts, against the pinned binary:
 
@@ -109,6 +112,39 @@ These assertions are the public-contract part of `tests/m0.rs::plain_mode_speaks
 `tests/m0.rs::the_schema_is_openrpc_and_the_committed_file_matches_the_code`. They do not close those
 B rows. The rows close when the same assertions run through the SDK session, which needs
 `task/02-session`.
+
+## Unit progress
+
+Measured against the pinned official Linux x86_64 binary, SHA-256
+`10efdba04b80f46be9c13a68fc28f9293084456f778f60c49f1ed0e4e6eedbee`, in an isolated `test-*`
+session. Each Kotlin ID below resolves to a test method in
+`src/jvmTest/kotlin/dev/herdr/sdk/conformance/`.
+
+| Unit | State | Kotlin test ID |
+| --- | --- | --- |
+| 1. Fixture | Done for multi-connection, framed reads, extra environment, and an isolated tree, witnessed by the session tests below. | `sdk:jvmTest#PinnedCoreSessionContractTest.eventsArriveInOrderAfterTheSnapshot`, `::framedSubscriberGetsEventsOnItsOwnChannel`, `::heartbeatCarriesTheCurrentSequence` |
+| 2. Wire contract | Wire assertions cover the hello identity, discovery, schema equality, method list equality, per-method description/params/result shape, and the three error rows. Row closure still needs the SDK session. | `sdk:jvmTest#PinnedCoreWireContractTest.helloAndDiscoveryMatchThePinnedContract`, `sdk:jvmTest#PinnedCoreSessionContractTest.discoverableErrorsUseTheirWireCodes`, `sdk:jvmTest#PinnedCoreSessionContractTest.terminalListAlwaysCarriesMachines` |
+| 3. Session | Wire half done: framed switch, channel-0 DATA, pipelined ID matching, notifications without IDs. SDK half blocked on `task/02-session`. | `sdk:jvmTest#PinnedCoreSessionContractTest.framedHelloSwitchesChannelZeroToDataFrames`, `::connectKeepsTheProtocolOverStdio`, `::pipelinedRequestIdsKeepTheirOwnReplies` |
+| 7. Events | Snapshot, sequence order, framed event channel, not-found kind, and heartbeat verified. `missed` recovery and event-type completeness still open. | `sdk:jvmTest#PinnedCoreSessionContractTest.eventsArriveInOrderAfterTheSnapshot`, `::framedSubscriberGetsEventsOnItsOwnChannel`, `::unknownTerminalSubscriptionIsNotFound`, `::heartbeatCarriesTheCurrentSequence` |
+
+No B row closes in this unit. The table below records which assertions a Kotlin test now exercises
+and which stay unverified, so a row is never counted from partial coverage.
+
+| Pinned row | Kotlin test ID | Assertions covered | Assertions still open |
+| --- | --- | --- | --- |
+| `tests/m0.rs::hello_switches_to_framed_mode` | `sdk:jvmTest#PinnedCoreSessionContractTest.framedHelloSwitchesChannelZeroToDataFrames` | Framed hello replies `framed: true`; the following channel-0 DATA frame reads as channel 0, kind 0; the reply keeps ID 2 and carries a numeric `pid`. | Same assertions through the SDK session. |
+| `tests/m0.rs::connect_carries_the_protocol_over_stdio` | `sdk:jvmTest#PinnedCoreSessionContractTest.connectKeepsTheProtocolOverStdio` | Framed `server.status` over stdio returns the same `core` object as `hello`; closing stdin exits the process with status 0. | Same assertions through the SDK session. |
+| `tests/m0.rs::discoverable_errors_use_their_wire_codes` | `sdk:jvmTest#PinnedCoreSessionContractTest.discoverableErrorsUseTheirWireCodes` | `rpc.discover` declares `terminal.send` `-32000`/`cancelled`, `server.restart` `-32602`/`invalid_params`, and the three `terminal.put_*` methods `-32603`/`internal`. | Same declarations through the SDK's own error model. |
+| `tests/m0.rs::a_list_without_machines_still_has_them` | `sdk:jvmTest#PinnedCoreSessionContractTest.terminalListAlwaysCarriesMachines` | `terminal.list` returns `machines: []`, an empty `terminals` list, and `hidden_finished: 0`. | CLI `hc ls` omission of `machines` is not SDK behavior. Typed `ListResult` mapping stays open. |
+| `tests/m3.rs::events_arrive_in_order_after_a_snapshot` | `sdk:jvmTest#PinnedCoreSessionContractTest.eventsArriveInOrderAfterTheSnapshot` | Empty snapshot with `channel: null` and a sequence base; `event` notifications carry no ID, name the terminal, and raise `seq`; `created`, `labels`, `finished`, and `removed` arrive in that order; `created` carries the live record address; `finished` carries reason `killed`. | A snapshot holding an existing terminal; `status`, `turn`, and exit-reset events and their exact order; `finished` fields `exit_code`, `signal`, `finished_ms`; foreground suppression timing. |
+| `tests/m3.rs::framed_subscribers_get_events_on_their_own_channel` | `sdk:jvmTest#PinnedCoreSessionContractTest.framedSubscriberGetsEventsOnItsOwnChannel` | Subscription returns a channel above 0; event JSON arrives as channel DATA frames on that channel and names the terminal; channel 0 still answers an RPC while subscribed. | Same assertions through the SDK session and stream routing. |
+| `tests/m3.rs::filters_pick_terminals_by_address_or_label` | `sdk:jvmTest#PinnedCoreSessionContractTest.unknownTerminalSubscriptionIsNotFound` | An unknown terminal returns `-32000` with kind `not_found`. | Address filtering delivery, label filtering snapshots, and the label/all match rules. |
+| `tests/m3.rs::a_subscriber_that_falls_behind_gets_missed_and_a_snapshot` | `sdk:jvmTest#PinnedCoreSessionContractTest.heartbeatCarriesTheCurrentSequence` | A terminal's events raise the sequence; the next `heartbeat` carries a sequence at or above the last event's and arrives under 2 s, which the default 15 s interval would miss. | The `missed` event, its snapshot, the PLAIN_QUEUE overflow bound, and the final-state reconciliation. |
+
+Mutation evidence for the covered assertions is in `.audit/kotlin-b-session/mutations/`: a
+big-endian frame header and an ignored frame channel fail the framed test, and an ID on a
+notification, a reordered event list, a numeric plain-mode channel, an event naming another
+terminal, and a heartbeat with the default interval each fail their test.
 
 ## Gate and reporting
 
