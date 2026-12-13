@@ -231,6 +231,8 @@ big-endian frame header and an ignored frame channel fail the framed test, and a
 notification, a reordered event list, a numeric plain-mode channel, an event naming another
 terminal, and a heartbeat with the default interval each fail their test.
 
+The shared fixture now strips every inherited `HC_*` name and the SSH client/session names before it sets its own session and tree, so a developer's `HC_HEARTBEAT_MS`, `HC_FOREGROUND_MS`, `HC_SPAWN_MS`, or `HC_SESSION` cannot change a conformance run; a test that needs a timing pin passes it after the strip. `PinnedCoreFixtureEnvironmentTest` covers both rules.
+
 Mutation evidence for the event, status, and server-stop assertions is in
 `.audit/kotlin-b-events/mutations/` with its runner script and `run.log`: the idle turn, the
 `reported` flag, a report's `progress`, the base64 `msg`, the replaced status record, the exit reset,

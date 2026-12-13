@@ -383,9 +383,7 @@ class PinnedCoreFixture private constructor(
             val config = Files.createDirectories(root.resolve("config"))
             val session = "test-${ProcessHandle.current().pid()}-${counter.getAndIncrement()}"
 
-            val environment = LinkedHashMap(System.getenv())
-            listOf("HC_TERMINAL_ID", "HC_SOCKET", "SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY")
-                .forEach { environment.remove(it) }
+            val environment = inheritedCoreEnvironment(System.getenv())
             environment["HC_SESSION"] = session
             environment["HOME"] = home.toString()
             environment["XDG_RUNTIME_DIR"] = runtime.toString()
@@ -395,4 +393,18 @@ class PinnedCoreFixture private constructor(
             return PinnedCoreFixture(root, binary, session, environment)
         }
     }
+}
+
+/**
+ * The host environment minus every name Core reads.
+ *
+ * A developer's `HC_HEARTBEAT_MS`, `HC_FOREGROUND_MS`, `HC_SPAWN_MS`, or `HC_SESSION` must not
+ * change a conformance run. Tests that need a timing pin pass it in `extraEnvironment`, which is
+ * applied after this strip.
+ */
+internal fun inheritedCoreEnvironment(base: Map<String, String>): LinkedHashMap<String, String> {
+    val environment = LinkedHashMap(base)
+    environment.keys.removeAll { it.startsWith("HC_") }
+    listOf("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY").forEach { environment.remove(it) }
+    return environment
 }
