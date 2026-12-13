@@ -21,6 +21,7 @@ internal fun stopIsolatedCoreServer(
             .jsonPrimitive.content
             .toLong()
     val server = ProcessHandle.of(pid).orElseThrow { AssertionError("Core server PID $pid is not running") }
+    var exited = false
     try {
         val stopped = runCoreCommand(executable, environment, "server", "stop")
         assertEquals(0, stopped.exitCode, stopped.stderr)
@@ -33,15 +34,45 @@ internal fun stopIsolatedCoreServer(
                 .content
                 .toBoolean()
         assertTrue(wasStopped, "Core server stop did not report success")
-        server.onExit().get(5, TimeUnit.SECONDS)
+        exited = serverExited(server, pid)
+        assertTrue(exited, "Core server PID $pid survived shutdown")
     } finally {
-        if (server.isAlive) {
+        if (!exited && server.isAlive && !isZombie(pid)) {
             server.destroyForcibly()
-            server.onExit().get(5, TimeUnit.SECONDS)
+            serverExited(server, pid)
         }
     }
-    assertFalse(server.isAlive, "Core server PID $pid survived shutdown")
     return pid
+}
+
+/**
+ * Whether the process has ended, directly or as an unreaped zombie.
+ *
+ * The lifecycle runner executes the workload in a private PID namespace whose init has already
+ * exited, so a daemon that Core has stopped is reparented to PID 1 and stays a `Z` entry. A zombie
+ * has ended but no one in the namespace can reap it, so `ProcessHandle.onExit` never completes.
+ * Treating `Z` as exited verifies the stop without waiting for a completion that cannot happen.
+ */
+private fun serverExited(
+    server: ProcessHandle,
+    pid: Long,
+): Boolean {
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+    while (System.nanoTime() < deadline) {
+        if (!server.isAlive || isZombie(pid)) return true
+        Thread.sleep(20)
+    }
+    return false
+}
+
+private fun isZombie(pid: Long): Boolean {
+    val stat =
+        java.io
+            .File("/proc/$pid/stat")
+            .takeIf { it.exists() }
+            ?.readText()
+            ?: return false
+    return stat.substringAfterLast(") ", "").firstOrNull() == 'Z'
 }
 
 private fun runCoreCommand(

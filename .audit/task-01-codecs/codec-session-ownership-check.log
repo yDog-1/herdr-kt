@@ -1,0 +1,76 @@
+warning: Git tree '/home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs' is dirty
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :kmpPartiallyResolvedDependenciesChecker
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :jvmProcessResources NO-SOURCE
+> Task :processJvmMainResources SKIPPED
+> Task :jvmTestProcessResources NO-SOURCE
+> Task :processJvmTestResources SKIPPED
+> Task :compileKotlinJvm
+> Task :detekt
+> Task :compileJvmMainJava NO-SOURCE
+> Task :jvmMainClasses
+> Task :jvmJar
+> Task :loadKtlintReporters
+
+> Task :rpcCodegenTest
+...........................................
+> Task :compileTestKotlinJvm
+w: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/src/jvmTest/kotlin/dev/herdr/sdk/session/ChannelCoreInteropTest.kt:173:21 Expression is unused.
+
+> Task :rpcCodegenTest
+..
+----------------------------------------------------------------------
+Ran 45 tests in 3.840s
+
+OK
+
+> Task :compileJvmTestJava NO-SOURCE
+> Task :jvmTestClasses
+> Task :jvmTest
+> Task :allTests
+> Task :verifyRpcContracts
+
+> Task :runKtlintCheckOverCommonMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverKotlinScripts
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverCommonTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintKotlinScriptCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmMainSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :runKtlintCheckOverJvmTestSourceSet
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintCommonTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintCommonMainSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :ktlintJvmTestSourceSetCheck
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+kotlin-logging: initializing... active logger factory: Slf4jLoggerFactory
+
+> Task :check
+
+[Incubating] Problems report is available at: file:///home/ydog-1/.local/share/ghq/github.com/yDog-1/herdr-kt.task-01-codecs/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 31s
+20 actionable tasks: 20 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html

@@ -1,6 +1,5 @@
 package dev.herdr.sdk.protocol
 
-import dev.herdr.sdk.stopIsolatedCoreServer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
@@ -57,7 +56,9 @@ class JsonLineCodecCoreInteropTest {
                 process.destroyForcibly()
                 process.waitFor(1, TimeUnit.SECONDS)
             }
-            stopIsolatedCoreServer(pinnedExecutable, System.getenv())
+            // The lifecycle runner owns this session: it starts the server and stops it after the
+            // workload. Stopping it here would break the next test in the same class and the runner's
+            // own pidfd exit check.
         }
     }
 
@@ -111,7 +112,9 @@ class JsonLineCodecCoreInteropTest {
                 process.destroyForcibly()
                 process.waitFor(1, TimeUnit.SECONDS)
             }
-            stopIsolatedCoreServer(pinnedExecutable, System.getenv())
+            // The lifecycle runner owns this session: it starts the server and stops it after the
+            // workload. Stopping it here would break the next test in the same class and the runner's
+            // own pidfd exit check.
         }
     }
 }
