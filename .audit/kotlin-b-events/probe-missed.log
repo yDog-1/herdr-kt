@@ -1,0 +1,7 @@
+snapshot keys ['channel', 'seq', 'terminals'] seq 0 channel None
+flood terminal t1
+reached done in 0.20s status {'state': 'done'}
+events read before stop 502
+missed params keys ['seq', 'terminals'] seq 6003
+missed snapshot terminal state done
+done event seq None heartbeat seq 6003

@@ -197,6 +197,38 @@ class PinnedCoreSessionContractTest {
         }
     }
 
+    /** `tests/m1.rs::finished_terminals_and_ids_survive_server_stop`. */
+    @Test
+    fun finishedTerminalsAndIdsSurviveServerStop() {
+        PinnedCoreFixture.start().use { core ->
+            val conn = core.connect()
+            val done =
+                conn.callJson(1, "terminal.run", """{"argv":["sh","-c","echo bye"]}""").objectValue("result")!!
+            assertEquals("t1", done.textValue("address"), "the first terminal in a fresh fixture is t1")
+            awaitRecord(conn, 2, "t1") { it.textValue("state") == "finished" }
+
+            val live = conn.callJson(3, "terminal.run", """{"argv":["sleep","60"]}""").objectValue("result")!!
+            assertEquals("t2", live.textValue("address"))
+            val pid = live.intValue("pid")!!
+
+            core.stopServer()
+            awaitGone(pid)
+
+            // A connection starts the next core, which kept both records on disk.
+            val after = core.connect()
+            val read = after.callJson(1, "terminal.read", """{"terminal":"t1"}""").objectValue("result")!!
+            assertEquals("bye", read.textValue("text"), "a finished terminal's output survives the stop: $read")
+
+            val kept = after.callJson(2, "terminal.get", """{"terminal":"t2"}""").objectValue("result")!!
+            assertEquals("finished", kept.textValue("state"))
+            assertEquals("server_stop", kept.textValue("reason"))
+            assertEquals("null", kept["exit_code"]!!.jsonPrimitive.content, "a stopped core reports no exit code")
+
+            val next = after.callJson(3, "terminal.run", """{"argv":["true"]}""").objectValue("result")!!
+            assertEquals("t3", next.textValue("address"), "finished terminals keep their ids")
+        }
+    }
+
     /** `tests/m0.rs::discoverable_errors_use_their_wire_codes`. */
     @Test
     fun discoverableErrorsUseTheirWireCodes() {
@@ -231,6 +263,14 @@ class PinnedCoreSessionContractTest {
             assertEquals(0, list.arrayValue("machines")!!.size)
             assertEquals(0, list.arrayValue("terminals")!!.size)
             assertEquals(0, list.intValue("hidden_finished"))
+        }
+    }
+
+    private fun awaitGone(pid: Int) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (ProcessHandle.of(pid.toLong()).map { it.isAlive }.orElse(false)) {
+            check(System.nanoTime() < deadline) { "pid $pid still runs after server stop" }
+            Thread.sleep(50)
         }
     }
 

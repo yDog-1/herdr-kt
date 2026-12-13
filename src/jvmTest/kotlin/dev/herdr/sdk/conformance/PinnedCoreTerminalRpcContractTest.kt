@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -183,23 +182,6 @@ class PinnedCoreTerminalRpcContractTest {
         params: String,
     ): JsonObject = conn.callJson(id, method, params)
 
-    private fun awaitRecord(
-        conn: PinnedCoreFixture.Connection,
-        id: Int,
-        address: String,
-        deadlineMillis: Long = DEFAULT_MILLIS,
-        predicate: (JsonObject) -> Boolean,
-    ): JsonObject {
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMillis)
-        var last: JsonObject? = null
-        while (System.nanoTime() < deadline) {
-            last = call(conn, id, "terminal.get", terminalParams(address)).objectValue("result")!!
-            if (predicate(last)) return last
-            Thread.sleep(POLL_MILLIS)
-        }
-        throw AssertionError("$address never matched; the last record was $last")
-    }
-
     private fun terminalParams(address: String): String = """{"terminal":"$address"}"""
 
     private fun argvOf(record: JsonObject): List<String> {
@@ -210,10 +192,5 @@ class PinnedCoreTerminalRpcContractTest {
     private fun labelsOf(record: JsonObject): Map<String, String> {
         val labels = record.objectValue("labels") ?: return emptyMap()
         return labels.mapValues { it.value.jsonPrimitive.content }
-    }
-
-    private companion object {
-        const val DEFAULT_MILLIS = 10_000L
-        const val POLL_MILLIS = 50L
     }
 }

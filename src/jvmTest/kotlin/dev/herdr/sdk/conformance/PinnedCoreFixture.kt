@@ -32,7 +32,18 @@ class PinnedCoreFixture private constructor(
     private val connections = mutableListOf<Connection>()
     private var serverStopped = false
 
+    /** The isolated tree, so a scripted program can wait on a file this fixture creates. */
+    val scratch: Path get() = root
+
+    /** Creates a file in [scratch], releasing a program scripted to wait for that name. */
+    fun touch(name: String) {
+        Files.write(root.resolve(name), ByteArray(0))
+    }
+
     fun connect(): Connection {
+        // A connection starts a core when none runs, so a session stopped earlier can run again
+        // and [close] must stop that second one too.
+        serverStopped = false
         val stderr = root.resolve("connect-stderr-${connections.size}.log")
         val builder =
             // A JVM launcher can inherit SIGHUP as SIG_IGN, which survives fork and exec, so a

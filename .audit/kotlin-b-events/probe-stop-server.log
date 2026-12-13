@@ -1,0 +1,12 @@
+hello 0.1.23
+run1 t1 live
+t1 finished exit 0 exited
+run2 t2 pid 759836
+stop 0 {"stopped":true}
+pid2 alive after stop? False
+hello after stop 0.1.23
+read t1 text 'bye'
+get t2 {"address": "t2", "argv": ["sleep", "100"], "cols": 200, "created_ms": 1797184497408, "cwd": "/tmp/probe-stop-vi02gdiw", "die_with_parent": false, "exit_code": null, "finished_ms": 1797184497414, "identity": "ghostty 1.3.2-dev", "keep": false, "labels": {}, "name": null, "notify": true, "parent": null, "pid": 759836, "reason": "server_stop", "reported": false, "rm": false, "rows": 120, "screen": "
+run3 address t3
+stop2 0 {"stopped":true}
+stop3 0 {"stopped":false}
