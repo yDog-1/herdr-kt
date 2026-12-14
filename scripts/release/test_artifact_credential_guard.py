@@ -7,7 +7,10 @@ from pathlib import Path
 GUARD = Path(__file__).with_name('artifact_credential_guard.py')
 MARKERS = ('correct-horse-battery-42', 'wrong-password-canary-8c1',
            'key-passphrase-canary-5d2', 'wrong-passphrase-canary-1a7',
-           'synthetic-password-success-4b21', 'synthetic-exec-traffic-90d3')
+           'synthetic-password-success-4b21', 'synthetic-exec-traffic-90d3',
+           'synthetic-key-path-a913', 'synthetic-unauthorized-key-path-7d4e',
+           'synthetic-invalid-key-path-0b97', 'synthetic-missing-key-path-707d',
+           'synthetic-invalid-key-material-9f3d', 'synthetic-key-passphrase-838c')
 
 
 class ArtifactCredentialGuardTest(unittest.TestCase):

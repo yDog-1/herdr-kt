@@ -66,6 +66,18 @@
       "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshPasswordDiagnosticsTest","name":"successfulPasswordKeepsCredentialsAndTrafficOutOfDiagnosticsAndPersistsOnlyThePublicHostKey[jvm]"}]
     },
     {
+      "id": "ssh-key-diagnostics-unit",
+      "assertions": "Isolated child exercises single unencrypted and encrypted keys, failure of a second key, a missing key and selection of the authorized second key. It checks key paths, key contents and the encrypted-key passphrase in exception chains, captured caller logs, child output and known_hosts for those cases.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshKeyDiagnosticsTest.kt",
+      "cases": [
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"unencryptedKeyStaysOutOfDiagnostics[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"encryptedKeyAndPassphraseStayOutOfDiagnostics[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"secondKeyLoadFailureStaysOutOfDiagnostics[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"missingKeyLoadFailureStaysOutOfDiagnostics[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"selectsTheAuthorizedSecondKey[jvm]"}
+      ]
+    },
+    {
       "id": "ssh-scratch-credentials",
       "assertions": "A child JVM performs password rejection and encrypted-key success and failure against loopback SSH. Present regular files under its isolated home and temporary directories do not contain the tested synthetic passwords, passphrases or encrypted-key markers. Transient files, other paths and encodings remain unproven.",
       "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshScratchPersistenceTest.kt",
@@ -113,6 +125,6 @@
     }
   ],
   "gaps": [
-    {"id":"credential-logs", "detail":"Open: complete bounded evidence for password, passphrase supplier, unencrypted key, encrypted key, multiple keys with one failing, and missing key path across exception type/message/cause/stack, SDK-emitted caller-logger records with a positive control, and known_hosts; scan every workflow-uploaded unit XML, Core XML, conformance JSON/Markdown, release JSON and Android instrumentation output for the designated literal and XML-escaped synthetic markers. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. The isolated HOME/tmp snapshot is extra assurance, not an additional log/exception/artifact sink requirement. Applications own their suppliers and loggers beyond SDK handling."}
+    {"id":"credential-logs", "detail":"Open: bounded isolated diagnostics for the wrong-passphrase path across exception chains, caller-logger records, child output and known_hosts; credential containment in SDK-owned files other than the observed known_hosts and isolated HOME/tmp snapshots; hosted verification of the guarded artifact paths and the new key-diagnostic identities. Transient files and arbitrary encodings are extra assurance, not additional specified log/exception/artifact sinks. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. Applications own their suppliers and loggers beyond SDK handling."}
   ]
 }
