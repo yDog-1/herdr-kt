@@ -1,7 +1,19 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.events.DocEvent
+import jp.ydog.herdr.kt.events.Events
+import jp.ydog.herdr.kt.events.LabelsEvent
+import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.TerminalLabelRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -9,6 +21,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -223,35 +236,45 @@ class PinnedCoreEventsContractTest {
     @Test
     fun namingDocumentsAsksForDocumentsAlone() {
         PinnedCoreFixture.start(FOREGROUND_OFF).use { core ->
-            val control = core.connect()
-            val terminal = control.run("""{"argv":["sleep","100"]}""").textValue("address")!!
+            runBlocking {
+                val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+                try {
+                    val terminal = TerminalRunRpc.run(session, argv = Optional.Value(listOf("sleep", "100"))).address
+                    val documentsOnly = Events.subscribe(session, docs = listOf("app"))
+                    val both = Events.subscribe(session, terminal = terminal, docs = listOf("app"))
+                    assertTrue(documentsOnly.snapshot.terminals.isEmpty())
+                    assertEquals(listOf(terminal), both.snapshot.terminals.map { it.address })
 
-            val documentsOnly = core.connect()
-            val base = documentsOnly.subscribe("""{"docs":["app"]}""")
-            assertEquals(
-                0,
-                base.arrayValue("terminals")!!.size,
-                "documents alone name no terminal, though one is live: $base",
-            )
-            control.label(terminal, """{"a":"1"}""")
-            control.docSet("app")
-            val document = documentsOnly.nextEvent()
-            assertEquals("doc", document.textValue("type"), "documents alone hears no terminal fact: $document")
-            assertEquals(
-                base.longValue("seq")!! + 2,
-                document.longValue("seq"),
-                "the terminal fact still raised the sequence, so the filter dropped it: $document",
-            )
+                    TerminalLabelRpc.label(session, terminal = terminal, labels = mapOf("a" to "1"))
+                    DocSetRpc.set(session, name = "app", value = JsonPrimitive("first"), version = 0uL)
+                    withTimeout(10_000) {
+                        val labels = assertIs<LabelsEvent>(both.receive())
+                        assertEquals(terminal, labels.terminal)
+                        assertEquals("1", labels.labels["a"])
+                        val bothDocument = assertIs<DocEvent>(both.receive())
+                        val document = assertIs<DocEvent>(documentsOnly.receive())
+                        assertEquals("app", document.name)
+                        assertEquals(1uL, document.version)
+                        assertEquals(document.seq, bothDocument.seq)
+                        assertTrue(labels.seq < document.seq)
+                    }
 
-            val both = core.connect()
-            val bothBase = both.subscribe("""{"docs":["app"],"terminal":"$terminal"}""")
-            assertEquals(listOf(terminal), addresses(bothBase), "naming both asks for both: $bothBase")
-            control.docSet("app", version = 1)
-            control.label(terminal, """{"a":"2"}""")
-            assertEquals("doc", both.nextEvent().textValue("type"))
-            val labels = both.nextEvent()
-            assertEquals("labels", labels.textValue("type"))
-            assertEquals(bothBase.longValue("seq")!! + 2, labels.longValue("seq"))
+                    DocSetRpc.set(session, name = "app", value = JsonPrimitive("second"), version = 1uL)
+                    TerminalLabelRpc.label(session, terminal = terminal, labels = mapOf("a" to "2"))
+                    withTimeout(10_000) {
+                        val document = assertIs<DocEvent>(both.receive())
+                        assertEquals("app", document.name)
+                        assertEquals(2uL, document.version)
+                        val labels = assertIs<LabelsEvent>(both.receive())
+                        assertEquals(terminal, labels.terminal)
+                        assertEquals("2", labels.labels["a"])
+                        val filtered = assertIs<DocEvent>(documentsOnly.receive())
+                        assertEquals(document.seq, filtered.seq)
+                    }
+                } finally {
+                    session.close()
+                }
+            }
         }
     }
 
