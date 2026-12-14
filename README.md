@@ -75,7 +75,27 @@ Terminal facts and document changes come through `jp.ydog.herdr.kt.events`:
 `Events.subscribe(session, terminal = "t7").receive()` returns typed
 `EventNotification`s in order, plus heartbeats, missed snapshots, and an
 `UnknownEvent` for a type this SDK does not name yet. Prefer framed mode: the
-reply names an event channel, and the subscription credits what it reads.
+reply names an event channel, the subscription credits what it reads, and calls
+continue on the session. In plain mode the subscription owns the connection, so
+later calls fail with `PlainSubscriptionOwnsConnectionException`. A call still
+awaiting a reply when the subscription starts fails with the same exception.
+
+When Core closes the event channel or the connection ends, `receive()` throws
+`SubscriptionEndedException` with a `SubscriptionEnd` describing the closure.
+Subscribe before the initial reads of watched documents. Snapshots contain only
+terminals, not documents. Read watched documents with `doc.get` on all watched
+machines after subscribing. In plain mode, use a separate session for these calls.
+
+The SDK does not reconnect or resynchronize the subscription. After a disconnect,
+connect a new session, subscribe again, and read the watched documents again. Core
+does not replay changes made while disconnected. The pinned Core restarts `seq`
+with each process.
+
+A `MissedNotification` replaces the terminal snapshot. Read watched documents on
+all watched machines again after a `MissedNotification`. Core reports a remote
+stream's `missed` and each successful remote event subscription establishment,
+including the first connection and reconnects, as a local `missed` to unfiltered
+and document subscribers, using the local sequence.
 
 `hello` is negotiated by connect, so `HelloRpc.result(session)` returns the typed
 result it negotiated and performs no second call; `HerdrSession.call("hello")` is
