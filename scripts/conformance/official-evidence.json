@@ -3175,6 +3175,23 @@
           "reason": "The SDK exercises typed machine RPCs rather than the hc CLI; crates/herdr-core/tests/machines.rs."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/runtime/tests.rs::keys_pressed_during_a_paste_follow_its_submit",
+      "file_sha256": "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After typed terminal.send starts a paste, a viewer sends Z while the send remains pending; the raw child receives abc, the submit byte, then Z. The paste-key proof uses a configured two-second paste gap to make the causal observation possible and does not claim Core's default timing. Private fake-holder timing and queue state are not observed.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRuntimeProofTest",
+              "test": "viewerKeyFollowsPasteSubmit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
     }
   ]
 }
