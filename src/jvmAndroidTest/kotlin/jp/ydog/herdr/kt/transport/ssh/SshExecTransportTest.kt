@@ -141,46 +141,48 @@ class SshExecTransportTest {
 
     @Test
     fun passwordAuthenticationDoesNotExposeCredentialsInJschLogsOrExceptions() =
-        sshTest("exit", password = SERVER_PASSWORD) { env ->
-            val wrong =
-                java.util.UUID
-                    .randomUUID()
-                    .toString()
-            val credentials = SshCredentials.Password { wrong.toCharArray() }
-            val config = env.config(credentials = credentials)
-            val previous = JSch.getLogger()
-            val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
-            val logger =
-                object : Logger {
-                    override fun isEnabled(level: Int): Boolean = true
+        synchronized(LOGGER_LOCK) {
+            sshTest("exit", password = SERVER_PASSWORD) { env ->
+                val wrong =
+                    java.util.UUID
+                        .randomUUID()
+                        .toString()
+                val credentials = SshCredentials.Password { wrong.toCharArray() }
+                val config = env.config(credentials = credentials)
+                val previous = JSch.getLogger()
+                val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
+                val logger =
+                    object : Logger {
+                        override fun isEnabled(level: Int): Boolean = true
 
-                    override fun log(
-                        level: Int,
-                        message: String,
-                    ) {
-                        messages.add(message)
-                    }
+                        override fun log(
+                            level: Int,
+                            message: String,
+                        ) {
+                            messages.add(message)
+                        }
 
-                    override fun log(
-                        level: Int,
-                        message: String,
-                        cause: Throwable,
-                    ) {
-                        messages.add(message)
-                        messages.add(cause.stackTraceToString())
+                        override fun log(
+                            level: Int,
+                            message: String,
+                            cause: Throwable,
+                        ) {
+                            messages.add(message)
+                            messages.add(cause.stackTraceToString())
+                        }
                     }
+                JSch.setLogger(logger)
+                try {
+                    val failure = runCatching { SshExecTransport.open(config).close() }.exceptionOrNull()
+                    assertTrue(failure is SshTransportException.AuthenticationFailed, "expected authentication failure")
+                    assertTrue(env.server.authenticationAttempts > 0)
+                    assertTrue(messages.isNotEmpty(), "JSch logger did not observe the connection")
+                    val exposed = failure.stackTraceToString() + config.toString() + credentials.toString() + messages.joinToString()
+                    assertTrue(wrong !in exposed, "password exposed through SSH diagnostics")
+                    assertTrue(SERVER_PASSWORD !in exposed, "server password exposed through SSH diagnostics")
+                } finally {
+                    JSch.setLogger(previous)
                 }
-            JSch.setLogger(logger)
-            try {
-                val failure = runCatching { SshExecTransport.open(config).close() }.exceptionOrNull()
-                assertTrue(failure is SshTransportException.AuthenticationFailed, "expected authentication failure")
-                assertTrue(env.server.authenticationAttempts > 0)
-                assertTrue(messages.isNotEmpty(), "JSch logger did not observe the connection")
-                val exposed = failure.stackTraceToString() + config.toString() + credentials.toString() + messages.joinToString()
-                assertTrue(wrong !in exposed, "password exposed through SSH diagnostics")
-                assertTrue(SERVER_PASSWORD !in exposed, "server password exposed through SSH diagnostics")
-            } finally {
-                JSch.setLogger(previous)
             }
         }
 
@@ -201,60 +203,122 @@ class SshExecTransportTest {
 
     @Test
     fun authenticatesWithAnEncryptedKeyFileAndHidesThePassphrase() =
-        runBlocking {
-            val root = Files.createTempDirectory("herdr-ssh-encrypted-key-")
-            val passphrase = "key-passphrase-canary-5d2"
-            try {
-                val keyPair = KeyPair.genKeyPair(JSch(), KeyPair.RSA, 2048)
-                val privateKey = root.resolve("encrypted_id_rsa")
-                Files.newOutputStream(privateKey).use {
-                    keyPair.writeOpenSSHv1PrivateKey(it, passphrase.toByteArray())
-                }
-                val publicLine =
-                    ByteArrayOutputStream()
-                        .also { keyPair.writePublicKey(it, "herdr-test") }
-                        .toString(Charsets.UTF_8)
-                val publicKey =
-                    PublicKeyEntry
-                        .parsePublicKeyEntry(publicLine)
-                        .resolvePublicKey(null, emptyMap<String, String>(), PublicKeyEntryResolver.IGNORING)
-                val server =
-                    EmbeddedSshServer.start(
-                        root.resolve("server"),
-                        remoteFixtureCommand("protocol"),
-                        authorizedKey = publicKey,
-                    )
-                val store = InMemorySshHostKeyStore()
-                store.record("127.0.0.1", server.port, server.hostKey)
-
-                fun config(secret: String) =
-                    SshExecConfig(
-                        host = "127.0.0.1",
-                        user = "tester",
-                        port = server.port,
-                        credentials = SshCredentials.KeyFiles(listOf(privateKey)) { secret.toByteArray() },
-                        hostKeys = SshHostKeyVerification(store),
-                    )
+        synchronized(LOGGER_LOCK) {
+            runBlocking {
+                val root = Files.createTempDirectory("herdr-ssh-encrypted-key-")
+                val passphrase = "key-passphrase-canary-5d2"
                 try {
-                    val transport = SshExecTransport.open(config(passphrase))
-                    try {
-                        assertEquals(1, withTimeout(DEADLINE_MILLIS) { transport.read(ByteArray(1)) })
-                    } finally {
-                        transport.close()
+                    val keyPair = KeyPair.genKeyPair(JSch(), KeyPair.RSA, 2048)
+                    val privateKey = root.resolve("encrypted_id_rsa")
+                    Files.newOutputStream(privateKey).use {
+                        keyPair.writeOpenSSHv1PrivateKey(it, passphrase.toByteArray())
                     }
+                    val publicLine =
+                        ByteArrayOutputStream()
+                            .also { keyPair.writePublicKey(it, "herdr-test") }
+                            .toString(Charsets.UTF_8)
+                    val publicKey =
+                        PublicKeyEntry
+                            .parsePublicKeyEntry(publicLine)
+                            .resolvePublicKey(null, emptyMap<String, String>(), PublicKeyEntryResolver.IGNORING)
+                    val server =
+                        EmbeddedSshServer.start(
+                            root.resolve("server"),
+                            remoteFixtureCommand("protocol"),
+                            authorizedKey = publicKey,
+                        )
+                    val store = InMemorySshHostKeyStore()
+                    store.record("127.0.0.1", server.port, server.hostKey)
 
-                    val failure =
-                        assertFailsWithSuspend<SshTransportException.AuthenticationFailed> {
-                            SshExecTransport.open(config("wrong-passphrase-canary-1a7"))
+                    fun config(secret: String) =
+                        SshExecConfig(
+                            host = "127.0.0.1",
+                            user = "tester",
+                            port = server.port,
+                            credentials = SshCredentials.KeyFiles(listOf(privateKey)) { secret.toByteArray() },
+                            hostKeys = SshHostKeyVerification(store),
+                        )
+                    val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
+                    val previousLogger = JSch.getLogger()
+                    JSch.setLogger(
+                        object : Logger {
+                            override fun isEnabled(level: Int): Boolean = true
+
+                            override fun log(
+                                level: Int,
+                                message: String,
+                            ) {
+                                messages.add(message)
+                            }
+
+                            override fun log(
+                                level: Int,
+                                message: String,
+                                cause: Throwable,
+                            ) {
+                                messages.add(message)
+                                messages.add(cause.stackTraceToString())
+                            }
+                        },
+                    )
+                    try {
+                        val transport = SshExecTransport.open(config(passphrase))
+                        try {
+                            assertEquals(1, withTimeout(DEADLINE_MILLIS) { transport.read(ByteArray(1)) })
+                        } finally {
+                            transport.close()
                         }
-                    val text = flatten(failure) + config(passphrase).toString()
-                    assertTrue(passphrase !in text, "the key passphrase reached the exception")
-                    assertTrue("wrong-passphrase-canary-1a7" !in text)
+
+                        val rejectedPassphrase = "wrong-passphrase-canary-1a7"
+                        val rejectedConfig = config(rejectedPassphrase)
+                        val failure =
+                            assertFailsWithSuspend<SshTransportException.AuthenticationFailed> {
+                                SshExecTransport.open(rejectedConfig)
+                            }
+                        val keyText = Files.readString(privateKey)
+                        val keyPayload = keyText.lineSequence().first { !it.startsWith("-----") && it.isNotBlank() }
+                        assertTrue(messages.isNotEmpty(), "JSch logger did not observe the connection")
+                        val text = failure.stackTraceToString() + rejectedConfig + rejectedConfig.credentials + messages.joinToString()
+                        assertTrue(passphrase !in text, "the key passphrase reached diagnostics")
+                        assertTrue(rejectedPassphrase !in text, "the rejected passphrase reached diagnostics")
+                        assertTrue(keyText !in text && keyPayload !in text, "private key reached diagnostics")
+                    } finally {
+                        JSch.setLogger(previousLogger)
+                        server.close()
+                    }
                 } finally {
-                    server.close()
+                    root.toFile().deleteRecursively()
                 }
+            }
+        }
+
+    @Test
+    fun publicKeyConnectionDoesNotPersistCredentialsInKnownHosts() =
+        sshTest("protocol") { env ->
+            val sdkDirectory = Files.createDirectory(env.root.resolve("sdk-owned"))
+            val knownHosts = sdkDirectory.resolve("known_hosts")
+            val store = KnownHostsFile.load(knownHosts)
+            val credentials = SshCredentials.KeyFiles(listOf(env.user.privateKeyPath))
+            val transport =
+                SshExecTransport.open(
+                    env.config(
+                        credentials = credentials,
+                        verification = SshHostKeyVerification(store, UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE),
+                    ),
+                )
+            try {
+                assertEquals(1, withTimeout(DEADLINE_MILLIS) { transport.read(ByteArray(1)) })
             } finally {
-                root.toFile().deleteRecursively()
+                transport.close()
+            }
+            assertTrue(Files.isRegularFile(knownHosts), "known_hosts was not written")
+            val key = Files.readString(env.user.privateKeyPath)
+            val payload = key.lineSequence().first { !it.startsWith("-----") && it.isNotBlank() }
+            Files.walk(sdkDirectory).use { paths ->
+                paths.filter { Files.isRegularFile(it) }.forEach { path ->
+                    val contents = Files.readString(path)
+                    assertTrue(key !in contents && payload !in contents, "private key persisted in SDK-owned files")
+                }
             }
         }
 
@@ -643,6 +707,7 @@ class SshExecTransportTest {
         )
 
     private companion object {
+        private val LOGGER_LOCK = Any()
         private const val DEADLINE_MILLIS = 15_000L
         private const val POLL_MILLIS = 10L
         private const val SERVER_PASSWORD = "correct-horse-battery-42"
