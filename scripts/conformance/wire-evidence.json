@@ -268,13 +268,20 @@
       "id": "frame.resize.bounds",
       "category": "frames",
       "description": "RESIZE payload bounds and invalid direction.",
-      "evidence": []
+      "evidence": [
+        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"viewerControlFramesUseTheAttachedChannelAndSpecifiedPayloads[jvm]","scope":"partial","assertion":"Recording transport observes attached-channel resize frames and boundary payloads."},
+        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"inboundViewerOnlyFramesAreIgnoredAndValidObserverResizeIsDelivered[jvm]","scope":"partial","assertion":"A valid observer resize is delivered before the following paint at the scripted transport boundary."},
+        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"inboundResizeWithShortPayloadFailsTheStream[jvm]","scope":"partial","assertion":"A short inbound resize payload fails the stream at the scripted transport boundary."}
+      ]
     },
     {
       "id": "frame.focus.facts",
       "category": "frames",
       "description": "FOCUS and FACTS payload, bounds, and invalid direction.",
-      "evidence": []
+      "evidence": [
+        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"viewerControlFramesUseTheAttachedChannelAndSpecifiedPayloads[jvm]","scope":"partial","assertion":"Recording transport observes focus and display facts payloads and rejects invalid cell dimensions."},
+        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"inboundViewerOnlyFramesAreIgnoredAndValidObserverResizeIsDelivered[jvm]","scope":"partial","assertion":"The SDK ignores inbound focus and facts at the scripted transport boundary; Core rejection is not established."}
+      ]
     },
     {
       "id": "event.missed.framed",
