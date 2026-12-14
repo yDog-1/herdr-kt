@@ -70,7 +70,10 @@ class PinnedCoreTypedWaitReleaseTest {
     fun quickFlickerIsNotMissed() =
         scenario {
             val t =
-                agent("r state=working; w a; r state=blocked:kind=permission; r state=working; echo AFTER-FLICKER; sleep 100")
+                agent(
+                    "r state=working; w a; r state=blocked:kind=permission; " +
+                        "r state=working; echo AFTER-FLICKER; sleep 100",
+                )
             state(t, "working")
             val pending = async { wait(t) }
             active(pending)
