@@ -1,6 +1,7 @@
 package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.IdleOrWorking
+import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
@@ -160,16 +161,29 @@ class PinnedCoreTerminalOperationsTest {
     @Test
     fun readReturnsScreenAndHistory() =
         terminalCore { session ->
-            val address = session.shell("seq 1 20; read -r line")
-            session.screenContains(address, "20")
+            val address =
+                TerminalRunRpc
+                    .run(
+                        session,
+                        argv =
+                            Optional.Value(
+                                listOf("sh", "-c", "seq -f 'line-%02g' 1 19; printf line-20; read -r line"),
+                            ),
+                        size = opt(InitialSize(cols = 40u, rows = 4u)),
+                    ).address
+            session.screenContains(address, "line-20")
             val screen = TerminalReadRpc.read(session, address)
             assertEquals("screen", screen.how)
             assertTrue(screen.complete)
-            assertTrue(screen.text.contains("20"))
+            assertEquals((17..20).map { "line-$it" }, screen.text.lines().filter { it.isNotEmpty() })
             val history = TerminalReadRpc.read(session, address, lines = Optional.Value(2u))
             assertEquals("history", history.how)
             assertTrue(history.complete)
-            assertTrue(history.text.contains("20"))
+            assertEquals((15..20).map { "line-$it" }, history.text.lines().filter { it.isNotEmpty() })
+            val longerHistory = TerminalReadRpc.read(session, address, lines = Optional.Value(5u))
+            assertEquals("history", longerHistory.how)
+            assertTrue(longerHistory.complete)
+            assertEquals((12..20).map { "line-$it" }, longerHistory.text.lines().filter { it.isNotEmpty() })
             terminalError("not_found") { TerminalReadRpc.read(session, "missing") }
         }
 }

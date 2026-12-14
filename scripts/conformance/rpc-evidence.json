@@ -221,7 +221,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
     "test": "abortDiscardsPendingUpload",
     "scope": "partial",
-    "assertion": "Typed abort discards a pending upload, removes its temporary file, makes finish fail, and permits reuse of the transfer handle."
+    "assertion": "Typed abort discards a pending upload, removes its temporary file, makes finish report not_found, and permits reuse of the transfer handle."
   },
   {
     "method": "terminal.put_begin",
@@ -277,7 +277,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "readReturnsScreenAndHistory",
     "scope": "partial",
-    "assertion": "Typed read returns screen and history modes with the complete flag and expected marker, and reports a missing terminal."
+    "assertion": "Typed read returns the exact screen and two history windows with the complete flag, and reports a missing terminal."
   },
   {
     "method": "terminal.rm",
