@@ -136,7 +136,14 @@ class TerminalOperationsPayloadTest {
             status = arg("future_status"),
             additionalProperties = extension("[null,1]"),
         )
-    private val display = Display(nil, arg(listOf(0u, UInt.MAX_VALUE)), nil, arg("#abcdef"), extension("""["ok"]"""))
+    private val display =
+        Display(
+            bg = arg("#010203"),
+            cell = arg(listOf(0u, UInt.MAX_VALUE)),
+            cursor = arg("#112233"),
+            fg = arg("#abcdef"),
+            additionalProperties = extension("""["ok"]"""),
+        )
     private val put = PutResult("/state/image.bin", 3u)
     private val emptyFile = PutResult("/state/file", 0u)
 
