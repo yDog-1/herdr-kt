@@ -1,0 +1,221 @@
+name: Release verification
+
+on:
+  push:
+    branches: ['release-check/**']
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full candidate commit SHA, equal to the dispatched ref SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    if: github.event_name != 'push' || (github.repository == 'yDog-1/herdr-kt' && !github.event.deleted)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            export EXPECTED_SHA="$GITHUB_SHA"
+          fi
+          python3 scripts/release/verify_candidate.py
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+  build:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+          .venv/bin/python scripts/release/check_workflow.py
+          expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
+          test "$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)" = "$expected"
+          ./gradlew check -PrpcPython=.venv/bin/python --no-daemon --rerun-tasks
+          .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
+          unshare --user --map-root-user --pid --fork --mount-proc --kill-child=KILL -- true
+          python3 scripts/build-03/test_lifecycle.py
+          python3 scripts/build-03/test_ssh_gate.py
+          python3 scripts/build-03/test_jvm_core_gate.py
+          python3 -m unittest discover -s scripts/release -p 'test_*.py'
+          python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
+      - name: Validate RPC payload contracts
+        run: |
+          .venv/bin/pip install --disable-pip-version-check jsonschema==4.26.0
+          .venv/bin/python scripts/validate_rpc_payload_contracts.py
+          .venv/bin/python -m unittest scripts.test_validate_rpc_payload_contracts
+  jvm_core:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          rm -rf build/test-results/jvmCoreTest
+          python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
+          python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
+      - name: RPC, official and wire inventory reports
+        if: always() && steps.revision.outcome == 'success'
+        run: |
+          set +e
+          python3 scripts/release/conformance_reports.py > conformance-summary.json
+          result=$?
+          { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
+      - name: Upload conformance evidence
+        if: always() && steps.revision.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: conformance-evidence
+          path: build/release-conformance/*.json
+          if-no-files-found: error
+  ssh_e2e:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          test -x /usr/sbin/sshd
+          command -v ssh-keygen
+          echo /usr/sbin >> "$GITHUB_PATH"
+      - run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
+  distribution:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: ./scripts/upstream/verify-license-audit.sh
+      - run: ./gradlew dokkaGeneratePublicationHtml --no-daemon --rerun-tasks
+      - run: ./scripts/release/verify-maven.sh --no-daemon --rerun-tasks
+  android:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Require KVM and Android SDK 36
+        run: |
+          test -e /dev/kvm || { echo 'KVM unavailable' >&2; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          sdk_tools="${ANDROID_HOME:?Hosted ANDROID_HOME unavailable}/cmdline-tools/latest/bin"
+          test -x "$sdk_tools/sdkmanager" || { echo "Hosted Android sdkmanager unavailable at $sdk_tools/sdkmanager" >&2; exit 1; }
+          test -d "$ANDROID_HOME/licenses" || { echo 'Hosted Android SDK licenses unavailable' >&2; exit 1; }
+          "$sdk_tools/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            'platforms;android-36' 'build-tools;36.0.0' 'system-images;android-36;default;x86_64' </dev/null ||
+            { echo 'SDK packages or accepted licenses unavailable' >&2; exit 1; }
+          test -x /usr/sbin/sshd || { echo 'OpenSSH server unavailable' >&2; exit 1; }
+          {
+            echo "$ANDROID_HOME/emulator"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$sdk_tools"
+            echo /usr/sbin
+          } >> "$GITHUB_PATH"
+      - run: ANDROID_RELEASE_SMOKE=true ./scripts/release/verify-maven.sh --no-daemon
+      - run: bash scripts/android-device-e2e.sh
+  report:
+    if: always() && needs.candidate.result != 'skipped'
+    needs: [candidate, build, jvm_core, ssh_e2e, distribution, android]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Report release readiness
+        if: always()
+        env:
+          RELEASE_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set +e
+          if test "$(git rev-parse HEAD 2>/dev/null)" = "$GITHUB_SHA" && test -f scripts/release/report.py; then
+            python3 scripts/release/report.py > release-report.json
+            result=$?
+          else
+            printf '{"status":"incomplete","error":"report checkout unavailable or wrong revision"}\n' > release-report.json
+            result=1
+          fi
+          { echo '```json'; cat release-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
+      - name: Upload release evidence
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: release-evidence
+          path: release-report.json
+          if-no-files-found: error

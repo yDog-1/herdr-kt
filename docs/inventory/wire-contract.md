@@ -2,6 +2,12 @@
 
 This inventory is intentionally separate from `official-tests.tsv` and OpenRPC methods. It is derived from Core `schema/README.md` at `d21484342a1431b018f41e753b328ad049983649` (SHA-256 `fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b`), `schema/hc.openrpc.json` at the same commit (SHA-256 `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`), server and App sources at the pinned revisions in `upstream.lock`. The CLOSE detach response is also described in Core `crates/herdr-core/src/server.rs` at the same commit. SDK compliance with this behavior remains unverified.
 
+## Machine evidence gate
+
+Run `python3 scripts/conformance/wire_report.py --results build/test-results/jvmCoreTest` after the pinned tests. Exit 0 means all declared obligations passed and all inventory completeness flags are true; exit 1 means incomplete evidence; exit 2 means invalid input. The JSON identifies missing, skipped, failed, partial and unmapped evidence. The manifest is a deliberately incomplete, manually audited subset, not a derived inventory. Its overall and four category completeness flags block release until an independent inventory audit establishes the complete obligations and SDK-facing evidence. The five registered Core probes are partial because they do not exercise the SDK. The credit and observer-resize entries cover only the specific scenarios named in their assertions; they do not close the broader flow-control or resize contracts. The source is S05 at the commit and SHA-256 recorded in the manifest. The audited test source is `src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/PinnedCoreAttachContractTest.kt` at baseline `48a5296824407de1f88f58bf89c9ce88d2d3241d`, SHA-256 `d279f2d98262c82f938f4852cc9ab05b2d4df59b4228bc02e85d184fbebbcba5`.
+
+JUnit XML does not authenticate the test binary, source revision, or Core pin. CI must produce the results in a clean checkout using the pinned fixture; this report alone cannot establish provenance. A diagnostic run against prior `jvmCoreTest` XML from the exact baseline returned exit 1: the three registered probes passed as partial, with the inventory and all four categories incomplete. The parser rejects duplicate test identities and inconsistent suite counts, rather than merging conflicting runs.
+
 ## Frames
 
 Header for all frames: channel `u32 LE`, kind `u8`, payload length `u32 LE`; payload max 16 MiB.

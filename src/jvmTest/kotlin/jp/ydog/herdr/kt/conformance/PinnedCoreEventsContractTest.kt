@@ -259,6 +259,11 @@ class PinnedCoreEventsContractTest {
                         assertTrue(labels.seq < document.seq)
                     }
 
+                    val terminalsOnly = Events.subscribe(session, terminal = terminal)
+                    val everything = Events.subscribe(session)
+                    assertEquals(listOf(terminal), terminalsOnly.snapshot.terminals.map { it.address })
+                    assertEquals(listOf(terminal), everything.snapshot.terminals.map { it.address })
+
                     DocSetRpc.set(session, name = "app", value = JsonPrimitive("second"), version = 1uL)
                     TerminalLabelRpc.label(session, terminal = terminal, labels = mapOf("a" to "2"))
                     withTimeout(10_000) {
@@ -270,6 +275,17 @@ class PinnedCoreEventsContractTest {
                         assertEquals("2", labels.labels["a"])
                         val filtered = assertIs<DocEvent>(documentsOnly.receive())
                         assertEquals(document.seq, filtered.seq)
+                        val defaultDocument = assertIs<DocEvent>(everything.receive(), "default includes the document")
+                        assertEquals(document.seq, defaultDocument.seq)
+                        val defaultLabels = assertIs<LabelsEvent>(everything.receive(), "default includes the terminal")
+                        assertEquals(labels.seq, defaultLabels.seq)
+                        val terminalLabels =
+                            assertIs<LabelsEvent>(
+                                terminalsOnly.receive(),
+                                "terminal-only excludes the preceding document",
+                            )
+                        assertEquals(terminal, terminalLabels.terminal)
+                        assertEquals(labels.seq, terminalLabels.seq)
                     }
                 } finally {
                     session.close()

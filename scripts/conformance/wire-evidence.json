@@ -1,0 +1,81 @@
+{
+  "source": {
+    "commit": "d21484342a1431b018f41e753b328ad049983649",
+    "path": "schema/README.md",
+    "sha256": "fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b"
+  },
+  "inventory_complete": false,
+  "categories": {
+    "frames": false,
+    "events": false,
+    "capabilities": false,
+    "streams": false
+  },
+  "obligations": [
+    {
+      "id": "frame.data.stream",
+      "category": "frames",
+      "description": "DATA on an attached stream",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "attachStreamsFirstPaintThenLiveBytesAndTyping",
+          "scope": "partial",
+          "assertion": "Pinned Core first paint and typed input round-trip on the stream channel; SDK framing and other DATA obligations remain unverified."
+        }
+      ]
+    },
+    {
+      "id": "frame.credit.stalled-viewer",
+      "category": "frames",
+      "description": "A stalled attached viewer stops within its initial credit window and resumes after CREDIT",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "stalledViewerStaysWithinItsCreditWindow",
+          "scope": "partial",
+          "assertion": "On the pinned Core fixture, stream output stays within the initial window, channel 0 answers, and additional credit resumes output; SDK accounting and other flow-control obligations remain unverified."
+        }
+      ]
+    },
+    {
+      "id": "frame.resize.observer-order",
+      "category": "frames",
+      "description": "An opted-in observer receives RESIZE before repaint DATA when the terminal size changes",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "activeViewerTakesSizeAndObserverSeesTheResize",
+          "scope": "partial",
+          "assertion": "On the pinned Core fixture, an active attach and a viewer resize each produce observer RESIZE before repaint DATA; SDK handling and other resize obligations remain unverified."
+        }
+      ]
+    },
+    {
+      "id": "frame.close.detach",
+      "category": "frames",
+      "description": "CLOSE detaches a viewer",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "detachAnswersWithAnEmptyClose",
+          "scope": "partial",
+          "assertion": "Pinned Core replies with an empty CLOSE and leaves the terminal live; SDK mapping remains unverified."
+        }
+      ]
+    },
+    {
+      "id": "frame.close.exited",
+      "category": "frames",
+      "description": "CLOSE reports terminal exit",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "viewerLearnsWhenTheProgramEnds",
+          "scope": "partial",
+          "assertion": "Pinned Core reports exited, exit_code, signal and finished_ms; other reasons and SDK mapping remain unverified."
+        }
+      ]
+    }
+  ]
+}

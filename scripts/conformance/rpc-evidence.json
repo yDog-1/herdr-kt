@@ -53,7 +53,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
     "test": "namingDocumentsAsksForDocumentsAlone",
     "scope": "partial",
-    "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in order."
+    "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in order to matching subscribers."
   },
   {
     "method": "file.edit",
@@ -178,7 +178,7 @@
     "method": "rpc.discover",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "discoverReturnsPinnedOpenRpcInBothModes",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed discovery returns the pinned OpenRPC document in plain and framed modes."
   },
   {
@@ -266,6 +266,13 @@
     "assertion": "Typed get resolves names and addresses and reports missing targets."
   },
   {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed get returns live state before removal and not_found after removal."
+  },
+  {
     "method": "terminal.interrupt",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "interruptReportsEscapeExit",
@@ -280,11 +287,25 @@
     "assertion": "Typed read returns the exact screen and two history windows with the complete flag, and reports a missing terminal."
   },
   {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed read returns the child output <hi>."
+  },
+  {
     "method": "terminal.rm",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "rmRejectsLiveThenRemovesFinishedRecord",
     "scope": "partial",
     "assertion": "Typed rm refuses a live terminal, removes a finished record, and reports the removed terminal as missing."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed rm returns the removed address and a subsequent typed get reports not_found."
   },
   {
     "method": "terminal.keep",
@@ -299,6 +320,13 @@
     "test": "keysDoNotTypePartialInvalidSequences",
     "scope": "partial",
     "assertion": "Typed keys reject invalid sequences without partial typing and submit valid keys."
+  },
+  {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed keys enter hi and Enter into the child, whose output and successful exit are observed."
   },
   {
     "method": "terminal.kill",
@@ -322,11 +350,25 @@
     "assertion": "Typed label merges and removes labels, rejects invalid changes and labels a finished terminal."
   },
   {
+    "method": "terminal.label",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed label returns the updated checked=yes label."
+  },
+  {
     "method": "terminal.list",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
     "test": "listFiltersLiveAndFinishedAndCountsOnlyHiddenMatches",
     "scope": "partial",
     "assertion": "Typed list filters by labels and state and reports hidden finished matches."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed list filtered by checked=yes contains the labelled terminal."
   },
   {
     "method": "terminal.put",
@@ -355,5 +397,12 @@
     "test": "keysDoNotTypePartialInvalidSequences",
     "scope": "partial",
     "assertion": "Typed wait returns exit code zero after keys submit the terminal input."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed wait reports the input-driven child ended with exit code zero."
   }
 ]
