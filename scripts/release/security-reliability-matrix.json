@@ -113,6 +113,6 @@
     }
   ],
   "gaps": [
-    {"id":"credential-logs", "detail":"Password/key exception assertions do not establish that all credential types are absent from logs and CI artifacts or that passphrases are not persisted."}
+    {"id":"credential-logs", "detail":"Open: key-file paths and private-key material across JSch and child diagnostics for all key-loading/authentication outcomes, including unencrypted and multiple-key paths; passphrase persistence in known_hosts and other SDK-owned files outside the isolated HOME/tmp snapshots, including transient files and alternate encodings; credential and key-path containment in Android diagnostics and non-unit-JUnit CI logs/artifacts. The XML guard covers only six literal synthetic markers in the JVM unit XML upload, not every artifact or credential encoding. Caller-supplied logger and supplier behavior beyond the SDK's handling is not established."}
   ]
 }
