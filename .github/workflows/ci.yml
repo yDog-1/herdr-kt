@@ -39,3 +39,24 @@ jobs:
         run: |
           unshare --user --map-root-user --pid --fork --mount-proc --kill-child=KILL -- true
           python3 scripts/build-03/test_lifecycle.py
+      - name: SSH gate tests
+        run: python3 scripts/build-03/test_ssh_gate.py
+
+  ssh-e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Require OpenSSH server
+        run: |
+          test -x /usr/sbin/sshd
+          command -v ssh-keygen
+          echo /usr/sbin >> "$GITHUB_PATH"
+      - name: SSH E2E against pinned Core
+        run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py

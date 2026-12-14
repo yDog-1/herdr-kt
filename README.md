@@ -170,16 +170,18 @@ embedded SSH server cover transport behavior. The E2E layer (SSH-02 in the [SSH 
 starts a dedicated OpenSSH server per test, runs `hc connect` through a real login shell to the pinned Core, and
 covers key authentication, host keys, cancellation, and disconnection.
 
-Run the E2E layer with the pinned Core executable and OpenSSH on `PATH`:
+On Linux x86-64, run the standalone E2E gate with OpenSSH `sshd` and `ssh-keygen` on `PATH`:
 
 ```sh
-HERDR_SSH_E2E_CORE=/path/to/pinned/herdr-core ./gradlew check --no-daemon
+python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
 ```
 
-Set the variable on the Gradle client. A reused Gradle daemon keeps the environment it started with, so pass
-`--no-daemon` or use a fresh `GRADLE_USER_HOME` when the variable changes. Without the variable, or without
-`sshd` and `ssh-keygen`, the nine E2E cases are skipped. The run fails when the executable's SHA-256 is not the
-pinned one; update that test constant together with [upstream.lock](upstream.lock).
+The provisioning command downloads the official archive, verifies its SHA-256 against
+[upstream.lock](upstream.lock), and provides the executable to the command in a temporary directory.
+The gate runs only the SSH E2E class and fails if any required case is missing, skipped, or failed.
+CI runs it in a separate Ubuntu 22.04 job. The test also verifies the executable SHA-256;
+update its constant together with the pin. A regular `./gradlew check` can skip these tests
+when the executable or OpenSSH is unavailable, so it is not a substitute for the gate.
 
 ## Run the development checks
 
@@ -192,6 +194,7 @@ python3 -m venv .venv
 ./gradlew check -PrpcPython=.venv/bin/python
 .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
 python3 scripts/build-03/test_lifecycle.py
+python3 scripts/build-03/test_ssh_gate.py
 ```
 
 CI also verifies the schema checksum in [`upstream.lock`](upstream.lock) and
@@ -284,10 +287,11 @@ HERDR_CORE_BIN=/absolute/path/to/hc ./gradlew jvmCoreTest
 ```
 
 Without `HERDR_CORE_BIN` the task fails instead of skipping, so a green `check`
-never implies that Core conformance passed. CI does not run this task yet: no
-workflow job downloads or provisions the pinned binary, and the SSH end-to-end
-suite is gated the same way by `HERDR_SSH_E2E_CORE`. Run both locally against a
-Core built or downloaded from the pin in `upstream.lock` until those jobs exist.
+never implies that Core conformance passed. CI does not run this task yet. To provision the same checksum-verified binary used by the SSH gate, run:
+
+```sh
+python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon
+```
 
 ## Dependency coordinates and license
 
