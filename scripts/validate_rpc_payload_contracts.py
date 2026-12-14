@@ -13,16 +13,31 @@ they are not constraints expressed by JSON Schema's standard formats.
 
 import hashlib
 import json
+import math
 import sys
+from decimal import Decimal
 from pathlib import Path
 
-from jsonschema import Draft7Validator, FormatChecker
+from jsonschema import Draft7Validator, FormatChecker, validators as jsonschema_validators
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT7
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "schema/hc.openrpc.json"
 CONTRACTS = ROOT / "src/jvmTest/resources/contracts"
+
+
+def is_integer(checker, value):
+    return (isinstance(value, Decimal) and value.is_finite() and value == value.to_integral_value()
+            or Draft7Validator.TYPE_CHECKER.is_type(value, 'integer'))
+
+
+PayloadValidator = jsonschema_validators.extend(
+    Draft7Validator, type_checker=Draft7Validator.TYPE_CHECKER.redefine('integer', is_integer))
+
+
+def reject_constant(value):
+    raise ValueError(f'invalid JSON constant: {value}')
 
 
 def validators(document, name, *, format_checker=None, registry=Registry()):
@@ -51,8 +66,8 @@ def validators(document, name, *, format_checker=None, registry=Registry()):
     result_schema = {"allOf": [method["result"]["schema"]], "components": document["components"]}
     for schema in (params_schema, result_schema):
         Draft7Validator.check_schema(schema)
-    return (Draft7Validator(params_schema, format_checker=format_checker),
-            Draft7Validator(result_schema, format_checker=format_checker, registry=registry))
+    return (PayloadValidator(params_schema, format_checker=format_checker, registry=registry),
+            PayloadValidator(result_schema, format_checker=format_checker, registry=registry))
 
 
 def reject_all(validator, values, label):
@@ -101,9 +116,19 @@ def wire_formats():
         ('int32', -(1 << 31), (1 << 31) - 1),
     ):
         def in_range(value, low=minimum, high=maximum):
-            return type(value) is not int or low <= value <= high
+            return not isinstance(value, (int, float, Decimal)) or isinstance(value, bool) or low <= value <= high
 
         checker.checks(name)(in_range)
+
+    @checker.checks('double')
+    def finite_double(value):
+        if not isinstance(value, (int, float, Decimal)) or isinstance(value, bool):
+            return True
+        try:
+            return math.isfinite(float(value))
+        except OverflowError:
+            return False
+
     return checker
 
 
@@ -351,7 +376,8 @@ def main():
         raise ValueError(f'method coverage mismatch: missing={sorted(set(names) - set(covered))}, '
                          f'extra={sorted(set(covered) - set(names))}')
     for filename, group in groups:
-        fixture = json.loads((directory / f'{filename}.json').read_text())
+        fixture = json.loads((directory / f'{filename}.json').read_text(),
+                             parse_float=Decimal, parse_constant=reject_constant)
         for method, validate in group.items():
             if method == 'templates.list':
                 print(validate(document, fixture, require_empty=True))
