@@ -1,0 +1,135 @@
+package jp.ydog.herdr.kt.conformance
+
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullableString
+import jp.ydog.herdr.kt.rpc.generated.RpcDiscoverRpc
+import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
+import jp.ydog.herdr.kt.rpc.generated.ServerStopRpc
+import jp.ydog.herdr.kt.rpc.generated.TemplateInfo
+import jp.ydog.herdr.kt.rpc.generated.TemplatesRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+class PinnedCoreServerRpcContractTest {
+    @Test
+    fun stopAcknowledgesBeforeBothConnectionsEnd() =
+        withCore { core ->
+            val caller = core.transport()
+            val observer = core.transport()
+            val (acknowledged, old) =
+                HerdrSession.connect(caller, framed = true).using { session ->
+                    HerdrSession.connect(observer).using { watching ->
+                        val terminal = runTerminal(session)
+                        val pid = ServerStatusRpc.status(session).pid
+                        assertEquals(pid, ServerStatusRpc.status(watching).pid)
+                        assertEquals("live", TerminalGetRpc.get(watching, terminal).state)
+                        val stopped = ServerStopRpc.stop(session).stopped
+                        caller.awaitExit()
+                        observer.awaitExit()
+                        stopped to (pid to terminal)
+                    }
+                }
+            core.open().using { replacement ->
+                assertNotEquals(old.first, ServerStatusRpc.status(replacement).pid)
+                val stopped = TerminalGetRpc.get(replacement, old.second)
+                assertEquals("finished", stopped.state)
+                assertEquals(OptionalNullable.Value("server_stop"), stopped.reason)
+                assertTrue(acknowledged, "stop must acknowledge before EOF")
+            }
+        }
+
+    @Test
+    fun templatesListsInNameOrderWithoutRunningCommands() =
+        withCore { core ->
+            core.open().using { session ->
+                assertEquals(emptyList(), TemplatesRpc.list(session).templates, "no directory means an empty list")
+                val dir = Files.createDirectories(core.scratch.resolve("config/herdr-core/templates"))
+                val marker = core.scratch.resolve("never-ran")
+                val command = "touch $marker"
+                writeTemplate(dir.resolve("zebra.md"), "Zebra role", command)
+                Files.writeString(dir.resolve("broken.md"), "Missing frontmatter\n")
+                writeTemplate(dir.resolve("alpha.md"), "Alpha role", "echo alpha")
+                Files.writeString(dir.resolve("ignored.txt"), "Not a template\n")
+                val templates = TemplatesRpc.list(session).templates
+                assertEquals(listOf("alpha", "broken", "zebra"), templates.map { it.name })
+                assertEquals(TemplateInfo("alpha", "Alpha role", "echo alpha"), templates.first())
+                val broken = templates[1]
+                assertEquals("", broken.command)
+                assertEquals("", broken.description)
+                assertTrue(assertIs<OptionalNullableString.Value>(broken.error).value.contains("frontmatter"))
+                assertEquals(TemplateInfo("zebra", "Zebra role", command), templates.last())
+                assertFalse(Files.exists(marker), "listing reports the command without executing it")
+            }
+        }
+
+    @Test
+    fun discoverReturnsPinnedOpenRpcInBothModes() =
+        withCore { core ->
+            val expected = pinnedDocument()
+            for (framed in listOf(false, true)) {
+                core.open(framed).using { session ->
+                    val actual = RpcDiscoverRpc.discover(session).jsonObject
+                    assertEquals(expected.jsonObject.keys, actual.keys)
+                    assertEquals(expected.jsonObject["openrpc"], actual["openrpc"])
+                    for ((field, value) in expected.jsonObject) {
+                        assertEquals(value, actual[field], "OpenRPC $field (framed=$framed)")
+                    }
+                }
+            }
+        }
+
+    private fun writeTemplate(
+        path: Path,
+        description: String,
+        command: String,
+    ) {
+        Files.writeString(
+            path,
+            """
+            ---
+            description: $description
+            command: $command
+            ---
+            Notes
+            """.trimIndent(),
+        )
+    }
+
+    private fun pinnedDocument() = Json.parseToJsonElement(Files.readString(Path.of("schema/hc.openrpc.json")))
+
+    private suspend fun runTerminal(session: HerdrSession): String =
+        TerminalRunRpc.run(session, argv = Optional.Value(listOf("sleep", "60"))).address
+
+    private fun withCore(block: suspend (PinnedCoreFixture) -> Unit) {
+        PinnedCoreFixture.start().use { core ->
+            runBlocking { withTimeout(25_000) { block(core) } }
+        }
+    }
+
+    private fun PinnedCoreFixture.transport() = LocalProcessTransport.start(transportConfig())
+
+    private suspend fun PinnedCoreFixture.open(framed: Boolean = false) = HerdrSession.connect(transport(), framed)
+
+    private suspend inline fun <T> HerdrSession.using(block: (HerdrSession) -> T): T {
+        try {
+            return block(this)
+        } finally {
+            close()
+        }
+    }
+}

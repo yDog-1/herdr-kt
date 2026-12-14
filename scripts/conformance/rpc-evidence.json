@@ -133,6 +133,13 @@
     "assertion": "Exec echoes binary stdin and closes omitted stdin, producing a zero byte count."
   },
   {
+    "method": "rpc.discover",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "discoverReturnsPinnedOpenRpcInBothModes",
+    "scope": "partial",
+    "assertion": "Typed discovery returns the pinned OpenRPC document in plain and framed modes."
+  },
+  {
     "method": "server.restart",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRestartSdkInteropTest",
     "test": "restartReplacesEnvironmentForNewChild",
@@ -145,6 +152,20 @@
     "test": "framedHelloSwitchesChannelZeroToDataFrames",
     "scope": "partial",
     "assertion": "Typed status returns a positive pid after framed hello."
+  },
+  {
+    "method": "server.stop",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "stopAcknowledgesBeforeBothConnectionsEnd",
+    "scope": "partial",
+    "assertion": "Typed stop acknowledges before both connections end and leaves the terminal finished with server_stop."
+  },
+  {
+    "method": "templates.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "templatesListsInNameOrderWithoutRunningCommands",
+    "scope": "partial",
+    "assertion": "Typed list returns ordered templates and malformed-template errors without executing commands."
   },
   {
     "method": "terminal.attach",
