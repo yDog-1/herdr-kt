@@ -72,6 +72,7 @@
       "cases": [
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"unencryptedKeyStaysOutOfDiagnostics[jvm]"},
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"encryptedKeyAndPassphraseStayOutOfDiagnostics[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"wrongPassphraseStaysOutOfDiagnostics[jvm]"},
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"secondKeyLoadFailureStaysOutOfDiagnostics[jvm]"},
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"missingKeyLoadFailureStaysOutOfDiagnostics[jvm]"},
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshKeyDiagnosticsTest","name":"selectsTheAuthorizedSecondKey[jvm]"}
@@ -125,6 +126,6 @@
     }
   ],
   "gaps": [
-    {"id":"credential-logs", "detail":"Open: bounded isolated diagnostics for the wrong-passphrase path across exception chains, caller-logger records, child output and known_hosts; credential containment in SDK-owned files other than the observed known_hosts and isolated HOME/tmp snapshots; hosted verification of the guarded artifact paths and the new key-diagnostic identities. Transient files and arbitrary encodings are extra assurance, not additional specified log/exception/artifact sinks. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. Applications own their suppliers and loggers beyond SDK handling."}
+    {"id":"credential-logs", "detail":"Open: demonstrate that KnownHostsFile's same-directory temporary file is removed after success and after failure after creation, and that its written bytes are the intended public known_hosts text; hosted verification of the guarded artifact paths and the key-diagnostic identities including wrong-passphrase. Transient files and arbitrary encodings are extra assurance, not additional specified log/exception/artifact sinks. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. Applications own their suppliers and loggers beyond SDK handling."}
   ]
 }

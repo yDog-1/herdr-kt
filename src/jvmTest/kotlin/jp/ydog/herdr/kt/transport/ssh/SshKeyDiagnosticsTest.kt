@@ -31,6 +31,7 @@ private const val INVALID_KEY = "synthetic-invalid-key-path-0b97"
 private const val MISSING_KEY = "synthetic-missing-key-path-707d"
 private const val INVALID_CONTENT = "synthetic-invalid-key-material-9f3d"
 private const val PASSPHRASE = "synthetic-key-passphrase-838c"
+private const val WRONG_PASSPHRASE_MARKER = "synthetic-key-wrong-passphrase-46e2"
 private const val LOGGER_CONTROL = "harmless caller logger control"
 private const val STDOUT_CONTROL = "key diagnostics child completed"
 private const val STDERR_CONTROL = "key diagnostics stderr control"
@@ -41,6 +42,7 @@ private enum class KeyCase(
 ) {
     UNENCRYPTED,
     ENCRYPTED,
+    WRONG_PASSPHRASE(loadFailure = true),
     SECOND_KEY_INVALID(loadFailure = true),
     MISSING(loadFailure = true),
     SECOND_KEY_AUTHORIZED,
@@ -49,7 +51,10 @@ private enum class KeyCase(
     fun markers(fixture: Path): List<Marker> =
         buildList {
             addKey(fixture.resolve(VALID_KEY))
-            if (this@KeyCase == ENCRYPTED) add(Marker(MarkerKind.PASSPHRASE, PASSPHRASE))
+            if (this@KeyCase == ENCRYPTED || this@KeyCase == WRONG_PASSPHRASE) {
+                add(Marker(MarkerKind.PASSPHRASE, PASSPHRASE))
+            }
+            if (this@KeyCase == WRONG_PASSPHRASE) add(Marker(MarkerKind.PASSPHRASE, WRONG_PASSPHRASE_MARKER))
             if (this@KeyCase == SECOND_KEY_INVALID) {
                 addPath(fixture.resolve(INVALID_KEY))
                 add(Marker(MarkerKind.MATERIAL, INVALID_CONTENT))
@@ -108,6 +113,9 @@ class SshKeyDiagnosticsTest {
 
     @Test
     fun encryptedKeyAndPassphraseStayOutOfDiagnostics() = verify(KeyCase.ENCRYPTED)
+
+    @Test
+    fun wrongPassphraseStaysOutOfDiagnostics() = verify(KeyCase.WRONG_PASSPHRASE)
 
     @Test
     fun secondKeyLoadFailureStaysOutOfDiagnostics() = verify(KeyCase.SECOND_KEY_INVALID)
@@ -183,7 +191,7 @@ internal object KeyDiagnosticsChild {
             val case = KeyCase.valueOf(args.single())
             val fixture = Path.of("").toAbsolutePath()
             val keyPath = fixture.resolve(VALID_KEY)
-            val passphrase = PASSPHRASE.takeIf { case == KeyCase.ENCRYPTED }
+            val passphrase = PASSPHRASE.takeIf { case == KeyCase.ENCRYPTED || case == KeyCase.WRONG_PASSPHRASE }
             val authorizedKey = writeKey(keyPath, passphrase)
             val valid = SshCredentials.KeyFiles(listOf(keyPath), passphrase?.let { { it.toByteArray() } })
             val supplierCalls = AtomicInteger()
@@ -246,6 +254,10 @@ internal object KeyDiagnosticsChild {
         when (case) {
             KeyCase.UNENCRYPTED, KeyCase.ENCRYPTED -> {
                 valid
+            }
+
+            KeyCase.WRONG_PASSPHRASE -> {
+                SshCredentials.KeyFiles(valid.privateKeyPaths) { WRONG_PASSPHRASE_MARKER.toByteArray() }
             }
 
             KeyCase.SECOND_KEY_INVALID -> {

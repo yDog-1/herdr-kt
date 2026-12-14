@@ -27,6 +27,7 @@ MARKERS = (
     'synthetic-missing-key-path-707d',
     'synthetic-invalid-key-material-9f3d',
     'synthetic-key-passphrase-838c',
+    'synthetic-key-wrong-passphrase-46e2',
 )
 
 
