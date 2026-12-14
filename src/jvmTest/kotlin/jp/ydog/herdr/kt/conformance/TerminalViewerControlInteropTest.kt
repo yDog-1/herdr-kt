@@ -489,11 +489,11 @@ private fun colorProbeScript(): String =
     """
     stty raw -echo
     printf '|ready|'
-    IFS= read -r -n 1 t
+    dd bs=1 count=1 of=/dev/null 2>/dev/null
     printf '\033]11;?\007'
     d=${'$'}(dd bs=1 count=${DEFAULT_BACKGROUND_REPLY.length} 2>/dev/null)
     printf '|first:%s|END1' "${'$'}(printf '%s' "${'$'}d" | od -An -tx1 | tr -d ' \n')"
-    IFS= read -r -n 1 t
+    dd bs=1 count=1 of=/dev/null 2>/dev/null
     printf '\033]11;?\007'
     d=${'$'}(dd bs=1 count=${VIEWER_BACKGROUND_REPLY.length} 2>/dev/null)
     printf '|second:%s|END2' "${'$'}(printf '%s' "${'$'}d" | od -An -tx1 | tr -d ' \n')"
