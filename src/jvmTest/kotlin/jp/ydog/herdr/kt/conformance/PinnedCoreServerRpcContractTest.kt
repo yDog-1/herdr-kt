@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 
 class PinnedCoreServerRpcContractTest {
     @Test
-    fun stopAcknowledgesBeforeBothConnectionsEnd() =
+    fun stopAcknowledgesCallerAndClosesBothConnections() =
         withCore { core ->
             val caller = core.transport()
             val observer = core.transport()
@@ -39,8 +39,8 @@ class PinnedCoreServerRpcContractTest {
                         assertEquals(pid, ServerStatusRpc.status(watching).pid)
                         assertEquals("live", TerminalGetRpc.get(watching, terminal).state)
                         val stopped = ServerStopRpc.stop(session).stopped
-                        caller.awaitExit()
-                        observer.awaitExit()
+                        assertEquals(0, caller.awaitExit())
+                        assertEquals(0, observer.awaitExit())
                         stopped to (pid to terminal)
                     }
                 }
@@ -49,7 +49,7 @@ class PinnedCoreServerRpcContractTest {
                 val stopped = TerminalGetRpc.get(replacement, old.second)
                 assertEquals("finished", stopped.state)
                 assertEquals(OptionalNullable.Value("server_stop"), stopped.reason)
-                assertTrue(acknowledged, "stop must acknowledge before EOF")
+                assertTrue(acknowledged, "stop must acknowledge on the caller connection")
             }
         }
 
@@ -60,7 +60,7 @@ class PinnedCoreServerRpcContractTest {
                 assertEquals(emptyList(), TemplatesRpc.list(session).templates, "no directory means an empty list")
                 val dir = Files.createDirectories(core.scratch.resolve("config/herdr-core/templates"))
                 val marker = core.scratch.resolve("never-ran")
-                val command = "touch $marker"
+                val command = "touch ${shellQuote(marker.toString())}"
                 writeTemplate(dir.resolve("zebra.md"), "Zebra role", command)
                 Files.writeString(dir.resolve("broken.md"), "Missing frontmatter\n")
                 writeTemplate(dir.resolve("alpha.md"), "Alpha role", "echo alpha")

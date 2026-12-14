@@ -52,7 +52,7 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(expected.keepsRunningAfterLogout, added.keepsRunningAfterLogout)
             assertEquals(expected.logoutLingerUser, added.logoutLingerUser)
             assertRpcError("name_taken") {
-                MachineAddRpc.add(local, name = present(added.name), via = present(pair.route.toString()))
+                MachineAddRpc.add(local, name = present(added.name), via = present(shellQuote(pair.route.toString())))
             }
             assertRpcError("already_added") { pair.addVia(local) }
             assertProfile(added, MachineListRpc.list(local).machines.single())
@@ -65,7 +65,7 @@ class PinnedCoreMachineRpcContractTest {
                 assertEquals(
                     added.copy(
                         name = ALIAS,
-                        target = pair.route.toString(),
+                        target = shellQuote(pair.route.toString()),
                         session = present(pair.peerSession),
                         temporary = Optional.Value(true),
                         via = Optional.Value(true),
@@ -83,7 +83,7 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(present(pair.peerSession), added.session)
             assertEquals(Optional.Value(true), added.via)
             assertEquals(Optional.Value(true), added.temporary)
-            assertEquals(pair.route.toString(), added.target)
+            assertEquals(shellQuote(pair.route.toString()), added.target)
             assertEquals(HelloRpc.result(remote).core.id, added.id)
             awaitCondition {
                 MachineListRpc
@@ -172,7 +172,7 @@ class PinnedCoreMachineRpcContractTest {
                             ssh,
                             """#!/bin/sh
                             |[ "${'$'}1" = 'ssh://fixture@127.0.0.1:2222' ] || exit 255
-                            |exec '$route' "${'$'}2" default
+                            |exec ${shellQuote(route.toString())} "${'$'}2" default
                             |
                             """.trimMargin(),
                         )
@@ -192,7 +192,7 @@ class PinnedCoreMachineRpcContractTest {
         val wrongGeneration = """{"jsonrpc":"2.0","id":1,"method":"hello","params":{"generation":2}}"""
         val isolation =
             listOf("HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME")
-                .joinToString(" ") { "$it='${config.environment.getValue(it)}'" }
+                .joinToString(" ") { "$it=${shellQuote(config.environment.getValue(it))}" }
         val route = peer.scratch.resolve("route")
         val path = "$bin:${config.environment.getValue("PATH")}"
         executable(
@@ -202,8 +202,8 @@ class PinnedCoreMachineRpcContractTest {
             |    default:*|*"HC_SESSION=$session "*) ;;
             |    *) exit 255 ;;
             |esac
-            |run_peer() { exec env -i $isolation HC_SESSION='$session' PATH='$path' /bin/sh -c "${'$'}1"; }
-            |mode='${peer.scratch.resolve("offline")}'
+            |run_peer() { exec env -i $isolation HC_SESSION=${shellQuote(session)} PATH=${shellQuote(path)} /bin/sh -c "${'$'}1"; }
+            |mode=${shellQuote(peer.scratch.resolve("offline").toString())}
             |if [ ! -f "${'$'}mode" ]; then run_peer "${'$'}1"; fi
             |case "${'$'}(cat "${'$'}mode")" in
             |    generation)
@@ -235,16 +235,16 @@ class PinnedCoreMachineRpcContractTest {
                 name = present(ALIAS),
                 sessionName = present(peerSession),
                 temporary = Optional.Value(true),
-                via = present(route.toString()),
+                via = present(shellQuote(route.toString())),
             )
 
         suspend fun rejectBadAdds(session: HerdrSession) {
             assertRpcError("invalid_params", -32602) { MachineAddRpc.add(session) }
             assertRpcError("invalid_params", -32602) {
-                MachineAddRpc.add(session, target = present("127.0.0.1"), via = present(route.toString()))
+                MachineAddRpc.add(session, target = present("127.0.0.1"), via = present(shellQuote(route.toString())))
             }
             assertRpcError("invalid_params", -32602) { MachineAddRpc.add(session, target = present("-bad")) }
-            assertRpcError("invalid_params", -32602) { MachineAddRpc.add(session, via = present(route.toString())) }
+            assertRpcError("invalid_params", -32602) { MachineAddRpc.add(session, via = present(shellQuote(route.toString()))) }
             assertRpcError("invalid_params", -32602) {
                 MachineAddRpc.add(session, name = present(ALIAS), via = present("$route\n"))
             }
@@ -253,11 +253,11 @@ class PinnedCoreMachineRpcContractTest {
                     session,
                     name = present(ALIAS),
                     sessionName = present("bad name"),
-                    via = present(route.toString()),
+                    via = present(shellQuote(route.toString())),
                 )
             }
             assertRpcError("hc_missing") {
-                MachineAddRpc.add(session, name = present(ALIAS), via = present("$route-missing"))
+                MachineAddRpc.add(session, name = present(ALIAS), via = present(shellQuote("$route-missing")))
             }
             try {
                 Files.writeString(offline, "offline")

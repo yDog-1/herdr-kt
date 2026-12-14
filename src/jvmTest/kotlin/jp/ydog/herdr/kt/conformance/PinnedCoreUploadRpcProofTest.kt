@@ -27,14 +27,16 @@ class PinnedCoreUploadRpcProofTest {
                 val data = byteArrayOf(0, 1, -1, 42)
                 val result = TerminalPutRpc.put(session, encode(data), "file.bin", terminal)
                 assertEquals(4uL, result.bytes)
-                val path = Path.of(result.path)
-                assertTrue(path.startsWith(core.scratch))
+                val path = Path.of(result.path).toRealPath()
+                assertTrue(path.startsWith(core.scratch.toRealPath()))
                 assertEquals("file.bin", path.fileName.toString())
-                assertContentEquals(data, Files.readAllBytes(path))
                 val second = TerminalPutRpc.put(session, encode(byteArrayOf(9)), "file.bin", terminal)
-                assertEquals("file-2.bin", Path.of(second.path).fileName.toString())
+                val secondPath = Path.of(second.path).toRealPath()
+                assertTrue(secondPath.startsWith(core.scratch.toRealPath()))
+                assertEquals(path.parent, secondPath.parent)
+                assertEquals("file-2.bin", secondPath.fileName.toString())
                 assertContentEquals(data, Files.readAllBytes(path))
-                assertContentEquals(byteArrayOf(9), Files.readAllBytes(Path.of(second.path)))
+                assertContentEquals(byteArrayOf(9), Files.readAllBytes(secondPath))
                 assertKind("invalid_params") { TerminalPutRpc.put(session, "%%%", "bad", terminal) }
             }
         }

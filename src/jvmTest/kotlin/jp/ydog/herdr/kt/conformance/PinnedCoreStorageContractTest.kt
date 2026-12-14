@@ -183,19 +183,19 @@ class PinnedCoreStorageContractTest {
                 val route = core.scratch.resolve("peer-route")
                 val exports =
                     listOf("HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "HC_SESSION")
-                        .joinToString("\n") { "export $it='${config.environment.getValue(it)}'" }
+                        .joinToString("\n") { "export $it=${shellQuote(config.environment.getValue(it))}" }
                 Files.writeString(
                     route,
                     """#!/bin/sh
                     |$exports
-                    |exec '${config.executable}' connect
+                    |exec ${shellQuote(config.executable)} connect
                     |
                     """.trimMargin(),
                 )
                 Files.setPosixFilePermissions(route, PosixFilePermissions.fromString("rwx------"))
                 val alias = "storage-peer"
                 val remote = OptionalNullable.Value(alias)
-                MachineAddRpc.add(session, name = remote, via = OptionalNullable.Value(route.toString()))
+                MachineAddRpc.add(session, name = remote, via = OptionalNullable.Value(shellQuote(route.toString())))
                 MachineConnectRpc.connect(session, alias)
 
                 val missing = OptionalNullable.Value("missing-machine")
