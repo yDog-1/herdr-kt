@@ -1,5 +1,26 @@
 [
   {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+    "test": "namingDocumentsAsksForDocumentsAlone",
+    "scope": "partial",
+    "assertion": "Typed document updates produce ordered document events with the expected name and versions."
+  },
+  {
+    "method": "events.subscribe",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+    "test": "namingDocumentsAsksForDocumentsAlone",
+    "scope": "partial",
+    "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in order."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+    "test": "readsLinesAndRejectsInvalidRanges",
+    "scope": "partial",
+    "assertion": "Typed reads return line ranges, empty files and capped UTF-8 content; invalid ranges and oversized escaped lines return invalid_params."
+  },
+  {
     "method": "hello",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
     "test": "framedHelloSwitchesChannelZeroToDataFrames",
@@ -26,6 +47,34 @@
     "test": "framedHelloSwitchesChannelZeroToDataFrames",
     "scope": "partial",
     "assertion": "Typed status returns a positive pid after framed hello."
+  },
+  {
+    "method": "terminal.attach",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed attach returns the terminal and a nonzero channel with automatic input; the channel delivers first paint and closes on detach."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed get returns the requested terminal address while its channel is open."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed kill closes the attached channel with a killed reason and a nonempty payload."
+  },
+  {
+    "method": "terminal.label",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+    "test": "namingDocumentsAsksForDocumentsAlone",
+    "scope": "partial",
+    "assertion": "Typed label updates produce events with the requested terminal and label values."
   },
   {
     "method": "terminal.run",
