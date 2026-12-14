@@ -1,10 +1,14 @@
 package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.events.CreatedEvent
+import jp.ydog.herdr.kt.events.EventNotification
 import jp.ydog.herdr.kt.events.Events
 import jp.ydog.herdr.kt.events.FinishedEvent
+import jp.ydog.herdr.kt.events.ForegroundEvent
+import jp.ydog.herdr.kt.events.HeartbeatNotification
 import jp.ydog.herdr.kt.events.LabelsEvent
 import jp.ydog.herdr.kt.events.RemovedEvent
+import jp.ydog.herdr.kt.events.TerminalEventNotification
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
@@ -19,8 +23,10 @@ import jp.ydog.herdr.kt.session.readTextUntil
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -83,6 +89,29 @@ class PinnedCoreWireWitnessPromotionTest {
         }
 
     @Test
+    fun witnessReaderHandlesForegroundWithoutHidingOrderOrBadSequences(): Unit =
+        runBlocking {
+            val params = JsonObject(emptyMap())
+            val foreground = ForegroundEvent(11uL, "t1", null, params)
+            val removed = RemovedEvent(12uL, "t1", params)
+            val messages = ArrayDeque(listOf(foreground, removed))
+            val events = WitnessEvents("t1", 10uL) { messages.removeFirst() }
+            assertEquals(removed, events.next())
+
+            val reversed = WitnessEvents("t1", 10uL) { removed }
+            assertFailsWith<AssertionError> { assertIs<FinishedEvent>(reversed.next()) }
+            val stale = WitnessEvents("t1", 11uL) { foreground }
+            assertFailsWith<AssertionError> { stale.next() }
+            val staleAfterForeground = ArrayDeque(listOf(foreground, removed.copy(seq = 11uL)))
+            val badSequence = WitnessEvents("t1", 10uL) { staleAfterForeground.removeFirst() }
+            assertFailsWith<AssertionError> { badSequence.next() }
+            val wrongAddress = WitnessEvents("t2", 10uL) { foreground }
+            assertFailsWith<AssertionError> { wrongAddress.next() }
+            val staleHeartbeat = WitnessEvents("t1", 10uL) { HeartbeatNotification(9uL, params) }
+            assertFailsWith<AssertionError> { staleHeartbeat.next() }
+        }
+
+    @Test
     fun snapshotThenCreatedLabelsFinishedAndRemovedInOrder(): Unit =
         runBlocking {
             PinnedCoreFixture.start().use { core ->
@@ -93,9 +122,10 @@ class PinnedCoreWireWitnessPromotionTest {
                     val address = PinnedCoreAttach.run(session, "IFS= read -r line")
                     assertTrue(address !in before, "the snapshot must predate the terminal this test starts")
 
+                    val events = WitnessEvents(address, subscription.snapshot.seq) { subscription.receive() }
                     val created =
                         assertIs<CreatedEvent>(
-                            withTimeout(10_000) { subscription.receive() },
+                            events.next(),
                         )
                     assertEquals("live", created.record.state)
                     assertEquals(address, created.record.address)
@@ -103,7 +133,7 @@ class PinnedCoreWireWitnessPromotionTest {
                     TerminalLabelRpc.label(session, labels = mapOf("events" to "on"), terminal = address)
                     val labels =
                         assertIs<LabelsEvent>(
-                            withTimeout(10_000) { subscription.receive() },
+                            events.next(),
                         )
                     assertEquals(address, labels.terminal)
                     assertEquals("on", labels.labels.getValue("events"))
@@ -111,14 +141,14 @@ class PinnedCoreWireWitnessPromotionTest {
                     TerminalKillRpc.kill(session, terminal = address)
                     val finished =
                         assertIs<FinishedEvent>(
-                            withTimeout(10_000) { subscription.receive() },
+                            events.next(),
                         )
                     assertEquals(address, finished.terminal)
                     assertEquals("killed", finished.reason)
                     assertNull(finished.exitCode)
 
                     TerminalRmRpc.rm(session, terminal = address)
-                    val removed = assertIs<RemovedEvent>(withTimeout(10_000) { subscription.receive() })
+                    val removed = assertIs<RemovedEvent>(events.next())
                     assertEquals(address, removed.terminal)
                     subscription.close()
 
@@ -133,5 +163,30 @@ class PinnedCoreWireWitnessPromotionTest {
                     session.close()
                 }
             }
+        }
+}
+
+private class WitnessEvents(
+    private val address: String,
+    private var sequence: ULong,
+    private val receive: suspend () -> EventNotification,
+) {
+    suspend fun next(): TerminalEventNotification =
+        withTimeout(10_000) {
+            while (true) {
+                val notification = receive()
+                if (notification is HeartbeatNotification) {
+                    assertTrue(notification.seq >= sequence, "heartbeat sequence must not regress")
+                    sequence = notification.seq
+                    continue
+                }
+                val event = assertIs<TerminalEventNotification>(notification)
+                assertEquals(address, event.terminal)
+                val current = assertNotNull(event.seq)
+                assertTrue(current > sequence, "terminal event sequence must increase")
+                sequence = current
+                if (event !is ForegroundEvent) return@withTimeout event
+            }
+            error("unreachable")
         }
 }
