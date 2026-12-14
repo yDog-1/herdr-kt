@@ -2,19 +2,17 @@
 
 Requires a selected upstream target. Read the [architecture](../spec/architecture.md), [CI requirements](../spec/ci.md), and [test isolation rules](../spec/security.md).
 
-- [ ] **BUILD-01** Record dependency versions, the JVM target, Android minSdk, and the package name. Record the project owner's decisions on the group ID and publication destination.
-- [ ] **BUILD-02** Set up the Gradle Wrapper, the initial modules, and basic CI. Show that a clean checkout builds without Nix and that the baseline CI passes.
-
-  Development tooling is configured in [flake.nix](../../flake.nix) and
-  documented in the [README](../../README.md). The SDK modules and CI are pending.
-
-  On x86-64 Linux, `nix flake check` and `pre-commit run --all-files` passed.
-  Before this change, the checkout had no flake or wrapper. Outside the Nix
-  shell, a temporary Kotlin project using this Gradle configuration compiled
-  and ran one JVM test with JDK 17. `check` rejected malformed spacing and a
-  generic exception, and `ktlintFormat` fixed the spacing.
-
-  In the Android shell, a temporary Kotlin Multiplatform library built an AAR
-  against API 36. The SDK tools created and listed an isolated AVD. This does
-  not verify the herdr-kt Android library or device tests.
-- [ ] **BUILD-03** Start the pinned Core in an isolated test environment and verify readiness, bounded execution, and cleanup.
+- [x] **BUILD-01** Record dependency versions, the JVM target, Android minSdk, and the package name. Record the project owner's decisions on the group ID and publication destination.
+  - Recorded: Kotlin Multiplatform 2.4.21, ktlint Gradle 15.0.0, ktlint engine 2.0.0, Detekt 2.0.0-alpha.7, kotlinx-coroutines 1.10.2, kotlinx-serialization-json 1.9.0, JSch 2.28.9 (SSH), Apache MINA SSHD 2.20.1 (SSH test server); JVM toolchain and target JDK 17 (`gradle/libs.versions.toml`, `build.gradle.kts`).
+  - Maven coordinates: `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. The owner approved local or staging Maven repositories only. No repository is configured and nothing is published.
+  - Kotlin packages use `jp.ydog.herdr.kt` because a hyphen is not valid in a JVM package name. The RPC generator, Gradle test filters, and scripts use the new name (`8e17fbd`).
+  - Android configuration for `05-android`: namespace `jp.ydog.herdr.kt`, minSdk 26, and compileSdk 36. The sources intended for sharing with Android use `java.nio.file` and `java.util.Base64`, which are available starting at API 26. The Android target and device tests are not yet on `main`.
+- [x] **BUILD-02** Set up the Gradle Wrapper, the initial modules, and basic CI. Show that a clean checkout builds without Nix and that the baseline CI passes.
+  - [GitHub Actions run 49189786462](https://github.com/yDog-1/herdr-kt/actions/runs/49189786462) checked out the tree from local commit `ffb3f09` on Ubuntu 22.04 with Temurin 17 and no Nix. The JVM `check`, Actions lock, schema checksum, 45 RPC generator tests, 87 inventory tests, and 21 lifecycle tests passed. [Reproduce the checks locally](../../README.md#run-the-development-checks).
+  - [The first run](https://github.com/yDog-1/herdr-kt/actions/runs/49189400440) passed Gradle but failed six lifecycle cases on Ubuntu 26.04 before the workload PID namespace started. The job now uses Ubuntu 22.04 and checks that it can create the namespace. It runs the full suite without changing runner security settings. Separately, `rpcCodegenTest` failed with `No module named 'yaml'` in an empty Python environment and passed with PyYAML 6.0.4.
+  - Real Core, SSH E2E, and Android are separate gates, not part of the baseline. A local run against the official Linux x86-64 Core v0.1.23 asset passed all 9 SSH E2E cases without skips. Of 64 cases in `jvmCoreTest`, one failed: `PinnedCoreWaitContractTest.interruptReportsWhatItObserved` expected `stopped` after `ctrl+c` but received `unknown`. The failure also reproduced when running the case alone. See the [pinned upstream interrupt test](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/tests/m4.rs).
+- [x] **BUILD-03** Start the pinned Core in an isolated test environment and verify readiness, bounded execution, and cleanup.
+  - Added [`scripts/build-03/lifecycle.py`](../../scripts/build-03/lifecycle.py), its fake Core, and behavior tests in [`scripts/build-03/test_lifecycle.py`](../../scripts/build-03/test_lifecycle.py). The runner verifies the Linux x86-64 archive hash in `upstream.lock` for Core v0.1.23, commit `d21484342a1431b018f41e753b328ad049983649`.
+  - The runner creates a private temporary root, a unique `HC_SESSION`, isolated HOME and XDG paths, and a sanitized PATH. It requires a valid JSON-RPC `hello` reply before running the bounded workload. It resolves curl only in trusted system/Nix directories and disables curl configuration. The public CLI does not accept a test binary. Cleanup uses `server stop` and verifies exit of the exact pidfd-observed daemon.
+  - Root cause: the status observer used a different `HC_SESSION`. Pinned Core v0.1.23 uses `HC_SESSION` to select an isolated Core and auto-starts that session on connect, so the observer created a second daemon whose PID could not exit when the runner stopped its original session. The observer now queries status through the started Core's session. See audit notes and fixed real run.
+  - TDD regression evidence: root-cause-red.log records `b03o-…` versus `build03-…` before the fix. current-green.log records all 13 fake lifecycle tests passing. The pinned real run reports `server.status PID exited after server stop` and `hc 0.1.23`; see pidfd-real-run-fixed.log.

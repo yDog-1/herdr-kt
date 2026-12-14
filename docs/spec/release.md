@@ -16,7 +16,7 @@ If credentials or publishing permissions are missing, prepare the distributable 
 
 Check the licenses and the presence of NOTICE files at the pinned Core and App revisions. The original plan assumes Apache License 2.0. For ported or redistributed code, tests, and schemas, preserve required copyright notices, license text, NOTICE material, and markers for modified files. Record the original path and SHA.
 
-Apache-2.0 is the proposed SDK license. Check dependency compatibility and obtain the project owner's approval before finalizing it. Identify the SDK as unofficial in the README and do not imply official endorsement.
+The project owner approved Apache-2.0 for the SDK on 2026-12-13. `LICENSE` and `NOTICE` carry it. Check dependency compatibility before adding a dependency, and reproduce or extend `NOTICE` whenever a new upstream license or NOTICE material enters the repository. Identify the SDK as unofficial in the README and do not imply official endorsement.
 
 ## Final acceptance
 

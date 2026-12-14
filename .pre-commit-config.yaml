@@ -18,7 +18,13 @@ repos:
         name: Kotlin formatting, analysis, and tests
         entry: ./gradlew check
         language: unsupported
-        files: \.(kt|kts)$|^gradle/
+        always_run: true
+        pass_filenames: false
+      - id: actions-lock
+        name: GitHub Actions lockfile coverage
+        entry: gh actions-lock --verify-local
+        language: unsupported
+        always_run: true
         pass_filenames: false
       - id: nixfmt
         name: Nix formatting
