@@ -3372,6 +3372,125 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::a_subscription_can_ask_for_documents_by_name",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Named subscription has empty terminal snapshot and receives only app; unfiltered subscription snapshots the terminal and receives other then app.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "documentFiltersDeliverOrderedEventsAndSnapshots"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::documents_are_versioned_persisted_and_evented",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed document reads, writes, events and conflicts expose versions; a structured value and a null tombstone persist across Core restarts.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "documentVersionEventConflictAndPersistence"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::exactly_one_client_can_write_a_version",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Two SDK sessions concurrently write the same version; one succeeds and one gets conflict.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "exactlyOneConcurrentDocumentWriterWins"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::terminal_filtered_subscribers_do_not_hear_document_changes",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A terminal-filtered subscriber receives the subsequent labels event rather than the prior document event.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "documentFiltersDeliverOrderedEventsAndSnapshots"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::documents_reject_invalid_names_and_oversized_values",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Invalid document names and an oversized value return invalid_params; the rejected write leaves version zero.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "invalidDocumentsDoNotChangeVersion"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::reconnecting_a_machine_tells_document_readers_to_refetch",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Two fixture-owned local Core sessions and a gated local bridge expose missed notification after disconnect and the updated value on refetch; no external SSH is exercised.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "remoteDocumentMissedNotificationRequiresRefetch"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::documents_work_through_another_core_without_rewriting_json",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Two fixture-owned local Core sessions and a gated local bridge preserve opaque JSON through remote document writes and attribute the document event to the renamed machine; no external SSH is exercised.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "remoteDocumentRetainsOpaqueJsonAndMachineAttribution"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
     }
   ]
 }
