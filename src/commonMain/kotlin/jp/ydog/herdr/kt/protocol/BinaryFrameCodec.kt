@@ -10,13 +10,17 @@ private const val FRAME_HEADER_BYTES = UINT_BYTES * 2 + KIND_BYTES
 
 /** One wire frame. Payload bytes stay opaque to the binary framing codec. */
 public class BinaryFrame(
+    /** Logical channel identifier from the frame header. Channel zero carries RPC messages. */
     public val channel: UInt,
+    /** Wire operation byte. The codec does not interpret or validate operation kinds. */
     public val kind: UByte,
+    /** Frame body. This array is not copied by the constructor. */
     public val payload: ByteArray,
 )
 
 /** A caller-configurable payload limit that cannot exceed Core's wire maximum. */
 public data class BinaryFrameLimits(
+    /** Maximum accepted body size in bytes, including zero and excluding the frame header. */
     public val maxPayloadBytes: Int = BinaryFrameLimits.CORE_MAX_PAYLOAD_BYTES,
 ) {
     init {

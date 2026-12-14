@@ -8,6 +8,16 @@ Generate the local API reference from the repository root with JDK 17 or later:
 
 Open [the generated API reference](../build/dokka/html/index.html). Dokka 2.1.0 is pinned in the version catalog. The reference includes declarations without KDoc; source KDoc coverage is incomplete. No API reference is published externally.
 
+To audit local HTML links and require a page in the generated output, run:
+
+```sh
+python3 -m unittest scripts.release.test_docs_site
+python3 scripts/release/verify_docs_site.py build/dokka/html \
+  --require herdr-kt/jp.ydog.herdr.kt.session/-herdr-session/index.html
+```
+
+The checker follows local `href` and `src` targets and checks HTML fragments. It does not fetch external links, verify reachability, or assess whether KDoc is meaningful. Dokka 2.1.0 currently emits two broken inherited-type fragment links on the `ByteStreamTransport` page, so this audit fails on the current output. It is not yet a release gate. Run it after resolving those links, then add coverage checks for all public declarations and the user documentation before treating the reference as complete.
+
 The [Maven consumer sample](../scripts/release/consumer/README.md) demonstrates an end-to-end session. This index identifies entry points in the source.
 
 | Task | Entry point | Source |
