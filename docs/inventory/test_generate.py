@@ -9,6 +9,48 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_input_cli_and_outbox_reviews_are_source_bound(self):
+        import csv
+        import hashlib
+
+        reviewed = {
+            "crates/herdr-core/src/attach.rs": (
+                "21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f",
+                ("a_sequence_cut_off_at_the_end_of_a_read_is_held_back", "detach_leaves_no_key_mode_behind_on_either_screen", "after_detach_the_next_text_follows_the_last_line_not_the_top", "conpty_never_switches_our_keys_to_win32_input_mode", "detach_chord_is_found_in_every_keyboard_encoding"),
+            ),
+            "crates/herdr-core/src/wire.rs": ("25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810", ("replies_past_the_cap_drop_everything_and_take_nothing_more",)),
+            "crates/herdr-core/tests/m3.rs": ("688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2", ("hc_events_prints_the_snapshot_then_one_line_per_event",)),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            generator_text = GENERATOR.read_text(encoding="utf-8")
+            sources = []
+            for path, (pinned, names) in reviewed.items():
+                source = core / path
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in names), encoding="utf-8")
+                generator_text = generator_text.replace(pinned, hashlib.sha256(source.read_bytes()).hexdigest())
+                sources.append(source)
+            generator = root / "generate.py"
+            generator.write_text(generator_text, encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return list(csv.DictReader(stream, delimiter="\t"))
+
+            rows = generate()
+            self.assertEqual(len(rows), 7)
+            self.assertTrue(all(row["class"] == "C-reviewed" for row in rows))
+            for source in sources:
+                source.write_text(source.read_text(encoding="utf-8") + "\n// changed\n", encoding="utf-8")
+            rows = generate()
+            self.assertTrue(all(row["class"] == "C-unreviewed" and "source SHA-256 changed" in row["exclusion_or_action_reason"] for row in rows))
+
     def test_reviewed_put_sweep_is_reproduced_and_source_bound(self):
         import csv
         import hashlib

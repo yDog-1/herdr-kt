@@ -110,6 +110,7 @@ tasks.register<Test>("jvmCoreTest") {
     classpath = jvmTest.classpath
     filter {
         includeTestsMatching("jp.ydog.herdr.kt.conformance.*")
+        includeTestsMatching("jp.ydog.herdr.kt.protocol.BinaryFrameCodecTest")
     }
     environment("HERDR_CORE_BIN", providers.environmentVariable("HERDR_CORE_BIN").getOrElse(""))
 }

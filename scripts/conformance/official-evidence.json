@@ -3689,6 +3689,282 @@
           "reason": "Direct replay and decoded alternate-screen state are excluded at lines 292-303."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/input.rs::automatic_replies_preserve_the_human_quiet_gate",
+      "file_sha256": "fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`fragmentedAutomaticRepliesAndTypedInputReachTerminalInOrder` proves ordered byte delivery. Quiet and held state are internal, lines 664-674.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "fragmentedAutomaticRepliesAndTypedInputReachTerminalInOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/input.rs::a_draft_lasts_until_sent_or_cleared_in_legacy_and_kitty_modes",
+      "file_sha256": "fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`typedEscapeSequencesReachTheRawTerminalUnchanged` proves representative bytes reach the program. Observable send-gating remains open; direct draft checks are internal, lines 679-729.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "typedEscapeSequencesReachTheRawTerminalUnchanged"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/input.rs::terminal_reply_strings_sent_as_typing_leave_no_draft",
+      "file_sha256": "fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The fragmented-automatic-input proof establishes delivery, not typed-reply draft classification. Send-gating remains open, lines 734-755.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "fragmentedAutomaticRepliesAndTypedInputReachTerminalInOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/input.rs::a_reply_can_be_split_after_the_opener",
+      "file_sha256": "fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The fragmented-automatic-input proof establishes split delivery, not the internal draft count, lines 772-777.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "fragmentedAutomaticRepliesAndTypedInputReachTerminalInOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/input.rs::win32_key_events_track_text_repeats_and_clear_controls",
+      "file_sha256": "fa9dc19803608cbfe9d22d9f11fee013ffa9dd4572fe22fd110d395637c8ceeb",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The typed-escape proof establishes raw Win32-sequence delivery, not draft accounting, lines 811-834.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "typedEscapeSequencesReachTheRawTerminalUnchanged"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/attach.rs::a_character_cut_off_by_the_first_paint_joins_the_bytes_after_it",
+      "file_sha256": "21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`firstPaintPreservesAnIncompleteUtf8CharacterAcrossLiveOutput` proves byte continuation, not screen rendering or focus mode, lines 403-413.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "firstPaintPreservesAnIncompleteUtf8CharacterAcrossLiveOutput"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/attach.rs::display_replies_are_taken_out_of_typed_input",
+      "file_sha256": "21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreOfficialM2ProofTest.queryRepliesReachProgramWhileQueriesStayOffViewerStream` covers replies reaching the program; CLI reply extraction remains internal, lines 440-448.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest",
+              "test": "queryRepliesReachProgramWhileQueriesStayOffViewerStream"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::resize_replaces_stalled_and_partially_sent_paints_atomically",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreWireObligationProofTest.stalledViewerSkipsBacklogAndOnlyTheLatestGridPrecedesItsRepaint` observes the latest grid and repaint; exact outbox mutations are internal, lines 349-373.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+              "test": "stalledViewerSkipsBacklogAndOnlyTheLatestGridPrecedesItsRepaint"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::attach_stream_waits_for_its_reply_before_announcing_the_grid",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`attachReplyPrecedesTheInitialGridAndPaint` proves real reply, grid and paint order. Synthetic paused-outbox operations are internal, lines 394-404.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialInputProofTest",
+              "test": "attachReplyPrecedesTheInitialGridAndPaint"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::round_trips_and_rejects_oversized_frames",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`BinaryFrameCodecTest.encodesAndDecodesAnIndependentLittleEndianVector` and `.rejectsOversizedLengthBeforeReadingPayloadAndAcceptsTheConfiguredBoundary` cover an independent vector and oversized-length rejection. Recording-transport and real-Core equivalence was not established in this sweep, lines 408-415.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.protocol.BinaryFrameCodecTest",
+              "test": "encodesAndDecodesAnIndependentLittleEndianVector"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.protocol.BinaryFrameCodecTest",
+              "test": "rejectsOversizedLengthBeforeReadingPayloadAndAcceptsTheConfiguredBoundary"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::a_program_that_ends_still_delivers_its_last_output_first",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreWireObligationProofTest.dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit` observes final output before exit close. The exact stalled-window and later-credit case remains open, lines 432-445.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+              "test": "dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::a_stalled_stream_never_blocks_control_or_other_streams",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The stalled-viewer proof observes RPC and other-stream progress. Exact round-robin and pending-limit checks are internal, lines 475-500.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+              "test": "stalledViewerSkipsBacklogAndOnlyTheLatestGridPrecedesItsRepaint"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::events_arrive_in_order_after_a_snapshot",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreWireWitnessPromotionTest.snapshotThenCreatedLabelsFinishedAndRemovedInOrder` covers snapshot, created, labels, finished and removed ordering. Status and turn ordering remains open, lines 47-79.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireWitnessPromotionTest",
+              "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::filters_pick_terminals_by_address_or_label",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedEventReleaseTest.filtersPickTerminalsByAddressOrLabel` covers snapshots, filtered labels and `not_found`. Working-status events remain open, lines 83-102.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedEventReleaseTest",
+              "test": "filtersPickTerminalsByAddressOrLabel"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::framed_subscribers_get_events_on_their_own_channel",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The Witness proof receives created and finished events through a framed subscription; it does not independently inspect the allocated channel, lines 155-168.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireWitnessPromotionTest",
+              "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::a_new_viewer_sees_the_status_and_7501_questions_are_answered_once",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The Wire data-and-close proof sees status in a later paint. Once-only reply and complete report assertions remain open, lines 172-192.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+              "test": "dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
     }
   ]
 }

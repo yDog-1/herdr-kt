@@ -12,7 +12,7 @@ from pathlib import Path
 from junit import junit_results
 
 ROOT = Path(__file__).resolve().parents[2]
-INVENTORY_SHA256 = "ac8910cdf152844b3afa90ca98340345ead6b2a1e360b9b0a6224a18835e2a9a"
+INVENTORY_SHA256 = "d3cfb8557e85e717345afe679eb90a83b31d4848874cb72bbdd87b816f39aa10"
 FIELDS = ("source", "test_id", "file", "function", "file_sha256", "class", "exclusion_or_action_reason", "cfg", "ignored", "upstream_result", "kotlin_test_id")
 
 

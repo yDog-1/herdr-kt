@@ -81,6 +81,34 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/src/attach.rs::a_sequence_cut_off_at_the_end_of_a_read_is_held_back': (
+            '21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f',
+            [('C-reviewed', 'CLI `incomplete_tail` parser, lines 355-363.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
+        'crates/herdr-core/src/attach.rs::detach_leaves_no_key_mode_behind_on_either_screen': (
+            '21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f',
+            [('C-reviewed', 'CLI `RESET` and emulator behavior, lines 367-374. The separate Wire detach proof does not prove this reset.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
+        'crates/herdr-core/src/attach.rs::after_detach_the_next_text_follows_the_last_line_not_the_top': (
+            '21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f',
+            [('C-reviewed', 'CLI reset and emulator cursor placement, lines 378-389.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
+        'crates/herdr-core/src/attach.rs::conpty_never_switches_our_keys_to_win32_input_mode': (
+            '21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f',
+            [('C-reviewed', 'CLI `shown` mode filtering, lines 417-418.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
+        'crates/herdr-core/src/attach.rs::detach_chord_is_found_in_every_keyboard_encoding': (
+            '21788dc19f17fa8f8c7dc0df4653b3c3029fa42e7b40434fd50c85b05647c66f',
+            [('C-reviewed', 'CLI `find_detach` parser, lines 421-435.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
+        'crates/herdr-core/src/wire.rs::replies_past_the_cap_drop_everything_and_take_nothing_more': (
+            '25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810',
+            [('C-reviewed', 'Core control-outbox overflow state and queue clearing, lines 419-428.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
+        'crates/herdr-core/tests/m3.rs::hc_events_prints_the_snapshot_then_one_line_per_event': (
+            '688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2',
+            [('C-reviewed', 'CLI stdout formatting, lines 137-151.', 'Pinned source assertions are CLI or Core-internal; SDK-observable behavior remains separately scoped.')],
+        ),
         'crates/herdr-core/tests/m0.rs::invalid_utf8_arguments_are_usage_errors_not_panics': (
             '823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86',
             [('C-reviewed', 'invalid UTF-8 argv exits 2 with a JSON usage error naming UTF-8', 'hc OS argument parsing and stderr presentation; SDK request encoding and RPC errors remain applicable')],
