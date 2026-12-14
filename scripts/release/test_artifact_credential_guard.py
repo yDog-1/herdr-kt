@@ -23,7 +23,7 @@ class ArtifactCredentialGuardTest(unittest.TestCase):
                 path.write_text('safe evidence')
                 self.assertEqual(0, subprocess.run([sys.executable, GUARD, path], capture_output=True).returncode)
                 for marker in MARKERS:
-                    for value in (marker, marker.replace('-', '&#45;')):
+                    for value in (marker, marker.replace('-', '&#45;'), marker.replace('-', r'\u002d', 1)):
                         path.write_text('evidence ' + value)
                         result = subprocess.run([sys.executable, GUARD, path], capture_output=True, text=True)
                         self.assertNotEqual(0, result.returncode)
