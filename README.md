@@ -144,14 +144,17 @@ the [phase 3 checklist](docs/progress/03-typed-rpc.md).
 The SSH transport runs `hc connect` on a remote host through an SSH exec channel and carries the same byte
 protocol as the local process transport. It never allocates a PTY: standard output and standard input carry
 protocol bytes, and standard error only fills a bounded diagnostic buffer (`stderrTail()`).
+The example uses `Paths.get`, which is available on Android API 26 and later.
 
 ```kotlin
-val knownHosts = KnownHostsFile.load(Path.of(home, ".ssh", "known_hosts"))
+import java.nio.file.Paths
+
+val knownHosts = KnownHostsFile.load(Paths.get(home, ".ssh", "known_hosts"))
 val config =
     SshExecConfig(
         host = "box",
         user = "me",
-        credentials = SshCredentials.KeyFiles(listOf(Path.of(home, ".ssh", "id_ed25519"))),
+        credentials = SshCredentials.KeyFiles(listOf(Paths.get(home, ".ssh", "id_ed25519"))),
         hostKeys = SshHostKeyVerification(knownHosts),
     )
 val transport = SshExecTransport.open(config)
@@ -278,9 +281,16 @@ change [flake.nix](flake.nix) to add SDK components. To run the emulator,
 make sure your account can access `/dev/kvm`.
 
 Use Android Studio's SDK Manager on other hosts or when working without Nix.
-The Gradle project currently configures the JVM target only. The Android
-library target and Android device tests are tracked in the
-[roadmap](docs/progress/README.md).
+Install API 36 and Build Tools 36.0.0, and set `ANDROID_HOME`. Enable the
+Android target explicitly to build the library and run its host tests:
+
+```sh
+./gradlew -Pandroid=true check assembleAndroidMain
+```
+
+The AAR is `build/outputs/aar/herdr-kt.aar`. It targets API 36 with minSdk 26.
+The default `./gradlew check` remains JVM-only and does not require an Android SDK.
+The local process transport is JVM-only; SSH is available on both targets.
 
 ## Run isolated Core checks
 
