@@ -150,30 +150,17 @@ class PinnedCoreSessionContractTest {
             val killed = control.callJson(3, "terminal.kill", """{"terminal":"$address"}""")
             assertEquals("finished", killed.objectValue("result")!!.textValue("state"))
 
-            val events = mutableListOf<JsonObject>()
-            val line = ByteArrayOutputStream()
-            while (!hasEvent(events, "finished")) {
-                val frame = conn.readFrame()
-                if (frame.kind != DATA) continue
-                assertEquals(channel, frame.channel, "notifications stay off channel 0")
-                for (byte in frame.payload) {
-                    if (byte == '\n'.code.toByte()) {
-                        val text = line.toByteArray().decodeToString(throwOnInvalidSequence = true)
-                        line.reset()
-                        val notice = Json.parseToJsonElement(text).jsonObject
-                        if (notice.textValue("method") == "event") events += notice
-                    } else {
-                        line.write(byte.toInt())
-                    }
-                }
-            }
+            val events = readFramedEventsUntilFinished(conn, channel)
             val params = events.map { it.objectValue("params")!! }
             assertTrue(events.none { "id" in it }, "event notifications carry no ID")
             assertTrue(params.all { it.textValue("terminal") == address }, "events name the terminal: $address")
             val lifecycle = params.filter { it.textValue("type") in setOf("created", "finished") }
             assertEquals(listOf("created", "finished"), lifecycle.map { it.textValue("type") })
             val sequences = listOf(snapshot.longValue("seq")!!) + params.map { it.longValue("seq")!! }
-            assertTrue(sequences.zipWithNext().all { (before, after) -> before < after }, "event sequence must rise: $sequences")
+            assertTrue(
+                sequences.zipWithNext().all { (before, after) -> before < after },
+                "event sequence must rise: $sequences",
+            )
 
             val status = conn.callFramed(3, "server.status")
             assertTrue(status.objectValue("result")!!.intValue("pid")!! > 0, "channel 0 still answers")
@@ -290,6 +277,30 @@ class PinnedCoreSessionContractTest {
             check(System.nanoTime() < deadline) { "pid $pid still runs after server stop" }
             Thread.sleep(50)
         }
+    }
+
+    private fun readFramedEventsUntilFinished(
+        conn: PinnedCoreFixture.Connection,
+        channel: Int,
+    ): List<JsonObject> {
+        val events = mutableListOf<JsonObject>()
+        val line = ByteArrayOutputStream()
+        while (!hasEvent(events, "finished")) {
+            val frame = conn.readFrame()
+            if (frame.kind != DATA) continue
+            assertEquals(channel, frame.channel, "notifications stay off channel 0")
+            for (byte in frame.payload) {
+                if (byte == '\n'.code.toByte()) {
+                    val text = line.toByteArray().decodeToString(throwOnInvalidSequence = true)
+                    line.reset()
+                    val notice = Json.parseToJsonElement(text).jsonObject
+                    if (notice.textValue("method") == "event") events += notice
+                } else {
+                    line.write(byte.toInt())
+                }
+            }
+        }
+        return events
     }
 
     private fun hasEvent(
