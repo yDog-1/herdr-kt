@@ -2,6 +2,23 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/files.rs::edits_each_match_once_in_the_original_and_never_overlap",
+      "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Two unique, non-overlapping edits both apply through typed file.edit, yielding the expected file contents. The test does not cover the upstream missing, repeated, overlapping or empty old-text cases, or distinguish original-text matching from sequential application (files.rs:191–206).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+              "test": "fileEditPreservesLinkAndRejectsWrongKinds"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone",
       "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
       "scope": "full",
