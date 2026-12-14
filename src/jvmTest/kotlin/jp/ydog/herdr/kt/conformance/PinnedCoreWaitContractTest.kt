@@ -350,7 +350,7 @@ class PinnedCoreWaitContractTest {
 
             // No status reports: a shell that gets its terminal back has stopped its job.
             val shell = drive.call("terminal.run", """{"argv":["sh","-i"]}""").result().textValue("address")!!
-            drive.call("terminal.send", """{"terminal":"$shell","text":"sleep 100"}""")
+            drive.call("terminal.send", """{"terminal":"$shell","text":"env --default-signal=INT sleep 100"}""")
             awaitRecord(drive, nextId(), shell) { record ->
                 (record["foreground"] as? JsonObject)?.arrayValue("argv")?.map { it.jsonPrimitive.content } ==
                     listOf("sleep", "100")
