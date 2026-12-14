@@ -183,13 +183,22 @@ pinned one; update that test constant together with [upstream.lock](upstream.loc
 
 ## Run the development checks
 
-From the repository root, run these commands inside the Nix shell:
+To reproduce the baseline CI job without Nix, install JDK 17 and Python 3
+with `venv`. From the repository root, run:
 
 ```sh
-./gradlew check
-pre-commit run --all-files
+python3 -m venv .venv
+.venv/bin/pip install pyyaml==6.0.4
+./gradlew check -PrpcPython=.venv/bin/python
+.venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
+python3 scripts/build-03/test_lifecycle.py
 ```
 
+CI also verifies the schema checksum in [`upstream.lock`](upstream.lock) and
+the Actions lockfile. The lifecycle tests use a fake Core; the pinned-Core and
+SSH end-to-end tests below are separate checks.
+
+Inside the Nix shell, run `./gradlew check` and `pre-commit run --all-files`.
 Gradle runs the JVM tests, ktlint, and Detekt. Pre-commit runs the Gradle
 check and verifies Actions lockfile coverage on every commit, including commits
 without Kotlin changes. It also checks repository files and runs nixfmt and
