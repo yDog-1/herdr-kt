@@ -40,13 +40,14 @@ class WorkflowControlsTest(unittest.TestCase):
             "github.event_name != 'push' || (github.repository == 'yDog-1/herdr-kt' && !github.event.deleted)",
         )
         proof_jobs = {'build', 'jvm_core', 'ssh_e2e', 'distribution', 'android', 'upstream'}
-        self.assertEqual(set(self.jobs), proof_jobs | {'candidate', 'security_matrix', 'report'})
+        self.assertEqual(set(self.jobs), proof_jobs | {'candidate', 'security_matrix', 'conformance', 'report'})
         for job in proof_jobs:
             self.assertEqual(self.jobs[job]['needs'], 'candidate')
             self.assertNotIn('if', self.jobs[job])
         self.assertEqual(self.jobs['report']['if'], "always() && needs.candidate.result != 'skipped'")
         self.assertEqual(set(self.jobs['security_matrix']['needs']), {'candidate', 'build', 'jvm_core', 'ssh_e2e', 'android'})
-        self.assertEqual(set(self.jobs['report']['needs']), proof_jobs | {'candidate', 'security_matrix'})
+        self.assertEqual(set(self.jobs['conformance']['needs']), {'candidate', 'build', 'jvm_core'})
+        self.assertEqual(set(self.jobs['report']['needs']), proof_jobs | {'candidate', 'security_matrix', 'conformance'})
 
     def test_security_matrix_consumes_same_run_reports(self):
         for job, artifact in [('build', 'unit-test-evidence'), ('jvm_core', 'core-test-evidence')]:
@@ -56,6 +57,12 @@ class WorkflowControlsTest(unittest.TestCase):
         self.assertEqual({step['with']['name'] for step in downloads}, {'unit-test-evidence', 'core-test-evidence'})
         self.assertTrue(all('run-id' not in step['with'] for step in downloads))
         self.assertIn('scripts/release/security_matrix_gate.py', '\n'.join(step.get('run', '') for step in steps))
+        steps = self.jobs['conformance']['steps']
+        downloads = [step for step in steps if step.get('uses', '').startswith('actions/download-artifact@')]
+        self.assertEqual({step['with']['name'] for step in downloads}, {'unit-test-evidence', 'core-test-evidence'})
+        self.assertTrue(all('run-id' not in step['with'] for step in downloads))
+        commands = '\n'.join(step.get('run', '') for step in steps)
+        self.assertIn('--core-results evidence/core --unit-results evidence/unit', commands)
 
     def test_upstream_checks_pinned_release_with_its_own_python_environment(self):
         job = self.jobs['upstream']

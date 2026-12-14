@@ -50,9 +50,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--manifest', type=Path, default=ROOT / 'scripts/conformance/wire-evidence.json')
     parser.add_argument('--results', type=Path, required=True)
+    parser.add_argument('--unit-results', type=Path)
     args = parser.parse_args()
     try:
-        output = report(json.loads(args.manifest.read_text()), junit_results(args.results))
+        results = junit_results(args.results)
+        if args.unit_results is not None:
+            unit = junit_results(args.unit_results)
+            if results.keys() & unit.keys():
+                raise ValueError('duplicate JUnit identity across Core and unit reports')
+            results.update(unit)
+        output = report(json.loads(args.manifest.read_text()), results)
         print(json.dumps(output, indent=2))
         return int(bool(output['blockers']) or any(row['status'] != 'passed' for row in output['obligations'].values()))
     except (OSError, ValueError, KeyError, TypeError, ET.ParseError) as error:

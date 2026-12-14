@@ -119,11 +119,32 @@ jobs:
           name: core-test-evidence
           path: build/test-results/jvmCoreTest/*.xml
           if-no-files-found: error
+  conformance:
+    if: always() && needs.candidate.result == 'success'
+    needs: [candidate, build, jvm_core]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: unit-test-evidence
+          path: evidence/unit
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: core-test-evidence
+          path: evidence/core
       - name: RPC, official and wire inventory reports
-        if: always() && steps.revision.outcome == 'success'
         run: |
           set +e
-          python3 scripts/release/conformance_reports.py > conformance-summary.json
+          python3 scripts/release/conformance_reports.py --core-results evidence/core --unit-results evidence/unit > conformance-summary.json
           result=$?
           { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$result"
@@ -241,7 +262,7 @@ jobs:
         run: python3 scripts/release/security_matrix_gate.py --unit-xml evidence/unit --core-xml evidence/core
   report:
     if: always() && needs.candidate.result != 'skipped'
-    needs: [candidate, build, upstream, jvm_core, ssh_e2e, distribution, android, security_matrix]
+    needs: [candidate, build, upstream, jvm_core, ssh_e2e, distribution, android, security_matrix, conformance]
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:

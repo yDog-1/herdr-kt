@@ -17,6 +17,28 @@ class WireReportTest(unittest.TestCase):
             result = subprocess.run([sys.executable, str(SCRIPT), '--manifest', str(root / 'manifest.json'), '--results', str(root)], capture_output=True, text=True)
             return result.returncode, json.loads(result.stdout)
 
+    def test_unit_and_core_reports_keep_skips_and_reject_duplicate_identities(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            core, unit = root / 'core', root / 'unit'
+            core.mkdir()
+            unit.mkdir()
+            manifest = self.manifest()
+            manifest['obligations'][0]['evidence'].append(
+                {'class': 'U', 'test': 'unit', 'scope': 'full', 'assertion': 'unit works'}
+            )
+            (root / 'manifest.json').write_text(json.dumps(manifest))
+            (core / 'TEST.xml').write_text(self.xml('<testcase classname="C" name="works"/>'))
+            (unit / 'TEST.xml').write_text(self.xml('<testcase classname="U" name="unit"><skipped/></testcase>', skipped=1))
+            command = [sys.executable, str(SCRIPT), '--manifest', str(root / 'manifest.json'), '--results', str(core), '--unit-results', str(unit)]
+            skipped = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(1, skipped.returncode)
+            self.assertEqual('skipped', json.loads(skipped.stdout)['obligations']['frames.data']['evidence'][1]['result'])
+            (unit / 'TEST.xml').write_text(self.xml('<testcase classname="U" name="unit"/>'))
+            self.assertEqual(0, subprocess.run(command, capture_output=True).returncode)
+            (unit / 'TEST.xml').write_text(self.xml('<testcase classname="C" name="works"/>'))
+            self.assertEqual(2, subprocess.run(command, capture_output=True).returncode)
+
     def manifest(self):
         return {'source': {'commit': 'fixture', 'path': 'fixture', 'sha256': '0' * 64}, 'inventory_complete': True, 'categories': {'frames': True, 'events': True, 'capabilities': True, 'streams': True}, 'obligations': [{'id': category + '.data', 'category': category, 'description': 'data', 'evidence': [{'class': 'C', 'test': 'works', 'scope': 'full', 'assertion': 'data works'}]} for category in ('frames', 'events', 'capabilities', 'streams')]}
 

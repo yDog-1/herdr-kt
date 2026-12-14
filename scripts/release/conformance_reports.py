@@ -92,14 +92,19 @@ def validate(name, data, pin):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--core-results', type=Path)
+    parser.add_argument('--unit-results', type=Path)
     args = parser.parse_args()
     root = args.root.resolve()
     out = root / 'build/release-conformance'
     out.mkdir(parents=True, exist_ok=True)
-    results = root / 'build/test-results/jvmCoreTest'
+    results = args.core_results or root / 'build/test-results/jvmCoreTest'
+    wire_results = ['--results', str(results)]
+    if args.unit_results is not None:
+        wire_results += ['--unit-results', str(args.unit_results)]
     commands = {
         'rpc': ['report.py', '--results', str(results)],
-        'wire': ['wire_report.py', '--results', str(results)],
+        'wire': ['wire_report.py', *wire_results],
         'official': ['official_report.py', '--inventory', str(root / 'docs/inventory/official-tests.tsv'), '--results', str(results)],
     }
     try:

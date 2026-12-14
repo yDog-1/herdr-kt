@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-REQUIRED = ('candidate', 'build', 'upstream', 'jvm_core', 'ssh_e2e', 'distribution', 'android', 'security_matrix')
+REQUIRED = ('candidate', 'build', 'upstream', 'jvm_core', 'ssh_e2e', 'distribution', 'android', 'security_matrix', 'conformance')
 BLOCKERS = {
     'typed_contracts': 'All parameter and result contract and real-server cases have not been established.',
     'compatibility_reliability_security': 'Full supported-environment, reliability and security acceptance remains unverified.',
