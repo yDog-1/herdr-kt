@@ -110,5 +110,26 @@
     "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
     "scope": "partial",
     "assertion": "Typed wait reports the input-driven child ended with exit code zero."
-  }
+  },
+  {"method":"machine.add","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed machine lifecycle adds a peer, connects, renames and removes it, and rejects unknown names."},
+  {"method":"machine.list","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed list observes peer ID, state, rename and removal."},
+  {"method":"machine.connect","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed connect observes a peer and rejects an unknown name."},
+  {"method":"machine.rename","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed rename is visible in the machine list."},
+  {"method":"machine.rm","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed removal removes the peer and rejects an unknown name."},
+  {"method":"templates.list","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"templatesListReadsValidAndInvalidFixtures","scope":"partial","assertion":"Typed list returns valid and invalid template fixtures, excludes non-Markdown files and observes removal."},
+  {"method":"rpc.discover","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"discoverReturnsThePinnedSchema","scope":"partial","assertion":"Typed discovery returns the pinned schema."},
+  {"method":"doc.get","class":"jp.ydog.herdr.kt.conformance.PinnedCoreStorageReleaseTest","test":"documentVersionsAndConflictsPreserveValues","scope":"partial","assertion":"Typed get observes initial, updated and cleared document values and versions."},
+  {"method":"doc.set","class":"jp.ydog.herdr.kt.conformance.PinnedCoreStorageReleaseTest","test":"documentVersionsAndConflictsPreserveValues","scope":"partial","assertion":"Typed set advances versions and rejects a stale version without changing the value."},
+  {"method":"file.write","class":"jp.ydog.herdr.kt.conformance.PinnedCoreStorageReleaseTest","test":"typedFileWritesAndEditsAreAtomicOnFailure","scope":"partial","assertion":"Typed write returns the path and byte count and writes the expected file."},
+  {"method":"file.edit","class":"jp.ydog.herdr.kt.conformance.PinnedCoreStorageReleaseTest","test":"typedFileWritesAndEditsAreAtomicOnFailure","scope":"partial","assertion":"Typed edits apply to original content and reject invalid edits without changing the file."},
+  {"method":"terminal.put","class":"jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest","test":"wholePutWorksInPlainAndFramedModes","scope":"partial","assertion":"Typed upload returns the path and bytes, writes exact content, preserves a collision and rejects invalid base64."},
+  {"method":"terminal.put_begin","class":"jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest","test":"chunkedPutChecksOffsetsFinishesAndAborts","scope":"partial","assertion":"Typed begin returns the transfer handle and rejects a duplicate."},
+  {"method":"terminal.put_chunk","class":"jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest","test":"chunkedPutChecksOffsetsFinishesAndAborts","scope":"partial","assertion":"Typed chunks report cumulative bytes and reject invalid offsets and overflow."},
+  {"method":"terminal.put_finish","class":"jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest","test":"chunkedPutChecksOffsetsFinishesAndAborts","scope":"partial","assertion":"Typed finish returns path and byte count for the completed file and rejects repeated or early finish."},
+  {"method":"terminal.put_abort","class":"jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest","test":"chunkedPutChecksOffsetsFinishesAndAborts","scope":"partial","assertion":"Typed abort succeeds repeatedly and the transfer is no longer available."},
+  {"method":"terminal.keep","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReleaseTest","test":"keepKillAndRemoveExposeLifecycle","scope":"partial","assertion":"Typed keep toggles the setting, reads it back and rejects a missing target."},
+  {"method":"terminal.kill","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReleaseTest","test":"keepKillAndRemoveExposeLifecycle","scope":"partial","assertion":"Typed kill returns the finished target and killed reason and rejects a missing target."},
+  {"method":"terminal.send","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReleaseTest","test":"sendDeliversTextAndFinishedTerminalRejectsInput","scope":"partial","assertion":"Typed send delivers text and rejects input to a finished terminal."},
+  {"method":"terminal.keys","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReleaseTest","test":"keysAndInterruptReportErrorsAndObservations","scope":"partial","assertion":"Typed keys rejects an invalid key."},
+  {"method":"terminal.interrupt","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReleaseTest","test":"keysAndInterruptReportErrorsAndObservations","scope":"partial","assertion":"Typed interrupt reports an observation and rejects a missing target."}
 ]

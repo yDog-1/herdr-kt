@@ -41,7 +41,8 @@
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsUnknownHostKeyBeforeAuthenticatingByDefault[jvm]"},
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsAChangedHostKeyEvenWhenFirstUseRegistrationIsAllowed[jvm]"},
         {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"registersAFirstUseHostKeyAndAcceptsItLater[jvm]"},
-        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsAWrongPasswordWithoutLeakingCredentials[jvm]"}
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsAWrongPasswordWithoutLeakingCredentials[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"passwordAuthenticationDoesNotExposeCredentialsInJschLogsOrExceptions[jvm]"}
       ]
     },
     {

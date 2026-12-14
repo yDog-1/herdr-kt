@@ -182,7 +182,8 @@ class FileTransferCoreInteropTest {
 
     private suspend fun connect(framed: Boolean = true): HerdrSession = HerdrSession.connect(transport(), framed)
 
-    private fun scratchPath(name: String): String = Files.createTempDirectory(core.scratch, "transfer-").resolve(name).toString()
+    private fun scratchPath(name: String): String =
+        Files.createTempDirectory(core.scratch, "transfer-").resolve(name).toString()
 
     private fun scratchDirectory(): File = File(scratchPath("scratch")).parentFile
 
