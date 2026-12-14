@@ -3,10 +3,12 @@
 import argparse
 import csv
 import hashlib
+import html
 import json
 import re
 import subprocess
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -89,6 +91,43 @@ def validate(name, data, pin):
     return dict(sorted(Counter(row['status'] for row in rows.values()).items()))
 
 
+def markdown(summary, pin, report_rows):
+    lines = ['# Conformance summary', '', 'Overall: **' + summary['status'] + '**',
+             '', 'Upstream Core: ' + (pin[0] if pin else 'unavailable'), '',
+             'Row statuses are reported evidence, not an independent release pass. '
+             'An incomplete report is invalid or failed validation.', '']
+    for name in ('rpc', 'wire', 'official'):
+        result = summary['reports'][name]
+        lines += ['## ' + name.upper(), '', 'Report: **' + result['status'] + '** · [' + name + '.json](' + name + '.json)', '']
+        rows, expected = report_rows[name]
+        groups = {}
+        for identity in sorted(identity for identity in expected if isinstance(identity, str)):
+            row = rows.get(identity)
+            status = row.get('status') if isinstance(row, dict) else 'missing'
+            if not isinstance(status, str) or status not in {'passed', 'partial', 'skipped', 'missing', 'unmapped', 'failed', 'incomplete', 'excluded', 'unclassified'}:
+                status = 'invalid'
+            groups.setdefault(status, []).append(identity)
+            evidence = row.get('evidence') if isinstance(row, dict) else None
+            if isinstance(evidence, dict):
+                evidence = evidence.get('results')
+            if isinstance(evidence, list):
+                for result in {'failed', 'skipped', 'missing'}:
+                    if status != result and any(isinstance(item, dict) and item.get('result') == result for item in evidence):
+                        groups.setdefault(result, []).append(identity)
+        for status, ids in sorted(groups.items()):
+            if status in ('passed', 'excluded'):
+                lines.append('- ' + status + ': ' + str(len(ids)) + ' (IDs in raw JSON)')
+                continue
+            lines.append('- ' + status + ':')
+            for identity in ids:
+                safe = ''.join('&#' + str(ord(c)) + ';' if unicodedata.category(c).startswith('C') else html.escape(c, quote=True) for c in identity)
+                lines.append('  - <code>' + safe.replace('`', '&#96;') + '</code>')
+        if not expected:
+            lines.append('- invalid or unavailable identities; see raw JSON.')
+        lines.append('')
+    return '\n'.join(lines) + '\n'
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, default=ROOT)
@@ -114,11 +153,18 @@ def main():
         pin = None
         pin_error = str(error)
     summary = {'status': 'passed', 'reports': {}}
+    report_rows = {}
+    try:
+        wire_ids = {row['id'] for row in json.loads((root / 'scripts/conformance/wire-evidence.json').read_text())['obligations'] if isinstance(row['id'], str)}
+    except (OSError, ValueError, KeyError, TypeError):
+        wire_ids = set()
+    expected = {'rpc': pin[5] if pin else set(), 'wire': wire_ids, 'official': pin[4] if pin else set()}
     for name, command in commands.items():
         (out / (name + '.json')).write_text(json.dumps({'error': 'report did not run'}) + '\n')
         counts = {}
+        report_rows[name] = ({}, expected[name])
         try:
-            proc = subprocess.run([sys.executable, str(root / 'scripts/conformance' / command[0]), *command[1:]], cwd=root, capture_output=True, text=True)
+            proc = subprocess.run([sys.executable, str(root / 'scripts/conformance' / command[0]), *command[1:]], cwd=root, capture_output=True, text=True, encoding='utf-8', errors='replace')
             try:
                 data = json.loads(proc.stdout, object_pairs_hook=unique_object)
                 if not isinstance(data, dict):
@@ -127,6 +173,8 @@ def main():
                 data = {'error': 'invalid report JSON: ' + str(error), 'stderr': proc.stderr}
             (out / (name + '.json')).write_text(json.dumps(data, indent=2) + '\n')
             rows = data.get({'rpc': 'methods', 'wire': 'obligations', 'official': 'cases'}[name])
+            if isinstance(rows, dict):
+                report_rows[name] = (rows, expected[name])
             if isinstance(rows, dict) and all(isinstance(row, dict) and isinstance(row.get('status'), str) for row in rows.values()):
                 counts = dict(sorted(Counter(row['status'] for row in rows.values()).items()))
             if proc.returncode != 0:
@@ -140,6 +188,7 @@ def main():
             summary['reports'][name] = {'status': 'incomplete', 'error': str(error), 'counts': counts}
     text = json.dumps(summary, indent=2, sort_keys=True)
     (out / 'summary.json').write_text(text + '\n')
+    (out / 'summary.md').write_text(markdown(summary, pin, report_rows), encoding='utf-8')
     print(text)
     return int(summary['status'] != 'passed')
 
