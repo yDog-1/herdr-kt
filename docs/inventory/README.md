@@ -42,6 +42,10 @@ python3 scripts/build-03/lifecycle.py --command-timeout 240 --workload-command "
 
 Check the Gradle test report to confirm that the selected test ran and was not skipped. Run `python3 -m unittest docs.inventory.test_generate.GenerateInventoryTests.test_document_only_sdk_mapping_is_source_bound` to verify that a changed upstream source drops the mapping.
 
+### Typed file read
+
+For `Core:crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap` at Core `d21484342a1431b018f41e753b328ad049983649`, `PinnedCoreFileReadSdkInteropTest.readsLinesAndRejectsInvalidRanges` exercises the generated `FileReadRpc` against the pinned binary. It checks offset 2 and limit 2 with all result metadata, the empty-file result, invalid zero and past-end offsets, a whole-line cutoff using multibyte UTF-8, and an oversized line of control characters rejected as `invalid_params`. The public RPC uses Core's fixed 8 MiB cap; the upstream unit test's injected 9- and 15-byte caps cannot be passed through the RPC. Its specific mixed short-line/control-character cutoff remains unverified through the SDK. The test configures a 9 MiB JSONL limit because the SDK default is 1 MiB. Other file RPC cases remain open. Run the full pinned suite and XML gate using the commands below.
+
 ### Local run and exec results
 
 These SDK tests passed on Linux against the checksum-verified official Core at
