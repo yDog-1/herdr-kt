@@ -17,13 +17,15 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Coverage
 
-The ledger maps all 36 schema methods. Every linked test identity is required by the strict gate. The ledger exits 1 even when all tests pass because the mappings are partial. Run the commands above for the current test results.
+The ledger maps all 36 schema methods. Every linked test identity is required by the strict gate. The ledger exits 1 even when all tests pass while any mapping remains partial. Run the commands above for the current test results.
 
 ## Audit and limits
 
 `scripts/conformance/rpc-evidence.json` maps an exact JUnit class and test name to an observable assertion and a reviewed `partial` or `full` scope. A `full` review must cover the method's required success and failure cases; a passing test alone does not establish that scope. Add an entry only after reading its SDK test and confirming it exercises the public typed binding against pinned Core. Keep partial evidence partial until all required cases are reviewed. A raw protocol test or a transport-only test is not typed RPC evidence.
 
 The ledger records typed assertions in mandatory `jvmCoreTest` cases. Entries identify the exact test and observed behavior. Calls used only for setup or cleanup and raw-wire assertions are not mapped.
+
+`rpc.discover` has full real-server evidence: `PinnedCoreServerRpcContractTest.discoverReturnsPinnedOpenRpcInBothModes` compares the complete document through the public binding in plain and framed modes. At Core commit `d21484342a1431b018f41e753b328ad049983649`, `schema/hc.openrpc.json` lists no parameters or method-specific errors; `crates/herdr-core/src/api.rs::rpc_discover` returns `openrpc()`, whose document is assembled by `crates/herdr-core/src/rpc.rs::openrpc`. This assessment does not establish payload, protocol, or overall conformance.
 
 `PinnedCoreTypedLifecycleInteropTest.terminalLifecycleBindingsDecodeAgainstThePinnedCore` covers keys, wait, read, label, list, and removal. It also checks that a typed get returns `not_found` after removal. The corresponding label and removal behavior is tested in `crates/herdr-core/tests/m1.rs` at the pinned commit, in `labels_are_stored_filtered_and_removed` and `rm_removes_only_finished_terminals`.
 

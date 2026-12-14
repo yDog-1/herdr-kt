@@ -178,7 +178,7 @@
     "method": "rpc.discover",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "discoverReturnsPinnedOpenRpcInBothModes",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed discovery returns the pinned OpenRPC document in plain and framed modes."
   },
   {
