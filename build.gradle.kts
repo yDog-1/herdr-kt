@@ -27,6 +27,9 @@ kotlin {
             compileSdk = 36
             minSdk = 26
             withHostTest {}
+            withDeviceTest {
+                instrumentationRunner = "jp.ydog.herdr.kt.AndroidSshInstrumentation"
+            }
         }
     }
 
@@ -34,7 +37,7 @@ kotlin {
         common {
             group("jvmAndroid") {
                 withJvm()
-                withCompilations { it.target.platformType == KotlinPlatformType.androidJvm }
+                withCompilations { it.target.platformType == KotlinPlatformType.androidJvm && it.name != "deviceTest" }
             }
         }
     }
@@ -88,7 +91,7 @@ ktlint {
 
 tasks.named<dev.detekt.gradle.Detekt>("detekt") {
     setSource(fileTree("src") { include("**/*.kt") })
-    exclude("**/jvmAndroidTest/**", "**/androidHostTest/**")
+    exclude("**/jvmAndroidTest/**", "**/androidHostTest/**", "**/androidDeviceTest/**")
 }
 
 val rpcPython = providers.gradleProperty("rpcPython").orElse("python3")
