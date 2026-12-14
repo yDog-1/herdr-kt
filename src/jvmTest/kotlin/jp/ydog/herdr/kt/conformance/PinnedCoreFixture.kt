@@ -342,22 +342,53 @@ class PinnedCoreFixture private constructor(
      */
     fun stopServer() {
         if (serverStopped) return
+        val outputPath = root.resolve("server-stop.log")
         val builder =
             ProcessBuilder(binary.toString(), "server", "stop")
                 .directory(root.toFile())
                 .redirectErrorStream(true)
+                .redirectOutput(outputPath.toFile())
         builder.environment().clear()
         builder.environment().putAll(environment)
         val stop = builder.start()
-        val output = stop.inputStream.bufferedReader().use { it.readText() }
-        check(stop.waitFor(REPLY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            "server stop did not exit for session $session"
+        val exited =
+            try {
+                stop.waitFor(REPLY_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            } catch (interrupted: InterruptedException) {
+                if (!reapStop(stop)) interrupted.addSuppressed(IllegalStateException("stop command did not exit"))
+                throw interrupted
+            }
+        if (!exited) {
+            val reaped = reapStop(stop)
+            val output = Files.newInputStream(outputPath).use { it.readNBytes(STOP_OUTPUT_LIMIT).decodeToString() }
+            error("server stop did not exit for session $session; reaped=$reaped; output=$output")
         }
+        val output = Files.newInputStream(outputPath).use { it.readNBytes(STOP_OUTPUT_LIMIT).decodeToString() }
         check(stop.exitValue() == 0) { "server stop failed for session $session: $output" }
         check(output.contains("\"stopped\":true")) {
             "server stop did not report stopped: $output"
         }
         serverStopped = true
+    }
+
+    private fun reapStop(process: Process): Boolean {
+        process.destroyForcibly()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+        var interrupted = false
+        try {
+            while (process.isAlive) {
+                val remaining = deadline - System.nanoTime()
+                if (remaining <= 0) break
+                try {
+                    process.waitFor(remaining, TimeUnit.NANOSECONDS)
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
+        }
+        return !process.isAlive
     }
 
     companion object {
@@ -369,6 +400,7 @@ class PinnedCoreFixture private constructor(
         const val FOCUS = 4
         const val FACTS = 5
         const val FRAME_HEADER = 9
+        private const val STOP_OUTPUT_LIMIT = 4096
         private const val REPLY_TIMEOUT_SECONDS = 20L
         private const val POLL_MILLIS = 2L
         private val counter = AtomicInteger()

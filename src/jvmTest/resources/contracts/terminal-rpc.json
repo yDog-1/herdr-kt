@@ -1,0 +1,295 @@
+{
+  "terminal.label": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "labels": {}}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}},
+      "updated": {"params": {"terminal": "t7", "labels": {"job": "café", "drop": ""}}, "result": {"address": "peer/t7", "labels": {"job": "café"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work", "state": "finished", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 1, "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 18446744073709551614, "first_message": {"sent": false, "reason": null, "started": false, "turn": 18446744073709551615}, "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh"], "cwd": "/work"}, "identity": "fixture", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 1, "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "working", "progress": 255}}, "reported": true, "rm": true, "signal": 9, "status": {"state": "blocked", "app": "probe", "kind": "permission", "msg": "Continue?", "progress": 0, "title": "Review"}, "status_ms": 99, "stop": "esc", "submit": "enter", "template": "probe", "title": "shell", "turn": 6, "extension": {"enabled": false}}},
+      "cleared": {"params": {"terminal": "t7", "labels": {"job": ""}}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null, "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": 7},
+      {"labels": null}, {"labels": {"job": null}}, {"labels": {"job": 4}}, {"labels": []}
+    ],
+    "invalidResults": [
+      null, [], {"address": 7}, {"labels": {"job": false}},
+      {"argv": ["sh", null]}, {"cwd": null}, {"state": false}, {"screen": 1},
+      {"cols": 65536}, {"rows": -1}, {"rows": 0.5}, {"created_ms": -1},
+      {"created_ms": 18446744073709551616}, {"die_with_parent": null}, {"exit_code": 2147483648}, {"finished_ms": -1},
+      {"first_message": {}}, {"first_message": {"sent": 1}}, {"foreground": {"pid": 0, "name": "sh", "argv": []}}, {"identity": null},
+      {"keep": "true"}, {"name": 1}, {"notify": 0}, {"parent": false},
+      {"paste_gap_ms": 18446744073709551616}, {"pid": 4294967296}, {"reason": []}, {"records": {"x": null}},
+      {"reported": null}, {"rm": 0}, {"signal": -2147483649}, {"status": {"progress": 1}},
+      {"status": {"state": "working", "progress": 256}}, {"status_ms": -1}, {"stop": 0}, {"submit": false},
+      {"template": 0}, {"title": null}, {"turn": -1}
+    ]
+  },
+  "terminal.kill": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7"}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}},
+      "nulls": {"params": {"terminal": "t7", "caller": null}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null, "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null}},
+      "caller": {"params": {"caller": "t1", "terminal": "peer/t7"}, "result": {"address": "peer/t7", "labels": {"job": "café"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work", "state": "finished", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 1, "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 18446744073709551614, "first_message": {"sent": false, "reason": null, "started": false, "turn": 18446744073709551615}, "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh"], "cwd": "/work"}, "identity": "fixture", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 1, "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "working", "progress": 255}}, "reported": true, "rm": true, "signal": 9, "status": {"state": "blocked", "app": "probe", "kind": "permission", "msg": "Continue?", "progress": 0, "title": "Review"}, "status_ms": 99, "stop": "esc", "submit": "enter", "template": "probe", "title": "shell", "turn": 6, "extension": {"enabled": false}}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": null},
+      {"caller": 1}
+    ],
+    "invalidResults": [
+      null, [], {"address": 7}, {"labels": {"job": false}},
+      {"argv": ["sh", null]}, {"cwd": null}, {"state": false}, {"screen": 1},
+      {"cols": 65536}, {"rows": -1}, {"rows": 0.5}, {"created_ms": -1},
+      {"created_ms": 18446744073709551616}, {"die_with_parent": null}, {"exit_code": 2147483648}, {"finished_ms": -1},
+      {"first_message": {}}, {"first_message": {"sent": 1}}, {"foreground": {"pid": 0, "name": "sh", "argv": []}}, {"identity": null},
+      {"keep": "true"}, {"name": 1}, {"notify": 0}, {"parent": false},
+      {"paste_gap_ms": 18446744073709551616}, {"pid": 4294967296}, {"reason": []}, {"records": {"x": null}},
+      {"reported": null}, {"rm": 0}, {"signal": -2147483649}, {"status": {"progress": 1}},
+      {"status": {"state": "working", "progress": 256}}, {"status_ms": -1}, {"stop": 0}, {"submit": false},
+      {"template": 0}, {"title": null}, {"turn": -1}
+    ]
+  },
+  "terminal.rm": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7"}, "result": {"removed": "t7"}},
+      "nulls": {"params": {"terminal": "t7", "caller": null}, "result": {"removed": "t7", "extension": null}},
+      "caller": {"params": {"caller": "t1", "terminal": "peer/t7"}, "result": {"removed": "peer/t7"}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": false},
+      {"caller": 1}
+    ],
+    "invalidResults": [
+      null, [], {"removed": null}, {"removed": 1}
+    ]
+  },
+  "terminal.interrupt": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7"}, "result": {"outcome": "unknown", "key": "ctrl+c"}},
+      "nulls": {"params": {"terminal": "t7", "timeout": null}, "result": {"outcome": "stopped", "key": "esc"}},
+      "zero": {"params": {"terminal": "t7", "timeout": 0.0}, "result": {"outcome": "still_working", "key": "esc"}},
+      "fraction": {"params": {"terminal": "t7", "timeout": 0.25}, "result": {"outcome": "future_outcome", "key": "esc", "extension": true}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": null},
+      {"timeout": "0.25"}, {"timeout": false}
+    ],
+    "invalidResults": [
+      null, [], {"outcome": 1}, {"key": null}
+    ]
+  },
+  "terminal.keep": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "keep": false}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}},
+      "enabled": {"params": {"terminal": "t7", "keep": true}, "result": {"address": "peer/t7", "labels": {"job": "café"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work", "state": "finished", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 1, "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 18446744073709551614, "first_message": {"sent": false, "reason": null, "started": false, "turn": 18446744073709551615}, "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh"], "cwd": "/work"}, "identity": "fixture", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 1, "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "working", "progress": 255}}, "reported": true, "rm": true, "signal": 9, "status": {"state": "blocked", "app": "probe", "kind": "permission", "msg": "Continue?", "progress": 0, "title": "Review"}, "status_ms": 99, "stop": "esc", "submit": "enter", "template": "probe", "title": "shell", "turn": 6, "extension": {"enabled": false}}},
+      "disabled": {"params": {"terminal": "t7", "keep": false}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null, "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": 0},
+      {"keep": null}, {"keep": "false"}, {"keep": 0}
+    ],
+    "invalidResults": [
+      null, [], {"address": 7}, {"labels": {"job": false}},
+      {"argv": ["sh", null]}, {"cwd": null}, {"state": false}, {"screen": 1},
+      {"cols": 65536}, {"rows": -1}, {"rows": 0.5}, {"created_ms": -1},
+      {"created_ms": 18446744073709551616}, {"die_with_parent": null}, {"exit_code": 2147483648}, {"finished_ms": -1},
+      {"first_message": {}}, {"first_message": {"sent": 1}}, {"foreground": {"pid": 0, "name": "sh", "argv": []}}, {"identity": null},
+      {"keep": "true"}, {"name": 1}, {"notify": 0}, {"parent": false},
+      {"paste_gap_ms": 18446744073709551616}, {"pid": 4294967296}, {"reason": []}, {"records": {"x": null}},
+      {"reported": null}, {"rm": 0}, {"signal": -2147483649}, {"status": {"progress": 1}},
+      {"status": {"state": "working", "progress": 256}}, {"status_ms": -1}, {"stop": 0}, {"submit": false},
+      {"template": 0}, {"title": null}, {"turn": -1}
+    ]
+  },
+  "terminal.keys": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "keys": []}, "result": {"turn": 0}},
+      "nulls": {"params": {"terminal": "t7", "caller": null, "keys": ["enter"]}, "result": {"turn": 2, "status": null}},
+      "caller": {"params": {"caller": "t1", "terminal": "peer/t7", "keys": ["up", "ctrl+c", "é"]}, "result": {"turn": 18446744073709551615, "status": "future_status"}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": 0},
+      {"caller": 8}, {"keys": null}, {"keys": "enter"}, {"keys": ["a", null]},
+      {"keys": [1]}
+    ],
+    "invalidResults": [
+      null, [], {"turn": -1}, {"turn": 18446744073709551616},
+      {"turn": 1.5}, {"turn": "0"}, {"status": 0}
+    ]
+  },
+  "terminal.read": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7"}, "result": {"text": "", "complete": true, "how": "screen"}},
+      "defaults": {"params": {"terminal": "t7", "caller": null, "lines": 0}, "result": {"text": "line", "complete": true, "how": "screen", "why": null}},
+      "history": {"params": {"caller": "t1", "terminal": "peer/t7", "lines": 12}, "result": {"text": "café\nline", "complete": false, "how": "history"}},
+      "max": {"params": {"terminal": "t7", "lines": 18446744073709551615}, "result": {"text": "alternate", "complete": false, "how": "stitched", "why": "blocked", "extension": [0]}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": false},
+      {"caller": 8}, {"lines": null}, {"lines": -1}, {"lines": 18446744073709551616},
+      {"lines": 0.25}, {"lines": "0"}
+    ],
+    "invalidResults": [
+      null, [], {"text": 0}, {"complete": "false"},
+      {"how": null}, {"why": false}
+    ]
+  },
+  "terminal.send": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "text": "café\nnext"}, "result": {"turn": 0}},
+      "nulls": {"params": {"terminal": "t7", "text": "café\nnext", "caller": null, "if": null, "timeout": null}, "result": {"turn": 0, "started": null, "status": null, "wait": null}},
+      "defaults": {"params": {"terminal": "t7", "text": "café\nnext", "force": false, "wait": false}, "result": {"turn": 1, "started": false, "status": "idle"}},
+      "idle": {"params": {"terminal": "t7", "text": "café\nnext", "if": "idle", "wait": true, "timeout": 0.0}, "result": {"turn": 2, "started": false, "status": "idle", "wait": {"terminal": "t7", "ended": false, "reason": "timeout", "turn": 0, "children": []}}},
+      "working": {"params": {"caller": "t1", "terminal": "peer/t7", "text": "", "if": "working", "force": true, "timeout": 0.5, "wait": true}, "result": {"turn": 18446744073709551615, "started": true, "status": "working", "wait": {"terminal": "t7", "ended": true, "reason": "children", "turn": 18446744073709551615, "children": [{"terminal": "t8", "ended": true, "reason": "exit", "turn": 18446744073709551615, "children": [], "exit_code": 2147483647, "from": null, "signal": -2147483648, "status": null}], "from": "t1", "status": "future_status", "extension": [null, 1]}}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": false},
+      {"text": null}, {"caller": 1}, {"force": null}, {"wait": 0},
+      {"timeout": "1"}, {"if": "done"}, {"if": false}
+    ],
+    "invalidResults": [
+      null, [], {"turn": -1}, {"turn": 18446744073709551616},
+      {"started": "false"}, {"status": true}, {"wait": []}, {"wait": {"terminal": "t7", "ended": false, "reason": "timeout", "turn": 0, "children": [{"terminal": "t7", "ended": false, "reason": "timeout", "turn": -1, "children": []}]}}
+    ]
+  },
+  "terminal.wait": {
+    "valid": {
+      "omitted": {"params": {}, "result": {"terminal": "t7", "ended": false, "reason": "timeout", "turn": 0, "children": []}},
+      "nulls": {"params": {"caller": null, "children": null, "output": null, "terminal": null, "timeout": null}, "result": {"terminal": "t7", "ended": false, "reason": "timeout", "turn": 0, "children": [], "exit_code": null, "from": null, "signal": null, "status": null}},
+      "output": {"params": {"terminal": "t7", "output": "match", "timeout": 0.25}, "result": {"terminal": "t7", "ended": true, "reason": "output", "turn": 0, "children": []}},
+      "any": {"params": {"caller": "t1", "children": "any", "timeout": 0.0}, "result": {"terminal": "t7", "ended": true, "reason": "children", "turn": 18446744073709551615, "children": [{"terminal": "t8", "ended": true, "reason": "exit", "turn": 18446744073709551615, "children": [], "exit_code": 2147483647, "from": null, "signal": -2147483648, "status": null}], "from": "t1", "status": "future_status", "extension": [null, 1]}},
+      "all": {"params": {"terminal": "t7", "children": "all"}, "result": {"terminal": "t7", "ended": true, "reason": "children", "turn": 18446744073709551615, "children": [{"terminal": "t8", "ended": true, "reason": "exit", "turn": 18446744073709551615, "children": [], "exit_code": 2147483647, "from": null, "signal": -2147483648, "status": null}], "from": "t1", "status": "future_status", "extension": [null, 1]}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"caller": true},
+      {"children": "each"}, {"children": 1}, {"output": []}, {"terminal": 1},
+      {"timeout": "1"}
+    ],
+    "invalidResults": [
+      null, [], {"terminal": null}, {"ended": "false"},
+      {"reason": 0}, {"turn": 18446744073709551616}, {"turn": -1}, {"children": null},
+      {"children": [{"terminal": "t7", "ended": 1, "reason": "timeout", "turn": 0, "children": []}]}, {"children": [{"terminal": "t8"}]}, {"exit_code": 2147483648}, {"from": true},
+      {"signal": -2147483649}, {"status": []}
+    ]
+  },
+  "terminal.run": {
+    "valid": {
+      "omitted": {"params": {}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}},
+      "defaults": {"params": {"die_with_parent": false, "keep": false, "no_notify": false, "no_parent": false, "outlive_parent": false, "rm": false, "wait": false, "argv": [], "env": {}, "labels": {}}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "keep": false, "identity": "", "turn": 0}},
+      "nulls": {"params": {"caller": null, "cwd": null, "display": null, "line": null, "name": null, "on": null, "parent": null, "size": null, "timeout": null}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null, "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null, "wait": null, "output": null}},
+      "line": {"params": {"line": "printf ok", "rm": true, "size": {"cols": 65535, "rows": 1}, "timeout": 0.0}, "result": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "output": "ok"}},
+      "full": {"params": {"die_with_parent": true, "keep": true, "no_notify": false, "no_parent": true, "outlive_parent": false, "rm": false, "wait": true, "argv": ["sh", "-c", "exit 7"], "caller": "t1", "cwd": "/work", "display": {"bg": null, "cell": [0, 4294967295], "cursor": null, "fg": "#abcdef", "extension": ["ok"]}, "env": {"TERM": "xterm"}, "labels": {"job": "café"}, "name": "worker", "on": "peer", "parent": "t2", "size": {"cols": 1, "rows": 65535, "extension": true}, "timeout": 1.25}, "result": {"address": "peer/t7", "labels": {"job": "café"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work", "state": "finished", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 1, "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 18446744073709551614, "first_message": {"sent": false, "reason": null, "started": false, "turn": 18446744073709551615}, "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh"], "cwd": "/work"}, "identity": "fixture", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 1, "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "working", "progress": 255}}, "reported": true, "rm": true, "signal": 9, "status": {"state": "blocked", "app": "probe", "kind": "permission", "msg": "Continue?", "progress": 0, "title": "Review"}, "status_ms": 99, "stop": "esc", "submit": "enter", "template": "probe", "title": "shell", "turn": 6, "extension": {"enabled": false}, "wait": {"terminal": "t7", "ended": true, "reason": "children", "turn": 18446744073709551615, "children": [{"terminal": "t8", "ended": true, "reason": "exit", "turn": 18446744073709551615, "children": [], "exit_code": 2147483647, "from": null, "signal": -2147483648, "status": null}], "from": "t1", "status": "future_status", "extension": [null, 1]}, "output": "café"}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"argv": ["sh", true]},
+      {"caller": 7}, {"cwd": false}, {"env": {"X": null}}, {"labels": []},
+      {"line": 0}, {"name": true}, {"on": []}, {"parent": 0},
+      {"timeout": true}, {"display": []}, {"display": {"bg": 1}}, {"display": {"cell": [1]}},
+      {"display": {"cell": [0, 4294967296]}}, {"size": {"cols": 1}}, {"size": {"cols": 0, "rows": 1}}, {"size": {"cols": 1, "rows": 65536}},
+      {"die_with_parent": null}, {"keep": null}, {"no_notify": null}, {"no_parent": null},
+      {"outlive_parent": null}, {"rm": null}, {"wait": null}
+    ],
+    "invalidResults": [
+      null, [], {"address": 7}, {"labels": {"job": false}},
+      {"argv": ["sh", null]}, {"cwd": null}, {"state": false}, {"screen": 1},
+      {"cols": 65536}, {"rows": -1}, {"rows": 0.5}, {"created_ms": -1},
+      {"created_ms": 18446744073709551616}, {"die_with_parent": null}, {"exit_code": 2147483648}, {"finished_ms": -1},
+      {"first_message": {}}, {"first_message": {"sent": 1}}, {"foreground": {"pid": 0, "name": "sh", "argv": []}}, {"identity": null},
+      {"keep": "true"}, {"name": 1}, {"notify": 0}, {"parent": false},
+      {"paste_gap_ms": 18446744073709551616}, {"pid": 4294967296}, {"reason": []}, {"records": {"x": null}},
+      {"reported": null}, {"rm": 0}, {"signal": -2147483649}, {"status": {"progress": 1}},
+      {"status": {"state": "working", "progress": 256}}, {"status_ms": -1}, {"stop": 0}, {"submit": false},
+      {"template": 0}, {"title": null}, {"turn": -1}, {"wait": {"terminal": "t7", "ended": false, "reason": "timeout", "turn": 0, "children": null}},
+      {"output": 0}
+    ]
+  },
+  "terminal.attach": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "cols": 0, "rows": 0}, "result": {"channel": 1, "terminal": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}, "resize_notifications": false, "automatic_input": false}},
+      "defaults": {"params": {"terminal": "t7", "cols": 0, "rows": 0, "caller": null, "display": {"bg": null, "cell": null, "cursor": null, "fg": null}, "history": 0, "observe": false, "resize_notifications": false, "resumed": false}, "result": {"channel": 1, "terminal": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null, "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null}, "resize_notifications": false, "automatic_input": false}},
+      "observer": {"params": {"caller": "t1", "terminal": "peer/t7", "cols": 65535, "rows": 1, "display": {"bg": null, "cell": [0, 4294967295], "cursor": null, "fg": "#abcdef", "extension": ["ok"]}, "history": 18446744073709551615, "observe": true, "resize_notifications": true, "resumed": true}, "result": {"channel": 4294967295, "terminal": {"address": "peer/t7", "labels": {"job": "café"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work", "state": "finished", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 1, "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 18446744073709551614, "first_message": {"sent": false, "reason": null, "started": false, "turn": 18446744073709551615}, "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh"], "cwd": "/work"}, "identity": "fixture", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 1, "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "working", "progress": 255}}, "reported": true, "rm": true, "signal": 9, "status": {"state": "blocked", "app": "probe", "kind": "permission", "msg": "Continue?", "progress": 0, "title": "Review"}, "status_ms": 99, "stop": "esc", "submit": "enter", "template": "probe", "title": "shell", "turn": 6, "extension": {"enabled": false}}, "resize_notifications": false, "automatic_input": true, "extension": "yes"}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"terminal": null},
+      {"cols": -1}, {"cols": 65536}, {"rows": 65536}, {"rows": 1.5},
+      {"caller": false}, {"display": null}, {"display": {"cell": [1, 2, 3]}}, {"display": {"cell": [-1, 1]}},
+      {"display": {"cursor": false}}, {"history": 18446744073709551616}, {"history": -1}, {"history": null},
+      {"observe": null}, {"resize_notifications": "true"}, {"resumed": 1}
+    ],
+    "invalidResults": [
+      null, [], {"channel": null}, {"channel": 4294967296},
+      {"channel": -1}, {"channel": "1"}, {"terminal": null}, {"terminal": {"address": "t7", "labels": {}, "argv": [1], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}},
+      {"terminal": {}}, {"resize_notifications": null}, {"automatic_input": "true"}
+    ]
+  },
+  "terminal.put": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "data": "AAH/", "name": "image.bin"}, "result": {"path": "/state/image.bin", "bytes": 3}},
+      "empty": {"params": {"terminal": "t7", "data": "", "name": ""}, "result": {"path": "/state/file", "bytes": 0}},
+      "remote": {"params": {"terminal": "peer/t7", "data": "YQ==", "name": "../café.bin"}, "result": {"path": "/state/file-2.bin", "bytes": 18446744073709551615, "extension": [null]}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"data": 0},
+      {"name": null}, {"terminal": []}
+    ],
+    "invalidResults": [
+      null, [], {"path": null}, {"path": 1},
+      {"bytes": -1}, {"bytes": 18446744073709551616}, {"bytes": "3"}, {"bytes": 1.25}
+    ]
+  },
+  "terminal.put_begin": {
+    "valid": {
+      "omitted": {"params": {"terminal": "t7", "bytes": 3, "name": "image.bin", "transfer": "0123456789abcdef"}, "result": {"transfer": "0123456789abcdef"}},
+      "zero": {"params": {"terminal": "t7", "bytes": 0, "name": "", "transfer": "0123456789abcdef"}, "result": {"transfer": "0123456789abcdef", "extension": true}},
+      "max": {"params": {"terminal": "t7", "bytes": 18446744073709551615, "name": "image.bin", "transfer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}, "result": {"transfer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"bytes": -1},
+      {"bytes": 18446744073709551616}, {"bytes": 1.5}, {"bytes": "3"}, {"name": false},
+      {"terminal": 7}, {"transfer": null}
+    ],
+    "invalidResults": [
+      null, [], {"transfer": null}, {"transfer": 7}
+    ]
+  },
+  "terminal.put_chunk": {
+    "valid": {
+      "omitted": {"params": {"data": "AAH/", "offset": 4, "transfer": "0123456789abcdef"}, "result": {"bytes": 7}},
+      "zero": {"params": {"data": "", "offset": 0, "transfer": "0123456789abcdef"}, "result": {"bytes": 0, "extension": true}},
+      "max": {"params": {"data": "", "offset": 18446744073709551615, "transfer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}, "result": {"bytes": 18446744073709551615}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"data": null},
+      {"data": [0]}, {"offset": -1}, {"offset": 18446744073709551616}, {"offset": 0.5},
+      {"offset": "0"}, {"transfer": 1}
+    ],
+    "invalidResults": [
+      null, [], {"bytes": -1}, {"bytes": 18446744073709551616},
+      {"bytes": "0"}, {"bytes": null}
+    ]
+  },
+  "terminal.put_abort": {
+    "valid": {
+      "omitted": {"params": {"transfer": "0123456789abcdef"}, "result": {}},
+      "extension": {"params": {"transfer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}, "result": {"extension": {"ok": true}}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"transfer": 0},
+      {"transfer": null}
+    ],
+    "invalidResults": [
+      null, [], "returned"
+    ]
+  },
+  "terminal.put_finish": {
+    "valid": {
+      "omitted": {"params": {"transfer": "0123456789abcdef"}, "result": {"path": "/state/image.bin", "bytes": 3}},
+      "zero": {"params": {"transfer": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}, "result": {"path": "/state/file", "bytes": 0}},
+      "max": {"params": {"transfer": "0123456789abcdef"}, "result": {"path": "/state/file-2.bin", "bytes": 18446744073709551615, "extension": [null]}}
+    },
+    "invalidParams": [
+      null, [], {"unexpected": true}, {"transfer": false},
+      {"transfer": null}
+    ],
+    "invalidResults": [
+      null, [], {"path": null}, {"path": 1},
+      {"bytes": -1}, {"bytes": 18446744073709551616}, {"bytes": "3"}, {"bytes": 1.25}
+    ]
+  }
+}

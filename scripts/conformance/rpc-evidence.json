@@ -1,17 +1,122 @@
 [
   {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docGetKeepsTombstoneAndChecksNameLength",
+    "scope": "partial",
+    "assertion": "Typed get returns initial and tombstone versions and rejects an oversized name."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docSetEnforcesSerializedSizeAndEmitsSuccessfulVersions",
+    "scope": "partial",
+    "assertion": "Typed get returns the value and tombstone after typed updates."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+    "test": "namingDocumentsAsksForDocumentsAlone",
+    "scope": "partial",
+    "assertion": "Typed document updates produce ordered document events with the expected name and versions."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docGetKeepsTombstoneAndChecksNameLength",
+    "scope": "partial",
+    "assertion": "Typed set writes and deletes a document with version changes."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docSetEnforcesSerializedSizeAndEmitsSuccessfulVersions",
+    "scope": "partial",
+    "assertion": "Typed set enforces value size and version conflicts and emits document events."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
     "method": "events.subscribe",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
     "test": "namingDocumentsAsksForDocumentsAlone",
     "scope": "partial",
-    "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in sequence to their selected consumers."
+    "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in order to matching subscribers."
+  },
+  {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileEditPreservesLinkAndRejectsWrongKinds",
+    "scope": "partial",
+    "assertion": "Typed edit preserves the link and permissions and rejects missing, binary and directory targets."
+  },
+  {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileReadAndEditRejectOversizedSource",
+    "scope": "partial",
+    "assertion": "Typed edit rejects oversized source files without changing their size."
+  },
+  {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
   },
   {
     "method": "file.read",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
     "test": "readsLinesAndRejectsInvalidRanges",
     "scope": "partial",
-    "assertion": "Typed read returns selected and empty lines, respects the byte cap and reports invalid ranges as invalid_params."
+    "assertion": "Typed reads return line ranges, empty files and capped UTF-8 content; invalid ranges and oversized escaped lines return invalid_params."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileReadAndEditRejectOversizedSource",
+    "scope": "partial",
+    "assertion": "Typed read rejects oversized source files."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileWriteEnforcesRawSizeAndLeavesFileOnErrors",
+    "scope": "partial",
+    "assertion": "Typed write enforces size and encoding and leaves files intact on errors."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileWriteFollowsLinksAndKeepsOldReader",
+    "scope": "partial",
+    "assertion": "Typed write follows a symbolic link and preserves the old reader and file permissions."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
   },
   {
     "method": "hello",
@@ -21,11 +126,60 @@
     "assertion": "Typed framed hello returns framed true; unsupported generation two returns unsupported_generation."
   },
   {
+    "method": "machine.add",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddProbesAndPersistsPeer",
+    "scope": "partial",
+    "assertion": "Typed add probes a peer, returns its profile and reports duplicate names and peers."
+  },
+  {
+    "method": "machine.connect",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddProbesAndPersistsPeer",
+    "scope": "partial",
+    "assertion": "Typed connect returns the persisted profile in connected state after restart."
+  },
+  {
+    "method": "machine.connect",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRenameMovesRoutingAndPersistsAlias",
+    "scope": "partial",
+    "assertion": "Typed connect accepts the persisted new alias and rejects the old alias."
+  },
+  {
     "method": "machine.exec",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
     "test": "execEchoesBinaryStdinAndClosesOmittedStdin",
     "scope": "partial",
     "assertion": "Exec echoes binary stdin and closes omitted stdin, producing a zero byte count."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListShowsProfilesAndLineState",
+    "scope": "partial",
+    "assertion": "Typed list returns peer profiles and connection state and becomes empty after removal."
+  },
+  {
+    "method": "machine.rename",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRenameMovesRoutingAndPersistsAlias",
+    "scope": "partial",
+    "assertion": "Typed rename changes the peer alias and route, persists it and rejects invalid names."
+  },
+  {
+    "method": "machine.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRmForgetsRoutesButKeepsPeerTerminal",
+    "scope": "partial",
+    "assertion": "Typed removal forgets routes while the peer terminal remains live and rejects unknown machines."
+  },
+  {
+    "method": "rpc.discover",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "discoverReturnsPinnedOpenRpcInBothModes",
+    "scope": "partial",
+    "assertion": "Typed discovery returns the pinned OpenRPC document in plain and framed modes."
   },
   {
     "method": "server.restart",
@@ -42,18 +196,74 @@
     "assertion": "Typed status returns a positive pid after framed hello."
   },
   {
+    "method": "server.stop",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "stopAcknowledgesCallerAndClosesBothConnections",
+    "scope": "partial",
+    "assertion": "Typed stop acknowledges the caller, both connections eventually close, and the terminal finishes with server_stop."
+  },
+  {
+    "method": "templates.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "templatesListsInNameOrderWithoutRunningCommands",
+    "scope": "partial",
+    "assertion": "Typed list returns ordered templates and malformed-template errors without executing commands."
+  },
+  {
     "method": "terminal.attach",
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
     "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
     "scope": "partial",
-    "assertion": "Typed attach returns the requested terminal, a nonzero channel and automatic-input capability; the channel delivers first paint and detaches."
+    "assertion": "Typed attach returns the terminal and a nonzero channel, advertises automatic input, delivers the expected paint marker and closes on detach."
+  },
+  {
+    "method": "terminal.put_abort",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "abortDiscardsPendingUpload",
+    "scope": "partial",
+    "assertion": "Typed abort discards a pending upload, removes its temporary file, makes finish report not_found, and permits reuse of the transfer handle."
+  },
+  {
+    "method": "terminal.put_begin",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "chunksFinishAsAFile",
+    "scope": "partial",
+    "assertion": "Typed begin returns the requested transfer handle for a three-byte upload."
+  },
+  {
+    "method": "terminal.put_chunk",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "chunksFinishAsAFile",
+    "scope": "partial",
+    "assertion": "Typed chunk returns cumulative byte counts for two chunks at consecutive offsets."
+  },
+  {
+    "method": "terminal.put_finish",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "chunksFinishAsAFile",
+    "scope": "partial",
+    "assertion": "Typed finish returns the byte count and destination path of the file containing both chunks."
   },
   {
     "method": "terminal.get",
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
     "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
     "scope": "partial",
-    "assertion": "Typed get returns the live terminal address while its attached stream remains open."
+    "assertion": "Typed get returns the requested terminal address while its channel is open."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "getOnlyAcknowledgesChildNewsForItsParent",
+    "scope": "partial",
+    "assertion": "Typed get returns finished child state and acknowledges child news only for its parent."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "getResolvesNamesAndReportsMissingTargets",
+    "scope": "partial",
+    "assertion": "Typed get resolves names and addresses and reports missing targets."
   },
   {
     "method": "terminal.get",
@@ -63,25 +273,18 @@
     "assertion": "Typed get returns live state before removal and not_found after removal."
   },
   {
-    "method": "terminal.keys",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
-    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "interruptReportsEscapeExit",
     "scope": "partial",
-    "assertion": "Typed keys enter hi and Enter into the child, whose output and successful exit are observed."
+    "assertion": "Typed interrupt rejects an invalid timeout, sends escape, reports exit, and refuses a finished terminal."
   },
   {
-    "method": "terminal.label",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
-    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "readReturnsScreenAndHistory",
     "scope": "partial",
-    "assertion": "Typed label returns the updated checked=yes label."
-  },
-  {
-    "method": "terminal.list",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
-    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
-    "scope": "partial",
-    "assertion": "Typed list filtered by checked=yes contains the labelled terminal."
+    "assertion": "Typed read returns the exact screen and two history windows with the complete flag, and reports a missing terminal."
   },
   {
     "method": "terminal.read",
@@ -92,10 +295,87 @@
   },
   {
     "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "rmRejectsLiveThenRemovesFinishedRecord",
+    "scope": "partial",
+    "assertion": "Typed rm refuses a live terminal, removes a finished record, and reports the removed terminal as missing."
+  },
+  {
+    "method": "terminal.rm",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
     "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
     "scope": "partial",
     "assertion": "Typed rm returns the removed address and a subsequent typed get reports not_found."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "keepTogglesTheSameRecordAndRejectsFinished",
+    "scope": "partial",
+    "assertion": "Typed keep toggles a terminal record and rejects finished and missing terminals."
+  },
+  {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "keysDoNotTypePartialInvalidSequences",
+    "scope": "partial",
+    "assertion": "Typed keys reject invalid sequences without partial typing and submit valid keys."
+  },
+  {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed keys enter hi and Enter into the child, whose output and successful exit are observed."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed kill closes the attached channel with a killed reason and a nonempty payload."
+  },
+  {
+    "method": "terminal.label",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+    "test": "namingDocumentsAsksForDocumentsAlone",
+    "scope": "partial",
+    "assertion": "Typed label updates produce events with the requested terminal and label values."
+  },
+  {
+    "method": "terminal.label",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "labelMergesRemovesAndRejectsInvalidChangesAtomically",
+    "scope": "partial",
+    "assertion": "Typed label merges and removes labels, rejects invalid changes and labels a finished terminal."
+  },
+  {
+    "method": "terminal.label",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed label returns the updated checked=yes label."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "listFiltersLiveAndFinishedAndCountsOnlyHiddenMatches",
+    "scope": "partial",
+    "assertion": "Typed list filters by labels and state and reports hidden finished matches."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed list filtered by checked=yes contains the labelled terminal."
+  },
+  {
+    "method": "terminal.put",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "wholePutWorksInPlainAndFramedModes",
+    "scope": "partial",
+    "assertion": "Typed put writes bytes and collision-named files in plain and framed modes and rejects invalid base64."
   },
   {
     "method": "terminal.run",
@@ -103,6 +383,20 @@
     "test": "waitedRunReturnsOutputAndExitCode",
     "scope": "partial",
     "assertion": "Waited child run returns hi and a completed wait result with exit code three."
+  },
+  {
+    "method": "terminal.send",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "sendSubmitsTextAndReturnsTheWaitedExit",
+    "scope": "partial",
+    "assertion": "Typed send submits text, returns a waited exit result and rejects invalid targets and states."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "keysDoNotTypePartialInvalidSequences",
+    "scope": "partial",
+    "assertion": "Typed wait returns exit code zero after keys submit the terminal input."
   },
   {
     "method": "terminal.wait",
