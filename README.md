@@ -3,6 +3,39 @@
 herdr-kt is an unofficial Kotlin SDK project for Herdr-core on JVM and Android.
 See the [project roadmap](docs/progress/README.md) for implementation status.
 
+## Use an unpublished snapshot
+
+The coordinates are `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. No artifact is published externally. This example requires a private file-based Maven repository that already contains the snapshot and its metadata. The project does not promise that a repository or artifact is available.
+
+In `settings.gradle.kts`, restrict the SDK group to that repository. Replace the path with your private repository path.
+
+```kotlin
+dependencyResolutionManagement {
+	repositories {
+		exclusiveContent {
+			forRepository { maven { url = uri("/absolute/path/to/private-maven-repository") } }
+			filter { includeGroup("jp.ydog.herdr-kt") }
+		}
+		google()
+		mavenCentral()
+	}
+}
+```
+
+For a Kotlin Multiplatform consumer, add the dependency to `commonMain` in `build.gradle.kts`:
+
+```kotlin
+kotlin {
+	sourceSets.commonMain.dependencies {
+		implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT")
+	}
+}
+```
+
+The recorded temporary-repository test ran a JVM consumer and an Android AAR codec assertion on an emulator. See the [compatibility table](docs/compatibility.md) for tested environments and limits.
+
+See the [API entry points](docs/api.md) and [changelog](CHANGELOG.md).
+
 ## Set up the development environment
 
 On x86-64 Linux, ARM64 Linux, or Apple silicon macOS, enable Nix flakes and run:
@@ -361,7 +394,7 @@ python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemo
 The recorded coordinates are the Maven group `jp.ydog.herdr-kt`, artifact
 `herdr-kt`, and version `0.1.0-SNAPSHOT`. Nothing is published yet: the group and
 version are recorded in `build.gradle.kts`, and a local or staging Maven
-repository is the only intended destination until RELEASE-02 wires publication.
+repository is required for the unpublished snapshot.
 The Kotlin and Android package is `jp.ydog.herdr.kt`: a hyphen is legal in a
 Maven group ID but not in a package name, so the `-kt` segment is spelled `.kt`.
 
