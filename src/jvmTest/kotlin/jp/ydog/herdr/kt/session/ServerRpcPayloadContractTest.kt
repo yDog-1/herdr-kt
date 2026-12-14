@@ -95,7 +95,7 @@ class ServerRpcPayloadContractTest {
                     }
                 val failure =
                     assertFailsWith<RpcException> {
-                        HelloRpc.connect(refused, generation = OptionalNullable.Value(generation))
+                        HelloRpc.connect(refused, generation = OptionalNullable.Value(generation)).close()
                     }
                 assertEquals(-32000, failure.code)
                 assertEquals(json("""{"kind":"unsupported_generation"}"""), failure.data)
@@ -181,12 +181,21 @@ class ServerRpcPayloadContractTest {
                 invalidObjects(baseline, cases.fields("invalidTerminalFields")).map {
                     json("""{"seq":1,"terminals":[$it]}""")
                 }
-            for (bad in cases.invalidResults() + malformedTerminals) {
-                cases.withReply("omitted", bad) {
-                    val failure = runCatching { EventsSubscribeRpc.subscribe(it) }.exceptionOrNull()
-                    check(failure is IllegalArgumentException || failure is SessionException) {
-                        "events.subscribe must reject $bad, got $failure"
-                    }
+            val invalid = cases.invalidResults()
+            val routingFailures = invalid.filter { it !is JsonObject || "channel" in it }
+            for (bad in routingFailures) {
+                cases.withReply("omitted", bad) { session ->
+                    val failure =
+                        assertFailsWith<RpcOutcomeUnknownException>(bad.toString()) {
+                            EventsSubscribeRpc.subscribe(session)
+                        }
+                    assertEquals("events.subscribe", failure.method)
+                    assertEquals(true, session.isClosed)
+                }
+            }
+            for (bad in (invalid - routingFailures.toSet()) + malformedTerminals) {
+                cases.withReply("omitted", bad) { session ->
+                    assertFailsWith<IllegalArgumentException>(bad.toString()) { EventsSubscribeRpc.subscribe(session) }
                 }
             }
         }
@@ -201,9 +210,27 @@ class ServerRpcPayloadContractTest {
             cases.withReply("null", cases.result("minimal")) {
                 assertEquals(StopResult(true), ServerRestartRpc.restart(it, environment = nil))
             }
-            cases.withReply("missingPath", cases.result("minimal")) {
-                val actual = ServerRestartRpc.restart(it, environment = OptionalNullable.Value(emptyMap()))
-                assertEquals(StopResult(true), actual)
+            val refused =
+                ScriptedTransport { request, _ ->
+                    val id = request.getValue("id").jsonPrimitive.long
+                    if (request.getValue("method") == JsonPrimitive("hello")) {
+                        plainResult(id, helloResult())
+                    } else {
+                        cases.assertRequest("missingPath", request)
+                        jsonLine(
+                            """{"jsonrpc":"2.0","id":$id,"error":{"code":-32602,""" +
+                                """"message":"invalid_params","data":{"kind":"invalid_params"}}}""",
+                        )
+                    }
+                }
+            HerdrSession.connect(refused).useSession { session ->
+                val failure =
+                    assertFailsWith<RpcException> {
+                        ServerRestartRpc.restart(session, environment = OptionalNullable.Value(emptyMap()))
+                    }
+                assertEquals(-32602, failure.code)
+                assertEquals("invalid_params", failure.message)
+                assertEquals(json("""{"kind":"invalid_params"}"""), failure.data)
             }
             cases.withReply("replacement", cases.result("future")) {
                 val environment = mapOf("PATH" to "/bin", "PROOF" to "café=ready", "EMPTY" to "")
@@ -374,11 +401,14 @@ private class ServerPayloadCases(
         block: suspend (HerdrSession) -> Unit,
     ) {
         val transport =
-            ScriptedTransport { request, _ ->
+            ScriptedTransport { request, frame ->
                 val id = request.getValue("id").jsonPrimitive.long
                 if (request.getValue("method") == JsonPrimitive("hello")) {
                     plainResult(id, helloResult(framed = framed))
                 } else if (framed) {
+                    val outgoing = BinaryFrameCodec().feed(assertNotNull(frame)).single()
+                    assertEquals(0u, outgoing.channel)
+                    assertEquals(0u.toUByte(), outgoing.kind)
                     assertRequest(paramsId, request)
                     val envelope = """{"jsonrpc":"2.0","id":$id,"result":$result}"""
                     BinaryFrameCodec().encode(BinaryFrame(0u, 0u, envelope.encodeToByteArray()))
