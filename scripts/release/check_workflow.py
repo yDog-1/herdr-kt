@@ -64,6 +64,16 @@ class WorkflowControlsTest(unittest.TestCase):
         commands = '\n'.join(step.get('run', '') for step in steps)
         self.assertIn('--core-results evidence/core --unit-results evidence/unit', commands)
 
+    def test_unit_xml_upload_requires_successful_credential_guard(self):
+        steps = self.jobs['build']['steps']
+        guard, = (step for step in steps if step.get('id') == 'credential_guard')
+        upload, = (step for step in steps if step.get('with', {}).get('name') == 'unit-test-evidence')
+        self.assertLess(steps.index(guard), steps.index(upload))
+        self.assertEqual(guard['if'], "always() && steps.revision.outcome == 'success'")
+        self.assertEqual(guard['run'], 'python3 scripts/release/credential_xml_guard.py build/test-results/jvmTest')
+        self.assertEqual(upload['if'], "always() && steps.revision.outcome == 'success' && steps.credential_guard.outcome == 'success'")
+        self.assertEqual(upload['with']['path'], 'build/test-results/jvmTest/*.xml')
+
     def test_build_validates_templates_fixtures_before_gradle(self):
         step, = (step for step in self.jobs['build']['steps'] if 'python3 -m venv .venv' in step.get('run', ''))
         commands = step['run'].splitlines()

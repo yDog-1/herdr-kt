@@ -1,6 +1,6 @@
 # Synthetic SSH JUnit XML guard
 
-This test-only proposal addresses the `credential-logs` gap in `security-reliability-matrix.json`. It is not wired into CI and does not change the release gate. The applicable local requirement is `docs/spec/security.md`, which prohibits credential disclosure in logs and artifacts. This is SDK-specific defensive evidence, not an upstream conformance test.
+This test-only guard covers part of the `credential-logs` gap in `security-reliability-matrix.json`. The release workflow runs it before uploading JVM unit XML and requires it to pass. The credential gap remains open. The applicable local requirement is `docs/spec/security.md`, which prohibits credential disclosure in logs and artifacts. This is SDK-specific defensive evidence, not an upstream conformance test.
 
 Run the SSH unit suite and guard the XML tree from that same run. Remove or isolate older reports first; the guard cannot establish report freshness or artifact upload identity itself.
 

@@ -68,8 +68,12 @@ jobs:
           python3 scripts/build-03/test_jvm_core_gate.py
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
           python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
-      - name: Upload JVM unit evidence
+      - name: Guard JVM unit evidence
+        id: credential_guard
         if: always() && steps.revision.outcome == 'success'
+        run: python3 scripts/release/credential_xml_guard.py build/test-results/jvmTest
+      - name: Upload JVM unit evidence
+        if: always() && steps.revision.outcome == 'success' && steps.credential_guard.outcome == 'success'
         uses: actions/upload-artifact@v4.6.2
         with:
           name: unit-test-evidence
