@@ -53,10 +53,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install OpenSSH server
+      - name: Require OpenSSH server
         run: |
-          sudo apt-get update
-          sudo apt-get install -y openssh-server
+          test -x /usr/sbin/sshd
+          command -v ssh-keygen
           echo /usr/sbin >> "$GITHUB_PATH"
       - name: SSH E2E against pinned Core
         run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
