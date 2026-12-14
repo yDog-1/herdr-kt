@@ -1,0 +1,58 @@
+{
+  "doc.get": {
+    "valid": {
+      "omitted": {"params": {"name":"notes"}, "result": {"value":null,"version":0}},
+      "explicitNull": {"params": {"name":"notes","on":null}, "result": {"value":false,"version":3}},
+      "remote": {"params": {"name":"notes","on":"peer"}, "result": {"value":{"nested":[1,true,null,{"address":"t3"}]},"version":18446744073709551615,"extension":[null]}},
+      "array": {"params": {"name":"array"}, "result": {"value":["café",{"active":false}],"version":2}},
+      "number": {"params": {"name":"number"}, "result": {"value":-12.5,"version":4}},
+      "string": {"params": {"name":"string"}, "result": {"value":"café","version":5}}
+    },
+    "invalidParams": [[], null, {"name":null}, {"name":7}, {"on":false}, {"unexpected":true}],
+    "invalidResults": [[], null, {"version":null}, {"version":"0"}, {"version":false}, {"version":0.5}, {"version":-1}, {"version":18446744073709551616}]
+  },
+  "doc.set": {
+    "valid": {
+      "omitted": {"params": {"name":"notes","value":{"items":[1,true,null]},"version":0}, "result": {"version":1}},
+      "explicitNull": {"params": {"name":"notes","value":null,"version":1,"on":null}, "result": {"version":2}},
+      "remote": {"params": {"name":"notes","value":["x",{"active":false}],"version":18446744073709551614,"on":"peer"}, "result": {"version":18446744073709551615,"extension":{"ok":true}}},
+      "maxVersion": {"params": {"name":"notes","value":false,"version":18446744073709551615}, "result": {"version":0}},
+      "number": {"params": {"name":"notes","value":-12.5,"version":2}, "result": {"version":3}},
+      "string": {"params": {"name":"notes","value":"café","version":3}, "result": {"version":4}}
+    },
+    "invalidParams": [[], null, {"name":null}, {"name":7}, {"on":false}, {"version":null}, {"version":"0"}, {"version":false}, {"version":0.5}, {"version":-1}, {"version":18446744073709551616}, {"unexpected":true}],
+    "invalidResults": [[], null, {"version":null}, {"version":"0"}, {"version":false}, {"version":0.5}, {"version":-1}, {"version":18446744073709551616}]
+  },
+  "file.read": {
+    "valid": {
+      "omitted": {"params": {"path":"notes.txt"}, "result": {"text":"a\n","first":1,"last":1,"lines":1}},
+      "explicitNull": {"params": {"path":"notes.txt","cwd":null,"on":null,"offset":null,"limit":null}, "result": {"text":"","first":1,"last":0,"lines":0}},
+      "remote": {"params": {"path":"notes.txt","cwd":"/work","on":"peer","offset":3,"limit":2}, "result": {"text":"café\nd\n","first":3,"last":4,"lines":5,"extension":{"lines":[]}}},
+      "zeroLimit": {"params": {"path":"notes.txt","offset":1,"limit":0}, "result": {"text":"","first":1,"last":0,"lines":3}},
+      "unsignedBounds": {"params": {"path":"notes.txt","offset":0,"limit":18446744073709551615}, "result": {"text":"","first":18446744073709551613,"last":18446744073709551614,"lines":18446744073709551615}},
+      "maxOffset": {"params": {"path":"notes.txt","offset":18446744073709551615}, "result": {"text":"x","first":0,"last":0,"lines":0}}
+    },
+    "invalidParams": [[], null, {"path":null}, {"path":7}, {"on":false}, {"cwd":[]}, {"limit":"2"}, {"limit":0.5}, {"limit":-1}, {"limit":18446744073709551616}, {"offset":"2"}, {"offset":false}, {"offset":0.5}, {"offset":-1}, {"offset":18446744073709551616}, {"unexpected":true}],
+    "invalidResults": [[], null, {"text":null}, {"text":7}, {"first":null}, {"first":"1"}, {"first":0.5}, {"first":-1}, {"first":18446744073709551616}, {"last":null}, {"last":false}, {"last":0.5}, {"last":-1}, {"last":18446744073709551616}, {"lines":null}, {"lines":[]}, {"lines":0.5}, {"lines":-1}, {"lines":18446744073709551616}]
+  },
+  "file.write": {
+    "valid": {
+      "omitted": {"params": {"path":"notes.txt","data":"AAH/"}, "result": {"path":"/work/notes.txt","bytes":3}},
+      "explicitNull": {"params": {"path":"/work/notes.txt","data":"","cwd":null,"on":null}, "result": {"path":"/work/notes.txt","bytes":0}},
+      "remote": {"params": {"path":"notes.txt","data":"YQ==","cwd":"/work","on":"peer"}, "result": {"path":"/work/notes.txt","bytes":18446744073709551615,"extension":[1,null]}}
+    },
+    "invalidParams": [[], null, {"path":null}, {"path":7}, {"data":null}, {"data":[]}, {"on":false}, {"cwd":[]}, {"unexpected":true}],
+    "invalidResults": [[], null, {"path":null}, {"path":7}, {"bytes":null}, {"bytes":"3"}, {"bytes":0.5}, {"bytes":-1}, {"bytes":18446744073709551616}]
+  },
+  "file.edit": {
+    "valid": {
+      "omitted": {"params": {"path":"notes.txt","edits":[{"old":"a","new":"b"}]}, "result": {"path":"/work/notes.txt","bytes":1}},
+      "explicitNull": {"params": {"path":"/work/notes.txt","edits":[{"old":"a","new":""}],"cwd":null,"on":null}, "result": {"path":"/work/notes.txt","bytes":0}},
+      "remote": {"params": {"path":"notes.txt","edits":[{"old":"a\n","new":"café\n"},{"old":"b","new":"a","extension":{"ok":true}}],"cwd":"/work","on":"peer"}, "result": {"path":"/work/notes.txt","bytes":18446744073709551615,"extension":null}},
+      "emptyEdits": {"params": {"path":"notes.txt","edits":[]}, "result": {"path":"/work/notes.txt","bytes":2}},
+      "emptyOld": {"params": {"path":"notes.txt","edits":[{"old":"","new":"a"}]}, "result": {"path":"/work/notes.txt","bytes":3}}
+    },
+    "invalidParams": [[], null, {"path":null}, {"path":7}, {"on":false}, {"cwd":[]}, {"edits":null}, {"edits":{}}, {"edits":[null]}, {"edits":["a"]}, {"edits":[{"new":"a"}]}, {"edits":[{"old":"a"}]}, {"edits":[{"old":null,"new":"a"}]}, {"edits":[{"old":"a","new":null}]}, {"edits":[{"old":1,"new":"a"}]}, {"edits":[{"old":"a","new":false}]}, {"unexpected":true}],
+    "invalidResults": [[], null, {"path":null}, {"path":7}, {"bytes":null}, {"bytes":"1"}, {"bytes":0.5}, {"bytes":-1}, {"bytes":18446744073709551616}]
+  }
+}

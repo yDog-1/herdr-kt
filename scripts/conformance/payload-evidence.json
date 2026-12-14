@@ -26,6 +26,41 @@
         {"class": "jp.ydog.herdr.kt.session.TerminalQueryPayloadContractTest", "test": "listPreservesFiltersAndNestedResults[jvm]"},
         {"class": "jp.ydog.herdr.kt.session.TerminalQueryPayloadContractTest", "test": "listRejectsInvalidListResults[jvm]"}
       ]
+    },
+    "doc.get": {
+      "scope": "full",
+      "fixture_sha256": "f0d68808edff39660b5ab103e9e40e540702b08ac2bbd7c97d298039493567c4",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.StoragePayloadContractTest", "test": "docGetPayload[jvm]"}
+      ]
+    },
+    "doc.set": {
+      "scope": "full",
+      "fixture_sha256": "f0d68808edff39660b5ab103e9e40e540702b08ac2bbd7c97d298039493567c4",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.StoragePayloadContractTest", "test": "docSetPayload[jvm]"}
+      ]
+    },
+    "file.read": {
+      "scope": "full",
+      "fixture_sha256": "f0d68808edff39660b5ab103e9e40e540702b08ac2bbd7c97d298039493567c4",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.StoragePayloadContractTest", "test": "fileReadPayload[jvm]"}
+      ]
+    },
+    "file.write": {
+      "scope": "full",
+      "fixture_sha256": "f0d68808edff39660b5ab103e9e40e540702b08ac2bbd7c97d298039493567c4",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.StoragePayloadContractTest", "test": "fileWritePayload[jvm]"}
+      ]
+    },
+    "file.edit": {
+      "scope": "full",
+      "fixture_sha256": "f0d68808edff39660b5ab103e9e40e540702b08ac2bbd7c97d298039493567c4",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.StoragePayloadContractTest", "test": "fileEditPayload[jvm]"}
+      ]
     }
   }
 }

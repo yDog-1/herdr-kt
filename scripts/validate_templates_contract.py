@@ -129,6 +129,45 @@ def validate_terminal_query(document, method, fixture):
             f'{len(invalid_results) + len(missing) + len(invalid_fields)} invalid results rejected')
 
 
+STORAGE_METHODS = ('doc.get', 'doc.set', 'file.read', 'file.write', 'file.edit')
+
+
+def invalid_storage_payloads(baseline, overrides):
+    if not isinstance(overrides, list) or not overrides:
+        raise ValueError('expected a nonempty list of invalid cases')
+    if any(isinstance(override, dict) and len(override) != 1 for override in overrides):
+        raise ValueError('expected single-field overrides or non-object payloads')
+    return ([{k: v for k, v in baseline.items() if k != field} for field in baseline]
+            + [baseline | override if isinstance(override, dict) else override for override in overrides])
+
+
+def validate_storage(document, method, fixture):
+    if fixture.keys() != set(STORAGE_METHODS):
+        raise ValueError('unexpected storage fixture methods')
+    cases = fixture[method]
+    if cases.keys() != {'valid', 'invalidParams', 'invalidResults'}:
+        raise ValueError(f'{method}: unexpected fixture shape')
+    params, result = validators(document, method, format_checker=wire_formats())
+    valid = cases['valid']
+    if not {'omitted', 'explicitNull', 'remote'} <= valid.keys():
+        raise ValueError(f'{method}: missing omitted, explicitNull, or remote case')
+    for case in valid.values():
+        if case.keys() != {'params', 'result'}:
+            raise ValueError(f'{method}: expected a params and result pair')
+        params.validate(case['params'])
+        result.validate(case['result'])
+
+    baseline = valid['omitted']
+    if baseline['params'].keys() != set(params.schema['required']):
+        raise ValueError(f'{method}: omission baseline must use exactly the required params')
+    invalid_params = invalid_storage_payloads(baseline['params'], cases['invalidParams'])
+    invalid_results = invalid_storage_payloads(baseline['result'], cases['invalidResults'])
+    reject_all(params, invalid_params, 'invalidParams')
+    reject_all(result, invalid_results, 'invalidResults')
+    return (f'{method}: {len(valid)} valid params and results accepted; '
+            f'{len(invalid_params)} invalid params and {len(invalid_results)} invalid results rejected')
+
+
 def main():
     document = json.loads(SCHEMA.read_text())
     fixture = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else CONTRACTS / "templates-list.json").read_text())
@@ -160,6 +199,9 @@ def main():
         reject_all(params, cases["invalidParams"], f"{name} invalidParams")
         reject_all(result, cases["invalidResults"], f"{name} invalidResults")
         print(f"{name}: {len(valid)} valid pairs accepted; invalid params and results rejected")
+    storage = json.loads((CONTRACTS / 'storage-rpc.json').read_text())
+    for method in STORAGE_METHODS:
+        print(validate_storage(document, method, storage))
 
 
 if __name__ == "__main__":
