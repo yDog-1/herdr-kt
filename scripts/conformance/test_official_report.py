@@ -96,6 +96,17 @@ class OfficialReportTest(unittest.TestCase):
         self.assertEqual(case["status"], "passed")
         self.assertEqual(case["evidence"]["results"][0]["result"], "passed")
 
+    def test_repository_mapping_remains_bound_and_cli_cases_excluded(self):
+        root = Path(official_report.__file__).resolve().parents[2]
+        result = official_report.report(root / "docs/inventory/official-tests.tsv", root / "scripts/conformance/official-evidence.json", self.results)
+        excluded = "Core:crates/herdr-core/tests/m0.rs::invalid_utf8_arguments_are_usage_errors_not_panics"
+        mixed = "Core:crates/herdr-core/tests/m0.rs::a_list_without_machines_still_has_them"
+        mapped = "Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone"
+        self.assertEqual(result["cases"][excluded]["status"], "excluded")
+        self.assertEqual(result["cases"][mixed]["class"], "B")
+        self.assertEqual(result["cases"][mapped]["status"], "missing")
+        self.assertIsNotNone(result["cases"][mapped]["evidence"])
+
     def test_cli_rejects_unpinned_inventory_as_json(self):
         result = subprocess.run([sys.executable, str(Path(official_report.__file__)), "--inventory", str(self.inventory), "--results", str(self.results), "--mapping", str(self.mapping)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)

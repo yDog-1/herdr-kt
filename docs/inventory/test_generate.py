@@ -9,6 +9,40 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_cli_only_reviews_are_source_bound(self):
+        import csv
+        import hashlib
+
+        names = ("invalid_utf8_arguments_are_usage_errors_not_panics", "help_is_for_people_and_points_agents_to_their_own")
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            source = core / "crates/herdr-core/tests/m0.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in names), encoding="utf-8")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86", digest
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
+
+            rows = generate()
+            for name in names:
+                self.assertEqual(rows[name]["class"], "C-reviewed", name)
+                self.assertIn("[C-reviewed]", rows[name]["exclusion_or_action_reason"])
+            source.write_text(source.read_text(encoding="utf-8") + "\n// changed\n", encoding="utf-8")
+            for row in generate().values():
+                self.assertEqual(row["class"], "C-unreviewed")
+                self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
     def test_document_only_sdk_mapping_is_source_bound(self):
         import csv
         import hashlib

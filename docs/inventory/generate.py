@@ -76,6 +76,54 @@ def module_cfgs(base, source):
 
 def classify(path, name, file_sha256):
     assertion_level_core_tests = {
+        'crates/herdr-core/tests/m0.rs::invalid_utf8_arguments_are_usage_errors_not_panics': (
+            '823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86',
+            [('C-reviewed', 'invalid UTF-8 argv exits 2 with a JSON usage error naming UTF-8', 'hc OS argument parsing and stderr presentation; SDK request encoding and RPC errors remain applicable')],
+        ),
+        'crates/herdr-core/tests/m0.rs::help_is_for_people_and_points_agents_to_their_own': (
+            '823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86',
+            [('C-reviewed', 'help aliases, agent hint, manual length and command coverage, and run help', 'hc human help and embedded manual, not SDK discovery')],
+        ),
+        'crates/herdr-core/tests/m0.rs::hc_carries_the_license_of_everything_it_includes': (
+            '823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86',
+            [('C-reviewed', 'hc licenses contain notices and every locked dependency version', 'upstream executable notices; SDK distribution attribution is separate')],
+        ),
+        'crates/herdr-core/tests/m0.rs::piped_errors_are_json_with_stable_exit_codes': (
+            '823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86',
+            [('C-reviewed', 'unknown command and missing text produce CLI usage errors', 'hc argument diagnostics and exit codes, not JSON-RPC errors')],
+        ),
+        'crates/herdr-core/tests/m1.rs::ls_table_overrides_piped_output_without_changing_json_defaults': (
+            '830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792',
+            [('C-reviewed', 'table formatting, JSON defaults, and conflicting format flags', 'hc output mode and flag selection; terminal.list result decoding remains applicable')],
+        ),
+        'crates/herdr-core/tests/m1.rs::read_prints_plain_text_even_when_piped': (
+            '830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792',
+            [('C-reviewed', 'piped read prints unquoted plain text', 'hc stdout presentation; terminal.read text decoding remains applicable')],
+        ),
+        'crates/herdr-core/tests/m2.rs::rm_without_a_target_offers_what_can_be_removed': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            [('C-reviewed', 'missing rm target message includes finished and excludes live terminal', 'hc target-picker diagnostics; terminal.remove remains applicable')],
+        ),
+        'crates/herdr-core/tests/m2.rs::bare_hc_in_a_terminal_can_start_a_new_shell': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            [('C-reviewed', 'interactive new selection starts a shell and shows its echoed ID', 'hc picker and default-shell interaction; terminal.run and attach delivery remain applicable')],
+        ),
+        'crates/herdr-core/tests/m2.rs::the_detach_key_comes_from_the_config_file': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            [('C-reviewed', 'configured key detaches, former key is forwarded, invalid key reports config error', 'hc key policy and configuration; SDK raw attach bytes remain applicable')],
+        ),
+        'crates/herdr-core/tests/m2.rs::a_detach_key_split_across_reads_still_detaches': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            [('C-reviewed', 'split kitty detach key exits hc and prints detached', 'hc interactive key recognition; stream segmentation and closure remain applicable')],
+        ),
+        'crates/herdr-core/tests/m2.rs::a_terminated_attach_gives_the_terminal_back': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            [('C-reviewed', 'SIGTERM restores canonical mode and echo in the shell', 'hc local terminal mode restoration, not SDK stream cancellation')],
+        ),
+        'crates/herdr-core/tests/m2.rs::the_picker_takes_text_and_enter_in_one_read': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            [('C-reviewed', 'picker accepts beta and Enter together and prints the selected name', 'hc interactive picker input and presentation; terminal.get remains applicable')],
+        ),
         'crates/herdr-core/tests/skill.rs::the_installable_stub_is_a_valid_skill': (
             'eef2aa8d9e96c8e96b0bb682a66dfe4bbb793c2cd20056df3845b98e6185fee3',
             [
