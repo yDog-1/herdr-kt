@@ -177,6 +177,35 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::terminals_on_another_machine_work_like_local_ones",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed remote run, local and peer lists, startup output, named send and read, get, wait exit, read after restart, kill, removal and unknown-machine error match the pinned case.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest", "test": "remoteTerminalsBehaveLikeLocalTerminals"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "CLI --on syntax", "reason": "The SDK does not implement the upstream command-line interface."},
+        {"assertion": "Remote restart and reconnect implementation", "reason": "The upstream Core owns reconnection and process lifecycle; the SDK test checks the observable read after restart."}
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_machine_that_drops_off_is_shown_not_waited_on_and_comes_back",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed machine and terminal lists show connected, unreachable and connected states; the unavailable terminal is omitted, read returns unavailable, and the terminal reappears after reconnect.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest", "test": "unreachableMachineIsOmittedAndRejoins"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Restart, reconnect scheduling and decision not to wait on the remote process", "reason": "These are Core responsibilities; the SDK test checks the resulting observable states and errors."}
+      ]
     }
   ]
 }
