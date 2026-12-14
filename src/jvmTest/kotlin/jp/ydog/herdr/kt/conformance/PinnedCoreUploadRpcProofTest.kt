@@ -1,0 +1,133 @@
+package jp.ydog.herdr.kt.conformance
+
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutAbortRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutBeginRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutChunkRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutFinishRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Base64
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class PinnedCoreUploadRpcProofTest {
+    @Test
+    fun wholePutWorksInPlainAndFramedModes() {
+        for (framed in listOf(false, true)) {
+            withSession(framed) { core, session, terminal ->
+                val data = byteArrayOf(0, 1, -1, 42)
+                val result = TerminalPutRpc.put(session, encode(data), "file.bin", terminal)
+                assertEquals(4uL, result.bytes)
+                val path = Path.of(result.path)
+                assertTrue(path.startsWith(core.scratch))
+                assertEquals("file.bin", path.fileName.toString())
+                assertContentEquals(data, Files.readAllBytes(path))
+                val second = TerminalPutRpc.put(session, encode(byteArrayOf(9)), "file.bin", terminal)
+                assertEquals("file-2.bin", Path.of(second.path).fileName.toString())
+                assertContentEquals(data, Files.readAllBytes(path))
+                assertContentEquals(byteArrayOf(9), Files.readAllBytes(Path.of(second.path)))
+                assertKind("invalid_params") { TerminalPutRpc.put(session, "%%%", "bad", terminal) }
+            }
+        }
+    }
+
+    @Test
+    fun chunkedPutChecksOffsetsFinishesAndAborts() {
+        withSession(true) { core, session, terminal ->
+            val handle = "aaaaaaaaaaaaaaaa"
+            assertEquals(handle, TerminalPutBeginRpc.putBegin(session, 6u, "piece.bin", terminal, handle).transfer)
+            assertKind("invalid_params") { TerminalPutBeginRpc.putBegin(session, 6u, "piece.bin", terminal, handle) }
+            assertKind("invalid_params") {
+                TerminalPutChunkRpc.putChunk(session, encode("abc".toByteArray()), 1u, handle)
+            }
+            assertKind("invalid_params") {
+                TerminalPutChunkRpc.putChunk(session, encode("abcdefg".toByteArray()), 0u, handle)
+            }
+            assertEquals(3uL, TerminalPutChunkRpc.putChunk(session, encode("abc".toByteArray()), 0u, handle).bytes)
+            assertEquals(6uL, TerminalPutChunkRpc.putChunk(session, encode("def".toByteArray()), 3u, handle).bytes)
+            val done = TerminalPutFinishRpc.putFinish(session, handle)
+            assertEquals(6uL, done.bytes)
+            val path = Path.of(done.path)
+            assertTrue(path.startsWith(core.scratch))
+            assertEquals("piece.bin", path.fileName.toString())
+            assertContentEquals("abcdef".toByteArray(), Files.readAllBytes(path))
+            assertKind("not_found") { TerminalPutFinishRpc.putFinish(session, handle) }
+
+            val early = "bbbbbbbbbbbbbbbb"
+            TerminalPutBeginRpc.putBegin(session, 6u, "early.bin", terminal, early)
+            TerminalPutChunkRpc.putChunk(session, encode("abc".toByteArray()), 0u, early)
+            assertKind("invalid_params") { TerminalPutFinishRpc.putFinish(session, early) }
+            assertKind("not_found") { TerminalPutChunkRpc.putChunk(session, encode("def".toByteArray()), 3u, early) }
+            assertFalse(Files.exists(path.resolveSibling("early.bin")))
+
+            val aborted = "cccccccccccccccc"
+            TerminalPutBeginRpc.putBegin(session, 3u, "abort.bin", terminal, aborted)
+            TerminalPutAbortRpc.putAbort(session, aborted)
+            TerminalPutAbortRpc.putAbort(session, aborted)
+            assertKind("not_found") { TerminalPutFinishRpc.putFinish(session, aborted) }
+            assertFalse(Files.exists(path.resolveSibling("abort.bin")))
+            assertKind("invalid_params") { TerminalPutAbortRpc.putAbort(session, "not-hex") }
+        }
+    }
+
+    @Test
+    fun piecesRequireFramedConnection() {
+        withSession(false) { _, session, terminal ->
+            val handle = "dddddddddddddddd"
+            assertKind("needs_framed") { TerminalPutBeginRpc.putBegin(session, 1u, "x", terminal, handle) }
+            assertKind("needs_framed") { TerminalPutChunkRpc.putChunk(session, "eA==", 0u, handle) }
+            assertKind("needs_framed") { TerminalPutFinishRpc.putFinish(session, handle) }
+            assertKind("needs_framed") { TerminalPutAbortRpc.putAbort(session, handle) }
+        }
+    }
+
+    private fun withSession(
+        framed: Boolean,
+        block: suspend (PinnedCoreFixture, HerdrSession, String) -> Unit,
+    ) {
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(60_000) {
+                    val session =
+                        HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = framed)
+                    try {
+                        val terminal = TerminalRunRpc.run(session, argv = Optional.Value(listOf("sleep", "60"))).address
+                        block(core, session, terminal)
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun assertKind(
+        kind: String,
+        block: suspend () -> Unit,
+    ) {
+        val error = assertFailsWith<RpcException> { block() }
+        assertEquals(
+            kind,
+            error.data!!
+                .jsonObject
+                .getValue("kind")
+                .jsonPrimitive.content,
+        )
+    }
+
+    private fun encode(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+}
