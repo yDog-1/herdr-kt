@@ -363,16 +363,72 @@
     {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::a_bad_timeout_is_refused_before_anything_is_typed",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
-      "scope": "partial",
-      "assertions": [{"assertion": "Typed send rejects a negative timeout without typing and a later valid send succeeds. Negative interrupt timeout remains uncovered.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest", "test": "negativeTimeoutIsRejectedBeforeTyping"}]}],
-      "exclusions": [{"assertion": "CLI timeout parsing", "reason": "The SDK does not implement the upstream command-line interface."}]
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A negative terminal.send timeout with wait enabled returns invalid_params and types nothing. A later valid send reaches the terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "negativeTimeoutsAreRejectedWithoutTyping"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest",
+              "test": "negativeTimeoutIsRejectedBeforeTyping"
+            }
+          ]
+        },
+        {
+          "assertion": "A negative terminal.interrupt timeout returns invalid_params.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "negativeTimeoutsAreRejectedWithoutTyping"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI parsing of -1, inf, and nan and CLI usage exit codes",
+          "reason": "The CLI rejects these spellings as arguments. Infinity and NaN are not JSON numbers; the Kotlin tests cover the applicable negative JSON value (crates/herdr-core/tests/m4.rs:122–127)."
+        }
+      ]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::send_refuses_a_blocked_program_and_checks_status_atomically",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
-      "scope": "partial",
-      "assertions": [{"assertion": "Typed blocked and mismatched sends do not reach the process, while forced and later valid sends do.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest", "test": "blockedAndConditionalSendsDoNotTypeButForceDoes"}]}],
-      "exclusions": [{"assertion": "CLI exit codes and options", "reason": "The SDK does not implement the upstream command-line interface."}]
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A blocked send returns kind blocked and an error message containing permission.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest",
+              "test": "blockedAndConditionalSendsDoNotTypeButForceDoes"
+            }
+          ]
+        },
+        {
+          "assertion": "A conditional send requiring working returns status_mismatch while idle. Neither refused send types anything, while a forced send and a later valid send are delivered.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "blockedAndConditionalSendsRefuseWithoutTyping"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest",
+              "test": "blockedAndConditionalSendsDoNotTypeButForceDoes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI exit codes 9 and 10",
+          "reason": "The upstream exit codes are CLI behavior. Kotlin observes the corresponding RPC error kinds (crates/herdr-core/tests/m4.rs:145–152)."
+        }
+      ]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/keep.rs::stopped_kept_terminal_returns_at_next_start",
@@ -2055,6 +2111,927 @@
         {
           "assertion": "hc get exits with status 3 for each removed record.",
           "reason": "m6.rs:496, 507. CLI process exit-code mapping is outside SDK scope. The public not_found after waiting on a parented child remains in scope."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_can_finish_without_a_working_report",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "In all and any child waits, a delivered first task completes without a working report for done, blocked, error, and a process exit with code 7.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "firstTaskFinishesWithoutWorkingReport"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_completion_inside_started_window_is_not_forgotten",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Done followed immediately by idle within the started window still returns an ended child in both wait modes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "completionWithinStartedWindowSurvivesIdle"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_does_not_consume_a_pre_delivery_done_word",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A startup done report does not complete a delivered first task. Child wait times out until a fresh root done report, then returns the ended child.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "startupDoneDoesNotCompleteDeliveredTask"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_startup_done_is_not_completion_after_recovery",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After restart or crash, startup done and a later child report do not complete the first task. A fresh root done completes it in both wait modes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "startupDoneRemainsPendingAfterRestartOrCrash"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_startup_done_is_not_completion_after_a_child_report",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A separately observed child done report does not complete the root task. A fresh root done returns an ended child with done status in both wait modes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "startupDoneDoesNotCompleteDeliveredTask"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_completed_while_core_was_absent_is_reconciled",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A delivered child task completed while Core is absent is reconciled as ended in both wait modes. In any mode, a second wait after restart does not repeat the completion.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "completedTaskIsReconciledAfterCrash"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::first_task_done_then_idle_during_handover_is_not_forgotten",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Done followed by idle while Core is down after graceful shutdown returns an ended child with idle status in both wait modes. Terminal get returns the exact screen-fidelity field.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "doneThenIdleDuringGracefulHandoverIsRetained"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::children_wait_for_a_sent_first_task_not_startup_idle",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Run returns sent=true and started=false. Both child wait modes time out at startup idle and while working, then return an ended child at turn 1 with idle status.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "startupIdleAndWorkingDoNotCompleteFirstTask"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::a_template_starts_its_command_and_sends_body_and_prompt_first",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A named template runs its command and delivers its body and the task prompt. Run identifies the template and returns sent=true and started=true. Get identifies the template and list returns its name and description.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "templateBodyPromptAndFreshConfiguration"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::an_agent_starting_a_worker_tells_it_who_asked_and_how_to_answer",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A run with a typed caller address delivers a first message whose tag contains the caller address, name, and reply instruction. The task ends with the closing tag.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "callerIsIncludedInWorkerFirstMessage"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI caller selection from HC_TERMINAL_ID",
+          "reason": "The CLI resolves its own environment to a caller. The SDK exposes the caller parameter instead (crates/herdr-core/tests/m7.rs:320)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::hc_flags_after_a_template_task_are_still_hcs",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed run keeps name, labels, notify setting, and cwd separate from the template task. The agent receives the task without flag text, and an ordinary program receives its own flag-like argv.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "typedRunOptionsAndProgramArgumentsRemainDistinct"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI flag placement, missing-value usage error, conflicting parent flags, and --json output",
+          "reason": "These assertions exercise the hc argument parser, exit status, and CLI output format, not Kotlin option serialization or RPC decoding (crates/herdr-core/tests/m7.rs:329–355)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::templates_are_read_fresh_and_programs_still_run_by_name",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Template commands support a leading shell assignment. The next run and listing use the edited command and description. Running a plain program still works without a template.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "templatesReloadCommandsAndPreserveShellAssignments"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::the_first_message_waits_for_the_agent_to_be_ready",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A non-reporting agent remains live without receiving the first message, and the refusal gives its reason. A quiet-ready agent receives the prompt, an early exit reports its reason, and a noisy quiet-ready agent reports sent=false.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "unreportedAgentDoesNotReceiveFirstMessageButQuietAgentDoes"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m7.rs::a_template_can_override_how_messages_are_submitted",
+      "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The program receives the task followed by Tab and later receives the configured Ctrl+G interrupt. An unknown program returns spawn_failed and template listing still works.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM7ProofTest",
+              "test": "templateSubmitAndInterruptUseConfiguredKeys"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI exit code 1 on spawn failure",
+          "reason": "The upstream exit code is CLI behavior. The SDK assertion covers the structured spawn_failed response (crates/herdr-core/tests/m7.rs:432–435)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::a_send_into_a_starting_agent_waits_for_its_screen_to_settle",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A send stays pending after the first status report while startup output continues. Startup does not consume the message, and the program receives it after settling.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "reportedStartupSettlesBeforeDelivery"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::an_immediate_send_waits_even_before_the_first_output",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "An immediate send stays pending before first output and while startup continues, then reaches the program and reports started=true.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "immediateSendWaitsForFirstOutputAndSettling"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::a_send_refuses_a_starting_program_that_never_settles",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Continuous startup output triggers unavailable with a no-typing hint. The refused text does not arrive, and a later send succeeds after output settles.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "unsettledStartupRefusesWithoutTypingAndRecovers"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::send_pastes_submits_and_reports_whether_work_started",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Send pastes and submits the text with bracketed-paste delimiters. It decodes idle, turn 0, and started=true for a reporting agent whose next turn is 1, started=false when work never starts, and started=null when the target never reports.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "sendPastesAndReportsStartedStates"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::agents_wait_for_a_person_to_pause",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Viewer arrow input delays send for the quiet interval without creating a draft hold.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "arrowInputImposesQuietBeforeSend"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::a_send_waits_for_the_person_to_send_or_clear_their_draft",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A viewer draft holds an SDK send until Enter. The held send then completes and the program receives the text.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "viewerDraftHoldsSendUntilEnter"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::planned_restart_keeps_the_draft_and_its_original_deadline",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A planned restart preserves the existing draft and its original deadline rather than resetting its timer. After a second restart, Enter can submit the restored draft and a subsequent send completes promptly.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "restartPreservesDraftAndItsOriginalDeadline"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::invalid_delivery_durations_use_defaults_without_losing_the_terminal",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Send still works with non-finite or extreme draft_wait and notes_quiet settings. The terminal receives a later send after valid settings are restored.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "invalidDeliveryConfigKeepsTerminalUsable"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::draft_wait_config_releases_a_send_and_zero_keeps_only_the_quiet_pause",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A positive draft_wait keeps a send pending until the viewer submits the draft. A zero draft_wait removes the draft hold but preserves the viewer quiet interval.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "draftConfigZeroKeepsQuietButDisablesDraftHold"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::an_abandoned_draft_send_never_types_and_does_not_hold_up_interrupt",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Interrupt responds while the first send is pending and again after cancellation. A later send succeeds.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "writtenSendMayArriveAfterCancellation"
+            }
+          ]
+        },
+        {
+          "assertion": "Caller coroutine cancellation propagates CancellationException. It does not itself return RpcOutcomeUnknownException. The new test observes the complete request write, cancels the caller, and then observes byte 5e for the cancelled ^ after the draft is cleared.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "writtenSendMayArriveAfterCancellation"
+            }
+          ]
+        },
+        {
+          "assertion": "An SDK request deadline after the write reports RpcOutcomeUnknownException. The test also observes that request’s text arrive later.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "writtenSendMayArriveAfterCancellation"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI subprocess kill and exit handling",
+          "reason": "The CLI process lifecycle itself is outside the SDK. The observable send outcome after disconnect or explicit wire cancellation is tracked separately (crates/herdr-core/tests/m4.rs:270–292)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::held_sends_keep_order_and_leave_interrupt_free_during_the_next_draft",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Two sends are observed pending. The first text arrives before the second. A new draft holds the second send, and interrupt still responds before the viewer submits the draft.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "heldSendsStayOrderedAndInterruptDoesNotWaitForNextDraft"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::agent_clear_keys_end_the_tracked_draft",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Enter, Ctrl+C, and Ctrl+U release a send held by a viewer draft, and the terminal receives the sent byte.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "agentClearKeysReleaseTrackedDraft"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::keys_follow_the_programs_keyboard_modes",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed keys deliver the application-cursor Up sequence, Ctrl+C, and a literal character. An unknown key name returns invalid_params.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "keysRespectApplicationCursorModeAndRejectUnknownNames"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI exit code 6",
+          "reason": "The upstream exit code is CLI behavior. The SDK observes the RPC error kind (crates/herdr-core/tests/m4.rs:415–416)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::interrupt_reports_what_it_observed",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Interrupt returns stopped with Esc, still_working, exited, stopped with Ctrl+C for a shell, and unknown for a nonresponsive target. A later send to the exited terminal returns finished.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM4ProofTest",
+              "test": "interruptReportsObservedOutcomes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI exit code 11 on a send to the exited terminal",
+          "reason": "The upstream exit code is CLI behavior. Kotlin observes the structured finished error (crates/herdr-core/tests/m4.rs:447–448)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_file_lands_beside_the_terminal_keeps_its_name_and_goes_with_it",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A local whole-file put lands 300,000 matching bytes under Core state, retains the name, preserves both files on collision with a suffixed name, and removes the files with the terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "localFileCollisionAndTerminalRemoval"
+            }
+          ]
+        },
+        {
+          "assertion": "A routed put lands 300,000 matching bytes at the remote Core. SDK putFile refuses 9 MiB and 13 MiB, Core rejects a 9 MiB put_begin with invalid_params, and a small routed remote terminal.put succeeds afterward.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "remoteFileAndOversizeRejectionKeepTheLineUsable"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI file loading and its JSON presentation",
+          "reason": "The SDK sends typed bytes or base64 rather than opening a filesystem path supplied on the CLI. This exclusion does not waive the observable routed-RPC rejection (crates/herdr-core/src/cli.rs:502–507)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_can_cross_two_machines",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed put crosses two fixture-owned machine links and lands intact under the final Core’s directory.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "putCrossesTwoFixtureOwnedMachineLinks"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_slower_than_a_deadline_lands_whole_while_the_line_keeps_answering",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Concurrent remote uploads finish with matching contents, and a remote terminal query answers while a piece is held and its upload is pending.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "concurrentRemotePutsKeepAnsweringWhileOnePieceIsHeld"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Core staging directory contains no temporary parts after successful puts",
+          "reason": "The hidden part listing is private Core staging, not an SDK postcondition (crates/herdr-core/tests/put.rs:100–104, 138)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_whose_caller_goes_leaves_nothing_there_and_the_next_one_goes_on",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A local SDK upload cancelled after an acknowledged chunk publishes no file. A later upload succeeds on a fresh SDK session.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "cancellationAfterFirstChunkDoesNotPublishAndNextPutSucceeds"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Killing the CLI caller process and deletion of Core’s hidden part",
+          "reason": "The process mechanism and private staging cleanup are not SDK requirements. Public non-publication and progress for the queued put remain in scope (crates/herdr-core/tests/put.rs:155–174)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::pieces_must_come_in_order_and_whole_and_go_with_their_connection",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Framed put rejects oversized or malformed begins and duplicate handles, wrong offsets, and chunks past declared size. It acknowledges a valid chunk, rejects an early finish, invalidates that handle, and later publishes complete bytes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "invalidPiecesAndEarlyFinishDoNotPublish"
+            }
+          ]
+        },
+        {
+          "assertion": "Chunked put preserves both colliding files, gives the second a suffixed name, and after disconnect allows a new session to reuse a handle and finish without publishing the abandoned file.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "chunkedCollisionAndDisconnectReleaseTheHandle"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Count one hidden part before disconnect and zero afterward",
+          "reason": "The exact hidden staging files are Core-private. The Kotlin test verifies externally visible transfer recovery (crates/herdr-core/tests/put.rs:284–293)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::puts_given_up_before_their_begin_ran_keep_no_slot",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Sixteen begins fill the capacity, the next returns unavailable, and an awaited abort frees a slot for another successful transfer.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "transferCapacityIsReleasedByAbort"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Hidden staged-part count returns to zero",
+          "reason": "The inventory assertion inspects Core’s staging directory rather than observable capacity (crates/herdr-core/tests/put.rs:334–342)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::pieces_stop_once_their_terminal_has_finished",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After a terminal exits, the next chunk fails with finished and a subsequent chunk for the same handle fails with not_found.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "finishedTerminalDropsItsTransfer"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_late_piece_leaves_alone_a_put_that_took_its_handle_again",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A FIFO blocks the first write, confirmed by the next-piece offset error. After abort, handle reuse, and FIFO release, the replacement upload acknowledges its chunk and lands intact.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "lateBlockedPieceDoesNotDamageReusedHandle"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Private staging FIFO is deleted by completion of the late piece",
+          "reason": "The FIFO is a test fixture for the race. Its exact removal is a Core-private staging assertion (crates/herdr-core/tests/put.rs:387–388)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::concurrent_puts_wait_when_the_recipient_is_full",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Twenty concurrent remote uploads complete with matching bytes after one held piece is released.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "concurrentRemotePutsKeepAnsweringWhileOnePieceIsHeld"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_piece_past_its_deadline_keeps_the_line_until_it_is_answered",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A held piece reply causes unavailable without preventing a terminal query. Another put is refused while the reply remains held; releasing it permits a successful later put.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "delayedPieceReplyReleasesTheLaneAfterFailure"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Private uplink byte accounting and hidden staged-part removal",
+          "reason": "The exact byte count queued behind the unanswered piece and filesystem cleanup are Core-link and staging internals (crates/herdr-core/tests/put.rs:433–448)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::one_handle_is_one_transfer_even_begun_twice_at_once",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Two concurrent begins for one handle have one RPC winner and its upload finishes with the expected bytes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "concurrentBeginsWithOneHandleHaveOneWinner"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Exactly one staged part exists across two terminal directories",
+          "reason": "The count is a Core-private staging invariant. The SDK assertions concern the single successful begin and the finished upload (crates/herdr-core/tests/put.rs:470–480)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::an_abort_with_a_bad_handle_is_refused",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed put_abort with a non-hex or overlong handle returns invalid_params.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "malformedBeginsAndUnknownAbortsLeaveConnectionUsable"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_piece_never_answered_gives_the_line_up_and_the_next_put_works",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Dropping a remote piece reply yields an unavailable error naming the piece, while a terminal query still works. A later put after recovery lands with matching bytes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "missingPieceReplyRetiresTheLineAndLaterPutSucceeds"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::aborts_for_puts_never_begun_keep_nothing",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After 100 aborts of handles that never began successfully, the SDK can begin a transfer with one of those handles and finish it. With fixture-injected unawaited abort frames, a status call also succeeds.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "malformedBeginsAndUnknownAbortsLeaveConnectionUsable"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "malformedBeginsAndUnansweredAbortNotificationsLeaveConnectionUsable"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Sending a put_abort notification frame from the public SDK",
+          "reason": "The SDK has no public notification-send API. The unawaited abort frames are fixture input, not evidence of an SDK notification-sending API (crates/herdr-core/tests/put.rs:546–548; PinnedCoreOfficialPutProofTest.kt:494–509)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::failed_puts_over_a_machine_line_never_end_it",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "One hundred remote puts to an exited terminal each return finished. A subsequent put over the same remote path succeeds and preserves bytes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "failedRemotePutsDoNotEndTheMachineLine"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Core log contains no too many puts message",
+          "reason": "The Core log is not a client API. The SDK asserts continuing usability instead (crates/herdr-core/tests/put.rs:571–572)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::malformed_begins_leave_nothing_pending",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "One hundred malformed begins return invalid_params. After fixture-sent unawaited abort frames for those handles, a status call succeeds and a transfer using one of the handles completes.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "malformedBeginsAndUnansweredAbortNotificationsLeaveConnectionUsable"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Sending put_abort notifications from a public SDK API",
+          "reason": "The fixture sends the frames directly. It verifies SDK recovery after injected traffic, not an SDK notification-sending API (crates/herdr-core/tests/put.rs:587–590; PinnedCoreOfficialPutProofTest.kt:494–509)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/put.rs::base64_round_trips_and_names_are_safe",
+      "file_sha256": "4bac1f7f14a0ca6c078d0c39b040177f458f5cad00afd3a52843d6d491afabbb",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Invalid base64 returns invalid_params. The names ../../etc/pass wd.png and .. land as pass_wd.png and file, and the expected contents are preserved.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "invalidBase64AndUnsafeNames"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Direct Core encode/decode round trips for lengths zero through nine and the exact hi! encoding",
+          "reason": "The assertions exercise Core’s private codec functions rather than an SDK upload or the RPC result (crates/herdr-core/src/put.rs:188–192)."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/put.rs::a_finished_part_lands_beside_the_others_and_never_replaces_one",
+      "file_sha256": "4bac1f7f14a0ca6c078d0c39b040177f458f5cad00afd3a52843d6d491afabbb",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Publishing a completed upload beside an existing file preserves both byte sequences and adds a numeric suffix to the colliding name. The evidence covers whole-file and chunked SDK uploads.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutTransferProofTest",
+              "test": "localFileCollisionAndTerminalRemoval"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialPutFaultProofTest",
+              "test": "chunkedCollisionAndDisconnectReleaseTheHandle"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Delete the private staged part, refuse a late private write, and sweep only eligible residual parts",
+          "reason": "The assertions call Core’s staging helpers and inspect private files. The observable publication remains covered (crates/herdr-core/src/put.rs:210–216)."
         }
       ]
     }
