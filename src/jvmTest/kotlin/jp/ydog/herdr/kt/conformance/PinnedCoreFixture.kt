@@ -342,17 +342,20 @@ class PinnedCoreFixture private constructor(
      */
     fun stopServer() {
         if (serverStopped) return
+        val outputPath = root.resolve("server-stop.log")
         val builder =
             ProcessBuilder(binary.toString(), "server", "stop")
                 .directory(root.toFile())
                 .redirectErrorStream(true)
+                .redirectOutput(outputPath.toFile())
         builder.environment().clear()
         builder.environment().putAll(environment)
         val stop = builder.start()
-        val output = stop.inputStream.bufferedReader().use { it.readText() }
-        check(stop.waitFor(REPLY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            "server stop did not exit for session $session"
+        if (!stop.waitFor(REPLY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            stop.destroyForcibly()
+            error("server stop did not exit for session $session")
         }
+        val output = Files.readString(outputPath)
         check(stop.exitValue() == 0) { "server stop failed for session $session: $output" }
         check(output.contains("\"stopped\":true")) {
             "server stop did not report stopped: $output"

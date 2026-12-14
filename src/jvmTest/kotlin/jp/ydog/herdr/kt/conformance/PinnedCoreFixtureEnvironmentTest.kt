@@ -1,11 +1,38 @@
 package jp.ydog.herdr.kt.conformance
 
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PinnedCoreFixtureEnvironmentTest {
+    @Test
+    fun serverStopTimesOutWhenCommandKeepsOutputOpen() {
+        val root = Files.createTempDirectory("fixture-stop-test")
+        try {
+            val binary = root.resolve("hc")
+            Files.writeString(binary, "#!/bin/sh\nprintf 'waiting\\n'\nexec sleep 23\n")
+            check(binary.toFile().setExecutable(true))
+            val constructor =
+                PinnedCoreFixture::class.java.getDeclaredConstructor(
+                    Path::class.java,
+                    Path::class.java,
+                    String::class.java,
+                    Map::class.java,
+                )
+            constructor.isAccessible = true
+            val fixture = constructor.newInstance(root, binary, "test-hung-stop", mapOf("PATH" to System.getenv("PATH")))
+
+            val failure = assertFailsWith<IllegalStateException> { fixture.stopServer() }
+            assertTrue(failure.message.orEmpty().contains("server stop did not exit"), failure.message)
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
     @Test
     fun inheritedCoreAndSshNamesAreDropped() {
         val base =
