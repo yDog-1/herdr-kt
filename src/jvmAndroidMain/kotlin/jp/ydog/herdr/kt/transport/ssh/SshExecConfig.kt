@@ -146,14 +146,19 @@ public class SshExecConfig(
     public companion object {
         /** Executable used when no remote command is supplied. */
         public const val DEFAULT_REMOTE_COMMAND: String = "hc"
+
         /** Argument that selects the Herdr byte-stream protocol. */
         public const val DEFAULT_REMOTE_SUBCOMMAND: String = "connect"
+
         /** Default timeout in milliseconds for SSH setup. */
         public const val DEFAULT_CONNECT_TIMEOUT_MILLIS: Int = 15_000
+
         /** Largest accepted timeout in milliseconds for SSH setup. */
         public const val MAX_CONNECT_TIMEOUT_MILLIS: Int = 120_000
+
         /** Default remote exit wait in milliseconds. */
         public const val DEFAULT_REMOTE_EXIT_TIMEOUT_MILLIS: Long = 5_000
+
         /** Largest accepted remote exit wait in milliseconds. */
         public const val MAX_REMOTE_EXIT_TIMEOUT_MILLIS: Long = 60_000
         private const val MAX_PORT = 65535

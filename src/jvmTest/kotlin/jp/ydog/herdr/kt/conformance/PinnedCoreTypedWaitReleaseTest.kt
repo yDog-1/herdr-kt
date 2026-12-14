@@ -177,7 +177,8 @@ class PinnedCoreTypedWaitReleaseTest {
         ) {
             await {
                 (TerminalGetRpc.get(session, terminal = terminal).status as? OptionalNullable.Value)
-                    ?.value?.state == expected
+                    ?.value
+                    ?.state == expected
             }
         }
 

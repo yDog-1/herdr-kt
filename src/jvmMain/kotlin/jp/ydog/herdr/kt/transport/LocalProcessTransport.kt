@@ -40,6 +40,7 @@ public class LocalProcessConfig(
 ) {
     /** Immutable copy of the arguments passed directly to the child. */
     public val arguments: List<String> = Collections.unmodifiableList(ArrayList(arguments))
+
     /** Immutable copy of the child environment. The process does not inherit the parent's variables. */
     public val environment: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(environment))
 
@@ -70,22 +71,31 @@ public class LocalProcessConfig(
     public companion object {
         /** Default number of recent standard-error bytes retained. */
         public const val DEFAULT_STDERR_TAIL_BYTES: Int = TransportLimits.DEFAULT_STDERR_TAIL_BYTES
+
         /** Largest supported standard-error retention limit. */
         public const val MAX_STDERR_TAIL_BYTES: Int = TransportLimits.MAX_STDERR_TAIL_BYTES
+
         /** Default wait in milliseconds before forcible termination. */
         public const val DEFAULT_TERMINATION_GRACE_MILLIS: Long = TransportLimits.DEFAULT_TERMINATION_GRACE_MILLIS
+
         /** Largest supported termination wait in milliseconds. */
         public const val MAX_TERMINATION_GRACE_MILLIS: Long = TransportLimits.MAX_TERMINATION_GRACE_MILLIS
+
         /** Default number of concurrent or queued reads. */
         public const val DEFAULT_MAX_PENDING_READS: Int = TransportLimits.DEFAULT_MAX_PENDING_READS
+
         /** Default number of concurrent or queued writes. */
         public const val DEFAULT_MAX_PENDING_WRITES: Int = TransportLimits.DEFAULT_MAX_PENDING_WRITES
+
         /** Ceiling for either pending operation limit. */
         public const val MAX_PENDING_OPERATIONS: Int = TransportLimits.MAX_PENDING_OPERATIONS
+
         /** Default byte limit for one read. */
         public const val DEFAULT_MAX_READ_BYTES: Int = TransportLimits.DEFAULT_MAX_READ_BYTES
+
         /** Default byte limit for one write. */
         public const val DEFAULT_MAX_WRITE_BYTES: Int = TransportLimits.DEFAULT_MAX_WRITE_BYTES
+
         /** Ceiling for either per-call byte limit. */
         public const val MAX_IO_BYTES: Int = TransportLimits.MAX_IO_BYTES
     }
