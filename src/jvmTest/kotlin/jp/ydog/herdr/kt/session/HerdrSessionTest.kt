@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.getOrElse
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
@@ -29,6 +29,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class HerdrSessionTest {
@@ -444,20 +445,19 @@ class HerdrSessionTest {
     @Test
     fun timeoutAndCancellationReleaseSlotsAndLateRepliesAreIgnored(): Unit =
         runBlocking {
+            val timeoutStarted = CompletableDeferred<Unit>()
             val cancelStarted = CompletableDeferred<Unit>()
+            val ok = """{"ok":true}"""
             val transport =
                 ScriptedTransport { request, _ ->
-                    val id =
-                        request
-                            .getValue("id")
-                            .jsonPrimitive.content
-                            .toLong()
-                    when (request.getValue("method").jsonPrimitive.content) {
+                    val id = request.requestId()
+                    when (request.methodName()) {
                         "hello" -> {
                             plainResult(id, helloResult())
                         }
 
                         "timeout" -> {
+                            timeoutStarted.complete(Unit)
                             null
                         }
 
@@ -467,45 +467,44 @@ class HerdrSessionTest {
                         }
 
                         else -> {
-                            plainResult(id, """{"ok":true}""")
+                            plainResult(id, ok)
                         }
                     }
                 }
             val session = HerdrSession.connect(transport, limits = SessionLimits(maxPendingRequests = 1))
             try {
-                val unknown =
-                    assertFailsWith<RpcOutcomeUnknownException> {
-                        session.call("timeout", timeoutMillis = 20)
+                val deadline = ManualRpcDeadline()
+                val timedOut =
+                    async(deadline, start = CoroutineStart.UNDISPATCHED) {
+                        runCatching { session.call("timeout") }
                     }
-                assertEquals("timeout", unknown.method)
-                val cancelled = async { session.call("cancel") }
-                cancelStarted.await()
-                cancelled.cancelAndJoin()
-                assertEquals(
-                    "true",
-                    session
-                        .call("after")
-                        .jsonObject
-                        .getValue("ok")
-                        .jsonPrimitive.content,
-                )
-                transport.respond(plainResult(3, """{"late":"cancelled"}"""))
-                transport.respond(plainResult(2, """{"late":"timed-out"}"""))
-                assertEquals(
-                    "true",
-                    session
-                        .call("still-open")
-                        .jsonObject
-                        .getValue("ok")
-                        .jsonPrimitive.content,
-                )
+                withTimeout(5_000) {
+                    timeoutStarted.await()
+                    deadline.expire()
+                    val failure = assertIs<RpcOutcomeUnknownException>(timedOut.await().exceptionOrNull())
+                    assertEquals("timeout", failure.method)
+                }
+                val cancellation = CompletableDeferred<Throwable?>()
+                val cancelled =
+                    async { cancellation.complete(runCatching { session.call("cancel") }.exceptionOrNull()) }
+                withTimeout(5_000) {
+                    cancelStarted.await()
+                    cancelled.cancelAndJoin()
+                    assertIs<CancellationException>(cancellation.await())
+                }
+                assertEquals(Json.parseToJsonElement(ok), session.call("after"))
+                val (_, timeoutId, cancelId) = transport.sentIds
+                transport.respond(plainResult(cancelId, """{"late":"cancelled"}"""))
+                transport.respond(plainResult(timeoutId, """{"late":"timed-out"}"""))
+                assertEquals(Json.parseToJsonElement(ok), session.call("still-open"))
+                assertEquals(listOf("hello", "timeout", "cancel", "after", "still-open"), transport.sentMethods)
             } finally {
                 session.close()
             }
         }
 
     @Test
-    fun disconnectDuringCallFailsTheWaiter(): Unit =
+    fun disconnectDuringCallReportsUnknownOutcomeAndClosesTheTransport(): Unit =
         runBlocking {
             val requestStarted = CompletableDeferred<Unit>()
             val transport =
@@ -524,16 +523,15 @@ class HerdrSessionTest {
                 }
             val session = HerdrSession.connect(transport)
             try {
-                val outcome = CompletableDeferred<Result<kotlinx.serialization.json.JsonElement>>()
-                val call =
-                    launch {
-                        outcome.complete(runCatching { session.call("pending", timeoutMillis = 5_000) })
-                    }
-                requestStarted.await()
-                transport.cancelRead()
-                val failure = withTimeout(1_000) { outcome.await() }.exceptionOrNull()
-                assertTrue(failure is SessionException, "expected SessionException, got $failure")
-                call.join()
+                val call = async { runCatching { session.call("doc.set") } }
+                withTimeout(5_000) {
+                    requestStarted.await()
+                    transport.endRead()
+                    val failure = assertIs<RpcOutcomeUnknownException>(call.await().exceptionOrNull())
+                    assertEquals("doc.set", failure.method)
+                    transport.awaitClosed()
+                }
+                assertEquals(listOf("hello", "doc.set"), transport.sentMethods)
             } finally {
                 session.close()
             }
@@ -651,6 +649,10 @@ internal class ScriptedTransport(
         incoming.cancel(CancellationException("scripted read cancellation"))
     }
 
+    fun endRead() {
+        incoming.close()
+    }
+
     suspend fun awaitClosed() {
         closeSignal.await()
     }
@@ -699,16 +701,23 @@ internal class ScriptedTransport(
         offset: Int,
         length: Int,
     ): Int {
-        if (length == 0) return 0
-        while (readOffset == current.bytes.size) {
-            current.consumed?.complete(Unit)
-            current = incoming.receive()
-            readOffset = 0
+        return if (length == 0) {
+            0
+        } else {
+            while (readOffset == current.bytes.size) {
+                current.consumed?.complete(Unit)
+                current =
+                    incoming.receiveCatching().getOrElse { failure ->
+                        if (failure != null) throw failure
+                        return -1
+                    }
+                readOffset = 0
+            }
+            val count = minOf(length, current.bytes.size - readOffset)
+            current.bytes.copyInto(destination, offset, readOffset, readOffset + count)
+            readOffset += count
+            count
         }
-        val count = minOf(length, current.bytes.size - readOffset)
-        current.bytes.copyInto(destination, offset, readOffset, readOffset + count)
-        readOffset += count
-        return count
     }
 
     override suspend fun write(
