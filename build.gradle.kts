@@ -1,17 +1,43 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+
 plugins {
+    alias(libs.plugins.android.kmp.library) apply false
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
+
+val androidEnabled = providers.gradleProperty("android").map(String::toBoolean).getOrElse(false)
+if (androidEnabled) apply(plugin = "com.android.kotlin.multiplatform.library")
 
 // Recorded by BUILD-01: the coordinates the project owner chose. Nothing is
 // published yet and no repository is configured; RELEASE-02 owns publication.
 group = "jp.ydog.herdr-kt"
 version = "0.1.0-SNAPSHOT"
 
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
     jvmToolchain(17)
     jvm()
+
+    if (androidEnabled) {
+        extensions.configure<com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget>("android") {
+            namespace = "jp.ydog.herdr.kt"
+            compileSdk = 36
+            minSdk = 26
+            withHostTest {}
+        }
+    }
+
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmAndroid") {
+                withJvm()
+                withCompilations { it.target.platformType == KotlinPlatformType.androidJvm }
+            }
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {
@@ -23,13 +49,16 @@ kotlin {
             implementation(kotlin("test"))
         }
 
-        jvmMain.dependencies {
+        getByName("jvmAndroidMain").dependencies {
             implementation(libs.jsch)
+        }
+
+        getByName("jvmAndroidTest").dependencies {
+            implementation(libs.sshd.core)
         }
 
         jvmTest.dependencies {
             implementation(kotlin("reflect"))
-            implementation(libs.sshd.core)
         }
     }
 }
@@ -59,6 +88,7 @@ ktlint {
 
 tasks.named<dev.detekt.gradle.Detekt>("detekt") {
     setSource(fileTree("src") { include("**/*.kt") })
+    exclude("**/jvmAndroidTest/**", "**/androidHostTest/**")
 }
 
 val rpcPython = providers.gradleProperty("rpcPython").orElse("python3")

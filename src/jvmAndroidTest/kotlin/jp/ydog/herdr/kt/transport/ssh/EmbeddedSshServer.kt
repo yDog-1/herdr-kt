@@ -276,7 +276,7 @@ private class ChildProcessCommand(
                     callback?.onExit(status)
                     workers.forEach { it.interrupt() }
                 },
-                "herdr-test-ssh-exit-${child.pid()}",
+                "herdr-test-ssh-exit",
             ).apply { isDaemon = true }
         waiter.start()
     }
