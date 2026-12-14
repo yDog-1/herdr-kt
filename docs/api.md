@@ -1,6 +1,14 @@
 # API entry points
 
-This index identifies entry points in the source. It is not a complete generated API reference. Published KDoc and an end-to-end public API sample remain release work.
+Generate the local API reference from the repository root with JDK 17 or later:
+
+```sh
+./gradlew dokkaGeneratePublicationHtml
+```
+
+Open [the generated API reference](../build/dokka/html/index.html). Dokka 2.1.0 is pinned in the version catalog. The reference includes declarations without KDoc; source KDoc coverage is incomplete. No API reference is published externally.
+
+The [Maven consumer sample](../scripts/release/consumer/README.md) demonstrates an end-to-end session. This index identifies entry points in the source.
 
 | Task | Entry point | Source |
 | --- | --- | --- |

@@ -2,8 +2,8 @@ package jp.ydog.herdr.kt.transport
 
 /** A connected, bidirectional byte stream that preserves byte order and does not add message boundaries.
  *
- * Reads may return fewer than [length] bytes. A read returns `-1` only at EOF and returns `0` only when
- * [length] is zero. Writes may accept fewer than [length] bytes; retry the remaining range. A zero-length
+ * Reads may return fewer bytes than requested. A read returns `-1` only at EOF and returns `0` only when
+ * the requested length is zero. Writes may accept fewer bytes than requested; retry the remaining range. A zero-length
  * operation returns `0`. Each call rejects an invalid array range with [IndexOutOfBoundsException].
  *
  * The caller owns each array and may reuse it after the operation returns. An implementation must not retain

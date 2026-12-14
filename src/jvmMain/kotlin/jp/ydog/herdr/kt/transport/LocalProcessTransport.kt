@@ -12,8 +12,11 @@ import kotlin.coroutines.resume
 
 /** Configuration for a child process exposing the Herdr byte-stream protocol.
  *
+ * [executable] and [arguments] select the child command. [environment] adds environment variables to the child,
+ * and [workingDirectory] selects its working directory. [stderrTailBytes] bounds diagnostic output retained in memory.
+ * [terminationGraceMillis] controls how long shutdown waits before forcing termination.
  * Read and write calls accept at most the configured bytes per operation; concurrent operation counts are bounded
- * and further calls are refused.
+ * and further calls are refused. Invalid configuration throws [IllegalArgumentException].
  */
 public class LocalProcessConfig(
     public val executable: String,

@@ -6,9 +6,10 @@ Run these commands from the repository root on Linux x86-64 with JDK 17, Python 
 
 ```sh
 repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
+project_cache=$(mktemp -d)
+trap 'rm -rf "$repo" "$project_cache"' EXIT
 ./gradlew -PreleaseRepository="$repo" publishAllPublicationsToReleaseTestRepository
-./gradlew -p scripts/release/consumer -PreleaseRepository="$repo" usageSampleDistribution
+./gradlew -p scripts/release/consumer --project-cache-dir "$project_cache" -PreleaseRepository="$repo" usageSampleDistribution
 python3 scripts/build-03/lifecycle.py --workload-command \
   "$JAVA_HOME/bin/java" -cp "$(pwd)/scripts/release/consumer/build/usage-sample/classes:$(pwd)/scripts/release/consumer/build/usage-sample/lib/*" \
   example.usage.UsageSampleKt

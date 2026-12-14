@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 plugins {
     alias(libs.plugins.android.kmp.library) apply false
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.dokka)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     `maven-publish`
