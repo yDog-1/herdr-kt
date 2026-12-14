@@ -1,5 +1,7 @@
 package jp.ydog.herdr.kt.session
 
+import jp.ydog.herdr.kt.protocol.BinaryFrame
+import jp.ydog.herdr.kt.protocol.BinaryFrameCodec
 import jp.ydog.herdr.kt.rpc.generated.AttachResult
 import jp.ydog.herdr.kt.rpc.generated.Children
 import jp.ydog.herdr.kt.rpc.generated.Display
@@ -51,6 +53,8 @@ import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TerminalOperationsPayloadTest {
@@ -135,6 +139,8 @@ class TerminalOperationsPayloadTest {
     private val display = Display(nil, arg(listOf(0u, UInt.MAX_VALUE)), nil, arg("#abcdef"), extension("""["ok"]"""))
     private val put = PutResult("/state/image.bin", 3u)
     private val emptyFile = PutResult("/state/file", 0u)
+
+    // Numeric boundary witnesses exercise serialization, not Core upload limits.
     private val maxPut = PutResult("/state/file-2.bin", max, extension("[null]"))
 
     @Test
@@ -312,11 +318,11 @@ class TerminalOperationsPayloadTest {
             keep = set(true),
             labels = set(mapOf("job" to "café")),
             name = arg("worker"),
-            noNotify = set(true),
+            noNotify = set(false),
             noParent = set(true),
             on = arg("peer"),
-            outliveParent = set(true),
-            parent = caller,
+            outliveParent = set(false),
+            parent = arg("t2"),
             rm = set(true),
             size = arg(InitialSize(1u, UShort.MAX_VALUE, extension("true"))),
             timeout = arg(1.25),
@@ -342,18 +348,18 @@ class TerminalOperationsPayloadTest {
                     set(false),
                 )
             }
-            verify("observer", AttachResult(UInt.MAX_VALUE, fullTerminal, true, true, extension("\"yes\""))) {
+            verify("observer", AttachResult(UInt.MAX_VALUE, fullTerminal, false, true, extension("\"yes\""))) {
                 TerminalAttachRpc
                     .attach(
                         it,
                         UShort.MAX_VALUE,
-                        UShort.MAX_VALUE,
+                        1u,
                         "peer/t7",
                         caller,
                         set(display),
                         set(max),
                         set(true),
-                        set(true),
+                        set(false),
                         set(true),
                     )
             }
@@ -420,6 +426,15 @@ private class TerminalPayload<T>(
     private val method: String,
     private val fixture: JsonObject,
 ) {
+    private val framed =
+        method in
+            setOf(
+                "terminal.attach",
+                "terminal.put_begin",
+                "terminal.put_chunk",
+                "terminal.put_abort",
+                "terminal.put_finish",
+            )
     private val valid = fixture.getValue("valid").jsonObject
     private val visited = mutableSetOf<String>()
 
@@ -464,16 +479,28 @@ private class TerminalPayload<T>(
         call: suspend (HerdrSession) -> Unit,
     ) {
         val transport =
-            ScriptedTransport { request, _ ->
+            ScriptedTransport { request, bytes ->
                 val id = request.getValue("id").jsonPrimitive.long
                 if (request.getValue("method") == JsonPrimitive("hello")) {
-                    plainResult(id, helloResult())
+                    assertNull(bytes)
+                    assertEquals(JsonPrimitive(framed), request.getValue("params").jsonObject["framed"])
+                    plainResult(id, helloResult(framed = framed))
                 } else {
                     assertEquals(json("""{"jsonrpc":"2.0","id":$id,"method":"$method","params":$params}"""), request)
-                    plainResult(id, result.toString())
+                    if (framed) {
+                        val frame = BinaryFrameCodec().feed(assertNotNull(bytes)).single()
+                        assertEquals(0u, frame.channel)
+                        assertEquals(0u.toUByte(), frame.kind)
+                        assertEquals(request, json(frame.payload.decodeToString()))
+                        val response = """{"jsonrpc":"2.0","id":$id,"result":$result}"""
+                        BinaryFrameCodec().encode(BinaryFrame(0u, 0u, response.encodeToByteArray()))
+                    } else {
+                        assertNull(bytes)
+                        plainResult(id, result.toString())
+                    }
                 }
             }
-        val session = HerdrSession.connect(transport)
+        val session = HerdrSession.connect(transport, framed = framed)
         try {
             call(session)
         } finally {
