@@ -217,6 +217,34 @@
     "assertion": "Typed attach returns the terminal and a nonzero channel, advertises automatic input, delivers the expected paint marker and closes on detach."
   },
   {
+    "method": "terminal.put_abort",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "abortDiscardsPendingUpload",
+    "scope": "partial",
+    "assertion": "Typed abort discards a pending upload, removes its temporary file, makes finish fail, and permits reuse of the transfer handle."
+  },
+  {
+    "method": "terminal.put_begin",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "chunksFinishAsAFile",
+    "scope": "partial",
+    "assertion": "Typed begin returns the requested transfer handle for a three-byte upload."
+  },
+  {
+    "method": "terminal.put_chunk",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "chunksFinishAsAFile",
+    "scope": "partial",
+    "assertion": "Typed chunk returns cumulative byte counts for two chunks at consecutive offsets."
+  },
+  {
+    "method": "terminal.put_finish",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
+    "test": "chunksFinishAsAFile",
+    "scope": "partial",
+    "assertion": "Typed finish returns the byte count and destination path of the file containing both chunks."
+  },
+  {
     "method": "terminal.get",
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
     "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
