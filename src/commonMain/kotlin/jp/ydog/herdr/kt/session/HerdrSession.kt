@@ -45,7 +45,12 @@ private const val MAX_PENDING_REQUESTS = 4096
 private val JSON_INTEGER = Regex("-?(0|[1-9][0-9]*)")
 private const val BITS_PER_BYTE: Int = 8
 
-/** Resource limits for a single RPC session. */
+/**
+ * Resource limits for a single RPC session.
+ *
+ * [jsonLine] and [frame] bound incoming protocol messages. [maxPendingRequests] bounds concurrent RPCs.
+ * [requestTimeoutMillis] is the deadline for a request. Invalid limits throw [IllegalArgumentException].
+ */
 public data class SessionLimits(
     public val jsonLine: JsonLineLimits = JsonLineLimits(),
     public val frame: BinaryFrameLimits = BinaryFrameLimits(),
