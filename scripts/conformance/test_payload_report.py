@@ -143,6 +143,7 @@ class PayloadReportTest(unittest.TestCase):
         lock = self.root / 'upstream.lock'
         pin = lock.read_text()
         mapping = self.reviewed_mapping()
+        mapping['methods'] = {METHOD: mapping['methods'][METHOD]}
         for methods, code in (([templates], 0), ([templates, templates | {'name': 'rpc.added'}], 1)):
             path.write_text(json.dumps(document | {'methods': methods}))
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
