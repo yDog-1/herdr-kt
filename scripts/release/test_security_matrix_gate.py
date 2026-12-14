@@ -56,6 +56,37 @@ class SecurityMatrixGateTest(unittest.TestCase):
             needs[job] = {'result': 'skipped', 'outputs': {}}
             self.assertTrue(any(job in e for e in self.check(needs=needs)))
 
+    def test_requirement_without_cases_or_composite_is_rejected(self):
+        matrix = copy.deepcopy(MATRIX)
+        matrix['requirements'].append({'id': 'empty', 'cases': []})
+        self.assertTrue(any('empty' in error for error in self.check(matrix=matrix)))
+
+    def test_unknown_composite_reference_is_rejected(self):
+        matrix = copy.deepcopy(MATRIX)
+        matrix['requirements'].append({'id': 'composite', 'composite': ['unknown']})
+        self.assertTrue(any('unknown' in error for error in self.check(matrix=matrix)))
+
+    def test_composite_rejects_missing_or_skipped_backing_case(self):
+        matrix = copy.deepcopy(MATRIX)
+        matrix['requirements'].append({'id': 'composite', 'composite': ['timeout']})
+        self.report.unlink()
+        self.assertTrue(any('missing' in error for error in self.check(matrix=matrix)))
+        self.write_case('<skipped/>')
+        self.assertTrue(any('skipped' in error for error in self.check(matrix=matrix)))
+
+    def test_valid_composite_passes(self):
+        matrix = copy.deepcopy(MATRIX)
+        matrix['requirements'].append({'id': 'composite', 'composite': ['timeout']})
+        self.assertEqual([], self.check(matrix=matrix))
+
+    def test_composite_cannot_reference_a_requirement_without_cases(self):
+        matrix = copy.deepcopy(MATRIX)
+        matrix['requirements'].extend([
+            {'id': 'nested', 'composite': ['timeout']},
+            {'id': 'composite', 'composite': ['nested']},
+        ])
+        self.assertTrue(any('nested' in error for error in self.check(matrix=matrix)))
+
     def test_uncovered_requirement_blocks(self):
         matrix = copy.deepcopy(MATRIX)
         matrix['gaps'] = [{'id': 'credentials', 'detail': 'No log assertion'}]

@@ -47,9 +47,27 @@ def verify(matrix, unit, core, needs, sha):
             except (OSError, ET.ParseError, ValueError) as exc:
                 errors.append(f'{suite}: invalid report {path}: {exc}')
 
-    required = set()
+    requirements = {}
     for requirement in matrix['requirements']:
-        for case in requirement['cases']:
+        requirement_id = requirement['id']
+        if not isinstance(requirement_id, str) or not requirement_id or requirement_id in requirements:
+            raise ValueError(f'invalid or duplicate requirement id: {requirement_id!r}')
+        cases = requirement.get('cases', [])
+        composite = requirement.get('composite', [])
+        if not isinstance(cases, list) or not isinstance(composite, list):
+            raise ValueError(f'{requirement_id}: cases and composite must be lists')
+        if not cases and not composite:
+            errors.append(f'{requirement_id}: requirement has no cases or composite')
+        requirements[requirement_id] = requirement
+
+    required = set()
+    for requirement_id, requirement in requirements.items():
+        for reference in requirement.get('composite', []):
+            if not isinstance(reference, str) or reference not in requirements:
+                errors.append(f'{requirement_id}: unknown composite requirement {reference!r}')
+            elif not requirements[reference].get('cases'):
+                errors.append(f'{requirement_id}: composite requirement {reference!r} has no cases')
+        for case in requirement.get('cases', []):
             suite, identity = case['suite'], (case['class'], case['name'])
             key = (suite, *identity)
             if suite not in reports or key in required:
@@ -58,11 +76,11 @@ def verify(matrix, unit, core, needs, sha):
             required.add(key)
             result = reports[suite].get(identity)
             if result is None:
-                errors.append(f'{requirement["id"]}: missing {suite} case {identity}')
+                errors.append(f'{requirement_id}: missing {suite} case {identity}')
             else:
                 for outcome in ('skipped', 'failure', 'error'):
                     if result.find(outcome) is not None:
-                        errors.append(f'{requirement["id"]}: {outcome} {suite} case {identity}')
+                        errors.append(f'{requirement_id}: {outcome} {suite} case {identity}')
     if not required:
         errors.append('matrix contains no required cases')
     errors.extend(f'gap {gap["id"]}: {gap["detail"]}' for gap in matrix['gaps'])
