@@ -65,8 +65,7 @@ REFUSED_RAW_CALLS = {
 # Decoders the public event layer reuses, so an event's record shape comes from
 # the same generated code as the RPC result rather than a second copy.
 INTERNAL_DECODERS = frozenset({"Terminal", "Foreground", "Status"})
-# hello is negotiated while connecting: connect sends only `framed`, so the typed
-# declaration renders the result and no pinned parameter gets a Kotlin path.
+# hello opens a session instead of calling on an active session.
 SESSION_RESULT_METHODS = frozenset({"hello"})
 PARAM_KOTLIN_NAMES = {("machine.add", "session"): "sessionName"}
 
@@ -889,8 +888,6 @@ def encoder_names(descriptors, models, enums):
     """Names reachable from a method parameter, which need an encoder."""
     found = []
     for descriptor in descriptors:
-        if descriptor.json_name in SESSION_RESULT_METHODS:
-            continue
         for param in descriptor.params:
             collect_references(param.type, found)
     pending = list(found)
@@ -1219,9 +1216,8 @@ def method_kdoc(method):
         description = " ".join(
             [
                 method.description,
-                "HerdrSession negotiates hello during connect; this reads the result it"
-                " negotiated and performs no RPC. Connect sends only the `framed`"
-                " parameter, so the other pinned hello parameters have no typed path.",
+                "Open a new session with connect; result reads its negotiated reply without another RPC."
+                " calls_you, core and features describe a peer core connection.",
             ]
         )
         return render_kdoc("    ", description.strip())
@@ -1241,16 +1237,33 @@ def render_session_result_method(method):
     decoder = decoder_name(method.result_type.name)
     decode = f"    public fun decode(element: JsonElement): {return_type} = {decoder}(element)"
     result = f"    public fun result(session: HerdrSession): {return_type} = decode(session.hello)"
-    return "\n".join(
-        [
-            f"public object {method.object_name} {{",
-            *method_kdoc(method),
-            decode,
-            "",
-            result,
-            "}",
-        ]
-    )
+    ordered = [param for param in method.params if param.required] + [
+        param for param in method.params if not param.required
+    ]
+    lines = [f"public object {method.object_name} {{", *method_kdoc(method)]
+    lines += ["    public suspend fun connect(", "        transport: ByteStreamTransport,"]
+    for param in ordered:
+        default = "" if param.required else f" = {optional_default(param)}"
+        lines.append(f"        {param.kotlin_name}: {param_type_text(param)}{default},")
+    lines += [
+        "        limits: SessionLimits = SessionLimits(),",
+        "    ): HerdrSession {",
+        "        val params =",
+        "            buildJsonObject {",
+    ]
+    for param in ordered:
+        lines.extend(render_param_encoding(param))
+    lines += [
+        "            }",
+        "        return HerdrSession.connectWithHello(transport, params, limits)",
+        "    }",
+        "",
+        decode,
+        "",
+        result,
+        "}",
+    ]
+    return "\n".join(lines)
 
 
 def render_method(method):
@@ -1574,6 +1587,8 @@ __BOUND__
 package jp.ydog.herdr.kt.rpc.generated
 
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.SessionLimits
+import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
