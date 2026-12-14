@@ -275,16 +275,54 @@
     {
       "test_id": "Core:crates/herdr-core/tests/remote.rs::terminals_on_another_machine_work_like_local_ones",
       "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
-      "scope": "full",
+      "scope": "partial",
       "assertions": [
         {
-          "assertion": "Typed remote run, local and peer lists, startup output, named send and read, get, wait exit, read after restart, kill, removal and unknown-machine error match the pinned case.",
-          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest", "test": "remoteTerminalsBehaveLikeLocalTerminals"}]
+          "assertion": "Typed remote run returns rohan/t1. The peer lists t1 and the caller lists the local and machine-qualified addresses once each.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteTerminalRpcKeepsAddressesNamesAndExitResults"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed read returns the peer working directory. A named send to rohan/echo produces got-hello in the named read, and get preserves the terminal name.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteTerminalRpcKeepsAddressesNamesAndExitResults"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed wait returns the machine-qualified address and exit code 3.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteTerminalRpcKeepsAddressesNamesAndExitResults"
+            }
+          ]
+        },
+        {
+          "assertion": "After peer restart, typed read returns the retained reply, kill reports finished, remove returns the remote address, and a read on an unknown machine returns machine_unknown.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteTerminalRpcKeepsAddressesNamesAndExitResults"
+            }
+          ]
         }
       ],
       "exclusions": [
-        {"assertion": "CLI --on syntax", "reason": "The SDK does not implement the upstream command-line interface."},
-        {"assertion": "Remote restart and reconnect implementation", "reason": "The upstream Core owns reconnection and process lifecycle; the SDK test checks the observable read after restart."}
+        {
+          "assertion": "The CLI accepts --on and --name and presents JSON or error output.",
+          "reason": "`R:320–339`. The SDK calls typed RPCs rather than implementing CLI argument or output handling."
+        },
+        {
+          "assertion": "Core owns remote process restart and redial scheduling.",
+          "reason": "`R:334–336`. The SDK assertion is the caller-visible read result, not the implementation of the restart or redial."
+        }
       ]
     },
     {
@@ -293,12 +331,33 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Typed machine and terminal lists show connected, unreachable and connected states; the unavailable terminal is omitted, read returns unavailable, and the terminal reappears after reconnect.",
-          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest", "test": "unreachableMachineIsOmittedAndRejoins"}]
+          "assertion": "Typed machine and terminal lists show connected, unreachable, and connected again. During the outage the terminal is omitted and typed read returns unavailable.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "droppedMachineAndItsViewerRecoverOnTheSameSdkConnection"
+            }
+          ]
+        },
+        {
+          "assertion": "After reconnect, the original machine-qualified terminal address reappears in typed terminal.list.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "droppedMachineAndItsViewerRecoverOnTheSameSdkConnection"
+            }
+          ]
         }
       ],
       "exclusions": [
-        {"assertion": "Restart, reconnect scheduling and decision not to wait on the remote process", "reason": "These are Core responsibilities; the SDK test checks the resulting observable states and errors."}
+        {
+          "assertion": "The read failure is presented by the CLI as an error document.",
+          "reason": "`R:887`. The SDK exposes the structured error kind, not CLI error presentation."
+        },
+        {
+          "assertion": "Core controls the restart, redial, and decision not to wait for the remote process.",
+          "reason": "`R:881–889`. The SDK assertion is the public list, read error, and recovery result."
+        }
       ]
     },
     {
@@ -745,6 +804,390 @@
         {
           "assertion": "Private terminals.json title is initially empty and then becomes spin 9.",
           "reason": "m1.rs:809–815 and runtime.rs:274–291. Writes are coalesced by Core; S05 title events and the S03 Terminal record do not specify the registry layout or save timing."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_child_on_another_machine_reports_back_to_its_parent",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed remote run returns the local parent address. The peer reads that parent as the origin Core ID followed by the parent terminal ID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "parentWaitAndReverseSendUseTheRemoteChildAddress"
+            }
+          ]
+        },
+        {
+          "assertion": "The child can send to its parent. The parent read returns hi-parent tagged with the localized child address, and sending to an unrelated terminal returns denied.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "parentWaitAndReverseSendUseTheRemoteChildAddress"
+            }
+          ]
+        },
+        {
+          "assertion": "After the child exits with code 3, the parent read returns the exit note with the localized child address, exit code, and read hint.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "parentWaitAndReverseSendUseTheRemoteChildAddress"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The CLI infers the caller from HC_TERMINAL_ID and the reverse-send process exits successfully.",
+          "reason": "`R:349–355,454–455`. Typed caller and RPC results replace CLI inference and process status."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_send_from_a_plain_shell_on_another_machine_arrives_as_is",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After the remote agent reports, typed send with no caller delivers exactly hello-plain as a line, and typed read contains no agent message wrapper.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteSendWithoutCallerPreservesPlainText"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The CLI obtains no caller from the plain shell environment.",
+          "reason": "`R:473–474`. The SDK call omits caller explicitly."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::waiting_on_children_counts_the_ones_on_other_machines",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "While the remote child is still pending, typed wait with children=all returns ended=false and includes the remote child address.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "parentWaitAndReverseSendUseTheRemoteChildAddress"
+            }
+          ]
+        },
+        {
+          "assertion": "With the remote child idle, children=any ends with the caller parent and remote child addresses, and children=all ends with the child status idle.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "parentWaitAndReverseSendUseTheRemoteChildAddress"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI environment and flags select caller, children mode, timeout, and JSON rendering.",
+          "reason": "`R:536–542`. Typed inputs and results replace CLI presentation."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::events_cover_terminals_on_other_machines",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "On a framed subscription, the remote created event and its record carry the local machine-qualified address, and the later idle event has a greater sequence number.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteEventsKeepAddressSequenceAndOriginTimestamp"
+            }
+          ]
+        },
+        {
+          "assertion": "On a framed exact-terminal subscription, the snapshot has one idle record with the peer status timestamp, and the finished event arrives for the same address.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteEventsKeepAddressSequenceAndOriginTimestamp"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The CLI launches and kills the fixture terminal and presents terminal.get output.",
+          "reason": "`R:594,608,611`. The SDK covers typed calls and subscription data, not CLI presentation."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_shell_or_a_shell_line_there_uses_that_machines_own_shell",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "On the pinned Linux peer, a typed run without argv surfaces the peer shell startup text and typed get returns the configured shell path as argv.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteDefaultShellAndShellLineStayOnThePeer"
+            }
+          ]
+        },
+        {
+          "assertion": "A waited shell line returns 42 and argv equal to sh, -c, and the line. A run with both argv and line returns invalid_params.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteDefaultShellAndShellLineStayOnThePeer"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Core chooses and starts the peer operating system shell.",
+          "reason": "`R:631–647`. Shell launch policy belongs to Core. The SDK sends the RPC and decodes the output and argv."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::attaching_to_a_terminal_on_another_machine",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Remote attach yields initial ready bytes, propagates the viewer size of 100 by 30 to the peer terminal, and delivers input hi and output got-hi.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteAttachDeliversInputSizeDetachAndProgramClose"
+            }
+          ]
+        },
+        {
+          "assertion": "SDK detach restores the headless peer size. The next attach receives a CLOSE when the program exits, with exit code 7 in the Kotlin fixture.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteAttachDeliversInputSizeDetachAndProgramClose"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "A Ghostty-rendered viewer shows ready and got-hi on screen.",
+          "reason": "`R:665,668`; `crates/herdr-core/tests/common/framed.rs:105–106,139–146`. Terminal drawing is not SDK behavior. The SDK witness reads raw DATA."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::remote_observer_receives_grid_and_paint_including_after_reconnect",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The remote observer negotiates resize notifications. At 12 by 24 and 80 by 24, the observer receives the expected Resize before DATA containing retained text.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteObserverGetsGridBeforePaintAcrossReconnect"
+            }
+          ]
+        },
+        {
+          "assertion": "The original observer receives the line-loss notice during the outage. After reconnect, it again receives the expected Resize before retained paint at 90 by 30 and 100 by 40.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteObserverGetsGridBeforePaintAcrossReconnect"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Ghostty draws the retained text on the reconstructed grid and displays the notice.",
+          "reason": "`R:694,700–705,718`. Ghostty rendering is outside SDK scope. The SDK witness checks typed Resize and raw paint bytes."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_viewer_there_keeps_up_past_one_window_of_output",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A remote SDK viewer receives more than the 256 KiB initial credit window of program payload and then receives the all-done marker.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteViewerReturnsCreditBeyondTheInitialWindow"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The all-done marker is located in the rendered VT screen.",
+          "reason": "`R:732`; `crates/herdr-core/tests/common/framed.rs:139–146`. The SDK witness locates the marker in raw DATA."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_viewer_rides_out_a_dropped_line_without_reattaching",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The original attached SDK stream receives ready and the line-loss notice while the peer is unreachable, without a channel CLOSE.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "droppedMachineAndItsViewerRecoverOnTheSameSdkConnection"
+            }
+          ]
+        },
+        {
+          "assertion": "After reconnect, the original stream again accepts input and returns the after-input reply without another SDK attach.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "droppedMachineAndItsViewerRecoverOnTheSameSdkConnection"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The VT viewer renders the ready text, the lost-line notice, and the final reply.",
+          "reason": "`R:768,772,782`; `crates/herdr-core/tests/common/framed.rs:105–106,139–146`. The SDK witness checks raw DATA and stream continuity, not a VT screen."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_run_or_wait_there_rides_out_a_dropped_line",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed waited terminal.run remains pending through line loss and returns the remote address, later finished-fine output, reason exit, and exit code 3 after reconnect.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteWaitedRunReturnsOutputAndExitAfterLineLoss"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The waited-run CLI process exits with the remote program status and displays its output.",
+          "reason": "`R:846–858`. The SDK returns typed run output and wait exit code, not the CLI process status or presentation."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/remote/tests.rs::automatic_input_requires_support_at_every_hop",
+      "file_sha256": "699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "On the capable pinned route, typed attach confirms automaticInput, the remote PTY receives ESC unchanged, and the automatic input does not take size control.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "negotiatedAutomaticInputSurvivesRemoteReattach"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The private automatic_input helper passes the exact Boolean truth table on synthetic Line and reply objects.",
+          "reason": "`U:100–108`; `crates/herdr-core/src/remote/viewers.rs:123–125`. The SDK observes attach negotiation rather than calling the Core helper."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/remote/tests.rs::automatic_input_survives_relays_but_not_a_capability_downgrade",
+      "file_sha256": "699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed automatic input reaches the remote PTY unchanged before and after a compatible reattach on the same SDK stream, with ESC before loss and the remaining bytes after reconnect.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "negotiatedAutomaticInputSurvivesRemoteReattach"
+            }
+          ]
+        },
+        {
+          "assertion": "The automatic writes do not take size control from the active peer viewer before or after reconnect.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "negotiatedAutomaticInputSurvivesRemoteReattach"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Core relay_in returns true and forwards exact frames on internal channels 9 and 10.",
+          "reason": "`U:158–171`. The SDK sees preserved bytes on its original stream, not Core channel IDs or private returns."
+        },
+        {
+          "assertion": "A rejected reattach clears Core map entries and sends an upstream CLOSE for the rejected channel.",
+          "reason": "`U:173–175`. Map cleanup and upstream-hop framing are server internals. Downstream CLOSE remains an SDK evidence gap."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/remote/tests.rs::remote_misses_and_renames_keep_subscribers_on_the_current_machine",
+      "file_sha256": "699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A machine rename emits removed for the old address before created for the new address, and the new record keeps the working status.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteRenameChangesSubscriberAddressesWithoutLosingStatus"
+            }
+          ]
+        },
+        {
+          "assertion": "A new exact-address subscription returns a snapshot under the renamed address and receives a later blocked status under that same address.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRemoteProofTest",
+              "test": "remoteRenameChangesSubscriberAddressesWithoutLosingStatus"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The fixture seeds Core sequence 7 and fills the outbox with MAX_PENDING newline bytes.",
+          "reason": "`U:407,428`. These are synthetic controls, not SDK contracts."
+        },
+        {
+          "assertion": "The internal mirror map stores blocked under the renamed terminal key.",
+          "reason": "`U:461`. The SDK receives the localized status event. It does not update the Core mirror map."
         }
       ]
     }
