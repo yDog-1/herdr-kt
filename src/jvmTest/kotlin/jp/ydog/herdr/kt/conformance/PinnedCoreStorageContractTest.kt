@@ -1,0 +1,275 @@
+package jp.ydog.herdr.kt.conformance
+
+import jp.ydog.herdr.kt.events.DocEvent
+import jp.ydog.herdr.kt.events.Events
+import jp.ydog.herdr.kt.protocol.JsonLineLimits
+import jp.ydog.herdr.kt.rpc.generated.DocGetResult
+import jp.ydog.herdr.kt.rpc.generated.DocGetRpc
+import jp.ydog.herdr.kt.rpc.generated.DocSetResult
+import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
+import jp.ydog.herdr.kt.rpc.generated.Edit
+import jp.ydog.herdr.kt.rpc.generated.FileEditRpc
+import jp.ydog.herdr.kt.rpc.generated.FileReadResult
+import jp.ydog.herdr.kt.rpc.generated.FileReadRpc
+import jp.ydog.herdr.kt.rpc.generated.FileResult
+import jp.ydog.herdr.kt.rpc.generated.FileWriteRpc
+import jp.ydog.herdr.kt.rpc.generated.MachineAddRpc
+import jp.ydog.herdr.kt.rpc.generated.MachineConnectRpc
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
+import jp.ydog.herdr.kt.session.SessionLimits
+import jp.ydog.herdr.kt.transport.LocalProcessConfig
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import java.io.RandomAccessFile
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import java.util.Base64
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class PinnedCoreStorageContractTest {
+    @Test
+    fun docGetKeepsTombstoneAndChecksNameLength() =
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(60_000) {
+                    val name = "a".repeat(32)
+                    core.withSession { session ->
+                        assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, name))
+                        assertRpcError(-32602, "invalid_params") { DocGetRpc.get(session, name + "a") }
+                        assertEquals(DocSetResult(1u), DocSetRpc.set(session, name, JsonPrimitive("present"), 0u))
+                        assertEquals(DocSetResult(2u), DocSetRpc.set(session, name, JsonNull, 1u))
+                    }
+                    core.stopServer()
+                    core.connect().close()
+                    core.withSession { session ->
+                        assertEquals(DocGetResult(JsonNull, 2u), DocGetRpc.get(session, name, OptionalNullable.Null))
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun docSetEnforcesSerializedSizeAndEmitsSuccessfulVersions() =
+        withCore(framed = true) { _, session ->
+            val name = "notes"
+            val events = Events.subscribe(session, docs = listOf(name))
+            val largest = JsonPrimitive("x".repeat(MIB - 2))
+            val tooLarge = JsonPrimitive("x".repeat(MIB - 1))
+            assertEquals(DocSetResult(1u), DocSetRpc.set(session, name, largest, 0u))
+            assertRpcError(-32602, "invalid_params") { DocSetRpc.set(session, name, tooLarge, 1u) }
+            assertRpcError(-32602, "invalid_params") { DocSetRpc.set(session, "bad/name", JsonNull, 0u) }
+            assertRpcError(-32000, "conflict") { DocSetRpc.set(session, name, JsonNull, ULong.MAX_VALUE) }
+            assertEquals(DocGetResult(largest, 1u), DocGetRpc.get(session, name))
+            assertEquals(DocSetResult(2u), DocSetRpc.set(session, name, JsonNull, 1u, OptionalNullable.Null))
+            assertEquals(DocGetResult(JsonNull, 2u), DocGetRpc.get(session, name))
+            withTimeout(10_000) {
+                val written = assertIs<DocEvent>(events.receive())
+                val deleted = assertIs<DocEvent>(events.receive())
+                assertEquals(listOf(name, name), listOf(written.name, deleted.name))
+                assertEquals(listOf(1uL, 2uL), listOf(written.version, deleted.version))
+                assertEquals(written.seq + 1u, deleted.seq)
+            }
+        }
+
+    @Test
+    fun fileReadAndEditRejectOversizedSource() =
+        withCore { core, session ->
+            val path = core.scratch.resolve("large.txt")
+            val cap = 64L * MIB
+            RandomAccessFile(path.toFile(), "rw").use { it.setLength(cap) }
+            assertEquals(
+                FileReadResult("", 1u, 0u, 1u),
+                FileReadRpc.read(session, path.toString(), limit = OptionalNullable.Value(0u)),
+            )
+            RandomAccessFile(path.toFile(), "rw").use { it.setLength(cap + 1) }
+            assertRpcError(-32602, "invalid_params") {
+                FileReadRpc.read(session, path.toString(), limit = OptionalNullable.Value(0u))
+            }
+            assertRpcError(-32602, "invalid_params") {
+                FileEditRpc.edit(session, listOf(Edit("\u0000", "X")), path.toString())
+            }
+            assertEquals(cap + 1, Files.size(path))
+        }
+
+    @Test
+    fun fileWriteFollowsLinksAndKeepsOldReader() =
+        withCore { core, session ->
+            val link = core.scratch.resolve("link")
+            val target = core.scratch.resolve("nested/bytes.bin")
+            val bytes = byteArrayOf(0, 1, -1)
+            Files.createSymbolicLink(link, core.scratch.relativize(target))
+            assertEquals(FileResult(target.toString(), 3u), FileWriteRpc.write(session, base64(bytes), "link"))
+            val mode = PosixFilePermissions.fromString("rw-r-----")
+            Files.setPosixFilePermissions(target, mode)
+            Files.newInputStream(target).use { oldReader ->
+                assertEquals(
+                    FileResult(target.toString(), 0u),
+                    FileWriteRpc.write(session, "", "link", cwd = OptionalNullable.Null, on = OptionalNullable.Null),
+                )
+                assertContentEquals(bytes, oldReader.readAllBytes())
+            }
+            assertEquals(0L, Files.size(target))
+            assertEquals(mode, Files.getPosixFilePermissions(target))
+            assertTrue(Files.isSymbolicLink(link))
+        }
+
+    @Test
+    fun fileWriteEnforcesRawSizeAndLeavesFileOnErrors() =
+        withCore { core, session ->
+            val path = core.scratch.resolve("bytes.bin")
+            val bytes = ByteArray(8 * MIB) { (it % 251).toByte() }
+            assertEquals(
+                FileResult(path.toString(), bytes.size.toULong()),
+                FileWriteRpc.write(session, base64(bytes), path.toString()),
+            )
+            assertRpcError(-32602, "invalid_params") { FileWriteRpc.write(session, "!not base64!", path.toString()) }
+            assertRpcError(-32602, "invalid_params") {
+                FileWriteRpc.write(session, base64(bytes + 0.toByte()), path.toString())
+            }
+            val directory = Files.createDirectory(core.scratch.resolve("directory"))
+            assertRpcError(-32000, "io") { FileWriteRpc.write(session, "YQ==", directory.toString()) }
+            assertTrue(Files.isDirectory(directory))
+            assertTrue(Files.list(directory).use { it.findAny().isEmpty })
+            assertContentEquals(bytes, Files.readAllBytes(path))
+        }
+
+    @Test
+    fun fileEditPreservesLinkAndRejectsWrongKinds() =
+        withCore { core, session ->
+            val link = core.scratch.resolve("link")
+            val target = Files.writeString(core.scratch.resolve("text"), "alpha\r\nbeta")
+            val binary = Files.write(core.scratch.resolve("binary"), byteArrayOf(-1))
+            val mode = PosixFilePermissions.fromString("rw-r-----")
+            Files.createSymbolicLink(link, target.fileName)
+            Files.setPosixFilePermissions(target, mode)
+            val edits = listOf(Edit("beta", ""), Edit("alpha", "café"))
+            Files.newInputStream(target).use { oldReader ->
+                assertEquals(
+                    FileResult(target.toString(), 7u),
+                    FileEditRpc.edit(session, edits, "link", OptionalNullable.Null),
+                )
+                assertEquals("alpha\r\nbeta", oldReader.readAllBytes().decodeToString())
+            }
+            assertEquals("café\r\n", Files.readString(target))
+            assertEquals(mode, Files.getPosixFilePermissions(target))
+            assertTrue(Files.isSymbolicLink(link))
+            val missing = core.scratch.resolve("missing")
+            assertRpcError(-32000, "not_found") { FileEditRpc.edit(session, edits, missing.toString()) }
+            assertRpcError(-32000, "not_text") { FileEditRpc.edit(session, edits, binary.toString()) }
+            assertRpcError(-32602, "invalid_params") { FileEditRpc.edit(session, edits, core.scratch.toString()) }
+            assertTrue(Files.notExists(missing))
+            assertContentEquals(byteArrayOf(-1), Files.readAllBytes(binary))
+        }
+
+    @Test
+    fun storageRoutesToPeerAndReportsUnknownMachine() =
+        PinnedCoreFixture.start().use { peer ->
+            peer.connect().close()
+            withCore { core, session ->
+                val config = peer.transportConfig()
+                val route = core.scratch.resolve("peer-route")
+                val exports =
+                    listOf("HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "HC_SESSION")
+                        .joinToString("\n") { "export $it=${shellQuote(config.environment.getValue(it))}" }
+                Files.writeString(
+                    route,
+                    """#!/bin/sh
+                    |$exports
+                    |exec ${shellQuote(config.executable)} connect
+                    |
+                    """.trimMargin(),
+                )
+                Files.setPosixFilePermissions(route, PosixFilePermissions.fromString("rwx------"))
+                val alias = "storage-peer"
+                val remote = OptionalNullable.Value(alias)
+                MachineAddRpc.add(session, name = remote, via = OptionalNullable.Value(shellQuote(route.toString())))
+                MachineConnectRpc.connect(session, alias)
+
+                val missing = OptionalNullable.Value("missing-machine")
+                val path = "notes.txt"
+                val edits = listOf(Edit("one", "two"))
+                val value = Json.parseToJsonElement("""{"nested":["peer/t3",null]}""")
+                assertRpcError(-32000, "machine_unknown") { DocGetRpc.get(session, "notes", missing) }
+                assertRpcError(-32000, "machine_unknown") { DocSetRpc.set(session, "notes", value, 0u, missing) }
+                assertRpcError(-32000, "machine_unknown") { FileReadRpc.read(session, path, on = missing) }
+                assertRpcError(-32000, "machine_unknown") { FileWriteRpc.write(session, "", path, on = missing) }
+                assertRpcError(-32000, "machine_unknown") { FileEditRpc.edit(session, edits, path, on = missing) }
+
+                assertEquals(DocSetResult(1u), DocSetRpc.set(session, "notes", value, 0u, remote))
+                assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, "notes", remote))
+                assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "notes"))
+                val remotePath = peer.scratch.resolve("home").resolve(path)
+                assertEquals(
+                    FileResult(remotePath.toString(), 4u),
+                    FileWriteRpc.write(session, "b25lCg==", path, on = remote),
+                )
+                assertEquals("one\n", Files.readString(remotePath))
+                assertEquals(FileResult(remotePath.toString(), 4u), FileEditRpc.edit(session, edits, path, on = remote))
+                assertEquals("two\n", Files.readString(remotePath))
+                assertEquals(FileReadResult("two\n", 1u, 1u, 1u), FileReadRpc.read(session, path, on = remote))
+                assertTrue(Files.notExists(core.scratch.resolve(path)))
+            }
+        }
+
+    private fun withCore(
+        framed: Boolean = false,
+        block: suspend (PinnedCoreFixture, HerdrSession) -> Unit,
+    ) {
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(60_000) {
+                    core.withSession(framed) { block(core, it) }
+                }
+            }
+        }
+    }
+
+    private suspend fun PinnedCoreFixture.withSession(
+        framed: Boolean = false,
+        block: suspend (HerdrSession) -> Unit,
+    ) {
+        val config = transportConfig()
+        val isolated =
+            LocalProcessConfig(config.executable, config.arguments, config.environment, workingDirectory = scratch)
+        val session =
+            HerdrSession.connect(
+                LocalProcessTransport.start(isolated),
+                framed = framed,
+                limits = SessionLimits(jsonLine = JsonLineLimits(maxLineBytes = 12 * MIB)),
+            )
+        try {
+            block(session)
+        } finally {
+            session.close()
+        }
+    }
+
+    private suspend fun assertRpcError(
+        code: Int,
+        kind: String,
+        block: suspend () -> Unit,
+    ) {
+        val error = assertFailsWith<RpcException> { block() }
+        assertEquals(code, error.code)
+        assertEquals(JsonPrimitive(kind), assertNotNull(error.data).jsonObject["kind"])
+    }
+
+    private fun base64(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+
+    private companion object {
+        const val MIB = 1024 * 1024
+    }
+}
