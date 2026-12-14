@@ -6,6 +6,7 @@ import com.jcraft.jsch.Logger
 import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import jp.ydog.herdr.kt.transport.Fixture
 import jp.ydog.herdr.kt.transport.writeFully
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
@@ -17,6 +18,7 @@ import org.apache.sshd.common.config.keys.PublicKeyEntry
 import org.apache.sshd.common.config.keys.PublicKeyEntryResolver
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
@@ -118,6 +120,48 @@ class SshExecTransportTest {
 
             assertEquals(SshTransportException.HostKeyRejected.Reason.CHANGED, failure.reason)
             assertEquals(env.server.hostKey.fingerprint, failure.fingerprint)
+            assertEquals(0, env.server.authenticationAttempts)
+        }
+
+    @Test
+    fun reportsPasswordSupplierFailureWithoutCredentialDetails() =
+        sshTest("exit", password = SERVER_PASSWORD) { env ->
+            assertCredentialLoadFailure(env, SshCredentials.Password { failCredentialSupplier() })
+        }
+
+    @Test
+    fun reportsPassphraseSupplierFailureWithoutCredentialDetails() =
+        sshTest("exit") { env ->
+            val credentials = SshCredentials.KeyFiles(listOf(env.user.privateKeyPath)) { failCredentialSupplier() }
+            assertCredentialLoadFailure(env, credentials)
+        }
+
+    @Test
+    fun reportsMissingKeyFileWithoutExposingItsPath() =
+        sshTest("exit") { env ->
+            val credentials = SshCredentials.KeyFiles(listOf(env.root.resolve(CREDENTIAL_LOAD_MARKER)))
+            assertCredentialLoadFailure(env, credentials)
+        }
+
+    @Test
+    fun preservesCancellationFromACredentialSupplier() =
+        sshTest("exit", password = SERVER_PASSWORD) { env ->
+            val credentials = SshCredentials.Password { throw CancellationException() }
+            val failure =
+                assertFailsWithSuspend<CancellationException> {
+                    withTimeout(DEADLINE_MILLIS) { SshExecTransport.open(env.config(credentials = credentials)).close() }
+                }
+            assertEquals(CancellationException::class, failure::class)
+            assertEquals(0, env.server.authenticationAttempts)
+        }
+
+    @Test
+    fun doesNotTranslateErrorsFromACredentialSupplier() =
+        sshTest("exit", password = SERVER_PASSWORD) { env ->
+            val credentials = SshCredentials.Password { throw LinkageError() }
+            assertFailsWithSuspend<LinkageError> {
+                withTimeout(DEADLINE_MILLIS) { SshExecTransport.open(env.config(credentials = credentials)).close() }
+            }
             assertEquals(0, env.server.authenticationAttempts)
         }
 
@@ -644,6 +688,27 @@ class SshExecTransportTest {
         }
     }
 
+    private suspend fun assertCredentialLoadFailure(
+        env: SshTestEnv,
+        credentials: SshCredentials,
+    ) {
+        val failure =
+            runCatching {
+                withTimeout(DEADLINE_MILLIS) { SshExecTransport.open(env.config(credentials = credentials)).close() }
+            }.exceptionOrNull()
+        assertEquals(0, env.server.authenticationAttempts)
+        assertTrue(
+            failure is SshTransportException.AuthenticationFailed,
+            "Expected AuthenticationFailed, got ${failure?.javaClass?.simpleName}",
+        )
+        assertTrue(CREDENTIAL_LOAD_MARKER !in failure.stackTraceToString(), "credential loading details reached SSH diagnostics")
+    }
+
+    private fun failCredentialSupplier(): Nothing =
+        throw IllegalStateException(CREDENTIAL_LOAD_MARKER, IOException(CREDENTIAL_LOAD_MARKER)).apply {
+            addSuppressed(IOException(CREDENTIAL_LOAD_MARKER))
+        }
+
     private fun flatten(failure: Throwable): String {
         val text = StringBuilder()
         var current: Throwable? = failure
@@ -711,6 +776,7 @@ class SshExecTransportTest {
         private const val DEADLINE_MILLIS = 15_000L
         private const val POLL_MILLIS = 10L
         private const val SERVER_PASSWORD = "correct-horse-battery-42"
+        private const val CREDENTIAL_LOAD_MARKER = "synthetic-credential-load-canary-a9405806"
         private const val WRITE_CHUNKS = 64
     }
 }

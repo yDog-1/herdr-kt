@@ -183,8 +183,9 @@ public class SshExecTransport private constructor(
          * Connects to the configured server, verifies its host key, authenticates, and starts the remote command.
          *
          * Throws [SshTransportException.HostKeyRejected] before authentication when host key verification fails,
-         * [SshTransportException.AuthenticationFailed] when no credential is accepted, and
+         * [SshTransportException.AuthenticationFailed] when a credential cannot be loaded or none is accepted, and
          * [SshTransportException.ConnectionFailed] for any other connection failure.
+         * Credential loading failures omit the original exception and its details.
          */
         public suspend fun open(config: SshExecConfig): SshExecTransport =
             suspendCancellableCoroutine { continuation ->
@@ -314,15 +315,13 @@ public class SshExecTransport private constructor(
         ) {
             if (credentials !is SshCredentials.KeyFiles) return
             for (path in credentials.privateKeyPaths) {
-                try {
+                loadCredential {
                     val passphrase = credentials.passphrase?.invoke()
                     if (passphrase == null) {
                         jsch.addIdentity(path.toString())
                     } else {
                         jsch.addIdentity(path.toString(), passphrase)
                     }
-                } catch (failure: JSchException) {
-                    throw SshTransportException.AuthenticationFailed(failure)
                 }
             }
         }
@@ -332,7 +331,7 @@ public class SshExecTransport private constructor(
             credentials: SshCredentials,
         ) {
             if (credentials !is SshCredentials.Password) return
-            val password = credentials.secret()
+            val password = loadCredential { credentials.secret() }
             try {
                 val encoded = String(password).toByteArray(Charsets.UTF_8)
                 try {
@@ -344,6 +343,16 @@ public class SshExecTransport private constructor(
                 password.fill('\u0000')
             }
         }
+
+        @Suppress("TooGenericExceptionCaught")
+        private inline fun <T> loadCredential(load: () -> T): T =
+            try {
+                load()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                throw SshTransportException.AuthenticationFailed(cause = null)
+            }
 
         private fun connectFailure(
             config: SshExecConfig,
