@@ -2,6 +2,7 @@ import json
 import hashlib
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -63,7 +64,7 @@ herdr_app:
         git(repo, 'commit', '-qm', 'fixture')
 
     def run_detection(self):
-        p = subprocess.run(['python3', str(SCRIPT), '--lock', str(self.lock)], text=True, capture_output=True)
+        p = subprocess.run([sys.executable, str(SCRIPT), '--lock', str(self.lock)], text=True, capture_output=True)
         return p, json.loads(p.stdout)
 
     def test_unchanged(self):
