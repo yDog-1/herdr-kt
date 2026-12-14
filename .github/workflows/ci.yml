@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install the pinned Python test dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+      - name: Verify the committed schema against upstream.lock
+        run: |
+          expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
+          actual=$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)
+          echo "schema sha256 $actual"
+          test "$actual" = "$expected"
+      - name: Gradle check
+        run: ./gradlew check -PrpcPython=.venv/bin/python
+      - name: Inventory generator tests
+        run: .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
+      - name: Isolated Core lifecycle tests
+        run: |
+          unshare --user --map-root-user --pid --fork --mount-proc --kill-child=KILL -- true
+          python3 scripts/build-03/test_lifecycle.py
+      - name: SSH gate tests
+        run: python3 scripts/build-03/test_ssh_gate.py
+      - name: JVM Core report gate tests
+        run: python3 scripts/build-03/test_jvm_core_gate.py
+
+  jvm-core:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Run all pinned Core conformance tests
+        run: python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
+      - name: Verify required reports
+        run: python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
+
+  ssh-e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Require OpenSSH server
+        run: |
+          test -x /usr/sbin/sshd
+          command -v ssh-keygen
+          echo /usr/sbin >> "$GITHUB_PATH"
+      - name: SSH E2E against pinned Core
+        run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
