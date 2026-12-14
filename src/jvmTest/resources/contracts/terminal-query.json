@@ -1,0 +1,83 @@
+{
+  "terminal.get": {
+    "validParams": {
+      "omitted": {"terminal": "t7"},
+      "explicitNull": {"terminal": "worker", "caller": null},
+      "caller": {"terminal": "peer/t7", "caller": "t1"}
+    },
+    "invalidParams": [null, [], {}, {"caller": "t1"}, {"terminal": null}, {"terminal": 7}, {"terminal": "t7", "caller": false}],
+    "validResults": {
+      "minimal": {"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0},
+      "nulls": {
+        "address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0,
+        "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null,
+        "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null
+      },
+      "full": {
+        "address": "peer/t7", "labels": {"job": "café=night"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work",
+        "state": "future_state", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 65534,
+        "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 18446744073709551614,
+        "first_message": {"sent": false, "reason": "no_submit", "started": null, "turn": 0, "extension": 8},
+        "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh", "-c"], "cwd": "/work/tmp", "extension": true},
+        "identity": "core test", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 3,
+        "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "custom", "progress": 255}, "scan": {"state": "idle"}},
+        "reported": true, "rm": true, "signal": 9,
+        "status": {"state": "blocked", "kind": "permission", "app": "tool", "msg": "Continue?", "title": "Review", "progress": 0, "extension": null},
+        "status_ms": 55, "stop": "esc", "submit": "enter", "template": "review", "title": "shell", "turn": 6,
+        "extension": {"enabled": false}
+      }
+    },
+    "invalidResults": [null, [], "t7"],
+    "missingResultFields": ["address", "labels", "argv", "cwd", "state", "created_ms", "screen", "cols", "rows"],
+    "invalidResultFields": [
+      {"address": 7}, {"labels": {"job": false}}, {"argv": ["sh", null]}, {"cwd": null}, {"state": false}, {"screen": 1},
+      {"cols": "80"}, {"cols": 65536}, {"rows": -1}, {"rows": 0.5}, {"created_ms": -1}, {"created_ms": 18446744073709551616},
+      {"die_with_parent": null}, {"exit_code": 2147483648}, {"finished_ms": -1}, {"identity": null}, {"keep": "true"}, {"name": 8},
+      {"notify": null}, {"parent": true}, {"paste_gap_ms": -1}, {"pid": 4294967296}, {"reason": []}, {"reported": null},
+      {"rm": 0}, {"signal": -2147483649}, {"status_ms": -1}, {"stop": 0}, {"submit": true}, {"template": 0}, {"title": null}, {"turn": -1},
+      {"first_message": {}}, {"first_message": {"sent": "false"}}, {"first_message": {"sent": false, "started": 1}},
+      {"first_message": {"sent": false, "reason": 7}}, {"first_message": {"sent": false, "turn": -1}},
+      {"foreground": {"pid": 2, "name": "sh", "argv": []}}, {"foreground": {"pid": "2", "name": "sh", "argv": [], "cwd": "/"}},
+      {"status": {"progress": 50}}, {"status": {"state": 1}}, {"status": {"state": "working", "progress": 256}},
+      {"status": {"state": "working", "progress": -1}}, {"status": {"state": "working", "app": null}},
+      {"records": null}, {"records": {"build": null}}, {"records": {"build": {"state": "blocked", "kind": 4}}}
+    ]
+  },
+  "terminal.list": {
+    "validParams": {
+      "omitted": {},
+      "defaults": {"all": false, "labels": {}},
+      "filtered": {"all": true, "labels": {"job": "café=night", "team": "ops"}},
+      "labelsOnly": {"labels": {"job": ""}},
+      "allOnly": {"all": true}
+    },
+    "invalidParams": [null, [], {"all": null}, {"all": "true"}, {"all": 0}, {"labels": null}, {"labels": []}, {"labels": {"job": null}}, {"labels": {"job": 4}}],
+    "validResults": {
+      "minimal": {"terminals": [], "machines": [], "hidden_finished": 0},
+      "full": {
+        "terminals": [
+          {"address": "t3", "labels": {"job": "café=night"}, "argv": ["true"], "cwd": "/tmp", "state": "finished", "created_ms": 12, "screen": "exact", "cols": 65535, "rows": 24, "exit_code": 0, "reason": "exited", "foreground": null},
+          {"address": "peer/t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}
+        ],
+        "machines": [
+          {"name": "peer", "target": "user@peer", "id": "opaque-id", "host": "build-host", "version": "0.1.23", "state": "unreachable", "session": "build", "keeps_running_after_logout": true, "logout_linger_user": "user", "since_ms": 18446744073709551615, "temporary": true, "via": true, "why": "no route", "extra": 5},
+          {"name": "older", "target": "old", "id": "old-id", "host": "old-host", "version": "0.1.11", "state": "connecting"},
+          {"name": "offline", "target": "off", "id": "off-id", "host": "off-host", "version": "0.1.23", "state": "future_state", "session": null, "keeps_running_after_logout": null, "logout_linger_user": null, "since_ms": null, "temporary": false, "via": false, "why": null}
+        ],
+        "hidden_finished": 18446744073709551615,
+        "extension": true
+      }
+    },
+    "invalidResults": [null, [], "list"],
+    "missingResultFields": ["terminals", "machines", "hidden_finished"],
+    "invalidResultFields": [
+      {"hidden_finished": "1"}, {"hidden_finished": -1}, {"hidden_finished": 0.5}, {"hidden_finished": 18446744073709551616},
+      {"terminals": null}, {"terminals": [false]}, {"terminals": [{}]},
+      {"terminals": [{"address": 7, "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0}]},
+      {"machines": {}}, {"machines": [null]}, {"machines": [{}]},
+      {"machines": [{"name": "peer", "target": "build", "id": "id", "host": "host", "version": "0.1.23", "state": "connected", "temporary": null}]},
+      {"machines": [{"name": "peer", "target": "build", "id": "id", "host": "host", "version": "0.1.23", "state": "connected", "since_ms": -1}]},
+      {"machines": [{"name": "peer", "target": "build", "id": "id", "host": "host", "version": "0.1.23", "state": "connected", "keeps_running_after_logout": 1}]}
+    ]
+  }
+}

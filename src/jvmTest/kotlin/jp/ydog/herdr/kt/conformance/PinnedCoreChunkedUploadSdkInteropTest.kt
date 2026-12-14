@@ -11,6 +11,8 @@ import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -42,7 +44,12 @@ class PinnedCoreChunkedUploadSdkInteropTest {
             TerminalPutAbortRpc.putAbort(session, HANDLE)
             assertFalse(Files.exists(stage.resolve("discard.bin")))
             assertFalse(Files.exists(stage.resolve(".hc-put-$HANDLE")))
-            assertFailsWith<RpcException> { TerminalPutFinishRpc.putFinish(session, HANDLE) }
+            val failure = assertFailsWith<RpcException> { TerminalPutFinishRpc.putFinish(session, HANDLE) }
+            val kind =
+                failure.data!!
+                    .jsonObject["kind"]!!
+                    .jsonPrimitive.content
+            assertEquals("not_found", kind)
             assertEquals(HANDLE, TerminalPutBeginRpc.putBegin(session, 0u, "reused.bin", terminal, HANDLE).transfer)
             TerminalPutAbortRpc.putAbort(session, HANDLE)
         }

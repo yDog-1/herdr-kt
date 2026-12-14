@@ -1,0 +1,73 @@
+{
+  "hello": {
+    "validParams": {
+      "omitted": {},
+      "defaultsAndNulls": {"calls_you": null, "core": null, "features": [], "framed": false, "generation": null},
+      "peer": {"calls_you": "desk", "core": {"id": "opaque-peer", "name": "builder", "tag": [true]}, "features": ["resize_notifications", "future_feature"], "framed": true, "generation": 1},
+      "zero": {"generation": 0},
+      "max": {"generation": 4294967295}
+    },
+    "invalidParams": [null, [], {"calls_you": 7}, {"core": []}, {"core": {"id": "i"}}, {"core": {"name": "n"}}, {"core": {"id": false, "name": "n"}}, {"core": {"id": "i", "name": null}}, {"features": null}, {"features": [1]}, {"framed": null}, {"framed": 0}, {"generation": "1"}, {"generation": -1}, {"generation": 1.5}, {"generation": 4294967296}],
+    "validResults": {
+      "minimal": {"generation": 1, "version": "0.1.23", "core": {"id": "i", "name": "desk"}, "framed": false, "methods": [], "features": []},
+      "nulls": {"generation": 1, "version": "0.1.23", "core": {"id": "i", "name": "desk"}, "framed": false, "methods": [], "features": [], "keeps_running_after_logout": null, "login_session": null, "logout_linger_user": null},
+      "full": {"generation": 1, "version": "0.1.23", "core": {"id": "opaque:/id", "name": "café", "tag": true}, "framed": true, "methods": ["hello", "server.stop"], "features": ["future_feature"], "keeps_running_after_logout": false, "login_session": {"id": 0, "user": 4294967295, "gui": true, "tag": [null]}, "logout_linger_user": "worker", "extension": {"new": 7}},
+      "loginWithoutGui": {"generation": 0, "version": "v", "core": {"id": "i", "name": "desk"}, "framed": false, "methods": [], "features": [], "login_session": {"id": 4294967295, "user": 0}},
+      "loginNullGui": {"generation": 4294967295, "version": "v", "core": {"id": "i", "name": "desk"}, "framed": false, "methods": [], "features": [], "login_session": {"id": 0, "user": 0, "gui": null}}
+    },
+    "invalidResults": [null, [], {"generation": null}, {"generation": "1"}, {"generation": -1}, {"generation": 4294967296}, {"version": false}, {"core": null}, {"core": {"id": "i"}}, {"core": {"name": "desk"}}, {"core": {"id": 1, "name": "desk"}}, {"core": {"id": "i", "name": 1}}, {"framed": "false"}, {"methods": {}}, {"methods": [false]}, {"features": null}, {"features": [null]}, {"keeps_running_after_logout": "false"}, {"logout_linger_user": 8}, {"login_session": []}, {"login_session": {"id": 1}}, {"login_session": {"user": 1}}, {"login_session": {"id": -1, "user": 0}}, {"login_session": {"id": 0, "user": 4294967296}}, {"login_session": {"id": 0, "user": "1"}}, {"login_session": {"id": 1, "user": 0, "gui": 1}}]
+  },
+  "events.subscribe": {
+    "validParams": {
+      "omitted": {},
+      "defaultsAndNulls": {"children_of": null, "docs": [], "labels": {}, "terminal": null},
+      "filters": {"children_of": "t1", "docs": ["jobs.*", "app"], "labels": {"team": "red", "role": "café"}, "terminal": "peer/t7"}
+    },
+    "invalidParams": [null, [], {"children_of": 1}, {"docs": null}, {"docs": "app"}, {"docs": [null]}, {"labels": null}, {"labels": []}, {"labels": {"team": 7}}, {"terminal": false}],
+    "validResults": {
+      "minimal": {"seq": 0, "terminals": []},
+      "plain": {"seq": 1, "terminals": [{"address": "t7", "labels": {}, "argv": [], "cwd": "/", "state": "live", "created_ms": 0, "screen": "exact", "cols": 0, "rows": 0, "exit_code": null, "finished_ms": null, "first_message": null, "foreground": null, "name": null, "parent": null, "paste_gap_ms": null, "pid": null, "reason": null, "signal": null, "status": null, "status_ms": null, "stop": null, "submit": null, "template": null}], "channel": null},
+      "framed": {"seq": 18446744073709551615, "channel": 4294967295, "terminals": [
+        {"address": "peer/t7", "labels": {"role": "café"}, "argv": ["sh", "-c", "exit 7"], "cwd": "/work",
+         "state": "future_state", "created_ms": 18446744073709551615, "screen": "inexact", "cols": 65535, "rows": 24,
+         "die_with_parent": true, "exit_code": -2147483648, "finished_ms": 7, "first_message": {"sent": false, "started": null, "reason": "no_submit", "turn": 0},
+         "foreground": {"pid": 2147483647, "name": "sh", "argv": ["sh"], "cwd": "/tmp"}, "identity": "fixture", "keep": true, "name": "worker", "notify": true, "parent": "t1", "paste_gap_ms": 3,
+         "pid": 4294967295, "reason": "future_reason", "records": {"build": {"state": "custom", "progress": 255}}, "reported": true, "rm": true, "signal": 9,
+         "status": {"state": "blocked", "app": "tool", "kind": "permission", "msg": "continue?", "title": "Review", "progress": 0}, "status_ms": 55, "stop": "esc", "submit": "enter", "template": "review", "title": "shell", "turn": 6,
+         "tag": [true, null]}
+      ], "extra": "preserved"}
+    },
+    "invalidResults": [null, [], {"seq": null}, {"seq": "0"}, {"seq": -1}, {"seq": 0.5}, {"seq": 18446744073709551616}, {"channel": -1}, {"channel": 4294967296}, {"channel": "1"}, {"terminals": {}}, {"terminals": null}, {"terminals": [null]}, {"terminals": [{}]}],
+    "invalidTerminalFields": [
+      {"address": 7}, {"labels": {"role": false}}, {"argv": [null]}, {"cwd": null}, {"state": false}, {"screen": 1},
+      {"cols": 65536}, {"rows": -1}, {"created_ms": 18446744073709551616}, {"die_with_parent": null}, {"exit_code": 2147483648},
+      {"finished_ms": -1}, {"first_message": {}}, {"first_message": {"sent": "false"}}, {"first_message": {"sent": false, "turn": -1}},
+      {"foreground": {"pid": 2, "name": "sh", "argv": []}}, {"foreground": {"pid": 2147483648, "name": "sh", "argv": [], "cwd": "/"}},
+      {"identity": null}, {"keep": "true"}, {"name": 8}, {"notify": null}, {"parent": true}, {"paste_gap_ms": -1}, {"pid": 4294967296},
+      {"reason": []}, {"records": {"build": null}}, {"records": {"build": {"state": "working", "progress": 256}}}, {"reported": null},
+      {"rm": 0}, {"signal": -2147483649}, {"status": {"progress": 50}}, {"status": {"state": "working", "kind": false}}, {"status_ms": -1},
+      {"stop": 0}, {"submit": true}, {"template": 0}, {"title": null}, {"turn": -1}
+    ]
+  },
+  "server.restart": {
+    "validParams": {"omitted": {}, "null": {"environment": null}, "missingPath": {"environment": {}}, "replacement": {"environment": {"PATH": "/bin", "PROOF": "café=ready", "EMPTY": ""}}},
+    "invalidParams": [null, [], {"environment": []}, {"environment": "PATH=/bin"}, {"environment": {"PATH": 7}}, {"environment": {"PROOF": null}}],
+    "validResults": {"minimal": {"stopped": true}, "future": {"stopped": false, "extension": [null]}},
+    "invalidResults": [null, [], {"stopped": "true"}, {"stopped": 1}, {"stopped": null}]
+  },
+  "server.stop": {
+    "validParams": {"omitted": {}},
+    "invalidParams": [null, [], {"stopped": true}],
+    "validResults": {"minimal": {"stopped": true}, "future": {"stopped": false, "extension": {"ready": true}}},
+    "invalidResults": [null, [], {"stopped": "true"}, {"stopped": 1}, {"stopped": null}]
+  },
+  "rpc.discover": {
+    "validParams": {"omitted": {}},
+    "invalidParams": [null, [], {"openrpc": "1.3.2"}],
+    "validResults": {
+      "minimal": {"openrpc": "1.3.2", "info": {"title": "Test", "version": "1.0"}, "methods": []},
+      "nested": {"openrpc": "1.3.2", "info": {"title": "Test", "version": "1.0"}, "methods": [{"name": "sample.echo", "paramStructure": "by-name", "params": [{"name": "text", "schema": {"type": "string"}}], "result": {"name": "echoed", "schema": {"$ref": "#/components/schemas/Echo"}}, "errors": [{"code": -32000, "message": "failed", "data": {"kind": "fixture"}}]}], "components": {"schemas": {"Echo": {"type": ["string", "null"]}}}, "x-local": [1, {"text": "café"}, null]}
+    },
+    "invalidResults": [null, [], {"openrpc": "1.3.999"}, {"info": {"title": "No version"}}, {"info": {"title": "T", "version": null}}, {"methods": [null]}, {"methods": [{"name": "m"}]}, {"methods": [{"name": "m", "params": [], "result": {"name": "value", "schema": {"type": "string"}}, "paramStructure": "mixed"}]}, {"components": {"schemas": {"Echo": {"type": 14}}}}]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "params": {},
+  "invalidParams": [null, [], {"template": "review"}],
+  "emptyResult": {"templates": []},
+  "validResult": {
+    "templates": [
+      {"name": "review", "description": "Review", "command": "go", "error": "broken", "extra": 3},
+      {"name": "ok", "description": "", "command": "", "error": null},
+      {"name": "none", "description": "", "command": ""}
+    ],
+    "extension": true
+  },
+  "invalidResults": [
+    null,
+    [],
+    {},
+    {"templates": null},
+    {"templates": {}},
+    {"templates": [null]},
+    {"templates": [{}]},
+    {"templates": [{"description": "d", "command": "c"}]},
+    {"templates": [{"name": "n", "command": "c"}]},
+    {"templates": [{"name": "n", "description": "d"}]},
+    {"templates": [{"name": 1, "description": "d", "command": "c"}]},
+    {"templates": [{"name": "n", "description": false, "command": "c"}]},
+    {"templates": [{"name": "n", "description": "d", "command": null}]},
+    {"templates": [{"name": "n", "description": "d", "command": "c", "error": 1}]}
+  ]
+}
