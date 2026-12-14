@@ -876,7 +876,8 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertIn("public sealed interface Children {", source)
         self.assertIn("    public data object Any : Children", source)
         self.assertIn("    public data object All : Children", source)
-        self.assertIn("    public data class Unknown(\n        public val value: String,\n    ) : Children", source)
+        self.assertIn("    public data class Unknown(\n        /** The unrecognized wire string. */\n"
+                      "        public val value: String,\n    ) : Children", source)
         self.assertIn("public sealed interface IdleOrWorking {", source)
         self.assertIn("    public data object Idle : IdleOrWorking", source)
         self.assertIn("    public data object Working : IdleOrWorking", source)
@@ -1524,6 +1525,43 @@ class RpcCodegenTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             generated = kotlin_path.read_text(encoding="utf-8")
         self.assertIn('sessionName.writeTo("session", this)', generated)
+
+    def test_model_and_enum_kdoc_describes_schema_wire_shapes(self):
+        module = load_generator_module()
+        document = descriptor_document(
+            {
+                "SampleResult": {
+                    "type": "object",
+                    "description": "A sample record.",
+                    "required": ["item_id", "note"],
+                    "properties": {
+                        "item_id": {"type": "string", "description": "The item identifier."},
+                        "note": {"type": ["string", "null"], "description": "The note."},
+                        "choice": {"$ref": "#/components/schemas/Choice"},
+                        "filter": {"type": ["string", "null"]},
+                        "enabled": {"type": "boolean"},
+                    },
+                },
+                "Choice": {"type": "string", "description": "Selection mode.", "enum": ["one", "two"]},
+            },
+            [{"name": "sample.get", "paramStructure": "by-name", "params": [],
+              "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}}}],
+        )
+        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        self.assertIn("A sample record.", source)
+        self.assertIn("Named JSON properties: `item_id`, `note`, `choice`, `enabled`, `filter`.",
+                      source.replace("\n * ", " "))
+        self.assertIn("Wire name `item_id`. Required, non-null. The item identifier.", source)
+        self.assertIn("Wire name `note`. Required, nullable. The note.", source)
+        self.assertIn("Wire name `filter`. Optional, nullable.", source)
+        self.assertIn("Wire name `enabled`. Optional, non-null.", source)
+        self.assertIn("JSON properties not represented by the named fields", source)
+        self.assertIn("Selection mode.", source)
+        self.assertIn("Wire value `one`.", source)
+        self.assertIn("A wire value not listed in the schema.", source)
+        self.assertIn("The field is absent from the JSON object.", source)
+        self.assertIn("The field is present with JSON null.", source)
+        self.assertIn("Reasons keyed by RPC method name", source)
 
     def test_method_kdoc_describes_wire_parameters_and_result(self):
         module = load_generator_module()

@@ -315,6 +315,7 @@ class Member:
 class ModelDescriptor:
     kotlin_name: str
     fields: tuple
+    description: str = ""
 
 
 @dataclass(frozen=True)
@@ -323,6 +324,7 @@ class EnumDescriptor:
 
     kotlin_name: str
     values: tuple
+    description: str = ""
 
 
 @dataclass(frozen=True)
@@ -474,8 +476,8 @@ class Resolver:
         self.registrations[name] = ("object", schema, location)
         return Ref(name)
 
-    def register_enum(self, location, name, values):
-        self.registrations[name] = ("enum", values, location)
+    def register_enum(self, location, name, schema):
+        self.registrations[name] = ("enum", schema, location)
         return Ref(name)
 
     def declare(self, name):
@@ -487,13 +489,17 @@ class Resolver:
             if kind == "object":
                 self.models[name] = parse_model(self, declared_location, name, payload)
             else:
-                self.enums[name] = EnumDescriptor(name, payload)
+                self.enums[name] = EnumDescriptor(
+                    name, parse_enum_values(declared_location, payload), schema_description(payload, declared_location)
+                )
             return
         schema = self.components.get(name)
         if not isinstance(schema, dict):
             raise CodegenError(f"missing component schema {name!r} at {location}")
         if "enum" in schema:
-            self.enums[name] = EnumDescriptor(name, parse_enum_values(location, schema))
+            self.enums[name] = EnumDescriptor(
+                name, parse_enum_values(location, schema), schema_description(schema, location)
+            )
             return
         self.models[name] = parse_model(self, location, name, schema)
 
@@ -571,9 +577,9 @@ def parse_type(resolver, location, schema, hint):
         return parsed, True
 
     if "enum" in schema:
-        values = parse_enum_values(location, schema)
+        parse_enum_values(location, schema)
         name = resolver.claim_inline(location, hint)
-        return resolver.register_enum(location, name, values), False
+        return resolver.register_enum(location, name, schema), False
 
     if declared == "string":
         reject_keywords(location, schema, {"type", "description", "default"})
@@ -696,6 +702,13 @@ def parse_type(resolver, location, schema, hint):
     raise CodegenError(f"unsupported schema type {declared!r} at {location}")
 
 
+def schema_description(schema, location):
+    description = schema.get("description", "") if isinstance(schema, dict) else ""
+    if not isinstance(description, str):
+        raise CodegenError(f"description must be a string at {location}")
+    return description
+
+
 def parse_member(resolver, location, json_name, schema, required, hint):
     parsed, nullable = parse_type(resolver, location, schema, hint)
     return Member(
@@ -704,6 +717,7 @@ def parse_member(resolver, location, json_name, schema, required, hint):
         type=parsed,
         required=required,
         nullable=nullable,
+        description=schema_description(schema, location),
     )
 
 
@@ -764,7 +778,7 @@ def parse_model(resolver, location, name, schema):
             raise CodegenError(
                 f"legacy optional nullable string override no longer fits {location}.{legacy_field}"
             )
-    return ModelDescriptor(kotlin_name=name, fields=tuple(fields))
+    return ModelDescriptor(kotlin_name=name, fields=tuple(fields), description=schema_description(schema, location))
 
 
 def parse_method(methods, name, resolver):
@@ -1065,23 +1079,45 @@ def member_default(model_name, field):
 
 
 def render_model(model_name, model):
-    lines = [f"public data class {model.kotlin_name}("]
+    names = ", ".join(f"`{field.json_name}`" for field in model.fields)
+    shape = f"Named JSON properties: {names}." if names else "No named JSON properties; other properties are retained as raw JSON."
+    description = f"{model.description} {shape}".strip()
+    lines = [*render_kdoc("", description.replace("*/", "*&#47;")), f"public data class {model.kotlin_name}("]
     for field in model.fields:
+        requirement = "Required" if field.required else "Optional"
+        nullability = "nullable" if field.nullable else "non-null"
+        text = f"Wire name `{field.json_name}`. {requirement}, {nullability}."
+        if field.description:
+            text += f" {field.description}"
+        if not field.required:
+            text += " Omission is distinct from a supplied value."
+            if field.nullable:
+                text += " Explicit null is distinct from omission."
+        lines.extend(render_kdoc("    ", text.replace("*/", "*&#47;")))
         lines.append(
             f"    public val {field.kotlin_name}: {member_type_text(model_name, field)}"
             f"{member_default(model_name, field)},"
         )
+    lines.extend(render_kdoc(
+        "    ",
+        "JSON properties not represented by the named fields, retained as raw JSON. "
+        "When encoded, supplied named fields take precedence over matching keys.",
+    ))
     lines.append("    public val additionalProperties: Map<String, JsonElement> = emptyMap(),")
     lines.append(")")
     return "\n".join(lines)
 
 
 def render_enum(enum):
-    lines = [f"public sealed interface {enum.kotlin_name} {{"]
-    for _, entry in enum.values:
+    description = enum.description or f"Wire values for `{enum.kotlin_name}`, including unrecognized values."
+    lines = [*render_kdoc("", description.replace("*/", "*&#47;")), f"public sealed interface {enum.kotlin_name} {{"]
+    for wire_value, entry in enum.values:
+        lines.extend(render_kdoc("    ", f"Wire value `{wire_value}`."))
         lines.append(f"    public data object {entry} : {enum.kotlin_name}")
         lines.append("")
+    lines.append("    /** A wire value not listed in the schema. */")
     lines.append("    public data class Unknown(")
+    lines.append("        /** The unrecognized wire string. */")
     lines.append("        public val value: String,")
     lines.append(f"    ) : {enum.kotlin_name}")
     lines.append("}")
@@ -1389,31 +1425,42 @@ def render_method(method):
 RUNTIME_HELPERS = '''
 /** Distinguishes an omitted optional nullable string from explicit null and a value. */
 public sealed interface OptionalNullableString {
+    /** The field is absent from the JSON object. */
     public data object Omitted : OptionalNullableString
 
+    /** The field is present with JSON null. */
     public data object Null : OptionalNullableString
 
+    /** The field is present with a string value. */
     public data class Value(
+        /** The supplied string. */
         public val value: String,
     ) : OptionalNullableString
 }
 
 /** Distinguishes omission, explicit null, and a supplied value for optional nullable fields. */
 public sealed interface OptionalNullable<out T> {
+    /** The field is absent from the JSON object. */
     public data object Omitted : OptionalNullable<Nothing>
 
+    /** The field is present with JSON null. */
     public data object Null : OptionalNullable<Nothing>
 
+    /** The field is present with a non-null value. */
     public data class Value<T>(
+        /** The supplied value. */
         public val value: T,
     ) : OptionalNullable<T>
 }
 
 /** Distinguishes omission from a supplied value for optional non-nullable fields. */
 public sealed interface Optional<out T> {
+    /** The field is absent from the JSON object. */
     public data object Omitted : Optional<Nothing>
 
+    /** The field is present with a non-null value. */
     public data class Value<T>(
+        /** The supplied value. */
         public val value: T,
     ) : Optional<T>
 }
@@ -1712,6 +1759,7 @@ def render_unsupported_methods():
     lines = [
         "/** Methods whose direct session call is refused, with the reported reason. */",
         "public object UnsupportedRpcMethods {",
+        "    /** Reasons keyed by RPC method name for refusing a direct session call. */",
         "    public val reasons: Map<String, String> =",
         "        mapOf(",
     ]

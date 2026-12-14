@@ -26,31 +26,42 @@ import kotlinx.serialization.json.put
 
 /** Distinguishes an omitted optional nullable string from explicit null and a value. */
 public sealed interface OptionalNullableString {
+    /** The field is absent from the JSON object. */
     public data object Omitted : OptionalNullableString
 
+    /** The field is present with JSON null. */
     public data object Null : OptionalNullableString
 
+    /** The field is present with a string value. */
     public data class Value(
+        /** The supplied string. */
         public val value: String,
     ) : OptionalNullableString
 }
 
 /** Distinguishes omission, explicit null, and a supplied value for optional nullable fields. */
 public sealed interface OptionalNullable<out T> {
+    /** The field is absent from the JSON object. */
     public data object Omitted : OptionalNullable<Nothing>
 
+    /** The field is present with JSON null. */
     public data object Null : OptionalNullable<Nothing>
 
+    /** The field is present with a non-null value. */
     public data class Value<T>(
+        /** The supplied value. */
         public val value: T,
     ) : OptionalNullable<T>
 }
 
 /** Distinguishes omission from a supplied value for optional non-nullable fields. */
 public sealed interface Optional<out T> {
+    /** The field is absent from the JSON object. */
     public data object Omitted : Optional<Nothing>
 
+    /** The field is present with a non-null value. */
     public data class Value<T>(
+        /** The supplied value. */
         public val value: T,
     ) : Optional<T>
 }
@@ -265,372 +276,1118 @@ private fun String.withDecimalScale(scale: Long): String? =
         it != null && it.length <= MAX_UNSIGNED_DECIMAL_DIGITS
     }
 
+/** Wire values for `Children`, including unrecognized values. */
 public sealed interface Children {
+    /** Wire value `any`. */
     public data object Any : Children
 
+    /** Wire value `all`. */
     public data object All : Children
 
+    /** A wire value not listed in the schema. */
     public data class Unknown(
+        /** The unrecognized wire string. */
         public val value: String,
     ) : Children
 }
 
+/** Wire values for `IdleOrWorking`, including unrecognized values. */
 public sealed interface IdleOrWorking {
+    /** Wire value `idle`. */
     public data object Idle : IdleOrWorking
 
+    /** Wire value `working`. */
     public data object Working : IdleOrWorking
 
+    /** A wire value not listed in the schema. */
     public data class Unknown(
+        /** The unrecognized wire string. */
         public val value: String,
     ) : IdleOrWorking
 }
 
+/** Named JSON properties: `channel`, `terminal`, `resize_notifications`, `automatic_input`. */
 public data class AttachResult(
+    /**
+     * Wire name `channel`. Required, non-null. Stream channel: first paint, then live bytes. Send keys as DATA on it;
+     * RESIZE, FOCUS, FACTS, CREDIT and CLOSE frames control it.
+     */
     public val channel: UInt,
+    /** Wire name `terminal`. Required, non-null. */
     public val terminal: Terminal,
+    /**
+     * Wire name `resize_notifications`. Required, non-null. True only when the entire path sends RESIZE before
+     * replacement paints. False or absent means the observer must track size changes separately.
+     */
     public val resizeNotifications: Boolean,
+    /**
+     * Wire name `automatic_input`. Required, non-null. The entire attach path accepts AUTOMATIC_INPUT (kind 6). Absent
+     * means use DATA.
+     */
     public val automaticInput: Boolean,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `id`, `name`. */
 public data class CoreInfo(
+    /** Wire name `id`. Required, non-null. Permanent random id, reset only when state is wiped. */
     public val id: String,
+    /** Wire name `name`. Required, non-null. Display name, the hostname by default. */
     public val name: String,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * What a viewer's own terminal looks like, reported by the client. Named JSON properties: `bg`, `cell`, `cursor`, `fg`.
+ */
 public data class Display(
+    /**
+     * Wire name `bg`. Optional, nullable. Default background as `#rrggbb`. Omission is distinct from a supplied value.
+     * Explicit null is distinct from omission.
+     */
     public val bg: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `cell`. Optional, nullable. Cell size in pixels: `[width, height]`. Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val cell: OptionalNullable<List<UInt>> = OptionalNullable.Omitted,
+    /**
+     * Wire name `cursor`. Optional, nullable. Cursor color as `#rrggbb`. Omission is distinct from a supplied value.
+     * Explicit null is distinct from omission.
+     */
     public val cursor: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `fg`. Optional, nullable. Default foreground as `#rrggbb`. Omission is distinct from a supplied value.
+     * Explicit null is distinct from omission.
+     */
     public val fg: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `value`, `version`. */
 public data class DocGetResult(
+    /** Wire name `value`. Required, non-null. */
     public val value: JsonElement,
+    /** Wire name `version`. Required, non-null. Zero when never written. Deletions retain their version. */
     public val version: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `version`. */
 public data class DocSetResult(
+    /** Wire name `version`. Required, non-null. */
     public val version: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `old`, `new`. */
 public data class Edit(
+    /** Wire name `old`. Required, non-null. Exact text, found exactly once in the file as it was. */
     public val old: String,
+    /** Wire name `new`. Required, non-null. */
     public val new: String,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** No named JSON properties; other properties are retained as raw JSON. */
 public data class Empty(
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `stdout`, `stderr`, `truncated`, `timed_out`, `ms`, `code`, `signal`. */
 public data class ExecResult(
+    /** Wire name `stdout`. Required, non-null. What it wrote, base64: the first 8 MB. */
     public val stdout: String,
+    /** Wire name `stderr`. Required, non-null. What it wrote, base64: the first 1 MB. */
     public val stderr: String,
+    /** Wire name `truncated`. Required, non-null. It wrote more than was kept (it still ran to its end). */
     public val truncated: Boolean,
+    /** Wire name `timed_out`. Required, non-null. It ran out of time and was ended: the output is what came so far. */
     public val timedOut: Boolean,
+    /** Wire name `ms`. Required, non-null. How long it ran, in milliseconds. */
     public val ms: ULong,
+    /**
+     * Wire name `code`. Optional, nullable. Its exit code; null when a signal ended it. Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val code: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `signal`. Optional, nullable. The signal that ended it (Unix). Omission is distinct from a supplied
+     * value. Explicit null is distinct from omission.
+     */
     public val signal: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `text`, `first`, `last`, `lines`. */
 public data class FileReadResult(
+    /** Wire name `text`. Required, non-null. The lines as they are in the file, line ends kept. */
     public val text: String,
+    /** Wire name `first`. Required, non-null. The first and last line given (last < first: none). */
     public val first: ULong,
+    /** Wire name `last`. Required, non-null. */
     public val last: ULong,
+    /** Wire name `lines`. Required, non-null. Lines in the file. */
     public val lines: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `path`, `bytes`. */
 public data class FileResult(
+    /** Wire name `path`. Required, non-null. The file written, absolute. */
     public val path: String,
+    /** Wire name `bytes`. Required, non-null. */
     public val bytes: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `sent`, `reason`, `started`, `turn`. */
 public data class FirstMessage(
+    /** Wire name `sent`. Required, non-null. */
     public val sent: Boolean,
+    /**
+     * Wire name `reason`. Optional, nullable. Why it was not sent. Omission is distinct from a supplied value. Explicit
+     * null is distinct from omission.
+     */
     public val reason: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `started`. Optional, nullable. Whether the agent started working on it (see terminal.send). Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val started: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * Wire name `turn`. Optional, nullable. The turn when it went in (see terminal.send). Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val turn: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `pid`, `name`, `argv`, `cwd`. */
 public data class Foreground(
+    /** Wire name `pid`. Required, non-null. The foreground process group's leader. */
     public val pid: Int,
+    /** Wire name `name`. Required, non-null. Its name as the OS has it (`node`, `vim`, `sh`). */
     public val name: String,
+    /** Wire name `argv`. Required, non-null. */
     public val argv: List<String>,
+    /** Wire name `cwd`. Required, non-null. Its working directory now (resolved by the OS). */
     public val cwd: String,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Named JSON properties: `generation`, `version`, `core`, `framed`, `methods`, `features`,
+ * `keeps_running_after_logout`, `login_session`, `logout_linger_user`.
+ */
 public data class HelloResult(
+    /** Wire name `generation`. Required, non-null. */
     public val generation: UInt,
+    /** Wire name `version`. Required, non-null. */
     public val version: String,
+    /** Wire name `core`. Required, non-null. */
     public val core: CoreInfo,
+    /** Wire name `framed`. Required, non-null. */
     public val framed: Boolean,
+    /** Wire name `methods`. Required, non-null. */
     public val methods: List<String>,
+    /** Wire name `features`. Required, non-null. */
     public val features: List<String>,
+    /**
+     * Wire name `keeps_running_after_logout`. Optional, nullable. True: systemd lingering is enabled; false: programs
+     * stop at last logout. Null: unsupported, not applicable or unknown. Omission is distinct from a supplied value.
+     * Explicit null is distinct from omission.
+     */
     public val keepsRunningAfterLogout: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * Wire name `login_session`. Optional, nullable. OS login inherited by this core. Absent when unavailable or
+     * unsupported. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val loginSession: OptionalNullable<LoginSession> = OptionalNullable.Omitted,
+    /**
+     * Wire name `logout_linger_user`. Optional, nullable. Account for the administrator's loginctl enable-linger
+     * command. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val logoutLingerUser: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `pid`, `instance`, `current`, `terminals`. */
 public data class HolderInfo(
+    /** Wire name `pid`. Required, non-null. */
     public val pid: UInt,
+    /** Wire name `instance`. Required, non-null. */
     public val instance: String,
+    /** Wire name `current`. Required, non-null. Same build as the core: takes new terminals. Others drain. */
     public val current: Boolean,
+    /** Wire name `terminals`. Required, non-null. Live terminals it runs. */
     public val terminals: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `cols`, `rows`. */
 public data class InitialSize(
+    /** Wire name `cols`. Required, non-null. Initial terminal width in columns (at least 1). */
     public val cols: UShort,
+    /** Wire name `rows`. Required, non-null. Initial terminal height in rows (at least 1). */
     public val rows: UShort,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `outcome`, `key`. */
 public data class InterruptResult(
+    /**
+     * Wire name `outcome`. Required, non-null. stopped (left working, or a shell got its prompt back), exited,
+     * still_working (no change in time), or unknown (it doesn't report status).
+     */
     public val outcome: String,
+    /** Wire name `key`. Required, non-null. The key sent: esc for programs that report status, else ctrl+c. */
     public val key: String,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `turn`, `status`. */
 public data class KeysResult(
+    /** Wire name `turn`. Required, non-null. */
     public val turn: ULong,
+    /**
+     * Wire name `status`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val status: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `terminals`, `hidden_finished`, `machines`. */
 public data class ListResult(
+    /**
+     * Wire name `terminals`. Required, non-null. This machine's terminals, then each connected machine's
+     * (`machine/t7`).
+     */
     public val terminals: List<Terminal>,
+    /** Wire name `hidden_finished`. Required, non-null. Finished terminals left out (see `all`). */
     public val hiddenFinished: ULong,
+    /**
+     * Wire name `machines`. Required, non-null. Machines added here and their lines: one that is not connected is
+     * listed here, not waited on.
+     */
     public val machines: List<MachineView>,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * The OS login a process inherited, rather than text restored from its environment. Named JSON properties: `id`,
+ * `user`, `gui`.
+ */
 public data class LoginSession(
+    /** Wire name `id`. Required, non-null. */
     public val id: UInt,
+    /** Wire name `user`. Required, non-null. */
     public val user: UInt,
+    /**
+     * Wire name `gui`. Optional, nullable. Unknown provenance never triggers automatic replacement. Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val gui: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Named JSON properties: `name`, `target`, `id`, `host`, `version`, `keeps_running_after_logout`, `logout_linger_user`,
+ * `session`, `temporary`, `via`.
+ */
 public data class Machine(
+    /** Wire name `name`. Required, non-null. What this core calls it: `rohan` in `rohan/t7`. */
     public val name: String,
+    /** Wire name `target`. Required, non-null. How it is reached: an ssh target, or (`via`) a command. */
     public val target: String,
+    /** Wire name `id`. Required, non-null. The other core's permanent id. */
     public val id: String,
+    /** Wire name `host`. Required, non-null. What that core calls itself (its hostname). */
     public val host: String,
+    /** Wire name `version`. Required, non-null. Its hc version when last seen. */
     public val version: String,
+    /**
+     * Wire name `keeps_running_after_logout`. Optional, nullable. Last observed systemd logout protection; null for old
+     * or unsupported cores. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val keepsRunningAfterLogout: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * Wire name `logout_linger_user`. Optional, nullable. Remote account for loginctl enable-linger, when applicable.
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val logoutLingerUser: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `session`. Optional, nullable. The hc session there (null: its default). Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val session: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `temporary`. Optional, non-null. Short-lived (a sandbox for a task): clients may show it apart from the
+     * machines that stay. hc treats it like any other. Omission is distinct from a supplied value.
+     */
     public val temporary: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `via`. Optional, non-null. `target` is a command that runs a shell line there, given as its last
+     * argument, like ssh (a provider's own CLI, ssh with its options). Omission is distinct from a supplied value.
+     */
     public val via: Optional<Boolean> = Optional.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `machines`. */
 public data class MachineListResult(
+    /** Wire name `machines`. Required, non-null. */
     public val machines: List<MachineView>,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * A machine as `machine ls` and `ls` show it: its profile and its line now. Named JSON properties: `name`, `target`,
+ * `id`, `host`, `version`, `state`, `keeps_running_after_logout`, `logout_linger_user`, `session`, `since_ms`,
+ * `temporary`, `via`, `why`.
+ */
 public data class MachineView(
+    /** Wire name `name`. Required, non-null. What this core calls it: `rohan` in `rohan/t7`. */
     public val name: String,
+    /** Wire name `target`. Required, non-null. How it is reached: an ssh target, or (`via`) a command. */
     public val target: String,
+    /** Wire name `id`. Required, non-null. The other core's permanent id. */
     public val id: String,
+    /** Wire name `host`. Required, non-null. What that core calls itself (its hostname). */
     public val host: String,
+    /** Wire name `version`. Required, non-null. Its hc version when last seen. */
     public val version: String,
+    /** Wire name `state`. Required, non-null. connecting, connected, needs_login or unreachable. */
     public val state: String,
+    /**
+     * Wire name `keeps_running_after_logout`. Optional, nullable. Last observed systemd logout protection; null for old
+     * or unsupported cores. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val keepsRunningAfterLogout: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * Wire name `logout_linger_user`. Optional, nullable. Remote account for loginctl enable-linger, when applicable.
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val logoutLingerUser: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `session`. Optional, nullable. The hc session there (null: its default). Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val session: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `since_ms`. Optional, nullable. Since when it is not connected (ms since the epoch). Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val sinceMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `temporary`. Optional, non-null. Short-lived (a sandbox for a task): clients may show it apart from the
+     * machines that stay. hc treats it like any other. Omission is distinct from a supplied value.
+     */
     public val temporary: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `via`. Optional, non-null. `target` is a command that runs a shell line there, given as its last
+     * argument, like ssh (a provider's own CLI, ssh with its options). Omission is distinct from a supplied value.
+     */
     public val via: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `why`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val why: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `transfer`. */
 public data class PutBeginResult(
+    /** Wire name `transfer`. Required, non-null. The transfer, as begun. */
     public val transfer: String,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `bytes`. */
 public data class PutPieceResult(
+    /** Wire name `bytes`. Required, non-null. Bytes received so far. */
     public val bytes: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `path`, `bytes`. */
 public data class PutResult(
+    /** Wire name `path`. Required, non-null. Where it landed, as the terminal's machine sees it. */
     public val path: String,
+    /** Wire name `bytes`. Required, non-null. */
     public val bytes: ULong,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `text`, `complete`, `how`, `why`. */
 public data class ReadResult(
+    /** Wire name `text`. Required, non-null. */
     public val text: String,
+    /** Wire name `complete`. Required, non-null. False when part of what was asked for may be missing. */
     public val complete: Boolean,
+    /**
+     * Wire name `how`. Required, non-null. "screen", "history", or "stitched" (a full-screen app, read by scrolling
+     * it).
+     */
     public val how: String,
+    /**
+     * Wire name `why`. Optional, nullable. Why only the screen: "working", "blocked" or "error" (a full-screen app is
+     * not scrolled in these states). Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val why: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `removed`. */
 public data class RemoveResult(
+    /** Wire name `removed`. Required, non-null. */
     public val removed: String,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Named JSON properties: `address`, `labels`, `argv`, `cwd`, `state`, `created_ms`, `screen`, `cols`, `rows`,
+ * `die_with_parent`, `exit_code`, `finished_ms`, `first_message`, `foreground`, `identity`, `keep`, `name`, `notify`,
+ * `output`, `parent`, `paste_gap_ms`, `pid`, `reason`, `records`, `reported`, `rm`, `signal`, `status`, `status_ms`,
+ * `stop`, `submit`, `template`, `title`, `turn`, `wait`.
+ */
 public data class RunResult(
+    /** Wire name `address`. Required, non-null. `t7`: this terminal forever on this core. */
     public val address: String,
+    /** Wire name `labels`. Required, non-null. */
     public val labels: Map<String, String>,
+    /** Wire name `argv`. Required, non-null. */
     public val argv: List<String>,
+    /** Wire name `cwd`. Required, non-null. */
     public val cwd: String,
+    /** Wire name `state`. Required, non-null. "live" or "finished". */
     public val state: String,
+    /** Wire name `created_ms`. Required, non-null. */
     public val createdMs: ULong,
+    /**
+     * Wire name `screen`. Required, non-null. "exact", or "inexact" after a core crash (older history may be missing).
+     */
     public val screen: String,
+    /** Wire name `cols`. Required, non-null. */
     public val cols: UShort,
+    /** Wire name `rows`. Required, non-null. */
     public val rows: UShort,
+    /** Wire name `die_with_parent`. Optional, non-null. Omission is distinct from a supplied value. */
     public val dieWithParent: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `exit_code`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val exitCode: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `finished_ms`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is
+     * distinct from omission.
+     */
     public val finishedMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `first_message`. Optional, nullable. Template runs: whether the first message went in. Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val firstMessage: OptionalNullable<FirstMessage> = OptionalNullable.Omitted,
+    /**
+     * Wire name `foreground`. Optional, nullable. What runs in it right now and where (null once it has finished).
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val foreground: OptionalNullable<Foreground> = OptionalNullable.Omitted,
+    /**
+     * Wire name `identity`. Optional, non-null. Which terminal the program believes it runs in (TERM_PROGRAM and
+     * version), fixed at start; XTVERSION answers with it. Omission is distinct from a supplied value.
+     */
     public val identity: Optional<String> = Optional.Omitted,
+    /**
+     * Wire name `keep`. Optional, non-null. Recover a lost terminal in place using its OSC 7577 resume command or a
+     * shell. Ordinary exits and kills are final. Omission is distinct from a supplied value.
+     */
     public val keep: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `name`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val name: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `notify`. Optional, non-null. Its parent gets notes about it (see `--no-notify`). Omission is distinct
+     * from a supplied value.
+     */
     public val notify: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `output`. Optional, nullable. With `wait`: its text then, like `terminal.read` (the screen, plus
+     * history unless it is a full-screen app). Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val output: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `parent`. Optional, nullable. The terminal that started it (`t3`), set once at start. Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val parent: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `paste_gap_ms`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is
+     * distinct from omission.
+     */
     public val pasteGapMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `pid`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val pid: OptionalNullable<UInt> = OptionalNullable.Omitted,
+    /**
+     * Wire name `reason`. Optional, nullable. Why its program ended or is pending (`spawn_pending` means its initial
+     * spawn timed out, but the holder may still be starting it): exited, killed, server_stop, host_shutdown (Windows is
+     * ending the session, including logout), signaled (a kept program died by signal without an exit code), holder_lost
+     * (its holder died), stopped_by_restart (nothing ran it any more after a restart). Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val reason: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `records`. Optional, non-null. Other 7501 records by id (programs reporting on several things).
+     * Omission is distinct from a supplied value.
+     */
     public val records: Optional<Map<String, Status>> = Optional.Omitted,
+    /**
+     * Wire name `reported`. Optional, non-null. Whether the program ever sent a 7501 report. Omission is distinct from
+     * a supplied value.
+     */
     public val reported: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `rm`. Optional, non-null. Removed right after it exits (once a waiting parent has the exit code).
+     * Omission is distinct from a supplied value.
+     */
     public val rm: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `signal`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val signal: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `status`. Optional, nullable. The program's own word for what it's doing (OSC 7501 root record); null
+     * if it never said, or after it exited. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val status: OptionalNullable<Status> = OptionalNullable.Omitted,
+    /**
+     * Wire name `status_ms`. Optional, nullable. When that word last changed, ms since the epoch; null if it never
+     * said. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val statusMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `stop`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val stop: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `submit`. Optional, nullable. Template overrides: the key that submits a message, the stop key, the
+     * pause between paste and submit. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val submit: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `template`. Optional, nullable. The template that started it. Omission is distinct from a supplied
+     * value. Explicit null is distinct from omission.
+     */
     public val template: OptionalNullable<String> = OptionalNullable.Omitted,
+    /** Wire name `title`. Optional, non-null. Omission is distinct from a supplied value. */
     public val title: Optional<String> = Optional.Omitted,
+    /**
+     * Wire name `turn`. Optional, non-null. Goes up each time the status leaves `working`. Omission is distinct from a
+     * supplied value.
+     */
     public val turn: Optional<ULong> = Optional.Omitted,
+    /**
+     * Wire name `wait`. Optional, nullable. With `wait`: how the wait ended (exit, a status, or timeout: still
+     * running). Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val wait: OptionalNullable<WaitResult> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `turn`, `started`, `status`, `wait`. */
 public data class SendResult(
+    /** Wire name `turn`. Required, non-null. The turn when the text went in. */
     public val turn: ULong,
+    /**
+     * Wire name `started`. Optional, nullable. Whether it went `working` within a few seconds; null when it doesn't
+     * report status, so nobody can tell. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val started: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * Wire name `status`. Optional, nullable. The program's status word when the text went in (null: it never said).
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val status: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `wait`. Optional, nullable. With `wait`: how that turn ended. Omission is distinct from a supplied
+     * value. Explicit null is distinct from omission.
+     */
     public val wait: OptionalNullable<WaitResult> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * One 7501 record. Words are the program's own; nothing is translated. Named JSON properties: `state`, `app`, `kind`,
+ * `msg`, `progress`, `title`.
+ */
 public data class Status(
+    /** Wire name `state`. Required, non-null. idle, working, done, blocked or error. */
     public val state: String,
+    /** Wire name `app`. Optional, non-null. Omission is distinct from a supplied value. */
     public val app: Optional<String> = Optional.Omitted,
+    /**
+     * Wire name `kind`. Optional, nullable. permission, question or auth (blocked only, when the program said).
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val kind: OptionalNullable<String> = OptionalNullable.Omitted,
+    /** Wire name `msg`. Optional, non-null. Omission is distinct from a supplied value. */
     public val msg: Optional<String> = Optional.Omitted,
+    /**
+     * Wire name `progress`. Optional, nullable. 0..100 (working or blocked, when the program said). Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val progress: OptionalNullable<UByte> = OptionalNullable.Omitted,
+    /** Wire name `title`. Optional, non-null. Omission is distinct from a supplied value. */
     public val title: Optional<String> = Optional.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Named JSON properties: `core`, `version`, `pid`, `uptime_ms`, `holders`, `live`, `finished`, `holder`,
+ * `installed_by`, `keeps_running_after_logout`, `logout_linger_user`.
+ */
 public data class StatusResult(
+    /** Wire name `core`. Required, non-null. */
     public val core: CoreInfo,
+    /** Wire name `version`. Required, non-null. */
     public val version: String,
+    /** Wire name `pid`. Required, non-null. */
     public val pid: UInt,
+    /** Wire name `uptime_ms`. Required, non-null. */
     public val uptimeMs: ULong,
+    /**
+     * Wire name `holders`. Required, non-null. Every holder: after an update, older ones run their terminals to the
+     * end.
+     */
     public val holders: List<HolderInfo>,
+    /** Wire name `live`. Required, non-null. */
     public val live: ULong,
+    /** Wire name `finished`. Required, non-null. */
     public val finished: ULong,
+    /**
+     * Wire name `holder`. Optional, nullable. The holder new terminals go to. Omission is distinct from a supplied
+     * value. Explicit null is distinct from omission.
+     */
     public val holder: OptionalNullable<HolderInfo> = OptionalNullable.Omitted,
+    /**
+     * Wire name `installed_by`. Optional, nullable. The package manager this hc came from (homebrew, nix, mise, or
+     * system package manager): it updates hc, `hc update` won't. Null for a replaceable plain install. Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val installedBy: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `keeps_running_after_logout`. Optional, nullable. True: systemd lingering is enabled; false: programs
+     * stop at last logout. Null: unsupported, not applicable or unknown. Checked on every request. Omission is distinct
+     * from a supplied value. Explicit null is distinct from omission.
+     */
     public val keepsRunningAfterLogout: OptionalNullable<Boolean> = OptionalNullable.Omitted,
+    /**
+     * Wire name `logout_linger_user`. Optional, nullable. Account for the administrator's loginctl enable-linger
+     * command. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val logoutLingerUser: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `stopped`. */
 public data class StopResult(
+    /** Wire name `stopped`. Required, non-null. */
     public val stopped: Boolean,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `seq`, `terminals`, `channel`. */
 public data class SubscribeResult(
+    /**
+     * Wire name `seq`. Required, non-null. Events after this sequence follow. After a `missed` snapshot, ignore events
+     * whose seq is not above the snapshot's.
+     */
     public val seq: ULong,
+    /** Wire name `terminals`. Required, non-null. Matching terminals here and on connected machines (`machine/t7`). */
     public val terminals: List<Terminal>,
+    /**
+     * Wire name `channel`. Optional, nullable. Framed mode: the channel events arrive on (JSON lines, with credit).
+     * Plain mode: none; this connection now carries only notifications. Omission is distinct from a supplied value.
+     * Explicit null is distinct from omission.
+     */
     public val channel: OptionalNullable<UInt> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `name`, `description`, `command`, `error`. */
 public data class TemplateInfo(
+    /** Wire name `name`. Required, non-null. */
     public val name: String,
+    /** Wire name `description`. Required, non-null. */
     public val description: String,
+    /** Wire name `command`. Required, non-null. */
     public val command: String,
+    /**
+     * Wire name `error`. Optional, nullable. Set when the file can't be used. Omission is distinct from a supplied
+     * value. Explicit null is distinct from omission.
+     */
     public val error: OptionalNullableString = OptionalNullableString.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/** Named JSON properties: `templates`. */
 public data class TemplatesResult(
+    /** Wire name `templates`. Required, non-null. */
     public val templates: List<TemplateInfo>,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Named JSON properties: `address`, `labels`, `argv`, `cwd`, `state`, `created_ms`, `screen`, `cols`, `rows`,
+ * `die_with_parent`, `exit_code`, `finished_ms`, `first_message`, `foreground`, `identity`, `keep`, `name`, `notify`,
+ * `parent`, `paste_gap_ms`, `pid`, `reason`, `records`, `reported`, `rm`, `signal`, `status`, `status_ms`, `stop`,
+ * `submit`, `template`, `title`, `turn`.
+ */
 public data class Terminal(
+    /** Wire name `address`. Required, non-null. `t7`: this terminal forever on this core. */
     public val address: String,
+    /** Wire name `labels`. Required, non-null. */
     public val labels: Map<String, String>,
+    /** Wire name `argv`. Required, non-null. */
     public val argv: List<String>,
+    /** Wire name `cwd`. Required, non-null. */
     public val cwd: String,
+    /** Wire name `state`. Required, non-null. "live" or "finished". */
     public val state: String,
+    /** Wire name `created_ms`. Required, non-null. */
     public val createdMs: ULong,
+    /**
+     * Wire name `screen`. Required, non-null. "exact", or "inexact" after a core crash (older history may be missing).
+     */
     public val screen: String,
+    /** Wire name `cols`. Required, non-null. */
     public val cols: UShort,
+    /** Wire name `rows`. Required, non-null. */
     public val rows: UShort,
+    /** Wire name `die_with_parent`. Optional, non-null. Omission is distinct from a supplied value. */
     public val dieWithParent: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `exit_code`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val exitCode: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `finished_ms`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is
+     * distinct from omission.
+     */
     public val finishedMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `first_message`. Optional, nullable. A template first message that was not sent; retained for later
+     * inspection. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val firstMessage: OptionalNullable<FirstMessage> = OptionalNullable.Omitted,
+    /**
+     * Wire name `foreground`. Optional, nullable. What runs in it right now and where (null once it has finished).
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val foreground: OptionalNullable<Foreground> = OptionalNullable.Omitted,
+    /**
+     * Wire name `identity`. Optional, non-null. Which terminal the program believes it runs in (TERM_PROGRAM and
+     * version), fixed at start; XTVERSION answers with it. Omission is distinct from a supplied value.
+     */
     public val identity: Optional<String> = Optional.Omitted,
+    /**
+     * Wire name `keep`. Optional, non-null. Recover a lost terminal in place using its OSC 7577 resume command or a
+     * shell. Ordinary exits and kills are final. Omission is distinct from a supplied value.
+     */
     public val keep: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `name`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val name: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `notify`. Optional, non-null. Its parent gets notes about it (see `--no-notify`). Omission is distinct
+     * from a supplied value.
+     */
     public val notify: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `parent`. Optional, nullable. The terminal that started it (`t3`), set once at start. Omission is
+     * distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val parent: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `paste_gap_ms`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is
+     * distinct from omission.
+     */
     public val pasteGapMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `pid`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val pid: OptionalNullable<UInt> = OptionalNullable.Omitted,
+    /**
+     * Wire name `reason`. Optional, nullable. Why its program ended or is pending (`spawn_pending` means its initial
+     * spawn timed out, but the holder may still be starting it): exited, killed, server_stop, host_shutdown (Windows is
+     * ending the session, including logout), signaled (a kept program died by signal without an exit code), holder_lost
+     * (its holder died), stopped_by_restart (nothing ran it any more after a restart). Omission is distinct from a
+     * supplied value. Explicit null is distinct from omission.
+     */
     public val reason: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `records`. Optional, non-null. Other 7501 records by id (programs reporting on several things).
+     * Omission is distinct from a supplied value.
+     */
     public val records: Optional<Map<String, Status>> = Optional.Omitted,
+    /**
+     * Wire name `reported`. Optional, non-null. Whether the program ever sent a 7501 report. Omission is distinct from
+     * a supplied value.
+     */
     public val reported: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `rm`. Optional, non-null. Removed right after it exits (once a waiting parent has the exit code).
+     * Omission is distinct from a supplied value.
+     */
     public val rm: Optional<Boolean> = Optional.Omitted,
+    /**
+     * Wire name `signal`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val signal: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `status`. Optional, nullable. The program's own word for what it's doing (OSC 7501 root record); null
+     * if it never said, or after it exited. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val status: OptionalNullable<Status> = OptionalNullable.Omitted,
+    /**
+     * Wire name `status_ms`. Optional, nullable. When that word last changed, ms since the epoch; null if it never
+     * said. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val statusMs: OptionalNullable<ULong> = OptionalNullable.Omitted,
+    /**
+     * Wire name `stop`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val stop: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `submit`. Optional, nullable. Template overrides: the key that submits a message, the stop key, the
+     * pause between paste and submit. Omission is distinct from a supplied value. Explicit null is distinct from
+     * omission.
+     */
     public val submit: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `template`. Optional, nullable. The template that started it. Omission is distinct from a supplied
+     * value. Explicit null is distinct from omission.
+     */
     public val template: OptionalNullable<String> = OptionalNullable.Omitted,
+    /** Wire name `title`. Optional, non-null. Omission is distinct from a supplied value. */
     public val title: Optional<String> = Optional.Omitted,
+    /**
+     * Wire name `turn`. Optional, non-null. Goes up each time the status leaves `working`. Omission is distinct from a
+     * supplied value.
+     */
     public val turn: Optional<ULong> = Optional.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Named JSON properties: `terminal`, `ended`, `reason`, `turn`, `children`, `exit_code`, `from`, `signal`, `status`.
+ */
 public data class WaitResult(
+    /** Wire name `terminal`. Required, non-null. */
     public val terminal: String,
+    /** Wire name `ended`. Required, non-null. False on timeout: a check-in, the terminal is still running. */
     public val ended: Boolean,
+    /**
+     * Wire name `reason`. Required, non-null. status, exit (including program loss in a kept terminal), output,
+     * timeout, or not_started (after a send: it did not start working; a plain wait still follows that send's turn);
+     * with `children`: children; message (someone messaged the waiter, any wait); for each child in `children`: status,
+     * exit, or running (still working).
+     */
     public val reason: String,
+    /** Wire name `turn`. Required, non-null. */
     public val turn: ULong,
+    /** Wire name `children`. Required, non-null. With `children`: one result per child it reports on. */
     public val children: List<WaitResult>,
+    /**
+     * Wire name `exit_code`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val exitCode: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `from`. Optional, nullable. With a message: the sender's address (the text is already in your input);
+     * null when a person sent it. Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val from: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * Wire name `signal`. Optional, nullable. Omission is distinct from a supplied value. Explicit null is distinct
+     * from omission.
+     */
     public val signal: OptionalNullable<Int> = OptionalNullable.Omitted,
+    /**
+     * Wire name `status`. Optional, nullable. The exact word the program reported (current word on timeout or output).
+     * Omission is distinct from a supplied value. Explicit null is distinct from omission.
+     */
     public val status: OptionalNullable<String> = OptionalNullable.Omitted,
+    /**
+     * JSON properties not represented by the named fields, retained as raw JSON. When encoded, supplied named fields
+     * take precedence over matching keys.
+     */
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
@@ -1937,6 +2694,7 @@ public object TerminalWaitRpc {
 
 /** Methods whose direct session call is refused, with the reported reason. */
 public object UnsupportedRpcMethods {
+    /** Reasons keyed by RPC method name for refusing a direct session call. */
     public val reasons: Map<String, String> =
         mapOf(
             "hello" to "connect negotiates hello; read HelloRpc.result(session) instead",
