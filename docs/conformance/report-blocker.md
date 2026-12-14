@@ -8,6 +8,7 @@ Run from the repository root with JDK 17 available:
 
 ```sh
 python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
+python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
 python3 scripts/conformance/report.py --results build/test-results/jvmCoreTest > rpc-report.json
 python3 -m unittest discover -s scripts/conformance -v
 ```
@@ -18,7 +19,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 `scripts/conformance/rpc-evidence.json` maps an exact JUnit class and test name to an observable assertion and a reviewed `partial` or `full` scope. A `full` review must cover the method's required success and failure cases; a passing test alone does not establish that scope. Add an entry only after reading its SDK test and confirming it exercises the public typed binding against pinned Core. Keep partial evidence partial until all required cases are reviewed. A raw protocol test or a transport-only test is not typed RPC evidence.
 
-The ledger records typed assertions in mandatory `jvmCoreTest` cases for hello, status, run, exec, restart, file read, attach, get, kill, label, document set, and event subscription. `Events.subscribe` calls the generated typed binding. Entries identify the exact test and observed behavior. Calls used only for setup or cleanup and raw-wire assertions are not evidence for those methods. An entry does not claim all assertions in its test or all cases for its method. Every mapped method remains partial.
+The ledger records typed assertions in mandatory `jvmCoreTest` cases. Entries identify the exact test and observed behavior. Calls used only for setup or cleanup and raw-wire assertions are not evidence for those methods. An entry does not claim all assertions in its test or all cases for its method. Every mapped method remains partial.
 
 The `jvmCoreTest` filter selects the `conformance` package. Typed tests in the `session` package include attach, wait, file, document, and machine assertions, but their identities are absent from this task's XML. They are not mapped here. Run and audit those tests in an appropriate mandatory suite before adding their evidence. Raw-wire attach, wait, file, and event tests do not substitute for typed RPC assertions.
 

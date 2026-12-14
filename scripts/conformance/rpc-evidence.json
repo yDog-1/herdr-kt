@@ -214,7 +214,7 @@
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
     "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
     "scope": "partial",
-    "assertion": "Typed attach returns the terminal and a nonzero channel with automatic input; the channel delivers first paint and closes on detach."
+    "assertion": "Typed attach returns the terminal and a nonzero channel, advertises automatic input, delivers the expected paint marker and closes on detach."
   },
   {
     "method": "terminal.get",
