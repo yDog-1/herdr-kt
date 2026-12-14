@@ -85,7 +85,6 @@ class PinnedCoreEventsContractTest {
             val slow = core.connect()
             val snapshot = slow.callJson(1, "events.subscribe").objectValue("result")!!
             assertEquals(0, snapshot.arrayValue("terminals")!!.size, "a fresh session is empty: $snapshot")
-            val snapshotSeq = snapshot.longValue("seq")!!
 
             val control = core.connect()
             val flood = "r state=working:progress=0; r state=working:progress=1"
@@ -95,8 +94,8 @@ class PinnedCoreEventsContractTest {
             val address = run.objectValue("result")!!.textValue("address")!!
             awaitRecord(control, 2, address) { it.report()?.textValue("state") == "done" }
 
-            var lastSeq = snapshotSeq
-            var missed: JsonObject? = null
+            var lastAppliedSeq = snapshot.longValue("seq")!!
+            var firstMissedSeq: Long? = null
             var doneSeq: Long? = null
             val caughtUpDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
             while (doneSeq == null) {
@@ -105,30 +104,33 @@ class PinnedCoreEventsContractTest {
                 val params = notice.objectValue("params")!!
                 when (notice.textValue("method")) {
                     "event" -> {
-                        lastSeq = params.longValue("seq")!!
+                        val seq = params.longValue("seq")!!
+                        if (seq <= lastAppliedSeq) continue
+                        lastAppliedSeq = seq
                         if (params.textValue("terminal") == address &&
                             params.objectValue("data")?.textValue("state") == "done"
                         ) {
-                            doneSeq = lastSeq
+                            doneSeq = seq
                         }
                     }
 
                     "missed" -> {
                         assertFalse("id" in notice, "notifications carry no ID: $notice")
-                        missed = params
-                        lastSeq = maxOf(lastSeq, params.longValue("seq")!!)
+                        val seq = params.longValue("seq")!!
+                        assertTrue(seq >= lastAppliedSeq, "the snapshot regressed: $seq < $lastAppliedSeq")
+                        firstMissedSeq = firstMissedSeq ?: seq
+                        lastAppliedSeq = seq
                         val done =
                             params.arrayValue("terminals")!!.map { it.jsonObject }.any {
                                 it.textValue("address") == address && it.report()?.textValue("state") == "done"
                             }
-                        if (done) doneSeq = lastSeq
+                        if (done) doneSeq = seq
                     }
                 }
             }
 
-            val missedSeq = assertNotNull(missed, "the fixture must not fall behind silently").longValue("seq")!!
+            val missedSeq = assertNotNull(firstMissedSeq, "the fixture must not fall behind silently")
             assertTrue(missedSeq > PLAIN_QUEUE, "only $PLAIN_QUEUE events fit before it is behind: $missedSeq")
-            assertTrue(missedSeq >= lastSeq, "the snapshot cannot lag the events sent: $missedSeq < $lastSeq")
 
             val started = System.nanoTime()
             val beatDeadline = started + TimeUnit.SECONDS.toNanos(5)
