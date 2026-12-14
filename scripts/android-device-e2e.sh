@@ -127,9 +127,13 @@ wait_for_guest_ssh() {
       return 1
     fi
     if timeout -k 1 3 "$adb_bin" "${adb_endpoint[@]}" -s "$serial" shell -T "sh -s $sshport" >/dev/null 2>&1 <<'GUEST'; then
-set -o pipefail
-toybox nc -w 1 -q 1 10.0.2.2 "$1" </dev/null | toybox head -c 255 |
-  (IFS= read -r ident && [[ "$ident" == SSH-2.0-OpenSSH_?*$'\r' ]])
+toybox nc -w 1 -q 1 10.0.2.2 "$1" </dev/null | toybox head -c 255 | {
+  IFS= read -r ident || exit 1
+  case "$ident" in
+    SSH-2.0-OpenSSH_?*"$(printf '\r')") exit 0 ;;
+    *) exit 1 ;;
+  esac
+}
 GUEST
       printf 'Android guest SSH endpoint ready at 10.0.2.2:%s\n' "$sshport"
       return 0

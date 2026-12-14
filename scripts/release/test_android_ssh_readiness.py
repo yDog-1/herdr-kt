@@ -1,6 +1,9 @@
 import json
 import os
 from pathlib import Path
+import re
+import shlex
+import shutil
 import signal
 import socket
 import subprocess
@@ -55,7 +58,10 @@ def tool(name, args):
     elif name == "sshd" and args[0] == "-D":
         port = Path(args[-1]).read_text().splitlines()[0].split()[1]
         (state / "sshport").write_text(port)
-        banner = b"not SSH: private-server-output\r\n" if mode == "wrong-service" else b"SSH-2.0-OpenSSH_fixture\r\n"
+        banner = {
+            "wrong-service": b"not SSH: private-server-output\r\n",
+            "truncated-banner": b"SSH-2.0-OpenSSH_fixture\r",
+        }.get(mode, b"SSH-2.0-OpenSSH_fixture\r\n")
         listen(int(port), banner)
     elif name == "ssh":
         print("remote port forwarding failed" if "-R" in args else "PTY allocation request failed")
@@ -86,8 +92,11 @@ def tool(name, args):
         elif command[:3] == ["shell", "am", "instrument"]:
             record(state, "instrumentation")
             print("INSTRUMENTATION_RESULT: result=ANDROID_SSH_CORE_PASS\nINSTRUMENTATION_CODE: -1")
-        elif command[0] == "shell":
-            return subprocess.call(["bash", "-c", command[-1]])
+        elif command[:2] == ["shell", "-T"]:
+            shell, *shell_args = shlex.split(command[2])
+            if shell != "sh":
+                raise RuntimeError("guest SSH probe did not use sh")
+            return subprocess.call([shutil.which("dash") or "sh", *shell_args])
         elif command[0] != "install":
             raise RuntimeError("unexpected ADB call")
     elif name == "toybox":
@@ -138,6 +147,11 @@ class GuestSshReadinessTest(unittest.TestCase):
             evidence = work / "events"
             return gate.returncode, stdout + stderr, evidence.read_text().splitlines() if evidence.exists() else []
 
+    def test_guest_probe_avoids_bash_only_syntax(self):
+        guest = re.search(r"<<'GUEST'[^\n]*\n(.*?)\nGUEST\n", GATE.read_text(), re.DOTALL)
+        self.assertIsNotNone(guest, "missing guest SSH probe heredoc")
+        self.assertNotRegex(guest[1], r"pipefail|\[\[|\$'")
+
     def test_no_guest_route_blocks_instrumentation_even_when_host_answers(self):
         code, output, events = self.run_gate("unreachable")
         self.assertNotIn("instrumentation", events, "instrumentation ran without a guest TCP route")
@@ -147,12 +161,15 @@ class GuestSshReadinessTest(unittest.TestCase):
         self.assertRegex(output, r"no OpenSSH identification at 10\.0\.2\.2:\d+")
         self.assertNotIn("private-guest-output", output)
 
-    def test_tcp_listener_without_ssh_identification_does_not_open_gate(self):
-        code, output, events = self.run_gate("wrong-service")
-        self.assertNotIn("instrumentation", events, "a non-SSH service opened the readiness gate")
-        self.assertIn("guest received banner", events)
-        self.assertEqual(code, 1, output)
-        self.assertNotIn("private-server-output", output)
+    def test_tcp_listener_without_complete_ssh_identification_does_not_open_gate(self):
+        for mode in ("wrong-service", "truncated-banner"):
+            with self.subTest(mode=mode):
+                code, output, events = self.run_gate(mode)
+                self.assertNotIn("instrumentation", events)
+                self.assertNotIn("key staged", events)
+                self.assertIn("guest received banner", events, output)
+                self.assertEqual(code, 1, output)
+                self.assertNotIn("private-server-output", output)
 
     def test_instrumentation_waits_for_delayed_guest_and_runs_once_when_ready(self):
         for mode, prior in (("delayed", ["no guest route"] * 2), ("ready", [])):
