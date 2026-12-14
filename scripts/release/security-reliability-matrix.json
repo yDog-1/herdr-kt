@@ -48,6 +48,24 @@
       ]
     },
     {
+      "id": "ssh-credential-acquisition-unit",
+      "assertions": "Loopback JVM tests cover sanitized password supplier, passphrase supplier and missing key failures before authentication, and preservation of cancellation and JVM errors. This is not Android or comprehensive log evidence.",
+      "source": "src/jvmAndroidTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshExecTransportTest.kt",
+      "cases": [
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"reportsPasswordSupplierFailureWithoutCredentialDetails[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"reportsPassphraseSupplierFailureWithoutCredentialDetails[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"reportsMissingKeyFileWithoutExposingItsPath[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"preservesCancellationFromACredentialSupplier[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"doesNotTranslateErrorsFromACredentialSupplier[jvm]"}
+      ]
+    },
+    {
+      "id": "ssh-password-diagnostics-unit",
+      "assertions": "An isolated child completes loopback password exec; tested synthetic password and traffic stay out of child diagnostics and caller logger, and known_hosts contains exactly the public host key. This does not cover other credentials or arbitrary sinks.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshPasswordDiagnosticsTest.kt",
+      "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshPasswordDiagnosticsTest","name":"successfulPasswordKeepsCredentialsAndTrafficOutOfDiagnosticsAndPersistsOnlyThePublicHostKey[jvm]"}]
+    },
+    {
       "id": "ssh-scratch-credentials",
       "assertions": "A child JVM performs password rejection and encrypted-key success and failure against loopback SSH. Present regular files under its isolated home and temporary directories do not contain the tested synthetic passwords, passphrases or encrypted-key markers. Transient files, other paths and encodings remain unproven.",
       "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshScratchPersistenceTest.kt",

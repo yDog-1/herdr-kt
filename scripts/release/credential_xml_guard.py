@@ -11,12 +11,16 @@ REQUIRED = {
     'authenticatesWithAnEncryptedKeyFileAndHidesThePassphrase[jvm]',
     'publicKeyConnectionDoesNotPersistCredentialsInKnownHosts[jvm]',
 }
-# These are literal synthetic inputs from SshExecTransportTest, not user credentials.
+DIAGNOSTICS_CLASS = 'jp.ydog.herdr.kt.transport.ssh.SshPasswordDiagnosticsTest'
+DIAGNOSTICS_TEST = 'successfulPasswordKeepsCredentialsAndTrafficOutOfDiagnosticsAndPersistsOnlyThePublicHostKey[jvm]'
+# These are literal synthetic test inputs, not user credentials.
 MARKERS = (
     'correct-horse-battery-42',
     'wrong-password-canary-8c1',
     'key-passphrase-canary-5d2',
     'wrong-passphrase-canary-1a7',
+    'synthetic-password-success-4b21',
+    'synthetic-exec-traffic-90d3',
 )
 
 
@@ -41,11 +45,13 @@ def check(root):
             values = (element.text or '', element.tail or '', *element.attrib.values())
             if any(marker in value for marker in MARKERS for value in values):
                 return False
-            if element.tag == 'testcase' and element.get('classname') == CLASS and element.get('name') in REQUIRED:
+            identity = (element.get('classname'), element.get('name'))
+            required = {(CLASS, name) for name in REQUIRED} | {(DIAGNOSTICS_CLASS, DIAGNOSTICS_TEST)}
+            if element.tag == 'testcase' and identity in required:
                 if any(child.tag in {'failure', 'error', 'skipped'} for child in element):
                     return False
-                passed.add(element.get('name'))
-    return passed == REQUIRED
+                passed.add(identity)
+    return passed == required
 
 
 def main():

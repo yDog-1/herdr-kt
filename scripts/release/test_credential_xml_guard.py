@@ -24,6 +24,8 @@ class CredentialXmlGuardTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.report = self.root / 'TEST-ssh.xml'
         self.cases = ''.join(f'<testcase classname="{CLASS}" name="{name}"/>' for name in NAMES)
+        self.cases += ('<testcase classname="jp.ydog.herdr.kt.transport.ssh.SshPasswordDiagnosticsTest" '
+                       'name="successfulPasswordKeepsCredentialsAndTrafficOutOfDiagnosticsAndPersistsOnlyThePublicHostKey[jvm]"/>')
         self.report.write_text(f'<testsuite>{self.cases}</testsuite>')
 
     def run_guard(self):
@@ -37,6 +39,13 @@ class CredentialXmlGuardTest(unittest.TestCase):
         result = self.run_guard()
         self.assertNotEqual(0, result.returncode)
         self.assertNotIn(MARKER, result.stdout + result.stderr)
+
+    def test_rejects_password_diagnostics_markers_without_echoing(self):
+        for marker in ('synthetic-password-success-4b21', 'synthetic-exec-traffic-90d3'):
+            self.report.write_text(f'<testsuite>{self.cases}<system-out>{marker}</system-out></testsuite>')
+            result = self.run_guard()
+            self.assertNotEqual(0, result.returncode)
+            self.assertNotIn(marker, result.stdout + result.stderr)
 
     def test_rejects_escaped_marker(self):
         encoded = MARKER.replace('-', '&#45;')
@@ -59,7 +68,8 @@ class CredentialXmlGuardTest(unittest.TestCase):
         report = next(self.root.rglob('*.xml'))
         original = report.read_text()
         for marker in ('correct-horse-battery-42', 'wrong-password-canary-8c1',
-                       'key-passphrase-canary-5d2', 'wrong-passphrase-canary-1a7'):
+                       'key-passphrase-canary-5d2', 'wrong-passphrase-canary-1a7',
+                       'synthetic-password-success-4b21', 'synthetic-exec-traffic-90d3'):
             report.write_text(original.replace('</testsuite>', f'<system-out>{marker}</system-out></testsuite>'))
             result = self.run_guard()
             self.assertNotEqual(0, result.returncode)
