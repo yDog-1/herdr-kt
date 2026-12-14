@@ -1,10 +1,52 @@
 [
   {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docGetKeepsTombstoneAndChecksNameLength",
+    "scope": "partial",
+    "assertion": "Typed get returns initial and tombstone versions and rejects an oversized name."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docSetEnforcesSerializedSizeAndEmitsSuccessfulVersions",
+    "scope": "partial",
+    "assertion": "Typed get returns the value and tombstone after typed updates."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
     "method": "doc.set",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
     "test": "namingDocumentsAsksForDocumentsAlone",
     "scope": "partial",
     "assertion": "Typed document updates produce ordered document events with the expected name and versions."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docGetKeepsTombstoneAndChecksNameLength",
+    "scope": "partial",
+    "assertion": "Typed set writes and deletes a document with version changes."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docSetEnforcesSerializedSizeAndEmitsSuccessfulVersions",
+    "scope": "partial",
+    "assertion": "Typed set enforces value size and version conflicts and emits document events."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
   },
   {
     "method": "events.subscribe",
@@ -14,11 +56,67 @@
     "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in order."
   },
   {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileEditPreservesLinkAndRejectsWrongKinds",
+    "scope": "partial",
+    "assertion": "Typed edit preserves the link and permissions and rejects missing, binary and directory targets."
+  },
+  {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileReadAndEditRejectOversizedSource",
+    "scope": "partial",
+    "assertion": "Typed edit rejects oversized source files without changing their size."
+  },
+  {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
     "method": "file.read",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
     "test": "readsLinesAndRejectsInvalidRanges",
     "scope": "partial",
     "assertion": "Typed reads return line ranges, empty files and capped UTF-8 content; invalid ranges and oversized escaped lines return invalid_params."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileReadAndEditRejectOversizedSource",
+    "scope": "partial",
+    "assertion": "Typed read rejects oversized source files."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileWriteEnforcesRawSizeAndLeavesFileOnErrors",
+    "scope": "partial",
+    "assertion": "Typed write enforces size and encoding and leaves files intact on errors."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileWriteFollowsLinksAndKeepsOldReader",
+    "scope": "partial",
+    "assertion": "Typed write follows a symbolic link and preserves the old reader and file permissions."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "storageRoutesToPeerAndReportsUnknownMachine",
+    "scope": "partial",
+    "assertion": "Typed calls route to the peer and report an unknown machine."
   },
   {
     "method": "hello",
