@@ -26,6 +26,24 @@ class ArtifactCredentialGuardTest(unittest.TestCase):
                         self.assertNotIn(marker, result.stdout + result.stderr)
                         self.assertNotIn(value, result.stdout + result.stderr)
 
+    def test_rejects_marker_in_filename_json_escape_and_double_html_escape(self):
+        marker = MARKERS[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / ('evidence-' + marker)
+            path.write_text('safe')
+            result = subprocess.run([sys.executable, GUARD, root], capture_output=True, text=True)
+            self.assertNotEqual(0, result.returncode)
+            self.assertNotIn(marker, result.stdout + result.stderr)
+            path.unlink()
+            path = root / 'safe.json'
+            for value in (marker.replace('c', r'\u0063', 1), marker.replace('-', '&amp;#45;')):
+                path.write_text(value)
+                result = subprocess.run([sys.executable, GUARD, path], capture_output=True, text=True)
+                self.assertNotEqual(0, result.returncode)
+                self.assertNotIn(marker, result.stdout + result.stderr)
+                self.assertNotIn(value, result.stdout + result.stderr)
+
     def test_missing_empty_and_symlink_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

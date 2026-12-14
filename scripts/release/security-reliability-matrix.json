@@ -113,6 +113,6 @@
     }
   ],
   "gaps": [
-    {"id":"credential-logs", "detail":"Open: complete bounded evidence for password, passphrase supplier, unencrypted key, encrypted key, multiple keys with one failing, and missing key path across exception type/message/cause/stack, SDK-emitted caller-logger records with a positive control, and known_hosts; scan every workflow-uploaded unit XML, Core XML, conformance JSON/Markdown, release JSON and Android instrumentation output for the designated literal and XML-escaped synthetic markers. The existing isolated HOME/tmp snapshot is extra assurance, not an additional log/exception/artifact sink requirement. Applications own their suppliers and loggers beyond SDK handling."}
+    {"id":"credential-logs", "detail":"Open: complete bounded evidence for password, passphrase supplier, unencrypted key, encrypted key, multiple keys with one failing, and missing key path across exception type/message/cause/stack, SDK-emitted caller-logger records with a positive control, and known_hosts; scan every workflow-uploaded unit XML, Core XML, conformance JSON/Markdown, release JSON and Android instrumentation output for the designated literal and XML-escaped synthetic markers. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. The isolated HOME/tmp snapshot is extra assurance, not an additional log/exception/artifact sink requirement. Applications own their suppliers and loggers beyond SDK handling."}
   ]
 }
