@@ -212,8 +212,31 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Empty labels are omitted on run, a two-label filter selects the matching terminal, and clearing a label removes it. Decoys also test intersection behavior.",
-          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest", "test": "m1LabelsUseIntersectionAndEmptyValuesRemoveLabels"}]
+          "assertion": "Run does not store an initial empty label value.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1LabelsUseIntersectionAndEmptyValuesRemoveLabels"
+            }
+          ]
+        },
+        {
+          "assertion": "A typed label update stores the second label. A two-label list filter returns exactly the matching address and excludes both single-label decoys.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1LabelsUseIntersectionAndEmptyValuesRemoveLabels"
+            }
+          ]
+        },
+        {
+          "assertion": "Setting the first label to empty removes it from get and excludes that terminal from the joint filter; the individual filters still select their respective live records.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1LabelsUseIntersectionAndEmptyValuesRemoveLabels"
+            }
+          ]
         }
       ],
       "exclusions": []
@@ -224,11 +247,30 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Removal rejects a live terminal, then succeeds after kill; get reports not_found.",
-          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest", "test": "m1RemoveRejectsLiveAndForgetsFinishedRecords"}]
+          "assertion": "Remove rejects a live terminal with kind live and leaves it live.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RemoveRejectsLiveAndForgetsFinishedRecords"
+            }
+          ]
+        },
+        {
+          "assertion": "After kill, remove returns the address and get reports not_found.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RemoveRejectsLiveAndForgetsFinishedRecords"
+            }
+          ]
         }
       ],
-      "exclusions": [{"assertion": "CLI get exits with status 3.", "reason": "The SDK exposes the RPC error kind, not the CLI process exit code."}]
+      "exclusions": [
+        {
+          "assertion": "CLI status is 3 after get on the removed address.",
+          "reason": "m1.rs:295–297. S05 defines the not_found RPC kind, not the CLI's process status."
+        }
+      ]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/remote.rs::terminals_on_another_machine_work_like_local_ones",
@@ -284,8 +326,427 @@
       "test_id": "Core:crates/herdr-core/tests/m1.rs::planned_restart_restores_the_exact_screen",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "partial",
-      "assertions": [{"assertion": "Typed restart succeeds, changes the Core PID and leaves the terminal live. Exact screen restoration and remaining restart assertions are not covered.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest", "test": "restartReturnsResponseAndRetainsRunningTerminal"}]}],
+      "assertions": [
+        {
+          "assertion": "Typed server.restart is acknowledged, the original SDK transport exits, and a new SDK session decodes a changed Core PID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1PlannedRestartPreservesExactScreenAndProgram"
+            }
+          ]
+        },
+        {
+          "assertion": "After release via typed keys on the new SDK session, the same terminal is live with exact screen and the original program PID, and terminal.read contains one/two/three in order without replaying one twice. The service-manager stop with blocked restart-environment saving is not covered.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1PlannedRestartPreservesExactScreenAndProgram"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI restart reply contains the replacement PID, and the old OS PID ceases to exist.",
+          "reason": "m1.rs:341–344 and S03 server.restart. RPC only returns stopped; the public SDK assertions use old transport closure and server.status on a new connection. OS process reaping is not part of that API."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::programs_never_get_the_ssh_login_that_started_the_core",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "An explicit child started through terminal.run has an empty SSH_CONNECTION although the isolated launcher received a synthetic nonempty value; terminal.read returns ssh=[].",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ChildDoesNotInheritTheCoreLaunchersSshConnection"
+            }
+          ]
+        }
+      ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::piped_ls_says_what_runs_where_so_agents_find_each_other",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.list returns both launched addresses and their respective argv values; the first also exposes cwd / and label where=durable / main, while the other is unlabelled.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ListExposesTheFactsBehindCliWhatAndWhere"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI emits agent=sleep and agent=sh, and emits a top-level where only for the labelled row.",
+          "reason": "m1.rs:69–80 and cli/output.rs:147–161. Those are CLI short projections, not fields in the S03 Terminal schema."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::finished_terminals_expire_even_when_nothing_else_happens",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed subscriber receives a finished event for the address of the zero-exit command.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1FinishedEventPrecedesRetentionRemovalFromAllRecords"
+            }
+          ]
+        },
+        {
+          "assertion": "With short fixture retention and no intervening mutations, terminal.list(all=true) eventually lacks the finished address and terminal.get reports not_found.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1FinishedEventPrecedesRetentionRemovalFromAllRecords"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::the_public_record_shows_facts_not_bookkeeping",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.get identifies the target and terminal.label returns the same address and applied label.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1GetAndLabelReturnPublicFactsWithoutPrivateBookkeeping"
+            }
+          ]
+        },
+        {
+          "assertion": "Neither decoded record exposes the private top-level keys news, seen, scope, holder, or printed through additionalProperties.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1GetAndLabelReturnPublicFactsWithoutPrivateBookkeeping"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::a_read_missing_history_says_so",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A small terminal.read tail is complete and contains the final line.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ReadMarksDroppedHistoryForLiveAndFinishedTerminals"
+            }
+          ]
+        },
+        {
+          "assertion": "An oversized live read excludes the original first line, retains the final line, and reports complete=false.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ReadMarksDroppedHistoryForLiveAndFinishedTerminals"
+            }
+          ]
+        },
+        {
+          "assertion": "An oversized read after kill still contains the final line and reports complete=false.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ReadMarksDroppedHistoryForLiveAndFinishedTerminals"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::runs_a_program_and_keeps_its_result_after_exit",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.get on the launched address returns a finished record with exit_code=3, reason=exited, and the original argv; terminal.read contains hello.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1FinishedProgramRetainsExitAndTextAndIsHiddenByDefault"
+            }
+          ]
+        },
+        {
+          "assertion": "Default terminal.list contains no terminal and hidden_finished=1; terminal.list(all=true) contains that address and exit code.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1FinishedProgramRetainsExitAndTextAndIsHiddenByDefault"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The first terminal's literal address is t1.",
+          "reason": "m1.rs:179 and S03 Terminal.address. Clients use the returned identifier; the allocator's starting number is a Core implementation detail."
+        },
+        {
+          "assertion": "Piped ls omits seen_ms and argv, and run --bg omits created_ms.",
+          "reason": "m1.rs:190–195, cli.rs:412–451, cli/output.rs:147–161. CLI compacts both outputs; S03 typed RPC list and run return Terminal fields including argv/created_ms."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::child_gets_core_env_terminal_identity_cwd_and_its_own_address",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed run with explicit cwd produces its own returned address in HC_TERMINAL_ID, that cwd in PWD, default TERM_PROGRAM=ghostty, and no FOO leaked from a later caller's launcher environment.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ChildGetsItsAddressCwdAndNormalizedTerminalIdentity"
+            }
+          ]
+        },
+        {
+          "assertion": "An explicit typed terminal.run environment of TERM_PROGRAM=herdr and version 0.9.3 is normalized to ghostty and pinned Ghostty version 1.3.2-dev; typed get returns identity ghostty 1.3.2-dev.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1ChildGetsItsAddressCwdAndNormalizedTerminalIdentity"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Implicit CLI cwd, literal t1/t2 and successful run --bg process exit status.",
+          "reason": "m1.rs:199–226 and S03 terminal.run. The SDK does not translate its process cwd to an RPC parameter, own Core's starting allocator counter, or expose CLI command exit status as the RPC result."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::spawn_failure_is_reported_and_leaves_nothing_running",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "An absent executable returns the typed RPC error kind spawn_failed; terminal.list(all=true) shows no record.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1SpawnFailureReturnsKindAndLeavesNoRecord"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI status is 1.",
+          "reason": "m1.rs:232–234. S05 defines JSON-RPC error metadata, not hc exit codes."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::names_are_unique_among_live_terminals",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A repeated live name returns name_taken, and slash, reserved address-shaped, and empty names return invalid_params.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1NamesAreValidatedAndCanBeReusedOnlyAfterExit"
+            }
+          ]
+        },
+        {
+          "assertion": "Name lookup first resolves the live original; after kill and name reuse it resolves the replacement at a distinct address; original address still has the same retained name.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1NamesAreValidatedAndCanBeReusedOnlyAfterExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI status is 6 for invalid names.",
+          "reason": "m1.rs:245–247. S05 defines the invalid_params RPC kind, not the CLI's process status."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::kill_hangs_up_then_escalates",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A normal Unix child is reported finished and killed with observed SIGHUP.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1KillReportsHangupAndEscalationSignals"
+            }
+          ]
+        },
+        {
+          "assertion": "A ready child ignoring HUP and TERM is reported finished with observed SIGKILL.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1KillReportsHangupAndEscalationSignals"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::remote_addresses_are_rejected_for_now",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Get on an unknown machine-qualified address yields machine_unknown; the actual Core name with a missing terminal yields not_found.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1UnknownMachineAndKnownLocalMachineHaveDifferentErrorKinds"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI status is 4 for unknown machine.",
+          "reason": "m1.rs:303–304. S05 defines the machine_unknown RPC kind, not the CLI's process status."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::finished_terminals_and_ids_survive_server_stop",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After typed server.stop and reconnect, terminal.read retains earlier finished output, and the formerly live record is finished with reason server_stop.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1StopPreservesFinishedOutputAndDoesNotReuseAddresses"
+            }
+          ]
+        },
+        {
+          "assertion": "A newly started terminal has an address distinct from both pre-stop addresses.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1StopPreservesFinishedOutputAndDoesNotReuseAddresses"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Previous child PID is not alive and the next terminal is literally t3.",
+          "reason": "m1.rs:427–435 and S03 Terminal.address/server.stop. PID liveness is Core OS cleanup; exact counter values are allocator internals, not SDK address stability."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::a_failed_registry_write_does_not_hide_command_results",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Blocking registry replacement causes terminal.label to return unavailable while terminal.get still returns the applied label.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RegistryWriteFailureDoesNotHideObservedCommandResults"
+            }
+          ]
+        },
+        {
+          "assertion": "During the failed writes, typed send and keys deliver two lines observed by terminal.read; wait reports timeout and interrupt reports unknown.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RegistryWriteFailureDoesNotHideObservedCommandResults"
+            }
+          ]
+        },
+        {
+          "assertion": "After unblocking the registry, both label and get return the restored label.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RegistryWriteFailureDoesNotHideObservedCommandResults"
+            }
+          ]
+        },
+        {
+          "assertion": "Blocking registry replacement again does not prevent typed server.stop from reporting stopped=true or the SDK transport from closing.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RegistryWriteFailureDoesNotHideObservedCommandResults"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The stopped child and Core PIDs are no longer alive at the OS.",
+          "reason": "m1.rs:467–468. The SDK does not own OS process-group sweep or daemon teardown implementation."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::title_changes_are_saved_shortly_after_not_right_away",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The final OSC title spin 9 is delivered by a typed title event for the address and returned by terminal.get.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1OscTitleIsPublicThroughEventsAndGet"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Private terminals.json title is initially empty and then becomes spin 9.",
+          "reason": "m1.rs:809–815 and runtime.rs:274–291. Writes are coalesced by Core; S05 title events and the S03 Terminal record do not specify the registry layout or save timing."
+        }
+      ]
     }
   ]
 }
