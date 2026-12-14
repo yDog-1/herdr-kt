@@ -167,14 +167,17 @@ jobs:
           test -e /dev/kvm || { echo 'KVM unavailable' >&2; exit 1; }
           sudo chmod a+rw /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
-          command -v sdkmanager || { echo 'Hosted Android sdkmanager unavailable' >&2; exit 1; }
+          sdk_tools="${ANDROID_HOME:?Hosted ANDROID_HOME unavailable}/cmdline-tools/latest/bin"
+          test -x "$sdk_tools/sdkmanager" || { echo "Hosted Android sdkmanager unavailable at $sdk_tools/sdkmanager" >&2; exit 1; }
           test -d "$ANDROID_HOME/licenses" || { echo 'Hosted Android SDK licenses unavailable' >&2; exit 1; }
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'system-images;android-36;default;x86_64' </dev/null || { echo 'SDK packages or accepted licenses unavailable' >&2; exit 1; }
+          "$sdk_tools/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            'platforms;android-36' 'build-tools;36.0.0' 'system-images;android-36;default;x86_64' </dev/null ||
+            { echo 'SDK packages or accepted licenses unavailable' >&2; exit 1; }
           test -x /usr/sbin/sshd || { echo 'OpenSSH server unavailable' >&2; exit 1; }
           {
             echo "$ANDROID_HOME/emulator"
             echo "$ANDROID_HOME/platform-tools"
-            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo "$sdk_tools"
             echo /usr/sbin
           } >> "$GITHUB_PATH"
       - run: ANDROID_RELEASE_SMOKE=true ./scripts/release/verify-maven.sh --no-daemon
