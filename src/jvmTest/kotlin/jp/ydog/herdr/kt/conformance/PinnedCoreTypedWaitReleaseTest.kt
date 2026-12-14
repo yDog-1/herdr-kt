@@ -69,7 +69,8 @@ class PinnedCoreTypedWaitReleaseTest {
     @Test
     fun quickFlickerIsNotMissed() =
         scenario {
-            val t = agent("r state=working; w a; r state=blocked:kind=permission; r state=working; echo AFTER-FLICKER; sleep 100")
+            val t =
+                agent("r state=working; w a; r state=blocked:kind=permission; r state=working; echo AFTER-FLICKER; sleep 100")
             state(t, "working")
             val pending = async { wait(t) }
             active(pending)
@@ -129,7 +130,12 @@ class PinnedCoreTypedWaitReleaseTest {
     private fun scenario(block: suspend Scenario.() -> Unit) {
         PinnedCoreFixture
             .start(
-                mapOf("HC_SETTLE_MS" to "0", "HC_QUIET_MS" to "0", "HC_STARTED_MS" to "1500", "HC_FOREGROUND_MS" to "60000"),
+                mapOf(
+                    "HC_SETTLE_MS" to "0",
+                    "HC_QUIET_MS" to "0",
+                    "HC_STARTED_MS" to "1500",
+                    "HC_FOREGROUND_MS" to "60000",
+                ),
             ).use { core ->
                 runBlocking {
                     withTimeout(30_000) {
@@ -167,7 +173,8 @@ class PinnedCoreTypedWaitReleaseTest {
             expected: String,
         ) {
             await {
-                (TerminalGetRpc.get(session, terminal = terminal).status as? OptionalNullable.Value)?.value?.state == expected
+                (TerminalGetRpc.get(session, terminal = terminal).status as? OptionalNullable.Value)
+                    ?.value?.state == expected
             }
         }
 
