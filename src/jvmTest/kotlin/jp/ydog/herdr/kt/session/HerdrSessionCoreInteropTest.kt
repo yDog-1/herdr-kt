@@ -34,6 +34,7 @@ import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import jp.ydog.herdr.kt.transport.writeFully
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -52,7 +53,7 @@ import java.nio.file.Path
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class HerdrSessionCoreInteropTest {
@@ -422,22 +423,34 @@ class HerdrSessionCoreInteropTest {
                 val droppingTransport = DropRpcResponseTransport(LocalProcessTransport.start(core), "file.write")
                 val session = HerdrSession.connect(droppingTransport)
                 try {
-                    val failure =
-                        assertFailsWith<RpcOutcomeUnknownException> {
-                            session.call(
-                                "file.write",
-                                buildJsonObject {
-                                    put("path", path.toString())
-                                    put("data", Base64.getEncoder().encodeToString(content.encodeToByteArray()))
-                                },
-                                timeoutMillis = 250,
-                            )
+                    val deadline = ManualRpcDeadline()
+                    val write =
+                        async(deadline, start = CoroutineStart.UNDISPATCHED) {
+                            runCatching {
+                                session.call(
+                                    "file.write",
+                                    buildJsonObject {
+                                        put("path", path.toString())
+                                        put("data", Base64.getEncoder().encodeToString(content.encodeToByteArray()))
+                                    },
+                                )
+                            }
                         }
-                    assertEquals("file.write", failure.method)
-                    withTimeout(5_000) { droppingTransport.awaitDroppedResponse() }
-                    assertEquals(content, Files.readString(path))
-                    session.call("server.status")
-                    assertEquals(listOf("hello", "file.write", "server.status"), droppingTransport.sentMethods)
+                    withTimeout(5_000) {
+                        droppingTransport.awaitDroppedResponse()
+                        val statusBeforeExpiry = ServerStatusRpc.status(session)
+                        assertTrue(statusBeforeExpiry.pid > 0u)
+                        assertEquals(content, Files.readString(path))
+
+                        deadline.expire()
+                        val failure = assertIs<RpcOutcomeUnknownException>(write.await().exceptionOrNull())
+                        assertEquals("file.write", failure.method)
+                        assertEquals(statusBeforeExpiry.pid, ServerStatusRpc.status(session).pid)
+                    }
+                    assertEquals(
+                        listOf("hello", "file.write", "server.status", "server.status"),
+                        droppingTransport.sentMethods,
+                    )
                 } finally {
                     session.close()
                 }
