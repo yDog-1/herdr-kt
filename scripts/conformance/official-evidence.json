@@ -3065,6 +3065,116 @@
           "reason": "crates/herdr-core/tests/m5.rs:56-68 invokes hc; the SDK uses typed RPC inputs and decoded results."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/machines.rs::long_host_labels_get_short_names_and_numbered_collisions",
+      "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed machine.add allocates the expected shortened numbered names for three long hosts, preserves each target and session, lists all three and rejects an explicit duplicate name with name_taken.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialMachinesProofTest",
+              "test": "longNamesAreAllocatedAndExplicitCollisionsRejected"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI argument parsing and output presentation.",
+          "reason": "The SDK exercises typed machine RPCs rather than the hc CLI; crates/herdr-core/tests/machines.rs."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/machines.rs::a_windows_shell_with_sh_on_path_retries_the_native_line",
+      "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed machine.add reaches the peer and returns its Core ID when the simulated sh probe yields no usable result and the native line succeeds.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialMachinesProofTest",
+              "test": "probeFallbackAndErrorsReachTypedRpc"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Shell-probe call counts and generated shell commands.",
+          "reason": "Shell-probe rows map the typed RPC results only, with probe call counts and generated shell commands recorded as Core-internal; crates/herdr-core/tests/machines.rs:94-111,210-232."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/machines.rs::a_windows_probe_keeps_a_native_protocol_mismatch",
+      "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed machine.add returns incompatible when the simulated native peer replies with unsupported_generation.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialMachinesProofTest",
+              "test": "probeFallbackAndErrorsReachTypedRpc"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Shell-probe call counts and generated shell commands.",
+          "reason": "Shell-probe rows map the typed RPC results only, with probe call counts and generated shell commands recorded as Core-internal; crates/herdr-core/tests/machines.rs:94-111,210-232."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/machines.rs::a_windows_probe_keeps_native_core_errors",
+      "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed machine.add preserves the unavailable error kind and native startup failed message from the simulated native peer.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialMachinesProofTest",
+              "test": "probeFallbackAndErrorsReachTypedRpc"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Shell-probe call counts and generated shell commands.",
+          "reason": "Shell-probe rows map the typed RPC results only, with probe call counts and generated shell commands recorded as Core-internal; crates/herdr-core/tests/machines.rs:94-111,210-232."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/machines.rs::a_login_banner_does_not_get_in_the_way",
+      "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed machine.add succeeds through a simulated login banner and returns the peer Core ID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialMachinesProofTest",
+              "test": "peerVersionBannerAndFailedAddAreVisible"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI argument parsing and output presentation.",
+          "reason": "The SDK exercises typed machine RPCs rather than the hc CLI; crates/herdr-core/tests/machines.rs."
+        }
+      ]
     }
   ]
 }
