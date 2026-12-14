@@ -80,6 +80,17 @@ class WorkflowControlsTest(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, allowed, result.stderr.decode())
                     self.assertEqual(output.read_text(), f'sha={head}\n' if allowed else '')
 
+    def test_payload_contract_checks_are_mandatory_in_build(self):
+        build = self.jobs['build']
+        self.assertNotIn('continue-on-error', build)
+        step, = (step for step in build['steps'] if step.get('name') == 'Validate RPC payload contracts')
+        self.assertEqual(set(step), {'name', 'run'})
+        self.assertEqual(step['run'].splitlines(), [
+            '.venv/bin/pip install --disable-pip-version-check jsonschema==4.26.0',
+            '.venv/bin/python scripts/validate_rpc_payload_contracts.py',
+            '.venv/bin/python -m unittest scripts.test_validate_rpc_payload_contracts',
+        ])
+
     def test_android_sdk_preflight_uses_hosted_sdk_not_path(self):
         step, = (step for step in self.jobs['android']['steps'] if step.get('name') == 'Require KVM and Android SDK 36')
         bash = shutil.which('bash')

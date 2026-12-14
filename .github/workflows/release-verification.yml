@@ -67,6 +67,11 @@ jobs:
           python3 scripts/build-03/test_jvm_core_gate.py
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
           python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
+      - name: Validate RPC payload contracts
+        run: |
+          .venv/bin/pip install --disable-pip-version-check jsonschema==4.26.0
+          .venv/bin/python scripts/validate_rpc_payload_contracts.py
+          .venv/bin/python -m unittest scripts.test_validate_rpc_payload_contracts
   jvm_core:
     needs: candidate
     runs-on: ubuntu-22.04
