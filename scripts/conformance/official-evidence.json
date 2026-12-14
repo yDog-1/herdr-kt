@@ -73,7 +73,7 @@
     {
       "test_id": "Core:crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap",
       "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
-      "scope": "partial",
+      "scope": "full",
       "assertions": [
         {
           "assertion": "Offset 2 and limit 2 return lines 2 and 3 with first, last and total metadata.",
@@ -85,13 +85,17 @@
           ]
         },
         {
-          "assertion": "The fixed RPC byte cap cuts at a whole line for multibyte text; an oversized escaped-control line is invalid_params. The upstream mixed short-line/control-character cutoff is not covered.",
+          "assertion": "The fixed RPC byte cap cuts at a whole line for multibyte text; an oversized escaped-control line is invalid_params.",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
               "test": "readsLinesAndRejectsInvalidRanges"
             }
           ]
+        },
+        {
+          "assertion": "The actual RPC cap cuts before an escaped-control line after a short line, and offset 2 returns the whole control line.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest", "test": "escapedControlLineAfterShortLineIsCutAtTheRealCap"}]
         },
         {
           "assertion": "An empty file returns empty text, first 1, last 0 and total 0; offsets 0 and past end return invalid_params.",
@@ -103,7 +107,10 @@
           ]
         }
       ],
-      "exclusions": []
+      "exclusions": [
+        {"assertion": "Private lines helper with a 15-byte cap", "reason": "The public RPC has a fixed cap, not an injectable limit; the SDK test checks whole-line truncation at that cap."},
+        {"assertion": "Private lines helper with a 9-byte cap", "reason": "The public RPC has a fixed cap, not an injectable limit; SDK tests check escaped-control truncation and oversized-line refusal at that cap."}
+      ]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/exec.rs::exec_feeds_what_is_piped_with_stdin_flag_and_nothing_without",

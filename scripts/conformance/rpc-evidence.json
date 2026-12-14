@@ -13,6 +13,9 @@
     "scope": "partial",
     "assertion": "Typed read returns selected and empty lines, respects the byte cap and reports invalid ranges as invalid_params."
   },
+  {"method":"file.read","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest","test":"escapedControlLineAfterShortLineIsCutAtTheRealCap","scope":"partial","assertion":"Typed read cuts escaped control text at the real cap and can read the following whole line by offset."},
+  {"method":"file.read","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest","test":"nullableAndRangeParametersUseCoreDefaults","scope":"partial","assertion":"Typed read handles null defaults, relative cwd and a zero line limit."},
+  {"method":"file.read","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest","test":"typedErrorsPreserveMissingInvalidTextAndNonFileKinds","scope":"partial","assertion":"Typed read preserves missing, non-text and non-file error kinds."},
   {
     "method": "hello",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
