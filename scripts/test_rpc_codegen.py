@@ -819,6 +819,20 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertIn("    public val display: Optional<Display> = Optional.Omitted,", source)
         self.assertNotIn('= Display(', source)
 
+    def test_pinned_wait_result_preserves_recursive_children(self):
+        module = load_generator_module()
+        document = json.loads((ROOT / "codegen/rpc-contracts.json").read_text(encoding="utf-8"))
+
+        source = module.generate_kotlin_bindings(document)
+
+        self.assertEqual(source.count("public data class WaitResult("), 1)
+        self.assertIn("    public val children: List<WaitResult>,", source)
+        self.assertIn(
+            'children = value.requiredValue("children").requiredArray("children").map { decodeWaitResult(it) },',
+            source,
+        )
+        self.assertIn('return decodeWaitResult(session.call("terminal.wait", params))', source)
+
     def test_renders_enums_that_keep_unknown_values(self):
         module = load_generator_module()
         document = descriptor_document(
