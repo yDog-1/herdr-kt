@@ -154,19 +154,57 @@
     {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::first_paint_then_live_bytes_and_typing",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
-      "scope": "partial",
-      "assertions": [
-        {
-          "assertion": "An SDK attach receives first paint. Typing and the resulting live bytes are not exercised by this test.",
-          "tests": [
-            {
-              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
-              "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore"
-            }
-          ]
-        }
-      ],
-      "exclusions": []
+      "scope": "full",
+      "assertions": [{"assertion":"The attached stream delivers initial paint, accepts typing and delivers live output.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"firstPaintThenTypingAndLiveOutput"}]}],
+      "exclusions": [{"assertion":"Viewer renders screen text.","reason":"m2.rs:25–34 and tests/common/framed.rs Viewer use Ghostty rendering; the SDK exposes bytes, not a VT renderer."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::a_late_viewer_gets_the_win32_input_request_the_program_made_at_start","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"Late attach bytes contain the enabled mode before and after restart and the disabled mode after offline output.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"lateViewerSeesModeAcrossRestartAndOfflineDisable"}]}],"exclusions":[{"assertion":"Viewer renders the asked and released text.","reason":"m2.rs:37–68 uses Viewer.shows; rendered VT screen text belongs to the renderer, not the SDK byte stream."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::queries_are_answered_once_by_the_core_with_the_viewers_colors","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"The program receives one DA1 and color response, viewer bytes omit queries, and headless default color is returned.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"queryRepliesReachProgramWhileQueriesStayOffViewerStream"}]}],"exclusions":[{"assertion":"Viewer renders response text.","reason":"m2.rs:71–96 uses Viewer.text; the SDK exposes raw bytes rather than a VT renderer."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::display_changes_notify_an_idle_subscribed_program","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"Display changes notify the idle program and preserve foreground facts across leadership changes and subsequent queries.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"displayFactsNotifyIdleProgramAndRetainForegroundAcrossLeadership"}]}],"exclusions":[]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::in_band_resize_reports_belong_to_the_viewer_not_the_core","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"A resize changes the grid without injecting an in-band report into program input; the deliberate input byte is retained.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"resizeDoesNotInjectInputIntoProgram"}]}],"exclusions":[{"assertion":"Viewer renders the input probe output.","reason":"m2.rs:142–158 uses Viewer.text; rendering is outside the SDK byte-stream contract."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::size_follows_the_last_active_typing_viewer","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"Viewer focus, resize and observer attachment govern grid leadership and returning headless size; a size change delivers WINCH to the program.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"focusResizeAndObserverPreserveLeadership"},{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"sizeChangeDeliversWinchToTheProgram"}]}],"exclusions":[{"assertion":"Viewer renders the WINCH output.","reason":"m2.rs:162–185 uses Viewer.shows; the SDK provides the raw output bytes."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::an_observer_keeps_the_size_a_terminal_started_with","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"Observer attach and detach leave the explicit initial grid unchanged.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"observerAttachAndDetachKeepInitialSize"}]}],"exclusions":[]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::observers_receive_the_terminal_grid_and_a_repaint_when_it_changes","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"The observer receives each initial and changed grid before repaint DATA, including headless restoration.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"observerReceivesResizeBeforeEachRepaint"}]}],"exclusions":[{"assertion":"Ghostty renders the retained text from each paint.","reason":"m2.rs:197–239 renders DATA with ghostty_vt; the SDK supplies ordered frame bytes and does not render VT."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::legacy_observers_do_not_receive_unsolicited_resize_paints","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"A legacy observer gets no unsolicited resize paint and continues receiving live output.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"legacyObserverGetsLiveDataButNoUnsolicitedResizePaint"}]}],"exclusions":[]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::display_facts_do_not_take_size_leadership_from_an_active_viewer","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"Display facts from the inactive viewer leave the active viewer's grid unchanged.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"displayFactsDoNotTakeSizeLeadership"}]}],"exclusions":[]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::viewers_learn_when_the_program_ends","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"full",
+      "assertions":[{"assertion":"The viewer receives exit code 7; framed reattach reports finished and plain attach reports needs_framed.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"finishedViewerReceivesExitAndCannotReattach"},{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"plainAttachToFinishedTerminalNeedsFramed"}]}],"exclusions":[]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::a_stalled_viewer_blocks_nobody_and_catches_up_with_a_repaint","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"partial",
+      "assertions":[{"assertion":"Another viewer receives completion, the stalled channel respects its initial window, RPC answers within 1.5 seconds, and consumption replenishes credit for bounded catch-up. The upstream one-second deadline and explicit 64 MiB CREDIT are not exercised.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"stalledViewerKeepsRpcResponsiveAndCatchesUpWithinCreditBound"}]}],"exclusions":[{"assertion":"Viewer renders the completion text.","reason":"m2.rs:277–301 uses Viewer.shows; VT rendering is not an SDK function."}]
+    },
+    {
+      "test_id":"Core:crates/herdr-core/tests/m2.rs::hc_attach_relays_both_ways_and_detaches_on_ctrl_backslash","file_sha256":"8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4","scope":"partial",
+      "assertions":[{"assertion":"An SDK viewer exchanges input and output at its grid, closes, leaves the program live and restores headless size; the nested CLI relay is not exercised.","tests":[{"class":"jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM2ProofTest","test":"sdkViewerRelaysInputAndOutputAtItsSize"}]}],"exclusions":[{"assertion":"Nested hc attach recognizes ctrl-backslash and exits zero with a detached message.","reason":"m2.rs:532–551 tests CLI key handling and process output, not the SDK channel API."}]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::labels_are_stored_filtered_and_removed",
