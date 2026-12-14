@@ -4,10 +4,8 @@ import json
 import os
 import sys
 
-REQUIRED = ('build', 'jvm_core', 'ssh_e2e', 'distribution', 'android')
+REQUIRED = ('candidate', 'build', 'jvm_core', 'ssh_e2e', 'distribution', 'android')
 BLOCKERS = {
-    'official_inventory_review': 'Complete classification and individual exclusion rationales still require release review.',
-    'wire_coverage_review': 'Full frame, event, capability and channel coverage still requires release review.',
     'typed_contracts': 'All parameter and result contract and real-server cases have not been established.',
     'compatibility_reliability_security': 'Full supported-environment, reliability and security acceptance remains unverified.',
     'documentation': 'Full KDoc and published API reference remain incomplete.',

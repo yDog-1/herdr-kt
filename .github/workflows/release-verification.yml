@@ -2,12 +2,35 @@ name: Release verification
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full candidate commit SHA, equal to the dispatched ref SHA
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  candidate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          python3 scripts/release/verify_candidate.py
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
   build:
+    needs: candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     outputs:
@@ -36,7 +59,9 @@ jobs:
           python3 scripts/build-03/test_ssh_gate.py
           python3 scripts/build-03/test_jvm_core_gate.py
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
+          python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
   jvm_core:
+    needs: candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     outputs:
@@ -56,10 +81,23 @@ jobs:
           rm -rf build/test-results/jvmCoreTest
           python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
           python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
-      - name: Official and wire inventory reports
+      - name: RPC, official and wire inventory reports
         if: always()
-        run: bash scripts/release/conformance-reports.sh
+        run: |
+          set +e
+          python3 scripts/release/conformance_reports.py > conformance-summary.json
+          result=$?
+          { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
+      - name: Upload conformance evidence
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: conformance-evidence
+          path: build/release-conformance/*.json
+          if-no-files-found: error
   ssh_e2e:
+    needs: candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     outputs:
@@ -81,6 +119,7 @@ jobs:
           echo /usr/sbin >> "$GITHUB_PATH"
       - run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
   distribution:
+    needs: candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     outputs:
@@ -100,6 +139,7 @@ jobs:
       - run: ./gradlew dokkaGeneratePublicationHtml --no-daemon --rerun-tasks
       - run: ./scripts/release/verify-maven.sh --no-daemon --rerun-tasks
   android:
+    needs: candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     outputs:
@@ -134,7 +174,7 @@ jobs:
       - run: bash scripts/android-device-e2e.sh
   report:
     if: always()
-    needs: [build, jvm_core, ssh_e2e, distribution, android]
+    needs: [candidate, build, jvm_core, ssh_e2e, distribution, android]
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
@@ -157,3 +197,10 @@ jobs:
           fi
           { echo '```json'; cat release-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$result"
+      - name: Upload release evidence
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: release-evidence
+          path: release-report.json
+          if-no-files-found: error

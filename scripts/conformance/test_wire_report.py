@@ -52,6 +52,10 @@ class WireReportTest(unittest.TestCase):
         case = '<testcase classname="C" name="works"/>'
         self.assertEqual(2, self.run_report(manifest, self.xml(case + case, tests=2))[0])
 
+    def test_rejects_whitespace_test_identity(self):
+        code, _ = self.run_report(self.manifest(), self.xml('<testcase classname=" " name="works"/>'))
+        self.assertEqual(2, code)
+
     def test_incomplete_inventory_and_unknown_category(self):
         manifest = self.manifest()
         manifest['inventory_complete'] = False

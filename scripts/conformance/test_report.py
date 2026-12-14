@@ -60,6 +60,7 @@ class ReportTest(unittest.TestCase):
                 result = self.run_report(['hello'], [entry], xml)
                 self.assertEqual(2, result.returncode, result.stderr + result.stdout)
                 self.assertIn('report error:', result.stderr)
+                self.assertIn('error', json.loads(result.stdout))
 
     def test_rejects_malformed_and_duplicates(self):
         entry = {'method': 'hello', 'class': 'Example', 'test': 'works', 'scope': 'full', 'assertion': 'typed result'}

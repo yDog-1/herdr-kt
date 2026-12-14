@@ -6,43 +6,10 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from junit import junit_results
+
 ROOT = Path(__file__).resolve().parents[2]
 CATEGORIES = {'frames', 'events', 'capabilities', 'streams'}
-
-
-def results_at(path):
-    files = sorted(path.glob('*.xml'))
-    if not files:
-        raise ValueError('no JUnit XML files')
-    results = {}
-    for file in files:
-        suite = ET.parse(file).getroot()
-        if suite.tag != 'testsuite':
-            raise ValueError('invalid testsuite root')
-        counts = dict.fromkeys(('tests', 'failures', 'errors', 'skipped'), 0)
-        for case in suite:
-            if case.tag == 'properties' and all(item.tag == 'property' and not list(item) for item in case):
-                continue
-            if case.tag in ('system-out', 'system-err') and not list(case):
-                continue
-            if case.tag != 'testcase':
-                raise ValueError('invalid testsuite child')
-            key = (case.get('classname'), case.get('name'))
-            if not all(key) or key in results or 'status' in case.attrib:
-                raise ValueError('invalid or duplicate testcase: ' + repr(key))
-            outcomes = [item.tag for item in case]
-            if len(outcomes) > 1 or any(x not in ('failure', 'error', 'skipped') for x in outcomes) or any(list(x) for x in case):
-                raise ValueError('invalid testcase outcome: ' + repr(key))
-            outcome = outcomes[0] if outcomes else 'passed'
-            counts['tests'] += 1
-            if outcome != 'passed':
-                counts[{'failure': 'failures', 'error': 'errors', 'skipped': 'skipped'}[outcome]] += 1
-            results[key] = 'failed' if outcome in ('failure', 'error') else outcome
-        for name, count in counts.items():
-            value = suite.get(name, '')
-            if not value.isascii() or not value.isdecimal() or int(value) != count:
-                raise ValueError('invalid testsuite count: ' + name)
-    return results
 
 
 def report(manifest, results):
@@ -85,7 +52,7 @@ def main():
     parser.add_argument('--results', type=Path, required=True)
     args = parser.parse_args()
     try:
-        output = report(json.loads(args.manifest.read_text()), results_at(args.results))
+        output = report(json.loads(args.manifest.read_text()), junit_results(args.results))
         print(json.dumps(output, indent=2))
         return int(bool(output['blockers']) or any(row['status'] != 'passed' for row in output['obligations'].values()))
     except (OSError, ValueError, KeyError, TypeError, ET.ParseError) as error:

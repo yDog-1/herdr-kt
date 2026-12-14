@@ -28,23 +28,5 @@ class ReleaseReportTest(unittest.TestCase):
         self.assertEqual(report['blockers']['official'], 'not implemented')
 
 
-class ConformanceReportsTest(unittest.TestCase):
-    def test_both_reports_run_after_failure_and_missing_tools_fail(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            tools = root / 'scripts/conformance'
-            tools.mkdir(parents=True)
-            (tools / 'official_report.py').write_text('import sys\nprint("{\\"status\\":\\"incomplete\\"}")\nsys.exit(1)\n')
-            (tools / 'wire_report.py').write_text('print("{\\"status\\":\\"passed\\"}")\n')
-            run = subprocess.run(['bash', str(SCRIPT)], cwd=root, text=True, capture_output=True)
-            self.assertEqual(run.returncode, 1)
-            self.assertIn('wire report (exit 0)', run.stdout)
-            (tools / 'official_report.py').unlink()
-            run = subprocess.run(['bash', str(SCRIPT)], cwd=root, text=True, capture_output=True)
-            self.assertEqual(run.returncode, 1)
-            self.assertIn('official report tool missing', run.stdout)
-            self.assertIn('wire report (exit 0)', run.stdout)
-
-
 if __name__ == '__main__':
     unittest.main()

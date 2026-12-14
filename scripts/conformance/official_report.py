@@ -9,6 +9,8 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+from junit import junit_results
+
 ROOT = Path(__file__).resolve().parents[2]
 INVENTORY_SHA256 = "0473c26cb5b04a0ad120f7734b9b69160161b5d49a93ff99639dcdc67077ebe3"
 FIELDS = ("source", "test_id", "file", "function", "file_sha256", "class", "exclusion_or_action_reason", "cfg", "ignored", "upstream_result", "kotlin_test_id")
@@ -82,38 +84,6 @@ def evidence_rows(path, rows):
         entries[key] = entry
     return entries
 
-
-def junit_results(path):
-    files = sorted(path.glob("*.xml"))
-    if not path.is_dir() or not files:
-        raise ValueError("no JUnit XML files")
-    results = {}
-    for file in files:
-        suite = ET.parse(file).getroot()
-        if suite.tag != "testsuite":
-            raise ValueError("invalid testsuite: " + str(file))
-        counts = Counter(tests=0, failures=0, errors=0, skipped=0)
-        for case in suite:
-            if case.tag == "properties" and all(c.tag == "property" and not list(c) for c in case):
-                continue
-            if case.tag in ("system-out", "system-err") and not list(case):
-                continue
-            if case.tag != "testcase":
-                raise ValueError("invalid testsuite child: " + case.tag)
-            key = (case.get("classname"), case.get("name"))
-            outcomes = [child.tag for child in case]
-            if not all(text(k) for k in key) or key in results or "status" in case.attrib or len(outcomes) > 1 or any(x not in ("failure", "error", "skipped") for x in outcomes) or any(list(x) for x in case):
-                raise ValueError("invalid or ambiguous testcase: " + repr(key))
-            outcome = outcomes[0] if outcomes else "passed"
-            counts["tests"] += 1
-            if outcome != "passed":
-                counts[{"failure": "failures", "error": "errors", "skipped": "skipped"}[outcome]] += 1
-            results[key] = "failed" if outcome in ("failure", "error") else outcome
-        for name in ("tests", "failures", "errors", "skipped"):
-            value = suite.get(name, "")
-            if not value.isascii() or not value.isdecimal() or int(value) != counts[name]:
-                raise ValueError("invalid testsuite count: " + str(file) + " " + name)
-    return results
 
 
 def report(inventory, mapping, results, digest=INVENTORY_SHA256):
