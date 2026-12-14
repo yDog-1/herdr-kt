@@ -51,7 +51,8 @@ class PinnedCoreChunkedUploadSdkInteropTest {
         PinnedCoreFixture.start().use { core ->
             runBlocking {
                 withTimeout(15_000) {
-                    val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+                    val session =
+                        HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
                     try {
                         val terminal = TerminalRunRpc.run(session, argv = Optional.Value(listOf("sleep", "60"))).address
                         val stage =
