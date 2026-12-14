@@ -1,3 +1,5 @@
+schema/hc.openrpc.json -text
+codegen/rpc-contracts.json text eol=lf
 /gradlew text eol=lf
 /gradlew.bat text eol=crlf
 /gradle/wrapper/gradle-wrapper.jar binary

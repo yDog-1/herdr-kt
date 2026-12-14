@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install the pinned Python test dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+      - name: Verify the committed schema against upstream.lock
+        run: |
+          expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
+          actual=$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)
+          echo "schema sha256 $actual"
+          test "$actual" = "$expected"
+      - name: Gradle check
+        run: ./gradlew check -PrpcPython=.venv/bin/python
+      - name: Inventory generator tests
+        run: .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
+      - name: Isolated Core lifecycle tests
+        run: python3 scripts/build-03/test_lifecycle.py

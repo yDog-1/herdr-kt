@@ -23,6 +23,7 @@
             packages = with pkgs; [
               git
               jdk17
+              (python3.withPackages (pythonPackages: [ pythonPackages.pyyaml ]))
               nixfmt
               openssh
               pre-commit

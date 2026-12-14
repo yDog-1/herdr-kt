@@ -1,0 +1,36 @@
+herdr-kt
+Copyright 2026 yDog
+
+herdr-kt is an unofficial Kotlin client SDK for Herdr-core. It is licensed under
+the Apache License, Version 2.0; the license text is in LICENSE.
+
+This product redistributes material from the upstream revisions pinned in
+upstream.lock. The respective upstream copyright holders retain their rights.
+
+1. herdr-core v0.1.23, commit d21484342a1431b018f41e753b328ad049983649
+   - Redistributed verbatim: schema/hc.openrpc.json,
+     SHA-256 bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8.
+   - Licensed under the Apache License, Version 2.0. The pinned tree contains a
+     root LICENSE
+     (SHA-256 c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4)
+     and no root NOTICE, COPYING, or COPYRIGHT file. The upstream license text
+     carries the standard appendix placeholder and no filled-in project
+     copyright line.
+
+2. herdr-app v0.1.21, commit 4e6c8b3b3a146925aeae9069d4c06d328c2c44a1
+   - Consulted as the client reference for protocol generation, message shapes,
+     and client behavior: src/hc.rs. No App source is redistributed.
+   - Licensed under the Apache License, Version 2.0. Its root LICENSE is
+     byte-identical to the Core license above (same SHA-256); the tree has no
+     root NOTICE.
+   - The App tree also carries three MIT vendor licenses that are not
+     redistributed here:
+     vendor/quickjs-jit-runtime/LICENSE
+       SHA-256 976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70
+     vendor/xim-ctext/LICENSE and vendor/zed-xim/LICENSE
+       SHA-256 efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e
+     If any of that vendor code is ever copied or redistributed, its own MIT
+     license and attribution must travel with it.
+
+Neither pinned revision carried NOTICE material. A future pinned revision that
+adds some must be reproduced here.
