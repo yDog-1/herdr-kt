@@ -160,8 +160,8 @@
       "description": "Pinned Core confirms observer opt-in and the SDK delivers RESIZE before the corresponding repaint.",
       "evidence": [
         {
-          "class": "jp.ydog.herdr.kt.session.TerminalCoreInteropTest",
-          "test": "resizesTheGridAndTellsAnOptedInObserverFirst[jvm]",
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireWitnessPromotionTest",
+          "test": "resizesTheGridAndTellsAnOptedInObserverFirst",
           "scope": "full",
           "assertion": "Checks initial and changed dimensions before DATA, and active viewer confirmation false."
         }
@@ -173,8 +173,8 @@
       "description": "The SDK exposes a created event with its address and live state after the subscription snapshot.",
       "evidence": [
         {
-          "class": "jp.ydog.herdr.kt.session.EventsCoreInteropTest",
-          "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder[jvm]",
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireWitnessPromotionTest",
+          "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder",
           "scope": "full",
           "assertion": "Checks the snapshot predates the created address and the created record fields."
         }
@@ -186,8 +186,8 @@
       "description": "The SDK exposes a changed labels value for the affected terminal.",
       "evidence": [
         {
-          "class": "jp.ydog.herdr.kt.session.EventsCoreInteropTest",
-          "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder[jvm]",
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireWitnessPromotionTest",
+          "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder",
           "scope": "full",
           "assertion": "Checks the terminal address and changed label value."
         }
@@ -199,8 +199,8 @@
       "description": "The SDK exposes a removed event for the removed terminal.",
       "evidence": [
         {
-          "class": "jp.ydog.herdr.kt.session.EventsCoreInteropTest",
-          "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder[jvm]",
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireWitnessPromotionTest",
+          "test": "snapshotThenCreatedLabelsFinishedAndRemovedInOrder",
           "scope": "full",
           "assertion": "Waits for a RemovedEvent with the affected address."
         }
