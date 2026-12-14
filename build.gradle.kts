@@ -6,15 +6,26 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    `maven-publish`
 }
 
 val androidEnabled = providers.gradleProperty("android").map(String::toBoolean).getOrElse(false)
 if (androidEnabled) apply(plugin = "com.android.kotlin.multiplatform.library")
 
-// Recorded by BUILD-01: the coordinates the project owner chose. Nothing is
-// published yet and no repository is configured; RELEASE-02 owns publication.
 group = "jp.ydog.herdr-kt"
 version = "0.1.0-SNAPSHOT"
+
+providers.gradleProperty("releaseBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
+publishing {
+    providers.gradleProperty("releaseRepository").orNull?.let { repositoryPath ->
+        repositories {
+            maven {
+                name = "releaseTest"
+                url = uri(file(repositoryPath))
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
