@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Reconcile reviewed RPC assertions with JUnit results."""
 import argparse
 import hashlib
 import json
@@ -41,16 +40,34 @@ def report(schema_path, digest, mapping_path, results_path):
     results = {}
     for path in files:
         root = ET.parse(path).getroot()
-        if root.tag not in ('testsuite', 'testsuites'):
-            raise ValueError('invalid JUnit root: ' + str(path))
-        for case in root.iter('testcase'):
-            key = (case.attrib['classname'], case.attrib['name'])
+        if root.tag != 'testsuite':
+            raise ValueError('invalid Gradle testsuite root: ' + str(path))
+        counts = {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}
+        for child in root:
+            if child.tag != 'testcase':
+                if child.tag == 'properties' and all(item.tag == 'property' and not list(item) for item in child):
+                    continue
+                if child.tag in ('system-out', 'system-err') and not list(child):
+                    continue
+                raise ValueError('invalid Gradle testsuite child in ' + str(path) + ': ' + child.tag)
+            case = child
+            key = (case.attrib.get('classname'), case.attrib.get('name'))
             if not all(key) or key in results:
                 raise ValueError('invalid or duplicate JUnit identity: ' + repr(key))
-            outcomes = [child.tag for child in case if child.tag in ('failure', 'error', 'skipped')]
-            if len(outcomes) > 1:
-                raise ValueError('multiple JUnit outcomes: ' + repr(key))
-            results[key] = 'failed' if outcomes and outcomes[0] in ('failure', 'error') else outcomes[0] if outcomes else 'passed'
+            if 'status' in case.attrib:
+                raise ValueError('unexpected testcase status: ' + repr(key))
+            outcomes = [item.tag for item in case]
+            if len(outcomes) > 1 or any(tag not in ('failure', 'error', 'skipped') for tag in outcomes) or any(list(item) for item in case):
+                raise ValueError('invalid testcase outcome: ' + repr(key))
+            outcome = outcomes[0] if outcomes else 'passed'
+            counts['tests'] += 1
+            if outcome != 'passed':
+                counts[{'failure': 'failures', 'error': 'errors', 'skipped': 'skipped'}[outcome]] += 1
+            results[key] = 'failed' if outcome in ('failure', 'error') else outcome
+        for name, actual in counts.items():
+            declared = root.get(name, '')
+            if not declared.isascii() or not declared.isdecimal() or int(declared) != actual:
+                raise ValueError(f'invalid testsuite {name} count in {path}: {declared!r}, observed {actual}')
     output = {'core_commit': CORE, 'schema_sha256': digest, 'methods': {}, 'passed': [], 'partial': [], 'unmapped': []}
     for method in sorted(rows):
         evidence = [dict(entry, result=results.get((entry['class'], entry['test']), 'missing')) for entry in rows[method]]

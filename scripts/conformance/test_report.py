@@ -34,7 +34,7 @@ class ReportTest(unittest.TestCase):
                             ('<testsuite tests="1" skipped="1" failures="0" errors="0"><testcase classname="Example" name="works"><skipped/></testcase></testsuite>', 'skipped')]:
             with self.subTest(status=status):
                 result = self.run_report(['hello'], [entry], xml)
-                self.assertNotEqual(0, result.returncode)
+                self.assertEqual(1, result.returncode, result.stderr)
                 self.assertEqual(status, json.loads(result.stdout)['methods']['hello']['evidence'][0]['result'])
         entry['scope'] = 'partial'
         result = self.run_report(['hello', 'other'], [entry], passing)
@@ -51,6 +51,9 @@ class ReportTest(unittest.TestCase):
             'contradictory count': suite.replace('failures="0"', 'failures="1"').format(case.format('')),
             'nested failure': suite.format('<testcase classname="Example" name="works"><wrapper><failure/></wrapper></testcase>'),
             'nested testcase': suite.format('<bogus>' + case.format('') + '</bogus>'),
+            'missing count': suite.replace(' tests="1"', '').format(case.format('')),
+            'invalid count': suite.replace('tests="1"', 'tests="-1"').format(case.format('')),
+            'multiple outcomes': suite.format('<testcase classname="Example" name="works"><failure/><skipped/></testcase>'),
         }
         for label, xml in fixtures.items():
             with self.subTest(label=label):
