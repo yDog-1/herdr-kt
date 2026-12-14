@@ -208,7 +208,10 @@ class PinnedCoreAttachContractTest {
     fun stalledViewerStaysWithinItsCreditWindow() {
         PinnedCoreFixture.start().use { core ->
             val control = core.connect()
-            val flood = "head -c 8000000 /dev/zero | tr '\\\\0' x; echo; echo DONE; sleep 60"
+            // Start the flood after both attaches so DONE cannot arrive in an initial paint.
+            val flood =
+                "while [ ! -e '${core.scratch}/go' ]; do sleep 0.02; done; " +
+                    "head -c 8000000 /dev/zero | tr '\\\\0' x; echo; echo DONE; sleep 60"
             val address = run(control, 1, """{"argv":["sh","-c","$flood"]}""")
 
             val stalledConn = framedConnection(core)
@@ -221,6 +224,7 @@ class PinnedCoreAttachContractTest {
                 liveConn.callFramed(2, "terminal.attach", attachParams(address, 80, 24, ""","observe":true"""))
             val live = Stream(liveConn, liveAttach.objectValue("result")!!.intValue("channel")!!)
 
+            core.touch("go")
             live.awaitData("DONE", SLOW_MILLIS)
             val drainDeadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SLOW_MILLIS)
             var quiet = 0
