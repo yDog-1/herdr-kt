@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VALIDATOR = ROOT / 'scripts/validate_templates_contract.py'
+VALIDATOR = ROOT / 'scripts/validate_rpc_payload_contracts.py'
 FIXTURES = Path(os.environ.get('CONTRACT_FIXTURES', ROOT / 'src/jvmTest/resources/contracts'))
 
 

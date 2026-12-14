@@ -4,7 +4,7 @@
 Run from the repository root with Python 3.10 or newer:
   python -m venv /tmp/herdr-contract-venv
   /tmp/herdr-contract-venv/bin/pip install 'jsonschema==4.26.0'
-  /tmp/herdr-contract-venv/bin/python scripts/validate_templates_contract.py [fixture-directory]
+  /tmp/herdr-contract-venv/bin/python scripts/validate_rpc_payload_contracts.py [fixture-directory]
 The dependency is test-only and is not distributed in the SDK. The validation
 covers schema shapes, not server behavior or semantic constraints. Integer
 format bounds add the pinned Linux x86_64 wire widths to Draft 7 validation;
@@ -334,7 +334,7 @@ def validate_server_contract(document, method, fixture):
 
 def main():
     if len(sys.argv) > 2:
-        raise SystemExit('usage: validate_templates_contract.py [fixture-directory]')
+        raise SystemExit('usage: validate_rpc_payload_contracts.py [fixture-directory]')
     directory = Path(sys.argv[1]) if len(sys.argv) == 2 else CONTRACTS
     document = json.loads(SCHEMA.read_text())
     groups = [
