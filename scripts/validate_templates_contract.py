@@ -132,7 +132,7 @@ def validate_terminal_query(document, method, fixture):
 STORAGE_METHODS = ('doc.get', 'doc.set', 'file.read', 'file.write', 'file.edit')
 
 
-def invalid_storage_payloads(baseline, overrides):
+def invalid_object_payloads(baseline, overrides):
     if not isinstance(overrides, list) or not overrides:
         raise ValueError('expected a nonempty list of invalid cases')
     if any(isinstance(override, dict) and len(override) != 1 for override in overrides):
@@ -160,12 +160,58 @@ def validate_storage(document, method, fixture):
     baseline = valid['omitted']
     if baseline['params'].keys() != set(params.schema['required']):
         raise ValueError(f'{method}: omission baseline must use exactly the required params')
-    invalid_params = invalid_storage_payloads(baseline['params'], cases['invalidParams'])
-    invalid_results = invalid_storage_payloads(baseline['result'], cases['invalidResults'])
+    invalid_params = invalid_object_payloads(baseline['params'], cases['invalidParams'])
+    invalid_results = invalid_object_payloads(baseline['result'], cases['invalidResults'])
     reject_all(params, invalid_params, 'invalidParams')
     reject_all(result, invalid_results, 'invalidResults')
     return (f'{method}: {len(valid)} valid params and results accepted; '
             f'{len(invalid_params)} invalid params and {len(invalid_results)} invalid results rejected')
+
+
+MACHINE_CASES = {
+    'machine.add': {'omitted', 'nulls', 'target', 'via'},
+    'machine.connect': {'omitted', 'nulls', 'unreachable', 'futureState'},
+    'machine.exec': {'omitted', 'nulls', 'argv', 'line', 'zeroTimeout'},
+    'machine.list': {'omitted', 'populated'},
+    'machine.rename': {'omitted', 'nulls', 'via'},
+    'machine.rm': {'omitted', 'extension'},
+    'server.status': {'omitted', 'nulls', 'full'},
+}
+
+
+def invalid_results(fixture, method):
+    row = fixture[method]
+    overrides = row['invalidResults']
+    if method in ('machine.connect', 'machine.rename'):
+        overrides = overrides + fixture['machine.add']['invalidResults']
+    results = invalid_object_payloads(row['valid']['omitted']['result'], overrides)
+    if method == 'machine.list':
+        results += [{'machines': [value]} for value in invalid_results(fixture, 'machine.connect')]
+    return results
+
+
+def validate_machine_contract(document, method, fixture):
+    if fixture.keys() != MACHINE_CASES.keys():
+        raise ValueError('unexpected machine/status fixture methods')
+    row = fixture[method]
+    if row.keys() != {'valid', 'invalidParams', 'invalidResults'}:
+        raise ValueError(f'{method}: unexpected fixture keys')
+    params, result = validators(document, method, format_checker=wire_formats())
+    valid = row['valid']
+    if valid.keys() != MACHINE_CASES[method]:
+        raise ValueError(f'{method}: missing or unexpected positive cases')
+    if valid['omitted']['params'].keys() != set(params.schema['required']):
+        raise ValueError(f'{method}: omission baseline must use exactly the required params')
+    for case in valid.values():
+        if case.keys() != {'params', 'result'}:
+            raise ValueError(f'{method}: expected a params and result pair')
+        params.validate(case['params'])
+        result.validate(case['result'])
+    reject_all(params, row['invalidParams'], f'{method} invalidParams')
+    malformed = invalid_results(fixture, method)
+    reject_all(result, malformed, f'{method} invalidResults')
+    return (f'{method}: {len(valid)} valid params and results accepted; '
+            f'{len(row["invalidParams"])} invalid params and {len(malformed)} invalid results rejected')
 
 
 def main():

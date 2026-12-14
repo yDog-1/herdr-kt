@@ -17,7 +17,8 @@ from junit import junit_results, text
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rpc_codegen import CodegenError, UniqueKeyLoader, reject_nonstandard_json_constant, unique_object
 from validate_templates_contract import (
-    CONTRACTS, SCHEMA, STORAGE_METHODS, validate_storage, validate_templates, validate_terminal_query,
+    CONTRACTS, MACHINE_CASES, SCHEMA, STORAGE_METHODS, validate_machine_contract, validate_storage, validate_templates,
+    validate_terminal_query,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,11 +33,16 @@ def storage_validator(method):
     return lambda document, fixture, _: validate_storage(document, method, fixture)
 
 
+def machine_validator(method):
+    return lambda document, fixture, _: validate_machine_contract(document, method, fixture)
+
+
 VALIDATORS = {
     'templates.list': ('templates-list.json', check_templates),
     'terminal.get': ('terminal-query.json', lambda document, fixture, _: validate_terminal_query(document, 'terminal.get', fixture)),
     'terminal.list': ('terminal-query.json', lambda document, fixture, _: validate_terminal_query(document, 'terminal.list', fixture)),
     **{method: ('storage-rpc.json', storage_validator(method)) for method in STORAGE_METHODS},
+    **{method: ('machine-rpc.json', machine_validator(method)) for method in MACHINE_CASES},
 }
 
 

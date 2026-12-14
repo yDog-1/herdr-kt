@@ -25,13 +25,9 @@
     "scope": "partial",
     "assertion": "Typed framed hello returns framed true; unsupported generation two returns unsupported_generation."
   },
-  {
-    "method": "machine.exec",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
-    "test": "execEchoesBinaryStdinAndClosesOmittedStdin",
-    "scope": "partial",
-    "assertion": "Exec echoes binary stdin and closes omitted stdin, producing a zero byte count."
-  },
+  {"method":"machine.exec","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineExecRoutesCapturesAndReportsErrors","scope":"full","assertion":"Typed exec forwards argv, cwd, env and stdin to the peer, preserves exact output, status and signals, and propagates validation, spawn and routing errors."},
+  {"method":"machine.exec","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineExecEnforcesInputAndOutputLimits","scope":"full","assertion":"Typed exec accepts 8 MiB of stdin and rejects one byte over, caps both output streams, and still returns the program exit code."},
+  {"method":"machine.exec","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineExecEndsProgramsOnExitTimeoutAndDisconnect","scope":"full","assertion":"Typed exec observes completion and timeout, and disconnecting a pending routed call leaves its outcome unknown; the locally hosted programs end in all three cases."},
   {
     "method": "server.restart",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRestartSdkInteropTest",
@@ -43,13 +39,7 @@
   {"method":"server.restart","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest","test":"restartReturnsResponseAndRetainsRunningTerminal","scope":"partial","assertion":"Typed restart returns stopped, changes Core PID and retains a running terminal."},
   {"method":"terminal.send","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest","test":"negativeTimeoutIsRejectedBeforeTyping","scope":"partial","assertion":"A negative timeout returns invalid_params without typing, and a subsequent valid send succeeds."},
   {"method":"terminal.send","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest","test":"blockedAndConditionalSendsDoNotTypeButForceDoes","scope":"partial","assertion":"Blocked and status-mismatched sends do not type; a forced send and a later valid send reach the process in order."},
-  {
-    "method": "server.status",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
-    "test": "framedHelloSwitchesChannelZeroToDataFrames",
-    "scope": "partial",
-    "assertion": "Typed status returns a positive pid after framed hello."
-  },
+  {"method":"server.status","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"serverStatusTracksCoreAndHolderCounts","scope":"full","assertion":"Typed status identifies the local daemon and current holder, and reports live and finished terminal and holder counts as they change."},
   {
     "method": "terminal.attach",
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
@@ -148,11 +138,11 @@
     "scope": "partial",
     "assertion": "Typed wait reports the input-driven child ended with exit code zero."
   },
-  {"method":"machine.add","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed machine lifecycle adds a peer, connects, renames and removes it, and rejects unknown names."},
-  {"method":"machine.list","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed list observes peer ID, state, rename and removal."},
-  {"method":"machine.connect","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed connect observes a peer and rejects an unknown name."},
-  {"method":"machine.rename","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed rename is visible in the machine list."},
-  {"method":"machine.rm","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"machineLifecycleAndUnknownNames","scope":"partial","assertion":"Typed removal removes the peer and rejects an unknown name."},
+  {"method":"machine.add","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineAddProbesAndPersistsPeer","scope":"full","assertion":"Typed add probes the correct isolated peer via both target and via, validates names, targets and sessions, rejects duplicate names and IDs and dial errors, and persists the profile."},
+  {"method":"machine.connect","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineConnectReportsOutageAndRedials","scope":"full","assertion":"Typed connect rejects unknown aliases, reports an unreachable peer and login-required state as values, then redials and restores routed calls."},
+  {"method":"machine.list","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineListShowsProfilesAndLineState","scope":"full","assertion":"Typed list preserves empty and populated profiles and shows connected and login-required states with their timestamp semantics."},
+  {"method":"machine.rename","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineRenameMovesRoutingAndPersistsAlias","scope":"full","assertion":"Typed rename rejects invalid, missing and taken aliases, preserves a same-name rename, moves mirrored routes and retains the new name after restart."},
+  {"method":"machine.rm","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest","test":"machineRmForgetsRoutesButKeepsPeerTerminal","scope":"full","assertion":"Typed removal returns the alias, forgets persisted routes and mirrors, leaves the peer terminal running, and rejects an unknown or removed alias."},
   {"method":"templates.list","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"templatesListReadsValidAndInvalidFixtures","scope":"partial","assertion":"Typed list returns valid and invalid template fixtures, excludes non-Markdown files and observes removal."},
   {"method":"rpc.discover","class":"jp.ydog.herdr.kt.conformance.PinnedCoreMachineReleaseTest","test":"discoverReturnsThePinnedSchema","scope":"partial","assertion":"Typed discovery returns the pinned schema."},
   {"method":"doc.get","class":"jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest","test":"localValuesAndErrorsSurviveAReconnect","scope":"full","assertion":"Local values and invalid-name errors are decoded; stored values survive a Core restart."},

@@ -61,6 +61,55 @@
       "tests": [
         {"class": "jp.ydog.herdr.kt.session.StoragePayloadContractTest", "test": "fileEditPayload[jvm]"}
       ]
+    },
+    "machine.add": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "machineAddPayload[jvm]"}
+      ]
+    },
+    "machine.connect": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "machineConnectPayload[jvm]"}
+      ]
+    },
+    "machine.exec": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "machineExecPayload[jvm]"}
+      ]
+    },
+    "machine.list": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "machineListPayload[jvm]"}
+      ]
+    },
+    "machine.rename": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "machineRenamePayload[jvm]"}
+      ]
+    },
+    "machine.rm": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "machineRmPayload[jvm]"}
+      ]
+    },
+    "server.status": {
+      "scope": "full",
+      "fixture_sha256": "1c995a6db51d275ccb72335ab8fcfde981850b7115adeb88d5a00664a9ef7182",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.MachinePayloadContractTest", "test": "serverStatusPayload[jvm]"}
+      ]
     }
   }
 }
