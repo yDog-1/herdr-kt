@@ -953,6 +953,14 @@ def optional_default(member):
     return "OptionalNullable.Omitted" if member.nullable else "Optional.Omitted"
 
 
+def array_size_arguments(type_, json_name):
+    if type_.minimum_size is None and type_.maximum_size is None:
+        return None
+    minimum = type_.minimum_size or 0
+    maximum = type_.maximum_size if type_.maximum_size is not None else 2**31 - 1
+    return f"{quoted(json_name)}, {minimum}, {maximum}"
+
+
 def decode_expression(type_, accessor, json_name):
     if isinstance(type_, Ref):
         return f"{decoder_name(type_.name)}({accessor})"
@@ -960,11 +968,8 @@ def decode_expression(type_, accessor, json_name):
         return accessor
     if isinstance(type_, ArrayOf):
         item = decode_expression(type_.item, "it", json_name)
-        arguments = [quoted(json_name)]
-        if type_.minimum_size is not None or type_.maximum_size is not None:
-            arguments.append(str(type_.minimum_size or 0))
-            arguments.append(str(type_.maximum_size if type_.maximum_size is not None else 2**31 - 1))
-        return f"{accessor}.requiredArray({', '.join(arguments)}).map {{ {item} }}"
+        arguments = array_size_arguments(type_, json_name) or quoted(json_name)
+        return f"{accessor}.requiredArray({arguments}).map {{ {item} }}"
     if isinstance(type_, MapOf):
         item = decode_expression(type_.value, "item", json_name)
         return f"{accessor}.requiredMap({quoted(json_name)}) {{ item -> {item} }}"
@@ -976,7 +981,7 @@ def decode_expression(type_, accessor, json_name):
     raise CodegenError(f"unsupported Kotlin type {type_!r}")
 
 
-def encode_expression(type_, expr):
+def encode_expression(type_, expr, json_name):
     if isinstance(type_, Scalar):
         if type_.kotlin == "Double":
             return f"encodedDouble({expr})"
@@ -986,22 +991,25 @@ def encode_expression(type_, expr):
     if isinstance(type_, Ref):
         return f"{encoder_name(type_.name)}({expr})"
     if isinstance(type_, ArrayOf):
-        item = encode_expression(type_.item, "it")
+        item = encode_expression(type_.item, "it", json_name)
+        arguments = array_size_arguments(type_, json_name)
+        if arguments is not None:
+            return f"JsonArray({expr}.checkedArraySize({arguments}).map {{ {item} }})"
         return f"buildJsonArray {{ {expr}.forEach {{ add({item}) }} }}"
     if isinstance(type_, MapOf):
-        item = encode_expression(type_.value, "item")
+        item = encode_expression(type_.value, "item", json_name)
         return f"buildJsonObject {{ {expr}.forEach {{ (key, item) -> put(key, {item}) }} }}"
     raise CodegenError(f"unsupported Kotlin type {type_!r}")
 
 
-def render_put(indent, json_name, expr, type_):
-    compact = f"{indent}put({quoted(json_name)}, {encode_expression(type_, expr)})"
+def render_put(indent, json_name, encoded):
+    compact = f"{indent}put({json_name}, {encoded})"
     if len(compact) <= MAX_LINE_LENGTH:
         return [compact]
     return [
         f"{indent}put(",
-        f"{indent}    {quoted(json_name)},",
-        f"{indent}    {encode_expression(type_, expr)},",
+        f"{indent}    {json_name},",
+        f"{indent}    {encoded},",
         f"{indent})",
     ]
 
@@ -1009,19 +1017,12 @@ def render_put(indent, json_name, expr, type_):
 def render_member_encoding(indent, member, expr):
     json_name = quoted(member.json_name)
     if member.required and not member.nullable:
-        return render_put(indent, member.json_name, expr, member.type)
-    if member.required and member.nullable:
-        encoded = f"{expr}?.let {{ {encode_expression(member.type, 'it')} }} ?: JsonNull"
-        compact = f"{indent}put({json_name}, {encoded})"
-        if len(compact) <= MAX_LINE_LENGTH:
-            return [compact]
-        return [
-            f"{indent}put(",
-            f"{indent}    {json_name},",
-            f"{indent}    {encoded},",
-            f"{indent})",
-        ]
-    compact = f"{indent}{expr}.writeTo({json_name}, this) {{ {encode_expression(member.type, 'it')} }}"
+        encoded = encode_expression(member.type, expr, member.json_name)
+        return render_put(indent, json_name, encoded)
+    encoded = encode_expression(member.type, "it", member.json_name)
+    if member.required:
+        return render_put(indent, json_name, f"{expr}?.let {{ {encoded} }} ?: JsonNull")
+    compact = f"{indent}{expr}.writeTo({json_name}, this) {{ {encoded} }}"
     if len(compact) <= MAX_LINE_LENGTH:
         return [compact]
     return [
@@ -1029,7 +1030,7 @@ def render_member_encoding(indent, member, expr):
         f"{indent}    {json_name},",
         f"{indent}    this,",
         f"{indent}) {{",
-        f"{indent}    {encode_expression(member.type, 'it')}",
+        f"{indent}    {encoded}",
         f"{indent}}}",
     ]
 
@@ -1399,12 +1400,20 @@ private fun JsonElement.requiredArray(
     name: String,
     minimumSize: Int = 0,
     maximumSize: Int = Int.MAX_VALUE,
-): JsonArray {
+): List<JsonElement> {
     val array = this as? JsonArray ?: throw IllegalArgumentException("Expected array for '$name'")
-    require(array.size in minimumSize..maximumSize) {
+    return array.checkedArraySize(name, minimumSize, maximumSize)
+}
+
+private fun <T> List<T>.checkedArraySize(
+    name: String,
+    minimumSize: Int,
+    maximumSize: Int,
+): List<T> {
+    require(size in minimumSize..maximumSize) {
         "Expected $minimumSize..$maximumSize items for '$name'"
     }
-    return array
+    return this
 }
 
 private fun <T> JsonElement.requiredMap(

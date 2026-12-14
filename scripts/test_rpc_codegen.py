@@ -571,6 +571,48 @@ class RpcCodegenTest(unittest.TestCase):
             source,
         )
 
+    def test_renders_outgoing_array_bounds_from_schema(self):
+        module = load_generator_module()
+        array = {"type": "array", "items": {"type": "string"}}
+        bounds_by_name = {
+            "bounded": {"minItems": 1, "maxItems": 3},
+            "lower": {"minItems": 2},
+            "upper": {"maxItems": 0},
+            "unbounded": {},
+        }
+        document = descriptor_document(
+            schemas={
+                "SampleResult": {
+                    "type": "object",
+                    "properties": {"ok": {"type": "boolean"}},
+                    "required": ["ok"],
+                },
+            },
+            methods=[
+                {
+                    "name": "sample.send",
+                    "paramStructure": "by-name",
+                    "params": [
+                        {"name": name, "required": True, "schema": array | bounds}
+                        for name, bounds in bounds_by_name.items()
+                    ],
+                    "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+                }
+            ],
+        )
+
+        source = module.generate_kotlin_bindings(document, ("sample.send",))
+        method = source.split("public object SampleSendRpc", 1)[1].split("\n}", 1)[0]
+
+        for name, bounds in (
+            ("bounded", "1, 3"),
+            ("lower", "2, 2147483647"),
+            ("upper", "0, 0"),
+        ):
+            with self.subTest(name=name):
+                self.assertIn(f'{name}.checkedArraySize("{name}", {bounds}).map {{ JsonPrimitive(it) }}', method)
+        self.assertIn('put("unbounded", buildJsonArray { unbounded.forEach { add(JsonPrimitive(it)) } })', method)
+
     def test_renders_numeric_scalars_and_schemaless_values(self):
         module = load_generator_module()
         document = descriptor_document(
