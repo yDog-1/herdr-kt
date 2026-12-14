@@ -244,7 +244,9 @@ class PinnedCoreMachineRpcContractTest {
                 MachineAddRpc.add(session, target = present("127.0.0.1"), via = present(shellQuote(route.toString())))
             }
             assertRpcError("invalid_params", -32602) { MachineAddRpc.add(session, target = present("-bad")) }
-            assertRpcError("invalid_params", -32602) { MachineAddRpc.add(session, via = present(shellQuote(route.toString()))) }
+            assertRpcError("invalid_params", -32602) {
+                MachineAddRpc.add(session, via = present(shellQuote(route.toString())))
+            }
             assertRpcError("invalid_params", -32602) {
                 MachineAddRpc.add(session, name = present(ALIAS), via = present("$route\n"))
             }

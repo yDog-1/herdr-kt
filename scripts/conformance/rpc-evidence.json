@@ -198,7 +198,7 @@
   {
     "method": "server.stop",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
-    "test": "stopAcknowledgesBeforeBothConnectionsEnd",
+    "test": "stopAcknowledgesCallerAndClosesBothConnections",
     "scope": "partial",
     "assertion": "Typed stop acknowledges the caller, both connections eventually close, and the terminal finishes with server_stop."
   },
@@ -277,7 +277,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "readReturnsScreenAndHistory",
     "scope": "partial",
-    "assertion": "Typed read returns complete screen and history text and reports a missing terminal."
+    "assertion": "Typed read returns screen and history modes with the complete flag and expected marker, and reports a missing terminal."
   },
   {
     "method": "terminal.rm",

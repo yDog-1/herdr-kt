@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core run passed 98 tests with no failures, errors, or skips. The strict gate passed. The ledger links all 36 schema methods through 51 passing assertions: 36 partial, zero full, zero unmapped, and zero incomplete. Every linked test identity is required by the strict gate. The ledger exits 1 because partial evidence is not full coverage. Reproduce these counts with the commands above.
+The pinned-Core run passed 100 tests with no failures, errors, or skips. The strict gate passed. The ledger links all 36 schema methods through 51 passing assertions: 36 partial, zero full, zero unmapped, and zero incomplete. Every linked test identity is required by the strict gate. The ledger exits 1 because partial evidence is not full coverage. Reproduce these counts with the commands above.
 
 ## Audit and limits
 

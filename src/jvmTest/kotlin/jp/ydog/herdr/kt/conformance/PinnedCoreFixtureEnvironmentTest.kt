@@ -14,7 +14,14 @@ class PinnedCoreFixtureEnvironmentTest {
         val root = Files.createTempDirectory("fixture-stop-test")
         try {
             val binary = root.resolve("hc")
-            Files.writeString(binary, "#!/bin/sh\nprintf 'waiting\\n'\nexec sleep 23\n")
+            Files.writeString(
+                binary,
+                """#!/bin/sh
+                |printf 'waiting\n'
+                |exec sleep 23
+                |
+                """.trimMargin(),
+            )
             check(binary.toFile().setExecutable(true))
             val constructor =
                 PinnedCoreFixture::class.java.getDeclaredConstructor(
@@ -24,11 +31,71 @@ class PinnedCoreFixtureEnvironmentTest {
                     Map::class.java,
                 )
             constructor.isAccessible = true
-            val fixture = constructor.newInstance(root, binary, "test-hung-stop", mapOf("PATH" to System.getenv("PATH")))
+            val fixture =
+                constructor.newInstance(root, binary, "test-hung-stop", mapOf("PATH" to System.getenv("PATH")))
 
             val failure = assertFailsWith<IllegalStateException> { fixture.stopServer() }
             assertTrue(failure.message.orEmpty().contains("server stop did not exit"), failure.message)
+            assertTrue(failure.message.orEmpty().contains("waiting"), failure.message)
         } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun interruptedStopReapsItsCommand() {
+        val root = Files.createTempDirectory("fixture-interrupted-stop")
+        var process: ProcessHandle? = null
+        var thread: Thread? = null
+        try {
+            val binary = root.resolve("hc")
+            Files.writeString(
+                binary,
+                """#!/bin/sh
+                |echo ${'$'}${'$'} > pid.tmp
+                |mv pid.tmp pid
+                |exec sleep 60
+                |
+                """.trimMargin(),
+            )
+            check(binary.toFile().setExecutable(true))
+            val constructor =
+                PinnedCoreFixture::class.java.getDeclaredConstructor(
+                    Path::class.java,
+                    Path::class.java,
+                    String::class.java,
+                    Map::class.java,
+                )
+            constructor.isAccessible = true
+            val fixture =
+                constructor.newInstance(root, binary, "test-interrupted-stop", mapOf("PATH" to System.getenv("PATH")))
+            var failure: Throwable? = null
+            thread =
+                Thread {
+                    try {
+                        fixture.stopServer()
+                    } catch (caught: Throwable) {
+                        failure = caught
+                    }
+                }
+            thread.start()
+            val pidFile = root.resolve("pid")
+            val deadline =
+                System.nanoTime() +
+                    java.util.concurrent.TimeUnit.SECONDS
+                        .toNanos(5)
+            while (!Files.exists(pidFile) && System.nanoTime() < deadline) Thread.sleep(10)
+            assertTrue(Files.exists(pidFile), "stop command did not start")
+            process = ProcessHandle.of(Files.readString(pidFile).trim().toLong()).orElseThrow()
+            thread.interrupt()
+            thread.join(5000)
+            assertFalse(thread.isAlive, "stop did not return after interruption")
+            assertTrue(failure is InterruptedException, "expected InterruptedException, got $failure")
+            assertFalse(process.isAlive, "stop command survived interruption")
+        } finally {
+            process?.destroyForcibly()
+            thread?.interrupt()
+            thread?.join(5000)
             root.toFile().deleteRecursively()
         }
     }
