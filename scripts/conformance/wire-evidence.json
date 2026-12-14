@@ -26,6 +26,32 @@
       ]
     },
     {
+      "id": "frame.credit.stalled-viewer",
+      "category": "frames",
+      "description": "A stalled attached viewer stops within its initial credit window and resumes after CREDIT",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "stalledViewerStaysWithinItsCreditWindow",
+          "scope": "partial",
+          "assertion": "On the pinned Core fixture, stream output stays within the initial window, channel 0 answers, and additional credit resumes output; SDK accounting and other flow-control obligations remain unverified."
+        }
+      ]
+    },
+    {
+      "id": "frame.resize.observer-order",
+      "category": "frames",
+      "description": "An opted-in observer receives RESIZE before repaint DATA when the terminal size changes",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+          "test": "activeViewerTakesSizeAndObserverSeesTheResize",
+          "scope": "partial",
+          "assertion": "On the pinned Core fixture, an active attach and a viewer resize each produce observer RESIZE before repaint DATA; SDK handling and other resize obligations remain unverified."
+        }
+      ]
+    },
+    {
       "id": "frame.close.detach",
       "category": "frames",
       "description": "CLOSE detaches a viewer",
