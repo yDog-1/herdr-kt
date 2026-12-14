@@ -1,5 +1,19 @@
 [
   {
+    "method": "events.subscribe",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+    "test": "namingDocumentsAsksForDocumentsAlone",
+    "scope": "partial",
+    "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in sequence to their selected consumers."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+    "test": "readsLinesAndRejectsInvalidRanges",
+    "scope": "partial",
+    "assertion": "Typed read returns selected and empty lines, respects the byte cap and reports invalid ranges as invalid_params."
+  },
+  {
     "method": "hello",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
     "test": "framedHelloSwitchesChannelZeroToDataFrames",
@@ -28,10 +42,73 @@
     "assertion": "Typed status returns a positive pid after framed hello."
   },
   {
+    "method": "terminal.attach",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed attach returns the requested terminal, a nonzero channel and automatic-input capability; the channel delivers first paint and detaches."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed get returns the live terminal address while its attached stream remains open."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed get returns live state before removal and not_found after removal."
+  },
+  {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed keys enter hi and Enter into the child, whose output and successful exit are observed."
+  },
+  {
+    "method": "terminal.label",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed label returns the updated checked=yes label."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed list filtered by checked=yes contains the labelled terminal."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed read returns the child output <hi>."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed rm returns the removed address and a subsequent typed get reports not_found."
+  },
+  {
     "method": "terminal.run",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
     "test": "waitedRunReturnsOutputAndExitCode",
     "scope": "partial",
     "assertion": "Waited child run returns hi and a completed wait result with exit code three."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
+    "scope": "partial",
+    "assertion": "Typed wait reports the input-driven child ended with exit code zero."
   }
 ]
