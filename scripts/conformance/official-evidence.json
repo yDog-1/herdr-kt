@@ -4338,6 +4338,84 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::status_words_and_turns_are_kept_exactly_and_reset_on_exit",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed `terminal.get` waits for `idle`, `working`, `done`, `working`, and `finished` in that order. `idle did not start a turn` (0); `the program reported a status` (`true`); `working preserves the app and percentage` (full `Status(\"working\", app=\"fake\", progress=40)`); `done decodes the message and replaces the previous report` (full `Status(\"done\", msg=\"All done\")`, with `app` and `progress` omitted); `done ended the first turn` (1); `exit resets status to explicit null` (`OptionalNullable.Null`); `exit ended the second turn` (2); `the program exited with code 3`.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3TypedProofTest",
+              "test": "typedStatusKeepsWordsAndTurnsAndResetsOnExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::a_core_crash_does_not_count_old_turns_twice",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "`the SDK reached the owned Core`; `exactly one turn ended before the crash`; `the reported timestamp is at or after creation`; `the killed Core exited`; `the owned Core died from SIGKILL` (137); `the SDK reached a new Core` (different typed PID); `the new Core preserved the done report`; `the new Core did not count the old turn again` (1); `the new Core did not move the status timestamp` (exact typed `statusMs` equality).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3TypedProofTest",
+              "test": "typedStatusSurvivesCoreCrashWithoutRecountingTheTurn"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::a_line_stream_that_falls_behind_still_delivers_whole_lines",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Assert the initial typed snapshot and a complete `ready` label. `Core applied the flood`; `the stream delivered a whole label event`; `the label event preserved the entire payload for $key` (all five leading labels, including the line split by the initial 256 KiB window); `the slow reader fell behind` (`MissedNotification`); `the missed snapshot replaced the initial one`; `the missed snapshot contains an intact flood label`; `the stream delivered a whole label event after missed`; `each queued label after the gap is intact`; `the same subscriber received new events after the gap` (the `recovered` label has a greater sequence).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3TypedProofTest",
+              "test": "slowFramedSubscriberRecoversWithWholeEventLines"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Synthetic Core Outbox internals",
+          "reason": "`wire.rs:450–469` directly constructs an `Outbox`, overflows `data_lines` with 99-byte synthetic text lines, grants synthetic credit, and checks a literal `MISSED\\n` sentinel. The SDK proof tests real JSON event lines and a typed `missed`; it does not assert `Outbox` internals or an exact overflow threshold."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::a_relay_keeps_charged_bytes_before_their_resize_boundary",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Assert an actual connected peer and `the relay negotiated observer resize announcements`; `the relay announced the grid` (initially 80×24, then 90×30); `the peer spent more than the desk's uncredited window` (only the upstream hop receives extra fixture credit); a routed `terminal.get` sees 90×30 after the hook forwards the resize; `the observer stayed open through the resize`; `all charged old bytes precede the resize boundary` (327680 consecutive `X` bytes followed by `|old-end|`); `the resize is followed by the replacement paint`; `the same observer received new paint` (the `|fresh-paint|` marker is observed after the boundary).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3TypedProofTest",
+              "test": "realRelayKeepsChargedBytesBeforeResize"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Synthetic Core Outbox internals",
+          "reason": "`wire.rs:378–390` uses synthetic frames, `queued(1) == 15`, and direct `next_frame().is_none()` checks. Those do not expose a public queue counter, exact credit sum, or internal frame scheduler. The fixture adds upstream credit but forwards real pinned Core DATA and RESIZE unchanged."
+        }
+      ]
     }
   ]
 }
