@@ -25,13 +25,13 @@ class ReportTest(unittest.TestCase):
 
     def test_full_pass_and_gaps(self):
         entry = {'method': 'hello', 'class': 'Example', 'test': 'works', 'scope': 'full', 'assertion': 'typed result'}
-        passing = '<testsuite><testcase classname="Example" name="works"/></testsuite>'
+        passing = '<testsuite tests="1" skipped="0" failures="0" errors="0"><testcase classname="Example" name="works"/></testsuite>'
         result = self.run_report(['hello'], [entry], passing)
         self.assertEqual(0, result.returncode, result.stderr + result.stdout)
         self.assertEqual(['hello'], json.loads(result.stdout)['passed'])
-        for xml, status in [('<testsuite/>', 'missing'),
-                            ('<testsuite><testcase classname="Example" name="works"><failure/></testcase></testsuite>', 'failed'),
-                            ('<testsuite><testcase classname="Example" name="works"><skipped/></testcase></testsuite>', 'skipped')]:
+        for xml, status in [('<testsuite tests="0" skipped="0" failures="0" errors="0"/>', 'missing'),
+                            ('<testsuite tests="1" skipped="0" failures="1" errors="0"><testcase classname="Example" name="works"><failure/></testcase></testsuite>', 'failed'),
+                            ('<testsuite tests="1" skipped="1" failures="0" errors="0"><testcase classname="Example" name="works"><skipped/></testcase></testsuite>', 'skipped')]:
             with self.subTest(status=status):
                 result = self.run_report(['hello'], [entry], xml)
                 self.assertNotEqual(0, result.returncode)
@@ -42,9 +42,25 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(['hello'], json.loads(result.stdout)['partial'])
         self.assertEqual(['other'], json.loads(result.stdout)['unmapped'])
 
+    def test_rejects_false_green_xml(self):
+        entry = {'method': 'hello', 'class': 'Example', 'test': 'works', 'scope': 'full', 'assertion': 'typed result'}
+        suite = '<testsuite tests="1" skipped="0" failures="0" errors="0">{}</testsuite>'
+        case = '<testcase classname="Example" name="works"{}/>'
+        fixtures = {
+            'conflicting status': suite.format(case.format(' status="failed"')),
+            'contradictory count': suite.replace('failures="0"', 'failures="1"').format(case.format('')),
+            'nested failure': suite.format('<testcase classname="Example" name="works"><wrapper><failure/></wrapper></testcase>'),
+            'nested testcase': suite.format('<bogus>' + case.format('') + '</bogus>'),
+        }
+        for label, xml in fixtures.items():
+            with self.subTest(label=label):
+                result = self.run_report(['hello'], [entry], xml)
+                self.assertEqual(2, result.returncode, result.stderr + result.stdout)
+                self.assertIn('report error:', result.stderr)
+
     def test_rejects_malformed_and_duplicates(self):
         entry = {'method': 'hello', 'class': 'Example', 'test': 'works', 'scope': 'full', 'assertion': 'typed result'}
-        xml = '<testsuite><testcase classname="Example" name="works"/></testsuite>'
+        xml = '<testsuite tests="1" skipped="0" failures="0" errors="0"><testcase classname="Example" name="works"/></testsuite>'
         for methods, mapping, results in [(['hello', 'hello'], [entry], xml),
                                           (['hello'], [entry, entry], xml),
                                           (['hello'], [dict(entry, method='unknown')], xml),
