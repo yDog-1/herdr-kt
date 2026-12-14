@@ -3182,7 +3182,7 @@
       "scope": "partial",
       "assertions": [
         {
-          "assertion": "After typed terminal.send starts a paste, a viewer sends Z while the send remains pending; the raw child receives abc, the submit byte, then Z. The paste-key proof uses a configured two-second paste gap to make the causal observation possible and does not claim Core's default timing. Private fake-holder timing and queue state are not observed.",
+          "assertion": "`PinnedCoreOfficialRuntimeProofTest.viewerKeyFollowsPasteSubmit`. The fixture uses a configured two-second paste gap to make the causal observation possible; it does not claim Core's default timing. Paused-time scheduling and fake-holder frame inspection are Core-internal. Lines 228-281.",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRuntimeProofTest",
@@ -3960,6 +3960,379 @@
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
               "test": "dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::strips_only_the_queries_the_screen_answered",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`viewerReceivesUnansweredQueriesAndLongStrings` checks viewer bytes. Screen response contents, title, and bytewise feed remain unproved. Lines 288-305.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRelayProofTest",
+              "test": "viewerReceivesUnansweredQueriesAndLongStrings"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::resize_reports_are_dropped_but_query_answers_are_kept",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`TerminalViewerControlInteropTest.resizeDoesNotInjectAnInBandReport` checks absence of injected resize input. The same-case DA1 and cursor answers remain unproved. Lines 308-316.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "resizeDoesNotInjectAnInBandReport"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::images_are_answered_by_viewers_only",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`TerminalViewerControlInteropTest.aViewerThatAnswersNoImageStillLetsTheProgramContinue` checks no synthetic image reply for its probe. Both upstream image commands, cursor reply, and split feed remain unproved. Lines 319-337.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "aViewerThatAnswersNoImageStillLetsTheProgramContinue"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::replies_after_an_image_wait_for_a_viewer_to_answer",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`TerminalViewerControlInteropTest.imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData`, `.aViewerThatAnswersNoImageStillLetsTheProgramContinue`, and `noViewerPreservesQueryReplyOrder` cover answer ordering, timeout continuation, and no-viewer ordering. The pre-image cursor reply and internal wait/expiration-token assertions are not fully covered. Lines 340-360.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "aViewerThatAnswersNoImageStillLetsTheProgramContinue"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRelayProofTest",
+              "test": "noViewerPreservesQueryReplyOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::only_da1_waits_and_answers_must_be_complete_and_correlated",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData` covers a matching image answer followed by DA1. Prompt replies, partial and pasted answers, duplicates, expiry and late-answer correlation remain unproved. Lines 395-440.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::no_viewer_preserves_reply_order_even_when_prompt_queries_follow_da1",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`noViewerPreservesQueryReplyOrder` checks all three reply bytes and order. The internal `None` wait token is excluded at 447-448.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRelayProofTest",
+              "test": "noViewerPreservesQueryReplyOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/relay.rs::long_strings_pass_through_untouched",
+      "file_sha256": "aa15702b2fb872d19876def818bb29a2e66a2aa7a2431523568e4f0bdcad2891",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`viewerReceivesUnansweredQueriesAndLongStrings` checks the exact 2,000-byte OSC payload and terminator. It does not force the upstream bytewise `relay.feed` partition. Lines 499-504.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRelayProofTest",
+              "test": "viewerReceivesUnansweredQueriesAndLongStrings"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::wait_ends_when_work_stops_and_says_the_exact_word",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedWaitReleaseTest.workStopsWithExactWord`; registration uses the existing grace. Lines 39-48. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "workStopsWithExactWord"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::an_error_ends_an_output_wait_too",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedWaitReleaseTest.errorEndsOutputWait`; registration uses the existing grace. Lines 73-84. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "errorEndsOutputWait"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_quick_flicker_is_not_missed",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedWaitReleaseTest.quickFlickerIsNotMissed`; registration uses the existing grace. Lines 87-94. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "quickFlickerIsNotMissed"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_program_that_never_reports_status_is_working_until_it_exits",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedWaitReleaseTest.silentProgramWaitsUntilExit`; pending observation uses the existing timed grace. Lines 97-106. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "silentProgramWaitsUntilExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_working_program_that_exits_ends_the_wait_with_exit",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedWaitReleaseTest.workingProgramWaitsUntilExit`; pending observation uses the existing timed grace. Lines 109-118. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "workingProgramWaitsUntilExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::exits_and_output_end_waits",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedWaitReleaseTest.freshOutputAndExitEndOutputWaits`; output-wait registration and idle observation use existing timed graces. Lines 121-139. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "freshOutputAndExitEndOutputWaits"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_wait_after_send_catches_the_turn_even_if_it_already_ended",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreWaitContractTest.aWaitAfterSendCatchesTheTurnEvenIfItAlreadyEnded` is raw-wire evidence, not a typed SDK session. Lines 142-160. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWaitContractTest",
+              "test": "aWaitAfterSendCatchesTheTurnEvenIfItAlreadyEnded"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_retry_after_a_timeout_still_waits_for_the_sent_turn",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreWaitContractTest.aRetryAfterATimeoutStillWaitsForTheSentTurn` is raw-wire evidence. Lines 163-177. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWaitContractTest",
+              "test": "aRetryAfterATimeoutStillWaitsForTheSentTurn"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_send_that_did_not_start_work_is_never_reported_finished",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreWaitContractTest.aSendThatDidNotStartWorkIsNeverReportedFinished` is raw-wire evidence and uses a registration grace. Lines 180-199. several existing wait tests use a registration grace in their `active` helper. They are not causal-registration proofs and must not be promoted as such. The three `PinnedCoreWaitContractTest` rows are raw-wire evidence, not typed SDK sessions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWaitContractTest",
+              "test": "aSendThatDidNotStartWorkIsNeverReportedFinished"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/runtime/tests.rs::image_streams_share_one_timer_task_and_keep_the_latest_deadline",
+      "file_sha256": "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`TerminalViewerControlInteropTest.imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData` and `.aViewerThatAnswersNoImageStillLetsTheProgramContinue`. The newer-deadline, gated-input, split-answer and detach cases remain unmapped. Timer-task count and private deadline map are Core-internal. Lines 20-130.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.TerminalViewerControlInteropTest",
+              "test": "aViewerThatAnswersNoImageStillLetsTheProgramContinue"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/runtime/tests.rs::server_stop_succeeds_even_when_the_registry_flush_times_out",
+      "file_sha256": "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreOfficialM1ProofTest.m1RegistryWriteFailureDoesNotHideObservedCommandResults` — stop succeeds despite an induced registry write failure, not the exact blocked-writer timeout. Lines 308-330.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest",
+              "test": "m1RegistryWriteFailureDoesNotHideObservedCommandResults"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/runtime/tests.rs::a_wait_leaves_nothing_registered_however_it_ends",
+      "file_sha256": "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreOfficialRuntimeProofTest.exitedAndQuietTerminalsReturnDistinctWaitReasons`. Subscription and watcher counts are Core-internal. Lines 333-352.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialRuntimeProofTest",
+              "test": "exitedAndQuietTerminalsReturnDistinctWaitReasons"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/runtime/tests.rs::a_prepared_restart_survives_sigterm_and_rejects_stop",
+      "file_sha256": "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedServerReleaseTest.restartReturnsResponseAndRetainsRunningTerminal` and `.stopReturnsResponseAndStopsOnlyItsOwnSession` decode successful restart and stop responses, not the prepared-handoff conflict. Lines 448-471.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest",
+              "test": "restartReturnsResponseAndRetainsRunningTerminal"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest",
+              "test": "stopReturnsResponseAndStopsOnlyItsOwnSession"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/runtime/tests.rs::host_shutdown_is_lost_without_overriding_explicit_actions",
+      "file_sha256": "924330281ed8fd4e91edcd634cbc21fb145ff6e08808d5cfdf923710fcbf3f31",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "`PinnedCoreTypedServerReleaseTest.stopReturnsResponseAndStopsOnlyItsOwnSession` decodes a terminal's `server_stop` reason after stop. Other reasons and overlap combinations remain unproven. Lines 474-487.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest",
+              "test": "stopReturnsResponseAndStopsOnlyItsOwnSession"
             }
           ]
         }
