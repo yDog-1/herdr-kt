@@ -174,7 +174,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: ./scripts/upstream/verify-license-audit.sh
-      - run: ./gradlew dokkaGeneratePublicationHtml --no-daemon --rerun-tasks
+      - run: python3 scripts/release/verify_release_docs.py
       - run: ./scripts/release/verify-maven.sh --no-daemon --rerun-tasks
   android:
     needs: candidate

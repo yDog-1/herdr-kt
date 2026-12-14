@@ -62,9 +62,13 @@ public data class CreatedEvent(
 public data class LostEvent(
     override val seq: ULong,
     override val terminal: String,
+    /** Reason Core reported for losing the terminal, if supplied. */
     public val reason: String?,
+    /** Program exit code, if Core reported one. */
     public val exitCode: Int?,
+    /** Terminating signal number, if Core reported one. */
     public val signal: Int?,
+    /** Completion timestamp in milliseconds, if Core reported one. */
     public val finishedMs: ULong?,
     override val params: JsonObject,
 ) : TerminalEventNotification
@@ -82,6 +86,7 @@ public data class RestartedEvent(
 public data class KeepEvent(
     override val seq: ULong,
     override val terminal: String,
+    /** Whether Core is to retain the terminal after the program exits. */
     public val keep: Boolean,
     override val params: JsonObject,
 ) : TerminalEventNotification
@@ -90,9 +95,13 @@ public data class KeepEvent(
 public data class FinishedEvent(
     override val seq: ULong,
     override val terminal: String,
+    /** Reason Core reported for program completion, if supplied. */
     public val reason: String?,
+    /** Exit code for a normal exit, if supplied. */
     public val exitCode: Int?,
+    /** Terminating signal number, if supplied. */
     public val signal: Int?,
+    /** Completion timestamp in milliseconds, if supplied. */
     public val finishedMs: ULong?,
     override val params: JsonObject,
 ) : TerminalEventNotification
@@ -123,6 +132,7 @@ public data class StatusEvent(
 public data class TurnEvent(
     override val seq: ULong,
     override val terminal: String,
+    /** Turn counter reported by Core. */
     public val turn: ULong,
     /** The root status word the turn ended on, or null when there was none. */
     public val state: String?,
@@ -133,6 +143,7 @@ public data class TurnEvent(
 public data class TitleEvent(
     override val seq: ULong,
     override val terminal: String,
+    /** New terminal title. */
     public val title: String,
     override val params: JsonObject,
 ) : TerminalEventNotification
@@ -155,7 +166,9 @@ public data class LabelsEvent(
 public data class SizeEvent(
     override val seq: ULong,
     override val terminal: String,
+    /** Grid width in character cells. */
     public val cols: UShort,
+    /** Grid height in character cells. */
     public val rows: UShort,
     override val params: JsonObject,
 ) : TerminalEventNotification
@@ -174,7 +187,9 @@ public data class DocEvent(
     override val seq: ULong,
     /** The machine that owns the document, when it is another core; otherwise null. */
     public val machine: String?,
+    /** Name of the changed document. */
     public val name: String,
+    /** Version of the document after the change. */
     public val version: ULong,
     override val params: JsonObject,
 ) : EventNotification
@@ -184,7 +199,9 @@ public data class UnknownEvent(
     /** The `type` value Core sent, such as a type added after this SDK was built. */
     public val type: String,
     override val seq: ULong,
+    /** Terminal ID when included in the unrecognized event. */
     public val terminal: String?,
+    /** Machine name when included in the unrecognized event. */
     public val machine: String?,
     /** The event's `data`, or null when Core sent none. */
     public val data: JsonElement?,
@@ -203,12 +220,14 @@ public data class HeartbeatNotification(
  */
 public data class MissedNotification(
     override val seq: ULong,
+    /** Replacement terminal snapshot. It does not include documents. */
     public val snapshot: EventSnapshot,
     override val params: JsonObject,
 ) : EventNotification
 
 /** A notification method this SDK does not name yet, kept whole. */
 public data class UnknownNotification(
+    /** Unrecognized JSON-RPC notification method name. */
     public val method: String,
     /** A readable unsigned `seq` field, if present. Unknown methods do not order events. */
     override val seq: ULong?,

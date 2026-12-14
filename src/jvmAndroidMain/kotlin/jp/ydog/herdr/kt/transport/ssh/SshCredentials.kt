@@ -19,14 +19,17 @@ public sealed interface SshCredentials {
      */
     public class KeyFiles(
         privateKeyPaths: List<Path>,
+        /** Optional passphrase supplier invoked before loading each key. */
         public val passphrase: (() -> ByteArray)? = null,
     ) : SshCredentials {
+        /** Immutable list of private key paths tried in order. */
         public val privateKeyPaths: List<Path> = Collections.unmodifiableList(ArrayList(privateKeyPaths))
 
         init {
             require(this.privateKeyPaths.isNotEmpty()) { "At least one private key path is required" }
         }
 
+        /** Reports the number of keys without exposing their paths or passphrases. */
         override fun toString(): String = "SshCredentials.KeyFiles(${privateKeyPaths.size} key files)"
     }
 
@@ -39,6 +42,7 @@ public sealed interface SshCredentials {
     ) : SshCredentials {
         internal fun secret(): CharArray = password()
 
+        /** Reports the credential type without invoking the password supplier. */
         override fun toString(): String = "SshCredentials.Password"
     }
 }
@@ -64,6 +68,8 @@ public enum class UnknownHostKeyPolicy {
  * endpoint and algorithm the store does not know.
  */
 public class SshHostKeyVerification(
+    /** Source of trusted keys and destination for keys registered on first use. */
     public val store: SshHostKeyStore,
+    /** Policy for an endpoint and key algorithm with no stored key. */
     public val unknownKeyPolicy: UnknownHostKeyPolicy = UnknownHostKeyPolicy.REJECT,
 )

@@ -29,6 +29,7 @@ public data class BinaryFrameLimits(
         }
     }
 
+    /** The payload ceiling defined by the pinned wire specification. */
     public companion object {
         /** Maximum payload size in the pinned Core wire protocol. */
         public const val CORE_MAX_PAYLOAD_BYTES: Int = 16 * 1024 * 1024

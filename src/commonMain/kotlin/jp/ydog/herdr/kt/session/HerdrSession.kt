@@ -52,9 +52,13 @@ private const val BITS_PER_BYTE: Int = 8
  * [requestTimeoutMillis] is the deadline for a request. Invalid limits throw [IllegalArgumentException].
  */
 public data class SessionLimits(
+    /** Maximum JSON message size in plain mode. */
     public val jsonLine: JsonLineLimits = JsonLineLimits(),
+    /** Maximum framed payload size in bytes. */
     public val frame: BinaryFrameLimits = BinaryFrameLimits(),
+    /** Maximum number of requests that can wait for a reply at once, from 1 to 4096. */
     public val maxPendingRequests: Int = 256,
+    /** Default deadline in milliseconds, including time spent waiting to write the request. */
     public val requestTimeoutMillis: Long = 30_000,
     /**
      * Notifications this session buffers for a caller that has not read them yet, accepted from 1 to
@@ -75,6 +79,7 @@ public data class SessionLimits(
         require(maxQueuedNotifications in 1..MAX_QUEUED_NOTIFICATIONS)
     }
 
+    /** Default bounds for buffered stream data and notifications. */
     public companion object {
         /** Core's own slow-consumer backlog threshold, from the pinned wire specification. */
         public const val CORE_STREAM_BACKLOG_BYTES: Int = 4 * 1024 * 1024
@@ -88,8 +93,11 @@ public data class SessionLimits(
 
 /** A JSON-RPC error returned by Core. */
 public class RpcException(
+    /** Numeric JSON-RPC error code sent by Core. */
     public val code: Int,
+    /** Error message sent by Core. */
     override val message: String,
+    /** Error details sent by Core, or `null` if the error omitted `data`. */
     public val data: JsonElement?,
 ) : Exception(message)
 
@@ -115,12 +123,14 @@ public class PlainSubscriptionOwnsConnectionException(
 
 /** A pinned method whose direct call this session refuses before anything is sent. */
 public class UnsupportedRpcMethodException(
+    /** Wire name of the method refused before sending. */
     public val method: String,
     message: String,
 ) : SessionException(message)
 
 /** The request may have reached Core, but no correlated response confirmed its outcome. */
 public class RpcOutcomeUnknownException(
+    /** Wire name of the method that may have run. */
     public val method: String,
     cause: Throwable,
 ) : SessionException("The outcome of RPC '$method' is unknown; do not retry it blindly", cause)
@@ -943,6 +953,7 @@ public class HerdrSession private constructor(
 
     private fun sessionFailure(message: String): Nothing = throw SessionException(message)
 
+    /** Connects a transport and negotiates the wire protocol with Core. */
     public companion object {
         private const val SUPPORTED_GENERATION = 1
         private const val RECEIVE_BUFFER_BYTES = 8192

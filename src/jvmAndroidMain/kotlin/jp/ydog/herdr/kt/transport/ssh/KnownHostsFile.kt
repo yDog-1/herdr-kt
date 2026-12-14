@@ -28,6 +28,7 @@ import javax.crypto.spec.SecretKeySpec
  * are not synchronized; callers that share a file must serialize their own writes.
  */
 public class KnownHostsFile private constructor(
+    /** File read on open and replaced when a key is recorded. */
     public val path: Path,
 ) : SshHostKeyStore {
     private val lock = Any()
@@ -156,6 +157,7 @@ public class KnownHostsFile private constructor(
         }
     }
 
+    /** Opens a store backed by an OpenSSH `known_hosts` file. */
     public companion object {
         /**
          * Reads [path], or starts empty when the file does not exist.

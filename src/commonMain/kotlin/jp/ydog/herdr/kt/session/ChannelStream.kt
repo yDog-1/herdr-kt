@@ -30,6 +30,7 @@ internal object FrameKind {
 public sealed interface ChannelEvent {
     /** Stream bytes exactly as Core sent them, in wire order. */
     public class Data(
+        /** The bytes in one DATA frame, without the frame header. */
         public val bytes: ByteArray,
     ) : ChannelEvent
 
@@ -41,7 +42,9 @@ public sealed interface ChannelEvent {
      * [ChannelEvent.Data]. RESIZE does not consume output credit.
      */
     public class Resize(
+        /** Grid width in character cells. */
         public val cols: UShort,
+        /** Grid height in character cells. */
         public val rows: UShort,
     ) : ChannelEvent
 
@@ -50,15 +53,20 @@ public sealed interface ChannelEvent {
      * answers with an empty close.
      */
     public class Closed(
+        /** Decoded close payload, or `null` for an empty close. */
         public val reason: ChannelCloseReason?,
     ) : ChannelEvent
 }
 
 /** Why Core ended a channel stream, decoded from its close payload. */
 public class ChannelCloseReason(
+    /** Core's reported reason, or `null` if it did not supply one. */
     public val reason: String?,
+    /** Program exit code when supplied by Core. */
     public val exitCode: Int?,
+    /** Terminating signal number when supplied by Core. */
     public val signal: Int?,
+    /** Completion timestamp in milliseconds, when supplied by Core. */
     public val finishedMs: ULong?,
     /** The whole close payload, including fields this SDK does not name yet. */
     public val payload: JsonObject,
@@ -83,6 +91,7 @@ public class ChannelCloseReason(
  */
 @Suppress("TooManyFunctions")
 public class ChannelStream internal constructor(
+    /** Nonzero channel number named by Core in the stream-opening reply. */
     public val channel: UInt,
     private val session: HerdrSession,
     private val closeTimeoutMillis: Long,

@@ -12,6 +12,7 @@ import java.util.Base64
  * Instances are immutable and safe to share.
  */
 public class SshHostKey private constructor(
+    /** SSH algorithm name embedded in the key blob. */
     public val algorithm: String,
     private val blob: ByteArray,
 ) {
@@ -23,12 +24,16 @@ public class SshHostKey private constructor(
 
     internal fun blobContent(): ByteArray = blob
 
+    /** Returns the algorithm and fingerprint, without the full key blob. */
     override fun toString(): String = "$algorithm $fingerprint"
 
+    /** Compares the complete encoded key blobs. */
     override fun equals(other: Any?): Boolean = other is SshHostKey && other.blob.contentEquals(blob)
 
+    /** Hashes the same key bytes used by [equals]. */
     override fun hashCode(): Int = blob.contentHashCode()
 
+    /** Construction from the wire representation of an SSH host key. */
     public companion object {
         /** Parses one SSH public key blob, which is a length-prefixed algorithm name followed by key data. */
         public fun fromBlob(blob: ByteArray): SshHostKey {

@@ -18,6 +18,7 @@ public sealed interface SubscriptionEnd {
      * sent an empty close, which it does when it answers this SDK's own detach.
      */
     public class ClosedByCore(
+        /** Decoded close payload, or `null` for an empty close. */
         public val reason: ChannelCloseReason?,
     ) : SubscriptionEnd
 
@@ -26,6 +27,7 @@ public sealed interface SubscriptionEnd {
      * ended the session.
      */
     public class SessionEnded(
+        /** Failure that ended the connection. */
         public val cause: Throwable,
     ) : SubscriptionEnd
 }
@@ -39,6 +41,7 @@ public sealed interface SubscriptionEnd {
  * reply carries the fresh snapshot.
  */
 public class SubscriptionEndedException(
+    /** Distinguishes a closed channel from a lost session. */
     public val end: SubscriptionEnd,
     cause: Throwable? = null,
 ) : SessionException(describe(end), cause)

@@ -11,6 +11,7 @@ private const val INITIAL_BUFFER_SIZE = 128
  * guarantee that the runtime can allocate a line of that size.
  */
 public data class JsonLineLimits(
+    /** Maximum UTF-8 bytes in one line, excluding LF. Defaults to 1 MiB. */
     public val maxLineBytes: Int = DEFAULT_MAX_LINE_BYTES,
 ) {
     init {

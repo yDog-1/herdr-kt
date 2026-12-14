@@ -1,22 +1,24 @@
 # API entry points
 
-Generate the local API reference from the repository root with JDK 17 or later:
+Build and verify the local API reference from the repository root with JDK 17 and Python 3.9 or later:
 
 ```sh
-./gradlew dokkaGeneratePublicationHtml
+python3 scripts/release/verify_release_docs.py
 ```
 
-Open [the generated API reference](../build/dokka/html/index.html). Dokka 2.1.0 is pinned in the version catalog. The reference includes declarations without KDoc; source KDoc coverage is incomplete. No API reference is published externally.
+Use `python` if that is your Python 3 executable. Pass `--offline` when the Gradle distribution and dependencies are already cached. The release verification workflow runs the same command.
 
-To audit local HTML links and require a page in the generated output, run:
+Open [the generated API reference](../build/dokka/html/index.html). The reference uses one JVM documentation source set for common, shared JVM and Android, and JVM declarations. This keeps both concrete transport links on the `ByteStreamTransport` page navigable without changing the Kotlin API. `LocalProcessTransport` is JVM-only. `SshExecTransport` is available on JVM and Android. No API reference is published externally.
+
+The check requires key API pages and validates local HTML links, assets, and fragments. It also requires the README, compatibility table, changelog, license, notice, and consumer sample guide. It checks local inline links in these guides, including heading fragments for Markdown targets. It does not fetch external links or assess the quality of KDoc.
+
+To list public declarations that Dokka reports as undocumented, run:
 
 ```sh
-python3 -m unittest scripts.release.test_docs_site
-python3 scripts/release/verify_docs_site.py build/dokka/html \
-  --require herdr-kt/jp.ydog.herdr.kt.session/-herdr-session/index.html
+./gradlew dokkaGeneratePublicationHtml --rerun-tasks -PdocsReportUndocumented=true
 ```
 
-The checker follows local `href` and `src` targets and checks HTML fragments. It does not fetch external links, verify reachability, or assess whether KDoc is meaningful. Dokka 2.1.0 currently emits two broken inherited-type fragment links on the `ByteStreamTransport` page, so this audit fails on the current output. It is not yet a release gate. Run it after resolving those links, then add coverage checks for all public declarations and the user documentation before treating the reference as complete.
+Dokka reports handwritten and schema-generated declarations. `Undocumented` warnings identify declarations, not missing pages. A clean link check does not imply complete KDoc.
 
 The [Maven consumer sample](../scripts/release/consumer/README.md) demonstrates an end-to-end session. This index identifies entry points in the source.
 

@@ -78,6 +78,22 @@ kotlin {
     }
 }
 
+// Render one JVM reference, including the common and JVM/Android shared sources.
+// Dokka 2.1.0 generates invalid Inheritors anchors between these source sets.
+dokka {
+    val shared = listOf("commonMain", "jvmAndroidMain")
+    dokkaSourceSets.configureEach {
+        if (name in shared) suppress.set(true)
+    }
+    dokkaSourceSets.named("jvmMain") {
+        dependentSourceSets.clear()
+        for (sourceSet in shared) {
+            sourceRoots.from(kotlin.sourceSets.named(sourceSet).map { it.kotlin.srcDirs })
+        }
+        reportUndocumented.set(providers.gradleProperty("docsReportUndocumented").map(String::toBoolean).orElse(false))
+    }
+}
+
 // The pinned-Core conformance tests need HERDR_CORE_BIN and a real process, so
 // they stay out of the default check and fail rather than skip when it is unset.
 tasks.named<Test>("jvmTest") {

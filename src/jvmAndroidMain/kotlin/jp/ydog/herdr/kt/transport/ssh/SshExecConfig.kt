@@ -26,12 +26,17 @@ public sealed class SshTransportException(
      * why the configured policy rejected it.
      */
     public class HostKeyRejected(
+        /** Host name passed to the connection. */
         public val host: String,
+        /** Port passed to the connection. */
         public val port: Int,
+        /** OpenSSH SHA-256 fingerprint of the rejected key. */
         public val fingerprint: String,
+        /** Whether the key was unknown or had changed. */
         public val reason: Reason,
         cause: Throwable?,
     ) : SshTransportException("SSH host key for $host:$port was ${reason.name.lowercase()} ($fingerprint)", cause) {
+        /** Result of comparing the presented key with the trusted keys for this endpoint. */
         public enum class Reason {
             /** The store has no key of this algorithm for the endpoint. */
             UNKNOWN,
@@ -70,18 +75,30 @@ public sealed class SshTransportException(
  * whitespace, NUL, or a separator that would build an ambiguous SSH target.
  */
 public class SshExecConfig(
+    /** Remote SSH host name or address. */
     public val host: String,
+    /** Account on the remote SSH server. */
     public val user: String,
+    /** Authentication method and credential provider. */
     public val credentials: SshCredentials,
+    /** Trusted key store and policy for keys not in it. */
     public val hostKeys: SshHostKeyVerification,
     remoteCommand: List<String> = listOf(DEFAULT_REMOTE_COMMAND, DEFAULT_REMOTE_SUBCOMMAND),
+    /** Remote SSH port, from 1 to 65535. */
     public val port: Int = DEFAULT_SSH_PORT,
+    /** Timeout in milliseconds passed to the SSH connection and exec-channel setup. */
     public val connectTimeoutMillis: Int = DEFAULT_CONNECT_TIMEOUT_MILLIS,
+    /** Milliseconds [SshExecTransport.awaitExit] waits for command exit. */
     public val remoteExitTimeoutMillis: Long = DEFAULT_REMOTE_EXIT_TIMEOUT_MILLIS,
+    /** Maximum remote standard-error bytes retained. Zero disables retention. */
     public val stderrTailBytes: Int = TransportLimits.DEFAULT_STDERR_TAIL_BYTES,
+    /** Maximum read calls allowed to be in progress or queued. */
     public val maxPendingReads: Int = TransportLimits.DEFAULT_MAX_PENDING_READS,
+    /** Maximum write calls allowed to be in progress or queued. */
     public val maxPendingWrites: Int = TransportLimits.DEFAULT_MAX_PENDING_WRITES,
+    /** Maximum bytes accepted by one read call. */
     public val maxReadBytes: Int = TransportLimits.DEFAULT_MAX_READ_BYTES,
+    /** Maximum bytes accepted by one write call. */
     public val maxWriteBytes: Int = TransportLimits.DEFAULT_MAX_WRITE_BYTES,
 ) {
     /** The exec command, split into an executable and its arguments. */
@@ -125,12 +142,19 @@ public class SshExecConfig(
     /** The exec command as one POSIX shell word list, with every argument quoted for the remote shell. */
     internal fun commandLine(): String = remoteCommand.joinToString(" ") { quoteShellWord(it) }
 
+    /** Default remote command and supported SSH timeout bounds. */
     public companion object {
+        /** Executable used when no remote command is supplied. */
         public const val DEFAULT_REMOTE_COMMAND: String = "hc"
+        /** Argument that selects the Herdr byte-stream protocol. */
         public const val DEFAULT_REMOTE_SUBCOMMAND: String = "connect"
+        /** Default timeout in milliseconds for SSH setup. */
         public const val DEFAULT_CONNECT_TIMEOUT_MILLIS: Int = 15_000
+        /** Largest accepted timeout in milliseconds for SSH setup. */
         public const val MAX_CONNECT_TIMEOUT_MILLIS: Int = 120_000
+        /** Default remote exit wait in milliseconds. */
         public const val DEFAULT_REMOTE_EXIT_TIMEOUT_MILLIS: Long = 5_000
+        /** Largest accepted remote exit wait in milliseconds. */
         public const val MAX_REMOTE_EXIT_TIMEOUT_MILLIS: Long = 60_000
         private const val MAX_PORT = 65535
 

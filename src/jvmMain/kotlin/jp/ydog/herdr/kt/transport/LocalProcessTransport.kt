@@ -12,25 +12,35 @@ import kotlin.coroutines.resume
 
 /** Configuration for a child process exposing the Herdr byte-stream protocol.
  *
- * [executable] and [arguments] select the child command. [environment] adds environment variables to the child,
+ * [executable] and [arguments] select the child command. [environment] replaces the inherited variables,
  * and [workingDirectory] selects its working directory. [stderrTailBytes] bounds diagnostic output retained in memory.
  * [terminationGraceMillis] controls how long shutdown waits before forcing termination.
  * Read and write calls accept at most the configured bytes per operation; concurrent operation counts are bounded
  * and further calls are refused. Invalid configuration throws [IllegalArgumentException].
  */
 public class LocalProcessConfig(
+    /** Executable passed to the process builder, without shell parsing. */
     public val executable: String,
     arguments: List<String> = emptyList(),
     environment: Map<String, String> = emptyMap(),
+    /** Child working directory. `null` inherits the current process directory. */
     public val workingDirectory: Path? = null,
+    /** Maximum standard-error bytes retained. Zero disables retention. */
     public val stderrTailBytes: Int = DEFAULT_STDERR_TAIL_BYTES,
+    /** Milliseconds to wait for normal termination before forcing it. */
     public val terminationGraceMillis: Long = DEFAULT_TERMINATION_GRACE_MILLIS,
+    /** Maximum read calls allowed to be in progress or queued. */
     public val maxPendingReads: Int = DEFAULT_MAX_PENDING_READS,
+    /** Maximum write calls allowed to be in progress or queued. */
     public val maxPendingWrites: Int = DEFAULT_MAX_PENDING_WRITES,
+    /** Maximum bytes accepted by one read call. */
     public val maxReadBytes: Int = DEFAULT_MAX_READ_BYTES,
+    /** Maximum bytes accepted by one write call. */
     public val maxWriteBytes: Int = DEFAULT_MAX_WRITE_BYTES,
 ) {
+    /** Immutable copy of the arguments passed directly to the child. */
     public val arguments: List<String> = Collections.unmodifiableList(ArrayList(arguments))
+    /** Immutable copy of the child environment. The process does not inherit the parent's variables. */
     public val environment: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(environment))
 
     init {
@@ -56,16 +66,27 @@ public class LocalProcessConfig(
         require(maxWriteBytes in 1..MAX_IO_BYTES) { "maxWriteBytes must be between 1 and $MAX_IO_BYTES" }
     }
 
+    /** Default settings and upper bounds for process I/O and shutdown. */
     public companion object {
+        /** Default number of recent standard-error bytes retained. */
         public const val DEFAULT_STDERR_TAIL_BYTES: Int = TransportLimits.DEFAULT_STDERR_TAIL_BYTES
+        /** Largest supported standard-error retention limit. */
         public const val MAX_STDERR_TAIL_BYTES: Int = TransportLimits.MAX_STDERR_TAIL_BYTES
+        /** Default wait in milliseconds before forcible termination. */
         public const val DEFAULT_TERMINATION_GRACE_MILLIS: Long = TransportLimits.DEFAULT_TERMINATION_GRACE_MILLIS
+        /** Largest supported termination wait in milliseconds. */
         public const val MAX_TERMINATION_GRACE_MILLIS: Long = TransportLimits.MAX_TERMINATION_GRACE_MILLIS
+        /** Default number of concurrent or queued reads. */
         public const val DEFAULT_MAX_PENDING_READS: Int = TransportLimits.DEFAULT_MAX_PENDING_READS
+        /** Default number of concurrent or queued writes. */
         public const val DEFAULT_MAX_PENDING_WRITES: Int = TransportLimits.DEFAULT_MAX_PENDING_WRITES
+        /** Ceiling for either pending operation limit. */
         public const val MAX_PENDING_OPERATIONS: Int = TransportLimits.MAX_PENDING_OPERATIONS
+        /** Default byte limit for one read. */
         public const val DEFAULT_MAX_READ_BYTES: Int = TransportLimits.DEFAULT_MAX_READ_BYTES
+        /** Default byte limit for one write. */
         public const val DEFAULT_MAX_WRITE_BYTES: Int = TransportLimits.DEFAULT_MAX_WRITE_BYTES
+        /** Ceiling for either per-call byte limit. */
         public const val MAX_IO_BYTES: Int = TransportLimits.MAX_IO_BYTES
     }
 }
@@ -256,6 +277,7 @@ public class LocalProcessTransport private constructor(
         runCatching { close() }
     }
 
+    /** Starts a process with its standard streams connected to the transport. */
     public companion object {
         private const val FORCE_WAIT_MILLIS = 5_000L
 

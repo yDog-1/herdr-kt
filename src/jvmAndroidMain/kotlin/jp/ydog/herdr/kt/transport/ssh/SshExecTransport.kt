@@ -177,6 +177,7 @@ public class SshExecTransport private constructor(
         runCatching { close() }
     }
 
+    /** Opens an SSH exec channel without a PTY. */
     public companion object {
         /**
          * Connects to the configured server, verifies its host key, authenticates, and starts the remote command.
