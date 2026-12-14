@@ -1,4 +1,31 @@
 {
+  "doc.get": {
+    "valid": [
+      {"id":"omitted", "params":{"name":"notes"}, "result":{"value":{"items":[1,true,null]},"version":7}},
+      {"id":"null", "params":{"name":"notes","on":null}, "result":{"value":null,"version":0}},
+      {"id":"value", "params":{"name":"notes","on":"laptop"}, "result":{"value":["x",{"active":false}],"version":8}}
+    ],
+    "invalidParams": [{}, {"name":null}, {"name":"notes","on":3}],
+    "invalidResults": [{"version":1}, {"value":null}, {"value":null,"version":-1}]
+  },
+  "doc.set": {
+    "valid": [
+      {"id":"omitted", "params":{"name":"notes","value":{"items":[1,true,null]},"version":0}, "result":{"version":1}},
+      {"id":"null", "params":{"name":"notes","on":null,"value":null,"version":1}, "result":{"version":2}},
+      {"id":"value", "params":{"name":"notes","on":"laptop","value":["x",{"active":false}],"version":2}, "result":{"version":3}}
+    ],
+    "invalidParams": [{"name":"notes","version":0}, {"name":"notes","value":null}, {"name":"notes","value":null,"version":-1}],
+    "invalidResults": [{}, {"version":null}, {"version":"1"}]
+  },
+  "file.read": {
+    "valid": [
+      {"id":"omitted", "params":{"path":"notes.txt"}, "result":{"text":"a\n","first":1,"last":1,"lines":1}},
+      {"id":"null", "params":{"path":"notes.txt","cwd":null,"limit":null,"offset":null,"on":null}, "result":{"text":"","first":1,"last":0,"lines":0}},
+      {"id":"value", "params":{"path":"notes.txt","cwd":"/tmp","limit":2,"offset":3,"on":"laptop"}, "result":{"text":"c\nd\n","first":3,"last":4,"lines":5}}
+    ],
+    "invalidParams": [{}, {"path":null}, {"path":"notes.txt","limit":-1}],
+    "invalidResults": [{"first":1,"last":1,"lines":1}, {"text":"","first":-1,"last":0,"lines":0}, {"text":null,"first":1,"last":0,"lines":0}]
+  },
   "server.restart": {
     "valid": [
       {"id":"omitted", "params":{}, "result":{"stopped":true}},

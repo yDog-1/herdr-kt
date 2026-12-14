@@ -67,6 +67,9 @@ def main():
         return
     fixtures = json.loads((CONTRACTS / "rpc-payloads.json").read_text())
     expected = {
+        "doc.get": {"omitted", "null", "value"},
+        "doc.set": {"omitted", "null", "value"},
+        "file.read": {"omitted", "null", "value"},
         "server.restart": {"omitted", "null", "value"},
         "machine.rm": {"machine"},
         "terminal.put_chunk": {"ordinary", "zero", "max"},
