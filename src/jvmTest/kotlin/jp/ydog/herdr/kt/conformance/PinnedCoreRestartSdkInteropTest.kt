@@ -9,6 +9,7 @@ import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,9 +28,11 @@ class PinnedCoreRestartSdkInteropTest {
                         it in setOf("HOME", "HC_SESSION", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME")
                     } + mapOf("PATH" to "/usr/bin:/bin", "HERDR_RPC03_VALUE" to "original")
                 val config = LocalProcessConfig(fixtureConfig.executable, fixtureConfig.arguments, environment)
-                val original = HerdrSession.connect(LocalProcessTransport.start(config))
-                val originalPid = ServerStatusRpc.status(original).pid
+                val originalTransport = LocalProcessTransport.start(config)
+                val original = HerdrSession.connect(originalTransport)
+                val originalPid: UInt
                 try {
+                    originalPid = ServerStatusRpc.status(original).pid
                     assertEquals("", childValue(original))
                     val replacementEnvironment = environment + ("HERDR_RPC03_VALUE" to "replacement")
                     assertTrue(
@@ -37,6 +40,8 @@ class PinnedCoreRestartSdkInteropTest {
                             .restart(original, environment = OptionalNullable.Value(replacementEnvironment))
                             .stopped,
                     )
+                    // Core removes its listening endpoint before closing this connection.
+                    withTimeout(10_000) { originalTransport.awaitExit() }
                 } finally {
                     original.close()
                 }
