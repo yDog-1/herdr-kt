@@ -377,8 +377,27 @@
     {
       "test_id": "Core:crates/herdr-core/tests/keep.rs::stopped_kept_terminal_returns_at_next_start",
       "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
-      "scope": "partial",
-      "assertions": [{"assertion": "Typed stop returns success; a fresh session observes the kept terminal live with a new PID.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest", "test": "stopReturnsResponseAndStopsOnlyItsOwnSession"}]}],
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed server.stop succeeds. On the next Core start, terminal.get returns live and a numeric PID for the kept address.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "stoppedKeptTerminalReturnsAtNextStart"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed stop returns success; a fresh session observes the kept terminal live with a new PID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest",
+              "test": "stopReturnsResponseAndStopsOnlyItsOwnSession"
+            }
+          ]
+        }
+      ],
       "exclusions": []
     },
     {
@@ -1188,6 +1207,854 @@
         {
           "assertion": "The internal mirror map stores blocked under the renamed terminal key.",
           "reason": "`U:461`. The SDK receives the localized status event. It does not update the Core mirror map."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::kept_terminals_close_only_on_exit_or_kill",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "For an ordinary kept shell exit, terminal.run wait reports ended=true and terminal.get reports reason=exited.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keptExitTogglesKillAndDefaultShell"
+            }
+          ]
+        },
+        {
+          "assertion": "terminal.keep returns keep=true, then keep=false, then keep=true when enabled again. terminal.kill returns reason=killed.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keptExitTogglesKillAndDefaultShell"
+            }
+          ]
+        },
+        {
+          "assertion": "For the default shell started with keep=true, terminal.get returns keep=true and a positive PID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keptExitTogglesKillAndDefaultShell"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::lost_kept_terminal_restarts_in_place_in_its_last_folder",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "terminal.get reports the foreground cwd the program entered, and framed events.subscribe accepts the typed snapshot result for the terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "holderLossRestartsKeptTerminalInLastDirectory"
+            }
+          ]
+        },
+        {
+          "assertion": "The original attach stream closes with reason=holder_lost. The restarted event preserves the address and reports live state, a new PID, the last cwd, name kept, Ghostty identity and 91x29 dimensions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "holderLossRestartsKeptTerminalInLastDirectory"
+            }
+          ]
+        },
+        {
+          "assertion": "The replacement shell output reaches terminal.read with Ghostty TERM defaults and the explicit HC_KEEP_TEST override. terminal.list returns one terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "holderLossRestartsKeptTerminalInLastDirectory"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The replaced program PID is no longer alive.",
+          "reason": "keep.rs:67. OS process liveness and Core process cleanup are not SDK guarantees."
+        },
+        {
+          "assertion": "The reattached viewer renders the recovered marker in its terminal grid.",
+          "reason": "keep.rs:59–65 and common/framed.rs:95–99, 136–143. Ghostty grid rendering is outside SDK scope. Receiving the corresponding attach DATA via the SDK remains an open assertion."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::kept_terminal_survives_core_crash_and_recovers_if_its_holder_is_also_lost",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After only Core crashes, terminal.get returns the original kept program PID. After Core and the holder are lost, terminal.get reports a different PID and state=live.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "coreCrashAdoptsHolderThenRecoversAfterBothAreLost"
+            }
+          ]
+        },
+        {
+          "assertion": "terminal.read exposes configured-restore output from the replacement shell.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "coreCrashAdoptsHolderThenRecoversAfterBothAreLost"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The original program PID is no longer alive after recovery.",
+          "reason": "keep.rs:93. OS process liveness and cleanup are Core-owned, separate from observing the public replacement PID."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::failed_shell_restart_stays_live_and_retries",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After holder loss and a failed replacement spawn, terminal.get reports live state and null finished_ms and PID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "failedRecoveryRetriesAndRemovesOnKill"
+            }
+          ]
+        },
+        {
+          "assertion": "After the shell becomes executable, terminal.get reports a numeric PID and null reason, and terminal.list returns one record.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "failedRecoveryRetriesAndRemovesOnKill"
+            }
+          ]
+        },
+        {
+          "assertion": "After killing the rm=true record, terminal.get fails with error kind not_found.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "failedRecoveryRetriesAndRemovesOnKill"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::recovery_saves_only_client_overrides_and_refreshes_the_core_environment",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After stop and restart with a changed Core base environment, terminal.get returns a numeric PID and terminal.read returns recovery:fresh:saved:vt100 from the kept shell.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "recoveryRefreshesBaseEnvironmentAndRetainsOverrides"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Private terminals.json contains neither HC_KEEP_BASE nor old-secret.",
+          "reason": "keep.rs:133–134. The SDK cannot observe the contents of Core private state."
+        },
+        {
+          "assertion": "Private restart_env contains exactly {HC_KEEP_OVERRIDE: saved, TERM: vt100}.",
+          "reason": "keep.rs:135–139. Core-owned registry representation and contents are outside the public API."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::signal_death_is_lost_only_when_kept",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "SIGTERM on a kept program yields a lost event with reason=signaled. During recovery, terminal.send, terminal.keys, terminal.interrupt and terminal.attach expose error kind unavailable and preserve the pinned Core diagnostic substring lost, waiting for its new shell.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "signalLossRefusesInputUntilReplacementAndUnkeptSignalFinishes"
+            }
+          ]
+        },
+        {
+          "assertion": "terminal.get reports a different numeric replacement PID. A non-kept program terminated by SIGTERM instead reports finished with reason=exited.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "signalLossRefusesInputUntilReplacementAndUnkeptSignalFinishes"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::pending_programs_refuse_input_and_attach_and_can_be_killed",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "During a timed-out initial spawn, terminal.send, terminal.keys, terminal.interrupt and terminal.attach return unavailable.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "pendingSpawnRejectsInputAndKillRemainsFinal"
+            }
+          ]
+        },
+        {
+          "assertion": "Killing the pending initial spawn returns finished/killed, and terminal.get still reports killed after the holder resumes and handles another spawn.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "pendingSpawnRejectsInputAndKillRemainsFinal"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "A private holder claim appears as a string in terminals.json.",
+          "reason": "keep.rs:180–208, 229. Core registry readiness probe, not an SDK-visible assertion."
+        },
+        {
+          "assertion": "The pending replacement error includes the exact Core diagnostic substring lost, waiting for its new shell.",
+          "reason": "keep.rs:223, 230. The wording is a Core diagnostic, not an SDK string guarantee. The unavailable error kind remains in scope."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::disabling_keep_during_a_failed_spawn_finishes_the_record",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After an observed failed replacement spawn following holder loss, keep=false is applied and terminal.get reports finished with keep=false.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keepOffAfterObservedRecoverySpawnFailureFinishes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "A private holder claim appears as a string in terminals.json.",
+          "reason": "keep.rs:180–208, 248. Core registry readiness probe, not an SDK-visible assertion."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::waits_end_when_a_kept_program_is_lost",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "terminal.run wait returns ended=true, reason=exit and signal=9 for a kept program lost to SIGKILL. A later terminal.wait returns ended=true and reason=exit.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keptRunWaitReportsSignalLoss"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::a_kept_run_timeout_retains_the_claim_until_the_holder_answers",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After a kept spawn times out, terminal.get returns live, a null PID and reason=spawn_pending. terminal.send, terminal.keys, terminal.interrupt and terminal.attach report unavailable and preserve the pinned Core diagnostic substring lost, waiting for its new shell.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "timedOutKeptSpawnRemainsClaimedUntilHolderAnswers"
+            }
+          ]
+        },
+        {
+          "assertion": "After the holder resumes, the same address is live with a numeric PID.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "timedOutKeptSpawnRemainsClaimedUntilHolderAnswers"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The timed-out hc run is a failing CLI invocation.",
+          "reason": "keep.rs:308. CLI exit status is outside SDK scope; the rejected typed terminal.run and its public effects remain in scope."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::children_waits_also_end_on_program_loss",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After the kept child emits lost, typed terminal.wait in both any and all mode returns ended=true and one child result with reason=exit.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "childrenWaitsEndWhenKeptChildIsLost"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::late_initial_spawn_failure_is_handled_after_timeout_even_after_keep_off",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After a timed-out initial spawn fails, terminal.get reports live with a numeric PID and keep=true when keep remains on.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "lateFailedSpawnHonorsKeepOn"
+            }
+          ]
+        },
+        {
+          "assertion": "After a timed-out initial spawn fails, terminal.get reports finished with keep=false when keep was disabled before the holder resumed.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "lateFailedSpawnHonorsKeepOff"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The timed-out hc run is a failing CLI invocation.",
+          "reason": "keep.rs:355. CLI exit status is outside SDK scope; the rejected typed terminal.run and its public effects remain in scope."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::ordinary_exit_stays_finished_across_a_core_restart_in_the_same_boot",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Before server.stop, terminal.run wait reports ended=true and exit code 1. After reconnecting within the same boot, terminal.get reports finished and exit code 1 at the original address.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keptOrdinaryExitRemainsFinishedAfterStop"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::keep_off_on_a_lost_terminal_reports_it_finished",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After holder loss with recovery prevented, terminal.get reports a null PID. terminal.keep with keep=false returns state=finished and reason=holder_lost.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepLifecycleProofTest",
+              "test": "keepOffFinishesLostTerminal"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::a_kept_terminal_lost_to_a_reboot_or_its_holder_shows_what_its_program_left_above_the_new_shell",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After loss of the holder or a simulated reboot (planned Core shutdown followed by holder loss), terminal.read returns the old marker before the replacement-shell notice and the notice before new shell output. The old marker and notice appear once each.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "restoredScreenFollowsHolderLoss"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "restoredScreenFollowsSimulatedReboot"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::screen_restore_is_opt_in_and_enabling_it_later_does_not_replay_a_discarded_screen",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "With restoration unset or false after holder loss, terminal.read contains new output but neither old marker nor replacement-shell notice. Enabling restoration and then inducing an unsaved loss does not replay either old string.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "defaultScreenIsNotReplayedAfterEnablingRestore"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "disabledScreenIsNotReplayedAfterEnablingRestore"
+            }
+          ]
+        },
+        {
+          "assertion": "With restoration unset or false after simulated reboot, terminal.read contains new output but neither old marker nor replacement-shell notice. Enabling restoration and then inducing an unsaved loss does not replay either old string.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "defaultScreenAfterSimulatedRebootIsNotReplayed"
+            },
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "disabledScreenAfterSimulatedRebootIsNotReplayed"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::a_saved_screen_comes_back_once_not_after_a_later_loss_that_saved_nothing",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "terminal.read returns the pre-update marker, and terminal.get returns screen=exact after a planned restart. After a subsequent unsaved loss, terminal.get reports a new PID and terminal.read returns new shell output without the pre-update marker.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialKeepScreenProofTest",
+              "test": "savedScreenIsNotReplayedAfterAnUnsavedLoss"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::invalid_config_keeps_pending_parent_notes_responsive_and_uses_the_default_hold",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "With draft_wait=inf or notes_quiet=inf and pending child exit news, terminal.get keeps answering within the request deadline and reports the parent as reported=true. No draft submission is visible at the checkpoint, and the note eventually appears in terminal.read.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "invalidDeliveryConfigKeepsRpcResponsiveAndHoldsDraft"
+            }
+          ]
+        },
+        {
+          "assertion": "With HC_DRAFT_MS=2500, the first observed note is at least 2.4 s after the post-child-finish checkpoint. This is an end-to-end lower bound that can include scheduling delay.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "invalidDeliveryConfigKeepsRpcResponsiveAndHoldsDraft"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Core logs using delivery defaults exactly once and names the invalid setting.",
+          "reason": "m6.rs:69–71; src/config.rs:91–98. Core process log text and deduplication are not SDK behavior."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::a_parent_note_waits_for_a_draft_and_survives_a_dialog_while_waiting",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A draft written through the framed SDK stream is visible. At the blocked-child checkpoint and after manual draft submission while the parent is blocked, no note is observed. After the parent becomes idle, terminal.read shows the submitted draft and one child-blocked note through the later after-note message.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "viewerDraftAndDialogHoldChildNoteUntilParentIsFree"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::a_terminal_is_nobodys_caller_in_another_session",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After starting both children, typed terminal.get reports parent=t1 in the caller session and a null parent across sessions even though the other session also has a t1.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "callerIdentityDoesNotCrossIsolatedSessions"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc CLI infers caller identity from process context and selects a target session from HC_SESSION.",
+          "reason": "m6.rs:107–120. CLI setup and environment translation are not a Kotlin SDK caller-discovery API."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::the_parent_comes_from_the_caller_or_flags",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.run selects the caller as parent, honors explicit parent and no_parent, and returns error kind not_found for a missing parent. A terminal run with no caller and no parent has null parent.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "parentSelectionAndMissingParent"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc CLI translates --parent, --no-parent and caller environment into RPC parameters.",
+          "reason": "m6.rs:132–140 and helper at 26–30. CLI translation and process exit behavior are outside SDK scope."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::children_end_with_their_parent_unless_they_asked_to_outlive_it",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After terminal.kill of the parent, terminal.get reports finished for the ordinary child and live for the child started with outlive_parent=true.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "childrenFollowParentUnlessOutliving"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::only_a_blocked_errored_or_exited_child_is_a_note",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "terminal.read observes no done note through the done-barrier parent message, then receives the exact blocked, error, and exit-3 notes with one blocked note observed through exit delivery.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "childNotesDistinguishDoneBlockedErrorAndExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::a_plain_programs_end_is_a_note_with_its_last_lines_unless_the_parent_saw_it",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "terminal.read returns the success note with exactly the last 20 nonblank lines, 6 through 25, and a silent exit-4 note without a last-lines section.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "plainChildExitNotesIncludeLastNonblankLinesAndSilentFailure"
+            }
+          ]
+        },
+        {
+          "assertion": "terminal.run wait returns the waited-for output and the parent output does not show that line through a later control child note.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "plainChildExitNotesIncludeLastNonblankLinesAndSilentFailure"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::notes_reach_a_working_parent_but_never_a_blocked_one",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "terminal.read has no note at the checkpoint after both child transitions while the parent is blocked. It observes both the exited and permission-blocked notes after the parent reports working.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "childNotesWaitUntilBlockedParentWorks"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::only_news_the_parent_has_not_seen_becomes_a_note",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After the parent reads one blocked child and a later wait returns blocked for another, neither child nor the no_notify child produces a note through an unseen control child’s delivered note.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "seenAndSuppressedChildNewsDoNotReachParent"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::wait_for_any_child_also_wakes_when_someone_messages_you",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A message queued for a working parent yields reason=message, the sender address and empty children on its next any wait. Another wait times out. Sending to an idle parent yields no queued wake in the following bounded wait.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "queuedMessagesWakeAnyAllAndSingleChildWaitsOnce"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::every_wait_wakes_when_someone_messages_the_waiter",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A queued message yields reason=message and the sender address for single and all waits. The single wait reports ended=false and status=working. The all result includes the child with reason=running.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "queuedMessagesWakeAnyAllAndSingleChildWaitsOnce"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::a_turn_that_already_reported_to_the_parent_is_not_news_again",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "An any wait receives the reporting child’s message. Its subsequent done turn produces a bounded timeout, while a silent child ending a turn is returned as news.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "reportedTurnIsNotNewsAgainButSilentTurnIs"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::messages_between_agents_say_who_sent_them",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "terminal.read exposes the named agent sender tag and the original message. A person’s send stays plain to the agent, and the non-agent shell receives ls without a sender tag.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "agentMessagesIdentifyCallerAndPersonMessagesStayPlain"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::notes_off_means_plain_messages_too",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "With notes=false, an agent’s send arrives without a sender tag, and no blocked-child note is observed through a later parent message.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "notesDisabledAlsoDisablesSenderTagsAndChildNotes"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::no_notes_into_programs_that_are_not_agents",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After a child reports blocked, terminal.read observes no child note in the non-agent parent through a later plain message.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "plainProgramDoesNotReceiveChildNote"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::wait_for_all_children_means_every_one_of_them",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "An all wait with an unreported starting child reports ended=false and marks that child running. After the starting child reports done, a new all wait returns ended=true and lists the idle and both done children as ended.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "allChildrenWaitCountsUnreportedStartingChild"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::all_children_means_none_working_at_the_end_and_lists_the_finished_too",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After an idle child becomes working and the original busy child reports done, an all wait reports ended=false. Once work ends, a fresh all wait returns ended=true and includes the already-finished child with exit code 7.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "allChildrenWaitIncludesExitAndWaitsForNewWork"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::any_child_waits_even_when_all_are_idle",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "An any wait over idle children times out, and a new wait returns a child whose subsequent turn completed.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "anyChildWaitConsumesEachChildNewsOnce"
+            }
+          ]
+        },
+        {
+          "assertion": "terminal.wait rejects children=any with an output filter as invalid_params. A subsequent valid any wait still returns child news.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "childWaitRejectsOutputFilterWithoutDisablingValidWait"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The rejected --children any --output invocation fails as an hc CLI process.",
+          "reason": "m6.rs:468–469 and common/mod.rs:126–131. CLI exit status/argument translation is out of scope. RPC invalid_params is covered, not excluded."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::wait_for_any_child_returns_news_not_yet_seen",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "An any wait returns the first child’s pre-wait news. The next bounded wait times out after that news is consumed. A later wait returns only the second child’s news.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM6ProofTest",
+              "test": "anyChildWaitConsumesEachChildNewsOnce"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m6.rs::rm_children_go_once_a_waiting_parent_has_the_exit_code",
+      "file_sha256": "b051c549493449dfb0a0f05ff0e924c528416d8daaa5d41b5d3e52f78cf35898",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After an unparented terminal started with rm=true exits, typed terminal.get returns a not_found RPC error.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRemovalProofTest",
+              "test": "unparentedAutoRemoveDisappearsAfterExit"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "hc get exits with status 3 for each removed record.",
+          "reason": "m6.rs:496, 507. CLI process exit-code mapping is outside SDK scope. The public not_found after waiting on a parented child remains in scope."
         }
       ]
     }
