@@ -1,0 +1,67 @@
+{
+  "machine.add": {
+    "valid": {
+      "omitted": {"params": {}, "result": {"name":"peer","target":"box","id":"id-a","host":"remote","version":"0.1.23"}},
+      "nulls": {"params":{"name":null,"session":null,"target":null,"via":null,"temporary":false}, "result":{"name":"peer","target":"box","id":"id-a","host":"remote","version":"0.1.23","session":null,"keeps_running_after_logout":null,"logout_linger_user":null,"temporary":false,"via":false}},
+      "target": {"params":{"target":"fixture@127.0.0.1:2222"}, "result":{"name":"127.0.0.1","target":"ssh://fixture@127.0.0.1:2222","id":"id-a","host":"remote","version":"0.1.23"}},
+      "via": {"params":{"name":"peer","session":"work","via":"/fixture/route","temporary":true}, "result":{"name":"peer","target":"/fixture/route","id":"id-a","host":"remote","version":"0.1.23","session":"work","keeps_running_after_logout":true,"logout_linger_user":"runner","temporary":true,"via":true,"extension":{"tags":[null,"café"]}}}
+    },
+    "invalidParams": [[], {"unexpected":true}, {"name":1}, {"session":false}, {"target":{}}, {"via":[]}, {"temporary":null}, {"temporary":"true"}],
+    "invalidResults": [[], {"name":null}, {"target":1}, {"id":false}, {"host":[]}, {"version":{}}, {"session":3}, {"keeps_running_after_logout":"true"}, {"logout_linger_user":false}, {"temporary":null}, {"via":null}, {"temporary":1}, {"via":1}]
+  },
+  "machine.connect": {
+    "valid": {
+      "omitted": {"params":{"machine":"peer"}, "result":{"name":"peer","target":"box","id":"id-a","host":"remote","version":"0.1.23","state":"connected"}},
+      "nulls": {"params":{"machine":"peer"}, "result":{"name":"peer","target":"box","id":"id-a","host":"remote","version":"0.1.23","state":"connecting","session":null,"keeps_running_after_logout":null,"logout_linger_user":null,"since_ms":null,"why":null,"temporary":false,"via":false}},
+      "unreachable": {"params":{"machine":"peer"}, "result":{"name":"peer","target":"/fixture/route","id":"id-a","host":"remote","version":"0.1.23","state":"unreachable","session":"work","keeps_running_after_logout":false,"logout_linger_user":"runner","since_ms":18446744073709551615,"why":"pipe closed","temporary":true,"via":true,"extension":[true,null]}},
+      "futureState": {"params":{"machine":"peer"}, "result":{"name":"peer","target":"box","id":"id-a","host":"remote","version":"0.1.23","state":"future","since_ms":0}}
+    },
+    "invalidParams": [[], {}, {"machine":null}, {"machine":1}, {"machine":"peer","unexpected":true}],
+    "invalidResults": [null, {"state":null}, {"state":true}, {"since_ms":-1}, {"since_ms":1.5}, {"since_ms":"0"}, {"since_ms":18446744073709551616}, {"why":false}]
+  },
+  "machine.exec": {
+    "valid": {
+      "omitted": {"params":{}, "result":{"stdout":"","stderr":"","truncated":false,"timed_out":false,"ms":0}},
+      "nulls": {"params":{"argv":[],"cwd":null,"env":{},"input":null,"line":null,"on":null,"timeout":null}, "result":{"stdout":"","stderr":"","truncated":false,"timed_out":false,"ms":1,"code":null,"signal":null}},
+      "argv": {"params":{"argv":["/fixture/program","a b","café",""],"cwd":"work","env":{"A":"café","EMPTY":""},"input":"AAD/","on":"peer","timeout":0.25}, "result":{"stdout":"AAD/","stderr":"ZQo=","truncated":true,"timed_out":false,"ms":18446744073709551615,"code":2147483647,"signal":null,"extension":[{"ok":true}]}},
+      "line": {"params":{"line":"printf x","timeout":600.0}, "result":{"stdout":"eA==","stderr":"","truncated":false,"timed_out":true,"ms":600000,"code":null,"signal":-2147483648}},
+      "zeroTimeout": {"params":{"line":"printf x","timeout":0.0}, "result":{"stdout":"eA==","stderr":"","truncated":false,"timed_out":false,"ms":0,"code":-2147483648,"signal":2147483647}}
+    },
+    "invalidParams": [[], {"unexpected":true}, {"argv":null}, {"argv":["ok",1]}, {"argv":"not an array"}, {"env":null}, {"env":{"A":false}}, {"env":{"A":null}}, {"cwd":1}, {"input":false}, {"line":[]}, {"on":{}}, {"timeout":"0.25"}, {"timeout":true}],
+    "invalidResults": [[], {"stdout":null}, {"stdout":4}, {"stderr":[]}, {"truncated":"false"}, {"timed_out":0}, {"ms":null}, {"ms":-1}, {"ms":18446744073709551616}, {"ms":0.5}, {"code":-2147483649}, {"code":2147483648}, {"code":"0"}, {"signal":-2147483649}, {"signal":2147483648}, {"signal":false}]
+  },
+  "machine.list": {
+    "valid": {
+      "omitted": {"params":{}, "result":{"machines":[]}},
+      "populated": {"params":{}, "result":{"machines":[{"name":"peer","target":"box","id":"id-a","host":"remote","version":"0.1.23","state":"connected"},{"name":"peer","target":"/fixture/route","id":"id-a","host":"remote","version":"0.1.23","state":"unreachable","session":"work","keeps_running_after_logout":false,"logout_linger_user":"runner","since_ms":18446744073709551615,"why":"pipe closed","temporary":true,"via":true,"extension":[true,null]}],"trace":{"steps":[]}}}
+    },
+    "invalidParams": [null, [], {"machine":null}],
+    "invalidResults": [null, {"machines":null}, {"machines":{}}, {"machines":[null]}, {"machines":[{}]}]
+  },
+  "machine.rename": {
+    "valid": {
+      "omitted": {"params":{"machine":"peer","new_name":"renamed"}, "result":{"name":"renamed","target":"box","id":"id-a","host":"remote","version":"0.1.23"}},
+      "nulls": {"params":{"machine":"renamed","new_name":"renamed"}, "result":{"name":"renamed","target":"box","id":"id-a","host":"remote","version":"0.1.23","session":null,"keeps_running_after_logout":null,"logout_linger_user":null,"temporary":false,"via":false}},
+      "via": {"params":{"machine":"peer","new_name":"renamed"}, "result":{"name":"renamed","target":"/fixture/route","id":"id-a","host":"remote","version":"0.1.23","session":"work","keeps_running_after_logout":true,"logout_linger_user":"runner","temporary":true,"via":true,"extension":{"tags":[null,"café"]}}}
+    },
+    "invalidParams": [[], {}, {"machine":"peer"}, {"new_name":"renamed"}, {"machine":null,"new_name":"renamed"}, {"machine":"peer","new_name":null}, {"machine":1,"new_name":"renamed"}, {"machine":"peer","new_name":[]}, {"machine":"peer","new_name":"renamed","unexpected":true}],
+    "invalidResults": [[]]
+  },
+  "machine.rm": {
+    "valid": {
+      "omitted": {"params":{"machine":"peer"}, "result":{"removed":"peer"}},
+      "extension": {"params":{"machine":"renamed"}, "result":{"removed":"renamed","keep":{"terminals":["t1",null]}}}
+    },
+    "invalidParams": [null, {}, {"machine":null}, {"machine":false}, {"machine":"peer","unexpected":true}],
+    "invalidResults": [[], null, {"removed":null}, {"removed":false}]
+  },
+  "server.status": {
+    "valid": {
+      "omitted": {"params":{}, "result":{"core":{"id":"core-a","name":"host"},"version":"0.1.23","pid":1,"uptime_ms":0,"holders":[],"live":0,"finished":0}},
+      "nulls": {"params":{}, "result":{"core":{"id":"core-a","name":"host"},"version":"0.1.23","pid":0,"uptime_ms":0,"holders":[],"live":0,"finished":0,"holder":null,"installed_by":null,"keeps_running_after_logout":null,"logout_linger_user":null}},
+      "full": {"params":{}, "result":{"core":{"id":"core-a","name":"host","labels":["a",null]},"version":"0.1.23","pid":4294967295,"uptime_ms":18446744073709551615,"holders":[{"pid":4294967295,"instance":"new","current":true,"terminals":18446744073709551615,"extension":false},{"pid":0,"instance":"old","current":false,"terminals":0}],"holder":{"pid":4294967295,"instance":"new","current":true,"terminals":18446744073709551615,"extension":false},"live":18446744073709551615,"finished":18446744073709551615,"installed_by":"nix","keeps_running_after_logout":true,"logout_linger_user":"runner","extension":[null]}}
+    },
+    "invalidParams": [null, [], {"extra":true}],
+    "invalidResults": [null, {"version":1}, {"pid":-1}, {"pid":4294967296}, {"pid":"1"}, {"uptime_ms":-1}, {"uptime_ms":18446744073709551616}, {"live":-1}, {"live":18446744073709551616}, {"finished":-1}, {"finished":18446744073709551616}, {"finished":1.5}, {"installed_by":0}, {"keeps_running_after_logout":"false"}, {"logout_linger_user":true}, {"core":null}, {"core":{"id":"core-a"}}, {"core":{"name":"host"}}, {"core":{"id":0,"name":"host"}}, {"core":{"id":"core-a","name":null}}, {"holders":null}, {"holders":{}}, {"holders":[null]}, {"holders":[{"pid":0,"instance":"old","current":false}]}, {"holders":[{"pid":0,"instance":"old","terminals":0}]}, {"holders":[{"pid":0,"current":false,"terminals":0}]}, {"holders":[{"instance":"old","current":false,"terminals":0}]}, {"holders":[{"pid":4294967296,"instance":"old","current":false,"terminals":0}]}, {"holders":[{"pid":0,"instance":true,"current":false,"terminals":0}]}, {"holders":[{"pid":0,"instance":"old","current":1,"terminals":0}]}, {"holders":[{"pid":0,"instance":"old","current":false,"terminals":18446744073709551616}]}, {"holder":{}}, {"holder":[]}]
+  }
+}
