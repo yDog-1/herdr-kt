@@ -287,7 +287,16 @@ HERDR_CORE_BIN=/absolute/path/to/hc ./gradlew jvmCoreTest
 ```
 
 Without `HERDR_CORE_BIN` the task fails instead of skipping, so a green `check`
-never implies that Core conformance passed. CI does not run this task yet. To provision the same checksum-verified binary used by the SSH gate, run:
+never implies that Core conformance passed. CI runs the full task separately and
+rejects missing, duplicate, skipped, or failed required test identities. The list is
+`scripts/build-03/jvm_core_required.tsv`. When tests change, run the full task
+with the checksum-verified Core binary and review the passing XML reports. Update
+the list with one tab-separated class and method name per line, including deliberate
+removals or renames. Run `python3 scripts/build-03/test_jvm_core_gate.py` and
+`python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest`.
+
+To provision the same
+checksum-verified binary used by the SSH gate, run:
 
 ```sh
 python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon

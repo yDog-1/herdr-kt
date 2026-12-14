@@ -36,7 +36,6 @@ kotlin {
 
 // The pinned-Core conformance tests need HERDR_CORE_BIN and a real process, so
 // they stay out of the default check and fail rather than skip when it is unset.
-// No CI job runs jvmCoreTest yet; the README documents the local invocation.
 tasks.named<Test>("jvmTest") {
     filter {
         excludeTestsMatching("jp.ydog.herdr.kt.conformance.*")

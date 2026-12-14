@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -137,24 +138,28 @@ class PinnedCoreSessionContractTest {
             conn.callJson(1, "hello", """{"framed":true}""")
             val control = core.connect()
 
-            val subscription = conn.callFramed(2, "events.subscribe")
-            val channel = subscription.objectValue("result")!!.intValue("channel")!!
+            val snapshot = conn.callFramed(2, "events.subscribe").objectValue("result")!!
+            val channel = snapshot.intValue("channel")!!
             assertTrue(channel > CONTROL, "events get their own channel: $channel")
 
-            val run = control.callJson(1, "terminal.run", """{"argv":["true"]}""")
+            val script = """printf '\033]7501;state=working\033\\'; exec sleep 60"""
+            val run = control.callJson(1, "terminal.run", """{"argv":["sh","-c",${jsonQuoted(script)}]}""")
             val address = run.objectValue("result")!!.textValue("address")!!
+            awaitRecord(control, 2, address) { (it["status"] as? JsonObject)?.textValue("state") == "working" }
+            // Pinned Core queues the status reset and finish together when a reporting terminal ends.
+            val killed = control.callJson(3, "terminal.kill", """{"terminal":"$address"}""")
+            assertEquals("finished", killed.objectValue("result")!!.textValue("state"))
 
-            val events = mutableListOf<JsonObject>()
-            while (!hasEvent(events, "created") || !hasEvent(events, "finished")) {
-                val frame = conn.readFrame()
-                if (frame.channel == channel && frame.kind == DATA) {
-                    val notice = Json.parseToJsonElement(frame.payload.decodeToString()).jsonObject
-                    if (notice.textValue("method") == "event") events += notice
-                }
-            }
+            val events = readFramedEventsUntilFinished(conn, channel)
+            val params = events.map { it.objectValue("params")!! }
+            assertTrue(events.none { "id" in it }, "event notifications carry no ID")
+            assertTrue(params.all { it.textValue("terminal") == address }, "events name the terminal: $address")
+            val lifecycle = params.filter { it.textValue("type") in setOf("created", "finished") }
+            assertEquals(listOf("created", "finished"), lifecycle.map { it.textValue("type") })
+            val sequences = listOf(snapshot.longValue("seq")!!) + params.map { it.longValue("seq")!! }
             assertTrue(
-                events.all { it.objectValue("params")!!.textValue("terminal") == address },
-                "events name the terminal: $events",
+                sequences.zipWithNext().all { (before, after) -> before < after },
+                "event sequence must rise: $sequences",
             )
 
             val status = conn.callFramed(3, "server.status")
@@ -272,6 +277,30 @@ class PinnedCoreSessionContractTest {
             check(System.nanoTime() < deadline) { "pid $pid still runs after server stop" }
             Thread.sleep(50)
         }
+    }
+
+    private fun readFramedEventsUntilFinished(
+        conn: PinnedCoreFixture.Connection,
+        channel: Int,
+    ): List<JsonObject> {
+        val events = mutableListOf<JsonObject>()
+        val line = ByteArrayOutputStream()
+        while (!hasEvent(events, "finished")) {
+            val frame = conn.readFrame()
+            if (frame.kind != DATA) continue
+            assertEquals(channel, frame.channel, "notifications stay off channel 0")
+            for (byte in frame.payload) {
+                if (byte == '\n'.code.toByte()) {
+                    val text = line.toByteArray().decodeToString(throwOnInvalidSequence = true)
+                    line.reset()
+                    val notice = Json.parseToJsonElement(text).jsonObject
+                    if (notice.textValue("method") == "event") events += notice
+                } else {
+                    line.write(byte.toInt())
+                }
+            }
+        }
+        return events
     }
 
     private fun hasEvent(
