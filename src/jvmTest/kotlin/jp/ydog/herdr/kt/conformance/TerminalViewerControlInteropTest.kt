@@ -1,4 +1,4 @@
-package jp.ydog.herdr.kt.session
+package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.AttachResult
 import jp.ydog.herdr.kt.rpc.generated.Display
@@ -8,6 +8,15 @@ import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
+import jp.ydog.herdr.kt.session.ATTACH_READ_DEADLINE_MILLIS
+import jp.ydog.herdr.kt.session.ChannelEvent
+import jp.ydog.herdr.kt.session.ChannelStream
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.PinnedCoreAttach
+import jp.ydog.herdr.kt.session.RpcException
+import jp.ydog.herdr.kt.session.nextEvent
+import jp.ydog.herdr.kt.session.readTextUntil
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -64,7 +73,8 @@ class TerminalViewerControlInteropTest {
     @Test
     fun automaticRepliesReachTheProgramUnchangedAndKeepTheLeaderSize(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 val reply = CORE_IN_BAND_REPORT.encodeToByteArray()
@@ -97,13 +107,15 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 
     @Test
     fun splitAutomaticRepliesKeepEveryByteAndLeaveTheSize(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 val payload = (XTGETTCAP_REPLY + WIDE_IN_BAND_REPORT).encodeToByteArray()
@@ -130,13 +142,15 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 
     @Test
     fun anObserverNeverSizesTheTerminalAndAViewerOwnsTheGrid(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 address = runProgram(session, "printf '|ready|'; IFS= read -r l", 73u, 19u)
@@ -166,13 +180,15 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 
     @Test
     fun aZeroCellResizeTakesActivityWithoutChangingTheGrid(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 address = runProgram(session, colorProbeScript(), 100u, 30u)
@@ -205,13 +221,15 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 
     @Test
     fun inBandResizeReportsStayWithTheViewer(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 address = runProgram(session, inBandResizeScript(VIEWER_IN_BAND_REPORT.length), 80u, 24u)
@@ -233,6 +251,38 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
+            }
+        }
+
+    @Test
+    fun resizeDoesNotInjectAnInBandReport(): Unit =
+        runBlocking {
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+            var address: String? = null
+            try {
+                val script =
+                    """
+                    stty raw -echo min 0 time 2
+                    printf '\033[?2048h|ready|'
+                    while [ ! -e ${core.scratch}/resized ]; do sleep 0.02; done
+                    d=${'$'}(dd bs=256 count=1 2>/dev/null)
+                    printf '|got:%s|END' "${'$'}(printf '%s' "${'$'}d" | od -An -tx1 | tr -d ' \n')"
+                    sleep 100
+                    """.trimIndent()
+                address = runProgram(session, script, 80u, 24u)
+                val viewer = attachActive(session, address, 80u, 24u)
+                val stream = assertNotNull(session.stream(viewer.channel))
+                stream.readTextUntil("|ready|")
+                stream.resize(90u.toUShort(), 20u.toUShort())
+                awaitSize(session, address, 90u, 20u)
+                core.touch("resized")
+                assertEquals("", stream.readHexUntilDone(), "resize must not inject program input")
+            } finally {
+                address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
+                session.close()
+                core.close()
             }
         }
 
@@ -240,8 +290,9 @@ class TerminalViewerControlInteropTest {
     fun imageAnswersArriveBeforeTheCoreReplyAsAutomaticInputAndAsData(): Unit =
         runBlocking {
             for (automatic in listOf(true, false)) {
-                val session = PinnedCoreAttach.connect()
-                val log = ProgramLog.create()
+                val core = PinnedCoreFixture.start()
+                val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+                val log = ProgramLog.create(core.scratch)
                 var address: String? = null
                 try {
                     address = runProgram(session, kittyProbeScript(log), 80u, 24u)
@@ -260,6 +311,7 @@ class TerminalViewerControlInteropTest {
                 } finally {
                     address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                     session.close()
+                    core.close()
                     log.delete()
                 }
             }
@@ -268,8 +320,9 @@ class TerminalViewerControlInteropTest {
     @Test
     fun aViewerThatAnswersNoImageStillLetsTheProgramContinue(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
-            val log = ProgramLog.create()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+            val log = ProgramLog.create(core.scratch)
             var address: String? = null
             try {
                 address = runProgram(session, kittyProbeScript(log), 80u, 24u)
@@ -286,6 +339,7 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
                 log.delete()
             }
         }
@@ -293,7 +347,8 @@ class TerminalViewerControlInteropTest {
     @Test
     fun aStalledViewerBlocksNobodyAndCatchesUpWithARepaint(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 address = runProgram(session, floodScript(), 80u, 24u)
@@ -322,13 +377,15 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 
     @Test
     fun viewersLearnWhenTheProgramEnds(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 address = runProgram(session, "IFS= read -r x; exit 7", 80u, 24u)
@@ -338,6 +395,21 @@ class TerminalViewerControlInteropTest {
                 val closed = awaitClosed(stream)
                 assertEquals("exited", closed.reason?.reason)
                 assertEquals(7, closed.reason?.exitCode)
+
+                val plain = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = false)
+                try {
+                    val plainFailure = assertFailsWith<RpcException> { attachActive(plain, address, 80u, 24u) }
+                    assertEquals(
+                        "needs_framed",
+                        plainFailure.data
+                            ?.jsonObject
+                            ?.get("kind")
+                            ?.jsonPrimitive
+                            ?.content,
+                    )
+                } finally {
+                    plain.close()
+                }
 
                 val failure = assertFailsWith<RpcException> { attachActive(session, address, 80u, 24u) }
                 assertEquals(
@@ -352,13 +424,15 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 
     @Test
     fun twoViewersReplyHalvesArriveInOrder(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val core = PinnedCoreFixture.start()
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
             var address: String? = null
             try {
                 val firstHalf = (ESC + "]11;hi").encodeToByteArray()
@@ -381,6 +455,7 @@ class TerminalViewerControlInteropTest {
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
                 session.close()
+                core.close()
             }
         }
 }
@@ -479,11 +554,7 @@ private class ProgramLog private constructor(
     }
 
     companion object {
-        fun create(): ProgramLog {
-            val stateHome =
-                System.getenv("XDG_STATE_HOME") ?: error("XDG_STATE_HOME is not set by the isolated runner")
-            return ProgramLog(Files.createTempDirectory(Path.of(stateHome), "terminal-02-"))
-        }
+        fun create(root: Path): ProgramLog = ProgramLog(Files.createTempDirectory(root, "terminal-02-"))
     }
 }
 
