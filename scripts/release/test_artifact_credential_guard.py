@@ -1,0 +1,42 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+GUARD = Path(__file__).with_name('artifact_credential_guard.py')
+MARKERS = ('correct-horse-battery-42', 'wrong-password-canary-8c1',
+           'key-passphrase-canary-5d2', 'wrong-passphrase-canary-1a7',
+           'synthetic-password-success-4b21', 'synthetic-exec-traffic-90d3')
+
+
+class ArtifactCredentialGuardTest(unittest.TestCase):
+    def test_each_artifact_class_rejects_literal_and_escaped_markers_without_echo(self):
+        for name in ('TEST-unit.xml', 'TEST-core.xml', 'summary.json', 'summary.md',
+                     'release-report.json', 'instrumentation.txt'):
+            with self.subTest(artifact=name), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / name
+                path.write_text('safe evidence')
+                self.assertEqual(0, subprocess.run([sys.executable, GUARD, path], capture_output=True).returncode)
+                for marker in MARKERS:
+                    for value in (marker, marker.replace('-', '&#45;')):
+                        path.write_text('evidence ' + value)
+                        result = subprocess.run([sys.executable, GUARD, path], capture_output=True, text=True)
+                        self.assertNotEqual(0, result.returncode)
+                        self.assertNotIn(marker, result.stdout + result.stderr)
+                        self.assertNotIn(value, result.stdout + result.stderr)
+
+    def test_missing_empty_and_symlink_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertNotEqual(0, subprocess.run([sys.executable, GUARD, root / 'missing'], capture_output=True).returncode)
+            self.assertNotEqual(0, subprocess.run([sys.executable, GUARD, root], capture_output=True).returncode)
+            file = root / 'ok'
+            file.write_text('ok')
+            link = root / 'link'
+            link.symlink_to(file)
+            self.assertNotEqual(0, subprocess.run([sys.executable, GUARD, link], capture_output=True).returncode)
+
+
+if __name__ == '__main__':
+    unittest.main()

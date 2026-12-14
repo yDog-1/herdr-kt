@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+mkdir -p build/android-instrumentation
+rm -f build/android-instrumentation/result.txt
 unset ADB_SERVER_SOCKET ANDROID_SERIAL ANDROID_ADB_SERVER_PORT
 adb_bin=$(type -P adb)
 root=$(mktemp -d /tmp/herdr-android-02.XXXXXX)
@@ -153,6 +155,8 @@ wait_for_guest_ssh
 verify_avd
 timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as jp.ydog.herdr.kt.test sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
 hostkey=$(awk '{print $2}' "$root/host.pub")
-timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture jp.ydog.herdr.kt.test/jp.ydog.herdr.kt.AndroidSshInstrumentation | tee "$root/result"
-grep -Fx 'INSTRUMENTATION_RESULT: result=ANDROID_SSH_CORE_PASS' "$root/result" >/dev/null
-grep -Fx 'INSTRUMENTATION_CODE: -1' "$root/result" >/dev/null
+timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture jp.ydog.herdr.kt.test/jp.ydog.herdr.kt.AndroidSshInstrumentation > build/android-instrumentation/result.txt
+python3 "$(dirname -- "${BASH_SOURCE[0]}")/release/artifact_credential_guard.py" build/android-instrumentation/result.txt
+grep -Fx 'INSTRUMENTATION_RESULT: result=ANDROID_SSH_CORE_PASS' build/android-instrumentation/result.txt >/dev/null
+grep -Fx 'INSTRUMENTATION_CODE: -1' build/android-instrumentation/result.txt >/dev/null
+printf '%s\n' 'ANDROID_SSH_CORE_PASS'

@@ -80,9 +80,28 @@ class WorkflowControlsTest(unittest.TestCase):
         upload, = (step for step in steps if step.get('with', {}).get('name') == 'unit-test-evidence')
         self.assertLess(steps.index(guard), steps.index(upload))
         self.assertEqual(guard['if'], "always() && steps.revision.outcome == 'success'")
-        self.assertEqual(guard['run'], 'python3 scripts/release/credential_xml_guard.py build/test-results/jvmTest')
+        self.assertEqual(guard['run'].splitlines(), [
+            'python3 scripts/release/credential_xml_guard.py build/test-results/jvmTest',
+            'python3 scripts/release/artifact_credential_guard.py build/test-results/jvmTest/*.xml',
+        ])
         self.assertEqual(upload['if'], "always() && steps.revision.outcome == 'success' && steps.credential_guard.outcome == 'success'")
         self.assertEqual(upload['with']['path'], 'build/test-results/jvmTest/*.xml')
+
+    def test_each_other_artifact_requires_a_successful_scan(self):
+        for job, name, guard_id, path in (
+            ('jvm_core', 'core-test-evidence', 'core_guard', 'build/test-results/jvmCoreTest/*.xml'),
+            ('conformance', 'conformance-evidence', 'conformance_guard', 'build/release-conformance/*.json build/release-conformance/*.md'),
+            ('android', 'android-instrumentation-evidence', 'android_guard', 'build/android-instrumentation/result.txt'),
+            ('report', 'release-evidence', 'release_guard', 'release-report.json'),
+        ):
+            with self.subTest(job=job):
+                steps = self.jobs[job]['steps']
+                guard, = (step for step in steps if step.get('id') == guard_id)
+                upload, = (step for step in steps if step.get('with', {}).get('name') == name)
+                self.assertLess(steps.index(guard), steps.index(upload))
+                self.assertIn('python3 scripts/release/artifact_credential_guard.py ' + path, guard['run'])
+                self.assertIn('steps.' + guard_id + ".outcome == 'success'", upload['if'])
+                self.assertEqual(upload['with']['if-no-files-found'], 'error')
 
     def test_build_validates_templates_fixtures_before_gradle(self):
         step, = (step for step in self.jobs['build']['steps'] if 'python3 -m venv .venv' in step.get('run', ''))

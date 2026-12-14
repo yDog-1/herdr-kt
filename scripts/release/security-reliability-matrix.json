@@ -113,6 +113,6 @@
     }
   ],
   "gaps": [
-    {"id":"credential-logs", "detail":"Open: key-file paths and private-key material across JSch and child diagnostics for all key-loading/authentication outcomes, including unencrypted and multiple-key paths; passphrase persistence in known_hosts and other SDK-owned files outside the isolated HOME/tmp snapshots, including transient files and alternate encodings; credential and key-path containment in Android diagnostics and non-unit-JUnit CI logs/artifacts. The XML guard covers only six literal synthetic markers in the JVM unit XML upload, not every artifact or credential encoding. Caller-supplied logger and supplier behavior beyond the SDK's handling is not established."}
+    {"id":"credential-logs", "detail":"Open: complete bounded evidence for password, passphrase supplier, unencrypted key, encrypted key, multiple keys with one failing, and missing key path across exception type/message/cause/stack, SDK-emitted caller-logger records with a positive control, and known_hosts; scan every workflow-uploaded unit XML, Core XML, conformance JSON/Markdown, release JSON and Android instrumentation output for the designated literal and XML-escaped synthetic markers. The existing isolated HOME/tmp snapshot is extra assurance, not an additional log/exception/artifact sink requirement. Applications own their suppliers and loggers beyond SDK handling."}
   ]
 }

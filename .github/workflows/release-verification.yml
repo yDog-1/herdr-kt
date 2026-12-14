@@ -71,7 +71,9 @@ jobs:
       - name: Guard JVM unit evidence
         id: credential_guard
         if: always() && steps.revision.outcome == 'success'
-        run: python3 scripts/release/credential_xml_guard.py build/test-results/jvmTest
+        run: |
+          python3 scripts/release/credential_xml_guard.py build/test-results/jvmTest
+          python3 scripts/release/artifact_credential_guard.py build/test-results/jvmTest/*.xml
       - name: Upload JVM unit evidence
         if: always() && steps.revision.outcome == 'success' && steps.credential_guard.outcome == 'success'
         uses: actions/upload-artifact@v4.6.2
@@ -117,8 +119,12 @@ jobs:
           rm -rf build/test-results/jvmCoreTest
           python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
           python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
-      - name: Upload pinned Core test evidence
+      - name: Guard pinned Core evidence
+        id: core_guard
         if: always() && steps.revision.outcome == 'success'
+        run: python3 scripts/release/artifact_credential_guard.py build/test-results/jvmCoreTest/*.xml
+      - name: Upload pinned Core test evidence
+        if: always() && steps.revision.outcome == 'success' && steps.core_guard.outcome == 'success'
         uses: actions/upload-artifact@v4.6.2
         with:
           name: core-test-evidence
@@ -153,10 +159,18 @@ jobs:
           set +e
           .venv/bin/python scripts/release/conformance_reports.py --core-results evidence/core --unit-results evidence/unit > conformance-summary.json
           result=$?
-          { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if python3 scripts/release/artifact_credential_guard.py build/release-conformance/*.json build/release-conformance/*.md conformance-summary.json; then
+            { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            result=1
+          fi
           exit "$result"
-      - name: Upload conformance evidence
+      - name: Guard conformance evidence
+        id: conformance_guard
         if: always() && steps.revision.outcome == 'success'
+        run: python3 scripts/release/artifact_credential_guard.py build/release-conformance/*.json build/release-conformance/*.md
+      - name: Upload conformance evidence
+        if: always() && steps.revision.outcome == 'success' && steps.conformance_guard.outcome == 'success'
         uses: actions/upload-artifact@v4.6.2
         with:
           name: conformance-evidence
@@ -243,6 +257,17 @@ jobs:
           } >> "$GITHUB_PATH"
       - run: ANDROID_RELEASE_SMOKE=true ./scripts/release/verify-maven.sh --no-daemon
       - run: bash scripts/android-device-e2e.sh
+      - name: Guard Android instrumentation evidence
+        id: android_guard
+        if: always() && steps.revision.outcome == 'success'
+        run: python3 scripts/release/artifact_credential_guard.py build/android-instrumentation/result.txt
+      - name: Upload Android instrumentation evidence
+        if: always() && steps.revision.outcome == 'success' && steps.android_guard.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: android-instrumentation-evidence
+          path: build/android-instrumentation/result.txt
+          if-no-files-found: error
   security_matrix:
     if: always() && needs.candidate.result == 'success'
     needs: [candidate, build, jvm_core, ssh_e2e, android]
@@ -292,10 +317,20 @@ jobs:
             printf '{"status":"incomplete","error":"report checkout unavailable or wrong revision"}\n' > release-report.json
             result=1
           fi
-          { echo '```json'; cat release-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if python3 scripts/release/artifact_credential_guard.py release-report.json; then
+            { echo '```json'; cat release-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            result=1
+          fi
           exit "$result"
-      - name: Upload release evidence
+      - name: Guard release evidence
+        id: release_guard
         if: always()
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 scripts/release/artifact_credential_guard.py release-report.json
+      - name: Upload release evidence
+        if: always() && steps.release_guard.outcome == 'success'
         uses: actions/upload-artifact@v4.6.2
         with:
           name: release-evidence
