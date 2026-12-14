@@ -3192,6 +3192,186 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::a_full_screen_agent_is_read_whole_and_left_where_it_was",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A full-screen typed read stitches all 50 lines, restores the view and repeats the read without further scrolling.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "wholeReadRestoresViewAndRepeatRead"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::after_a_full_screen_agent_exits_its_history_is_never_called_complete",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After the program exits, typed read reports the full-screen history incomplete.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "exitedFullScreenHistoryIsIncomplete"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::pinned_headers_scrollbars_loading_frames_and_synchronized_output",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The fixture emits loading frames but the test does not independently establish Core observed an intermediate one; the result stitches all lines with at most one header and no loading text.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "headersScrollbarLoadingAndSynchronizedOutput"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::repainting_blocked_and_error_prompts_are_read_without_scrolling",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The test uses a three-second bound instead of upstream's one second; typed reads return incomplete screen and the blocked or error reason without scrolling or input.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "blockedAndErrorPromptsDoNotReceiveInput"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI wording",
+          "reason": "crates/herdr-core/tests/stitch.rs:104-105 CLI wording is excluded."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::slow_redraws_still_stitch",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Slow-redrawing output is read whole and marked complete.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "slowRedrawStillStitches"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::a_very_slow_app_is_never_called_complete_early_and_is_put_back",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A complete result must contain all 20 lines; the viewer remains usable with the final line in view.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "verySlowRedrawNeverClaimsIncompleteTextIsCompleteAndRestoresView"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::a_short_read_does_not_answer_a_longer_one",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A short complete read omits the first line; a later long complete read contains all 50 lines.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "shortReadDoesNotAnswerLongRead"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::any_doubt_returns_the_plain_screen_marked_incomplete",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Chatty, no-mouse and working scenarios return the plain screen marked incomplete, with working reason only for working; the view returns to the bottom.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "uncertaintyReturnsIncompleteScreen"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI wording",
+          "reason": "crates/herdr-core/tests/stitch.rs:187-188 CLI wording is excluded."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::a_view_someone_scrolled_up_is_left_alone",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "At one and six notches up, a bounded read returns incomplete screen and leaves the visible lines where the viewer put them.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "userScrolledViewsAreLeftAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::viewers_never_see_the_scrolling_and_a_persons_key_wins",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The attached viewer sees no top-line probe output; a viewer key during a slow read aborts it and reaches the restored view.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialStitchProofTest",
+              "test": "viewerDoesNotSeeProbeAndUserInputWins"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
     }
   ]
 }
