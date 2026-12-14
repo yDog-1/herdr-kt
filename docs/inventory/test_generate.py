@@ -9,6 +9,78 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_reviewed_put_sweep_is_reproduced_and_source_bound(self):
+        import csv
+        import hashlib
+
+        name = "a_put_sweep_skips_links_in_the_staging_path"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            source = core / "crates/herdr-core/src/put.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[test] fn {name}() {{}}\n", encoding="utf-8")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "4bac1f7f14a0ca6c078d0c39b040177f458f5cad00afd3a52843d6d491afabbb", digest
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return next(csv.DictReader(stream, delimiter="\t"))
+
+            row = generate()
+            self.assertEqual(row["class"], "C-reviewed")
+            self.assertIn("private staging sweep", row["exclusion_or_action_reason"])
+            source.write_text(source.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed")
+            self.assertIn("source SHA-256 changed", row["exclusion_or_action_reason"])
+
+    def test_m2_cli_reviews_regenerate_not_applicable_and_are_source_bound(self):
+        import csv
+        import hashlib
+
+        names = (
+            "without_a_target_pipes_get_candidates_and_terminals_get_a_picker",
+            "a_terminal_cannot_attach_to_itself",
+            "a_late_reply_from_the_viewers_terminal_never_reaches_the_program",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            source = core / "crates/herdr-core/tests/m2.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("\n".join(f"#[test] fn {name}() {{}}" for name in names), encoding="utf-8")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4", digest
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
+
+            rows = generate()
+            self.assertEqual(set(rows), set(names))
+            for row in rows.values():
+                self.assertEqual(row["class"], "C-reviewed")
+                self.assertEqual(row["kotlin_test_id"], "not applicable")
+            source.write_text(source.read_text(encoding="utf-8") + "\n// changed\n", encoding="utf-8")
+            for row in generate().values():
+                self.assertEqual(row["class"], "C-unreviewed")
+                self.assertEqual(row["kotlin_test_id"], "not yet implemented")
+
     def test_cli_only_reviews_are_source_bound(self):
         import csv
         import hashlib

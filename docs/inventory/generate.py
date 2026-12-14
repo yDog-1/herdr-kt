@@ -9,6 +9,11 @@ p.add_argument('--output', type=pathlib.Path, required=True)
 a = p.parse_args()
 rows = []
 APP_HC_RS_SHA256 = 'fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d'
+M2_CLI_NOT_APPLICABLE = {
+    'without_a_target_pipes_get_candidates_and_terminals_get_a_picker',
+    'a_terminal_cannot_attach_to_itself',
+    'a_late_reply_from_the_viewers_terminal_never_reaches_the_program',
+}
 SDK_EVIDENCE = {
     'crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone': (
         '585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc',
@@ -1304,6 +1309,46 @@ def classify(path, name, file_sha256):
         ),
     }
     audited_core_tests = {
+        'crates/herdr-core/src/put.rs::a_put_sweep_skips_links_in_the_staging_path': (
+            '4bac1f7f14a0ca6c078d0c39b040177f458f5cad00afd3a52843d6d491afabbb',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/put.rs:221-238: private staging sweep preserves an outside part when the files root is a link and when the terminal directory is a link. Both assertions exercise Core filesystem sweep internals, not SDK behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/put.rs::pieces_grow_on_a_quick_link_and_shrink_on_a_slow_one': (
+            '4bac1f7f14a0ca6c078d0c39b040177f458f5cad00afd3a52843d6d491afabbb',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/put.rs:278-288: private next_piece grows to its maximum, stays steady at the threshold, halves on a slower link, and never falls below its initial minimum. These are Core internal link-sizing algorithm assertions, not SDK chunking behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/src/remote/tests.rs::frames_on_a_connection_that_never_relayed_do_not_wait_for_the_state_lock': (
+            '699305f4f0cdb181fd2f5789b6f83d81d751bad1e0b3d01a64a622ce28856313',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/src/remote/tests.rs:511-521: while the Core state lock is held, a synthetic CREDIT on a never-relayed connection must complete within two seconds and private relay_in must return Ok(false). Both the mutex scheduling bound and private return classification are Core implementation assertions, not SDK wire-visible behavior (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/m2.rs::without_a_target_pipes_get_candidates_and_terminals_get_a_picker': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            'C-reviewed',
+            'm2.rs:386-415: targetless CLI error/list output, picker filtering and selection, nested attach detach and cancelled exit are CLI presentation; SDK terminal.list and terminal.get facts have separate B rows',
+        ),
+        'crates/herdr-core/tests/m2.rs::a_terminal_cannot_attach_to_itself': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            'C-reviewed',
+            'm2.rs:474-482: nested hc attach reports a self-attach error and nonzero shell status; SDK attach stream behavior is covered by first_paint_then_live_bytes_and_typing and has no CLI controlling-terminal inference',
+        ),
+        'crates/herdr-core/tests/m2.rs::a_late_reply_from_the_viewers_terminal_never_reaches_the_program': (
+            '8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4',
+            'C-reviewed',
+            'm2.rs:485-502: nested hc attach filters its local terminal reply and forwards typed input before CLI detach; SDK direct input/output is covered by first_paint_then_live_bytes_and_typing, not this CLI relay',
+        ),
+        'crates/herdr-core/tests/m4.rs::half_closed_callers_keep_their_sends': (
+            '63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/m4.rs:303-334: direct and draft-held send replies and terminal input after a Unix socket write-half-close depend on closing only the sending half; ByteStreamTransport exposes whole-stream close, not half-close. This CLI/socket lifecycle scenario is not an SDK operation (docs/spec/scope.md).',
+        ),
+        'crates/herdr-core/tests/put.rs::a_put_piped_into_connect_answers_after_its_caller_is_done_sending': (
+            'e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18',
+            'C-reviewed',
+            'Pinned d21484342a1431b018f41e753b328ad049983649, crates/herdr-core/tests/put.rs:178-201: local and routed put replies and file contents after hc connect stdin EOF depend on CLI write-half-close while stdout remains open. ByteStreamTransport does not expose write-half-close, so this is not an SDK operation (docs/spec/scope.md).',
+        ),
         'crates/herdr-core/src/platform/windows_resume.rs::powershell_resume_quotes_both_paths_as_literals': (
             '4c15b4838aea8d5512b261d08e4e972096f28c07721efde44c810fc10311f48a',
             'C-reviewed',
@@ -3067,6 +3112,9 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
                 else:
                     reason = ignored_reason
             kotlin_test = 'not yet implemented'
+            if (label == 'Core' and rel == 'crates/herdr-core/tests/m2.rs' and name in M2_CLI_NOT_APPLICABLE
+                    and cls == 'C-reviewed'):
+                kotlin_test = 'not applicable'
             evidence = SDK_EVIDENCE.get(f'{rel}::{name}') if label == 'Core' else None
             if evidence and file_sha256 == evidence[0]:
                 kotlin_test = evidence[2]
