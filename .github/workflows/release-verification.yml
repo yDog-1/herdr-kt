@@ -1,6 +1,8 @@
 name: Release verification
 
 on:
+  push:
+    branches: ['release-check/**']
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -13,6 +15,7 @@ permissions:
 
 jobs:
   candidate:
+    if: github.event_name != 'push' || (github.repository == 'yDog-1/herdr-kt' && !github.event.deleted)
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     outputs:
@@ -26,8 +29,11 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
-          python3 scripts/release/verify_candidate.py
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            export EXPECTED_SHA="$GITHUB_SHA"
+          fi
+          python3 scripts/release/verify_candidate.py
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
   build:
     needs: candidate
@@ -50,6 +56,7 @@ jobs:
       - run: |
           python3 -m venv .venv
           .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+          .venv/bin/python scripts/release/check_workflow.py
           expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
           test "$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)" = "$expected"
           ./gradlew check -PrpcPython=.venv/bin/python --no-daemon --rerun-tasks
@@ -82,7 +89,7 @@ jobs:
           python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
           python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
       - name: RPC, official and wire inventory reports
-        if: always()
+        if: always() && steps.revision.outcome == 'success'
         run: |
           set +e
           python3 scripts/release/conformance_reports.py > conformance-summary.json
@@ -90,7 +97,7 @@ jobs:
           { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$result"
       - name: Upload conformance evidence
-        if: always()
+        if: always() && steps.revision.outcome == 'success'
         uses: actions/upload-artifact@v4.6.2
         with:
           name: conformance-evidence
@@ -173,7 +180,7 @@ jobs:
       - run: ANDROID_RELEASE_SMOKE=true ./scripts/release/verify-maven.sh --no-daemon
       - run: bash scripts/android-device-e2e.sh
   report:
-    if: always()
+    if: always() && needs.candidate.result != 'skipped'
     needs: [candidate, build, jvm_core, ssh_e2e, distribution, android]
     runs-on: ubuntu-22.04
     timeout-minutes: 5

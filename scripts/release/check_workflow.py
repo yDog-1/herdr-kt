@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Exercise release workflow controls without contacting GitHub or running CI jobs."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / '.github/workflows/release-verification.yml'
+
+
+def android_archive_pin(script):
+    url, = re.findall(r'^curl --max-time 45 -fsSL (https://\S+) -o "\$root/core\.tar\.gz"$', script, re.M)
+    checksum, = re.findall(r"^printf '%s  %s\\n' ([0-9a-f]{64}) \"\$root/core\.tar\.gz\" \| sha256sum -c -$", script, re.M)
+    return url, checksum
+
+
+class WorkflowControlsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = yaml.load(WORKFLOW.read_text(), Loader=yaml.BaseLoader)
+        cls.jobs = cls.workflow['jobs']
+        cls.pins = yaml.load((ROOT / 'upstream.lock').read_text(), Loader=yaml.BaseLoader)
+
+    def test_only_dedicated_branch_pushes_and_manual_dispatch(self):
+        triggers = self.workflow['on']
+        self.assertEqual(set(triggers), {'push', 'workflow_dispatch'})
+        self.assertEqual(triggers['push'], {'branches': ['release-check/**']})
+        expected_sha = triggers['workflow_dispatch']['inputs']['expected_sha']
+        self.assertEqual((expected_sha['type'], expected_sha['required']), ('string', 'true'))
+
+    def test_fork_push_or_deletion_cannot_start_any_job(self):
+        self.assertEqual(
+            self.jobs['candidate'].get('if'),
+            "github.event_name != 'push' || (github.repository == 'yDog-1/herdr-kt' && !github.event.deleted)",
+        )
+        proof_jobs = {'build', 'jvm_core', 'ssh_e2e', 'distribution', 'android'}
+        self.assertEqual(set(self.jobs), proof_jobs | {'candidate', 'report'})
+        for job in proof_jobs:
+            self.assertEqual(self.jobs[job]['needs'], 'candidate')
+            self.assertNotIn('if', self.jobs[job])
+        self.assertEqual(self.jobs['report']['if'], "always() && needs.candidate.result != 'skipped'")
+        self.assertEqual(set(self.jobs['report']['needs']), proof_jobs | {'candidate'})
+
+    def test_each_checkout_uses_the_immutable_event_sha(self):
+        self.assertEqual(self.workflow['permissions'], {'contents': 'read'})
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                checkout, = (step for step in job['steps'] if step.get('uses', '').startswith('actions/checkout@'))
+                self.assertEqual(checkout['with'], {'ref': '${{ github.sha }}', 'persist-credentials': 'false'})
+
+    def test_candidate_checks_event_sha_dispatch_input_and_real_checkout(self):
+        step, = (step for step in self.jobs['candidate']['steps'] if step.get('id') == 'revision')
+        self.assertEqual(step['env'], {'EXPECTED_SHA': '${{ inputs.expected_sha }}'})
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        other = f'{int(head, 16) ^ 1:040x}'
+        cases = [
+            ('push', '', head, True),
+            ('push', other, head, True),
+            ('push', '', other, False),
+            ('workflow_dispatch', head, head, True),
+            ('workflow_dispatch', head[:7], head, False),
+            ('workflow_dispatch', '', head, False),
+            ('workflow_dispatch', other, head, False),
+            ('workflow_dispatch', other, other, False),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'github-output'
+            for event, expected, event_sha, allowed in cases:
+                with self.subTest(event=event, expected=expected, event_sha=event_sha):
+                    output.write_text('')
+                    env = dict(os.environ, GITHUB_EVENT_NAME=event, EXPECTED_SHA=expected,
+                               GITHUB_SHA=event_sha, GITHUB_OUTPUT=str(output))
+                    result = subprocess.run(['bash', '-e', '-c', step['run']], cwd=ROOT, env=env, capture_output=True)
+                    self.assertEqual(result.returncode == 0, allowed, result.stderr.decode())
+                    self.assertEqual(output.read_text(), f'sha={head}\n' if allowed else '')
+
+    def test_android_archive_matches_upstream_lock(self):
+        pin = self.pins['core']['binary']
+        script = (ROOT / 'scripts/android-device-e2e.sh').read_text()
+        self.assertEqual(
+            android_archive_pin(script),
+            (pin['official_linux_x86_64_asset'], pin['official_linux_x86_64_sha256']),
+            'Android SSH must download the same Core archive pinned in upstream.lock',
+        )
+
+    def test_license_audit_revisions_match_upstream_lock(self):
+        script = (ROOT / 'scripts/upstream/verify-license-audit.sh').read_text()
+        for name, section in [('core_sha', 'core'), ('app_sha', 'herdr_app')]:
+            with self.subTest(section=section):
+                self.assertEqual(
+                    re.findall(rf'^{name}=([0-9a-f]{{40}})$', script, re.M),
+                    [self.pins[section]['commit']],
+                    'The license audit must check the same revisions pinned in upstream.lock',
+                )
+
+
+if __name__ == '__main__':
+    unittest.main()
