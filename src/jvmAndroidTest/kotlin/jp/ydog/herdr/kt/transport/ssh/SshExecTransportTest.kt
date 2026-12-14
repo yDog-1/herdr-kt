@@ -2,6 +2,7 @@ package jp.ydog.herdr.kt.transport.ssh
 
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.KeyPair
+import com.jcraft.jsch.Logger
 import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import jp.ydog.herdr.kt.transport.Fixture
 import jp.ydog.herdr.kt.transport.writeFully
@@ -136,6 +137,51 @@ class SshExecTransportTest {
             assertTrue(SERVER_PASSWORD !in text, "the server password reached the exception")
             assertTrue(env.server.authenticationAttempts > 0)
             assertEquals(0, env.server.commandStarts)
+        }
+
+    @Test
+    fun passwordAuthenticationDoesNotExposeCredentialsInJschLogsOrExceptions() =
+        sshTest("exit", password = SERVER_PASSWORD) { env ->
+            val wrong =
+                java.util.UUID
+                    .randomUUID()
+                    .toString()
+            val credentials = SshCredentials.Password { wrong.toCharArray() }
+            val config = env.config(credentials = credentials)
+            val previous = JSch.getLogger()
+            val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
+            val logger =
+                object : Logger {
+                    override fun isEnabled(level: Int): Boolean = true
+
+                    override fun log(
+                        level: Int,
+                        message: String,
+                    ) {
+                        messages.add(message)
+                    }
+
+                    override fun log(
+                        level: Int,
+                        message: String,
+                        cause: Throwable,
+                    ) {
+                        messages.add(message)
+                        messages.add(cause.stackTraceToString())
+                    }
+                }
+            JSch.setLogger(logger)
+            try {
+                val failure = runCatching { SshExecTransport.open(config).close() }.exceptionOrNull()
+                assertTrue(failure is SshTransportException.AuthenticationFailed, "expected authentication failure")
+                assertTrue(env.server.authenticationAttempts > 0)
+                assertTrue(messages.isNotEmpty(), "JSch logger did not observe the connection")
+                val exposed = failure.stackTraceToString() + config.toString() + credentials.toString() + messages.joinToString()
+                assertTrue(wrong !in exposed, "password exposed through SSH diagnostics")
+                assertTrue(SERVER_PASSWORD !in exposed, "server password exposed through SSH diagnostics")
+            } finally {
+                JSch.setLogger(previous)
+            }
         }
 
     @Test
