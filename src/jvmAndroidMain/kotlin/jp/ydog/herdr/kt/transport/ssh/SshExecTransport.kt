@@ -3,6 +3,8 @@ package jp.ydog.herdr.kt.transport.ssh
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.HostKey
 import com.jcraft.jsch.HostKeyRepository
+import com.jcraft.jsch.Identity
+import com.jcraft.jsch.IdentityRepository
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchChangedHostKeyException
 import com.jcraft.jsch.JSchException
@@ -25,6 +27,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
+import java.util.Vector
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
@@ -324,6 +327,7 @@ public class SshExecTransport private constructor(
                     }
                 }
             }
+            jsch.identityRepository = DiagnosticIdentityRepository(jsch.identityRepository)
         }
 
         private fun setPassword(
@@ -388,6 +392,25 @@ public class SshExecTransport private constructor(
         private const val EXIT_POLL_MILLIS = 10L
         private const val NANOS_PER_MILLI = 1_000_000L
     }
+}
+
+private class DiagnosticIdentityRepository(
+    private val loaded: IdentityRepository,
+) : IdentityRepository by loaded {
+    // JSch may log identity names during authentication. Its file loader names them after the private key paths.
+    override fun getIdentities(): Vector<Identity> =
+        Vector(
+            loaded.identities.mapIndexed { index, identity ->
+                object : Identity by identity {
+                    override fun getName(): String = "private-key-${index + 1}"
+
+                    override fun getSignature(
+                        data: ByteArray,
+                        algorithm: String,
+                    ): ByteArray? = identity.getSignature(data, algorithm)
+                }
+            },
+        )
 }
 
 /** Never answers an interactive prompt: a GUI, a service, or a test cannot supply one. */
