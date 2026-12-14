@@ -9,6 +9,39 @@ GENERATOR = pathlib.Path(__file__).with_name("generate.py")
 
 
 class GenerateInventoryTests(unittest.TestCase):
+    def test_document_only_sdk_mapping_is_source_bound(self):
+        import csv
+        import hashlib
+
+        name = "naming_documents_alone_asks_for_documents_alone"
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            core, app = root / "core", root / "app"
+            source = core / "crates/herdr-core/src/events.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(f"#[test] fn {name}() {{}}\n", encoding="utf-8")
+            source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+            generator = root / "generate.py"
+            generator.write_text(GENERATOR.read_text(encoding="utf-8").replace(
+                "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc", source_hash
+            ), encoding="utf-8")
+            (app / "src").mkdir(parents=True)
+            (app / "src/hc.rs").write_text("", encoding="utf-8")
+            output = root / "inventory.tsv"
+
+            def generate():
+                subprocess.run([sys.executable, str(generator), "--core", str(core), "--app", str(app), "--output", str(output)], check=True, capture_output=True, text=True)
+                with output.open(encoding="utf-8", newline="") as stream:
+                    return next(csv.DictReader(stream, delimiter="\t"))
+
+            row = generate()
+            self.assertEqual(row["class"], "B")
+            self.assertEqual(row["kotlin_test_id"], "sdk:jvmTest#EventsCoreInteropTest.documentSubscriptionHasAnEmptySnapshotAndHearsDocumentChanges (partial)")
+            source.write_text(source.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
+            row = generate()
+            self.assertEqual(row["class"], "C-unreviewed")
+            self.assertEqual(row["kotlin_test_id"], "not yet implemented")
+
     def test_ghost_survival_assertions_are_classified_and_source_bound(self):
         import csv
         import hashlib

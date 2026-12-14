@@ -9,6 +9,13 @@ p.add_argument('--output', type=pathlib.Path, required=True)
 a = p.parse_args()
 rows = []
 APP_HC_RS_SHA256 = 'fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d'
+SDK_EVIDENCE = {
+    'crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone': (
+        '585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc',
+        'Pinned d21484342a1431b018f41e753b328ad049983649: document-only filters include named documents and exclude terminals; a combined filter includes both, terminal-only excludes documents, and the default includes both. SDK evidence covers delivery of a named document event and an empty snapshot; terminal exclusion and the other filter combinations remain open.',
+        'sdk:jvmTest#EventsCoreInteropTest.documentSubscriptionHasAnEmptySnapshotAndHearsDocumentChanges (partial)',
+    ),
+}
 pattern = re.compile(r'(?P<attrs>(?:\s*#\[[^\]]+\]\s*)+)\s*(?:pub\s+)?(?:async\s+)?fn\s+(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s*\(')
 
 
@@ -2928,6 +2935,11 @@ def classify(path, name, file_sha256):
         ),
     }
     test_id = f'{path.as_posix()}::{name}'
+    if test_id in SDK_EVIDENCE:
+        audited_sha, reason, _ = SDK_EVIDENCE[test_id]
+        if file_sha256 != audited_sha:
+            return ('C-unreviewed', 'Audited decision not applied: source SHA-256 changed; individual assertion review required.')
+        return ('B', reason)
     if test_id in assertion_level_core_tests:
         audited_sha, assertions = assertion_level_core_tests[test_id]
         if file_sha256 != audited_sha:
@@ -3006,7 +3018,11 @@ for base, label in ((a.core, 'Core'), (a.app, 'App')):
                     reason = ignored_reason + '; ' + reason
                 else:
                     reason = ignored_reason
-            rows.append((label, f'{label}:{rel}::{name}', rel, name, file_sha256, cls, reason, ';'.join(cfg) or 'none', 'ignored' if ignored else 'not ignored', 'not run; inventory only', 'not yet implemented'))
+            kotlin_test = 'not yet implemented'
+            evidence = SDK_EVIDENCE.get(f'{rel}::{name}') if label == 'Core' else None
+            if evidence and file_sha256 == evidence[0]:
+                kotlin_test = evidence[2]
+            rows.append((label, f'{label}:{rel}::{name}', rel, name, file_sha256, cls, reason, ';'.join(cfg) or 'none', 'ignored' if ignored else 'not ignored', 'not run; inventory only', kotlin_test))
 
 a.output.parent.mkdir(parents=True, exist_ok=True)
 with a.output.open('w') as out:
