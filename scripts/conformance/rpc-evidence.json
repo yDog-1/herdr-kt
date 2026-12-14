@@ -57,17 +57,24 @@
   },
   {
     "method": "terminal.get",
-    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
-    "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
-    "scope": "partial",
-    "assertion": "Typed get returns the live terminal address while its attached stream remains open."
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "getResolvesNamesAndReportsMissingTargets",
+    "scope": "full",
+    "assertion": "Typed get by name or address returns live facts and preserves not_found and machine_unknown; malformed requests return invalid_params."
   },
   {
     "method": "terminal.get",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
-    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
-    "scope": "partial",
-    "assertion": "Typed get returns live state before removal and not_found after removal."
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "getOnlyAcknowledgesChildNewsForItsParent",
+    "scope": "full",
+    "assertion": "Typed get returns finished child facts and acknowledges news only for the child's parent, as observed by typed wait."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "remoteTerminalsBehaveLikeLocalTerminals",
+    "scope": "full",
+    "assertion": "Typed get forwards a machine-qualified address and returns the remote terminal's name before and after the peer's server restart."
   },
   {
     "method": "terminal.keys",
@@ -85,10 +92,31 @@
   },
   {
     "method": "terminal.list",
-    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
-    "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore",
-    "scope": "partial",
-    "assertion": "Typed list filtered by checked=yes contains the labelled terminal."
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "listFiltersLiveAndFinishedAndCountsOnlyHiddenMatches",
+    "scope": "full",
+    "assertion": "Typed list preserves default and explicit all/labels, matches all label pairs, and counts only matching hidden finished terminals."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+    "test": "listRejectsMalformedFiltersWithoutClosingTheSession",
+    "scope": "full",
+    "assertion": "Core rejects malformed filter types as invalid_params and a subsequent typed list returns an empty result."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "remoteTerminalsBehaveLikeLocalTerminals",
+    "scope": "full",
+    "assertion": "Typed list returns local and machine-qualified remote addresses together; listing on the peer returns its local address."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "unreachableMachineIsOmittedAndRejoins",
+    "scope": "full",
+    "assertion": "Typed list identifies the unreachable machine but omits its unavailable terminals, then includes them again after reconnect."
   },
   {
     "method": "terminal.read",

@@ -10,6 +10,22 @@
         {"class": "jp.ydog.herdr.kt.session.TemplatesPayloadContractTest", "test": "rejectsInvalidResultsAndRequiredFields[jvm]"},
         {"class": "jp.ydog.herdr.kt.session.TemplatesPayloadContractTest", "test": "exposesJsonRpcErrorEnvelope[jvm]"}
       ]
+    },
+    "terminal.get": {
+      "scope": "full",
+      "fixture_sha256": "1ef62a378fc0ddf2e8d96fd23fd358004e070898a30ce4b9992c75435f44a580",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.TerminalQueryPayloadContractTest", "test": "getPreservesCallerAndTerminalFields[jvm]"},
+        {"class": "jp.ydog.herdr.kt.session.TerminalQueryPayloadContractTest", "test": "getRejectsInvalidTerminalResults[jvm]"}
+      ]
+    },
+    "terminal.list": {
+      "scope": "full",
+      "fixture_sha256": "1ef62a378fc0ddf2e8d96fd23fd358004e070898a30ce4b9992c75435f44a580",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.TerminalQueryPayloadContractTest", "test": "listPreservesFiltersAndNestedResults[jvm]"},
+        {"class": "jp.ydog.herdr.kt.session.TerminalQueryPayloadContractTest", "test": "listRejectsInvalidListResults[jvm]"}
+      ]
     }
   }
 }
