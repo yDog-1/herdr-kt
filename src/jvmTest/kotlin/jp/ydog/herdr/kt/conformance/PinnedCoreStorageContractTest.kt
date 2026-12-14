@@ -175,6 +175,47 @@ class PinnedCoreStorageContractTest {
         }
 
     @Test
+    fun fileEditMatchesOriginalAndRejectsInvalidEditsWithoutWriting() =
+        withCore { core, session ->
+            val path = core.scratch.resolve("edits.txt")
+            val original = "a b c\nd b e\n"
+            Files.writeString(path, original)
+            assertEquals(
+                FileResult(path.toString(), 12u),
+                FileEditRpc.edit(session, listOf(Edit("a", "A"), Edit("e\n", "E\n")), path.toString()),
+            )
+            assertEquals("A b c\nd b E\n", Files.readString(path))
+            Files.writeString(path, original)
+            assertEquals(
+                FileResult(path.toString(), 10u),
+                FileEditRpc.edit(session, listOf(Edit("a", "b"), Edit("b c", "x")), path.toString()),
+            )
+            assertEquals("b x\nd b e\n", Files.readString(path))
+
+            val refusals =
+                listOf(
+                    listOf(Edit("z", "")),
+                    listOf(Edit("a", "A"), Edit(" b ", "")),
+                    listOf(Edit("a b", ""), Edit("b c", "")),
+                    listOf(Edit("a", "z"), Edit("z", "c")),
+                )
+            Files.writeString(path, original)
+            for (edits in refusals) {
+                assertRpcError(-32000, "edit_failed") { FileEditRpc.edit(session, edits, path.toString()) }
+                assertEquals(original, Files.readString(path))
+            }
+            assertRpcError(-32602, "invalid_params") {
+                FileEditRpc.edit(session, listOf(Edit("", "x")), path.toString())
+            }
+            assertEquals(original, Files.readString(path))
+            Files.writeString(path, "aaa")
+            assertRpcError(-32000, "edit_failed") {
+                FileEditRpc.edit(session, listOf(Edit("aa", "X")), path.toString())
+            }
+            assertEquals("aaa", Files.readString(path))
+        }
+
+    @Test
     fun storageRoutesToPeerAndReportsUnknownMachine() =
         PinnedCoreFixture.start().use { peer ->
             peer.connect().close()

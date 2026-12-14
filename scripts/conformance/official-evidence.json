@@ -4,19 +4,21 @@
     {
       "test_id": "Core:crates/herdr-core/src/files.rs::edits_each_match_once_in_the_original_and_never_overlap",
       "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
-      "scope": "partial",
+      "scope": "full",
       "assertions": [
         {
-          "assertion": "Two unique, non-overlapping edits both apply through typed file.edit, yielding the expected file contents. The test does not cover the upstream missing, repeated, overlapping or empty old-text cases, or distinguish original-text matching from sequential application (files.rs:191–206).",
+          "assertion": "Both pinned pairs of unique non-overlapping edits produce their expected text; a later old string introduced by an earlier replacement is rejected against the original text. Missing, repeated, overlapping and empty old strings fail without writing, including overlapping matches of aa in aaa.",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
-              "test": "fileEditPreservesLinkAndRejectsWrongKinds"
+              "test": "fileEditMatchesOriginalAndRejectsInvalidEditsWithoutWriting"
             }
           ]
         }
       ],
-      "exclusions": []
+      "exclusions": [
+        {"assertion": "Exact private apply error messages", "reason": "Human-readable Core diagnostics are not an SDK contract; typed RPC error kinds are checked."}
+      ]
     },
     {
       "test_id": "Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone",
