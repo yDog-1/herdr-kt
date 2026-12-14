@@ -200,7 +200,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "stopAcknowledgesBeforeBothConnectionsEnd",
     "scope": "partial",
-    "assertion": "Typed stop acknowledges before both connections end and leaves the terminal finished with server_stop."
+    "assertion": "Typed stop acknowledges the caller, both connections eventually close, and the terminal finishes with server_stop."
   },
   {
     "method": "templates.list",
