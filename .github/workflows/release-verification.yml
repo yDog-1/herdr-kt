@@ -55,7 +55,8 @@ jobs:
           java-version: '17'
       - run: |
           python3 -m venv .venv
-          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4 jsonschema==4.26.0
+          .venv/bin/python scripts/validate_templates_contract.py
           .venv/bin/python scripts/release/check_workflow.py
           expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
           test "$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)" = "$expected"

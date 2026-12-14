@@ -64,6 +64,15 @@ class WorkflowControlsTest(unittest.TestCase):
         commands = '\n'.join(step.get('run', '') for step in steps)
         self.assertIn('--core-results evidence/core --unit-results evidence/unit', commands)
 
+    def test_build_validates_templates_fixtures_before_gradle(self):
+        step, = (step for step in self.jobs['build']['steps'] if 'python3 -m venv .venv' in step.get('run', ''))
+        commands = step['run'].splitlines()
+        install = '.venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4 jsonschema==4.26.0'
+        validate = '.venv/bin/python scripts/validate_templates_contract.py'
+        gradle = './gradlew check -PrpcPython=.venv/bin/python --no-daemon --rerun-tasks'
+        self.assertLess(commands.index(install), commands.index(validate))
+        self.assertLess(commands.index(validate), commands.index(gradle))
+
     def test_upstream_checks_pinned_release_with_its_own_python_environment(self):
         job = self.jobs['upstream']
         commands = '\n'.join(step.get('run', '') for step in job['steps'])
