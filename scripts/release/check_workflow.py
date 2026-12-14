@@ -2,6 +2,7 @@
 """Exercise release workflow controls without contacting GitHub or running CI jobs."""
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -95,6 +96,56 @@ class WorkflowControlsTest(unittest.TestCase):
                     result = subprocess.run(['bash', '-e', '-c', step['run']], cwd=ROOT, env=env, capture_output=True)
                     self.assertEqual(result.returncode == 0, allowed, result.stderr.decode())
                     self.assertEqual(output.read_text(), f'sha={head}\n' if allowed else '')
+
+    def test_android_sdk_preflight_uses_hosted_sdk_not_path(self):
+        step, = (step for step in self.jobs['android']['steps'] if step.get('name') == 'Require KVM and Android SDK 36')
+        bash = shutil.which('bash')
+        host_checks = '''
+        test() {
+            case "$2" in /dev/kvm|/usr/sbin/sshd) return 0;; esac
+            builtin test "$@"
+        }
+        sudo() { [[ "$*" == 'chmod a+rw /dev/kvm' ]]; }
+        '''
+        cases = [
+            ('sdkmanager outside PATH', True, True, False, ''),
+            ('unrelated sdkmanager on PATH', True, True, True, ''),
+            ('hosted sdkmanager missing', False, True, True, 'sdkmanager unavailable'),
+            ('hosted licenses missing', True, False, False, 'SDK licenses unavailable'),
+        ]
+        for name, has_manager, has_licenses, has_decoy, error in cases:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                sdk = root / 'hosted sdk'
+                tools = sdk / 'cmdline-tools/latest/bin'
+                path = root / 'bin'
+                path.mkdir()
+                if has_licenses:
+                    (sdk / 'licenses').mkdir(parents=True)
+                if has_manager:
+                    tools.mkdir(parents=True)
+                    manager = tools / 'sdkmanager'
+                    manager.write_text(f'#!{bash}\nprintf \'%s\\n\' "$@" > "$SDK_CALL"\n! IFS= read -r answer\n')
+                    manager.chmod(0o700)
+                if has_decoy:
+                    decoy = path / 'sdkmanager'
+                    decoy.write_text(f'#!{bash}\necho unexpected sdkmanager > "$SDK_CALL"\nexit 1\n')
+                    decoy.chmod(0o700)
+                call, github_path = root / 'sdk-call', root / 'github-path'
+                env = {'PATH': str(path), 'ANDROID_HOME': str(sdk), 'GITHUB_PATH': str(github_path), 'SDK_CALL': str(call)}
+                result = subprocess.run([bash, '-e', '-c', host_checks + step['run']], env=env, cwd=root,
+                                        input='unexpected license answer\n', capture_output=True, text=True, timeout=5)
+                if error:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
+                    self.assertFalse(call.exists())
+                    self.assertFalse(github_path.exists())
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(call.read_text().splitlines(), [f'--sdk_root={sdk}', 'platforms;android-36',
+                                                                     'build-tools;36.0.0', 'system-images;android-36;default;x86_64'])
+                    self.assertEqual(set(github_path.read_text().splitlines()),
+                                     {str(sdk / 'emulator'), str(sdk / 'platform-tools'), str(tools), '/usr/sbin'})
 
     def test_android_archive_matches_upstream_lock(self):
         pin = self.pins['core']['binary']
