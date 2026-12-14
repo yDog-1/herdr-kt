@@ -65,6 +65,19 @@
       ]
     },
     {
+      "id": "frame.automatic.core-receipt",
+      "category": "frames",
+      "description": "A confirmed SDK attach delivers automatic input bytes to a raw terminal on pinned Core.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.AutomaticInputCoreInteropTest",
+          "test": "confirmedAutomaticInputReachesRawTerminalUnchanged",
+          "scope": "full",
+          "assertion": "Checks hello advertisement, attach confirmation, and exact raw child bytes with no human input."
+        }
+      ]
+    },
+    {
       "id": "frame.data.human",
       "category": "frames",
       "description": "Ordinary input remains DATA on a capable attach.",
