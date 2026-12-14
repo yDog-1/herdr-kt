@@ -51,6 +51,30 @@
       "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.session.FileTransferTest","name":"writesAtTheGivenPathAndRunsNothing[jvm]"}]
     },
     {
+      "id": "real-core-stalled-channel",
+      "assertions": "A stalled terminal stream remains bounded to the starting credit window, channel zero answers, and reading resumes the complete flood.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/ChannelCreditCoreInteropTest.kt",
+      "cases": [{"suite":"core","class":"jp.ydog.herdr.kt.conformance.ChannelCreditCoreInteropTest","name":"boundsAStalledCallerAndKeepsChannelZeroAnsweringOnThePinnedCore"}]
+    },
+    {
+      "id": "real-core-transfer-cleanup",
+      "assertions": "A cancelled upload and a disconnected upload remove their existing part files; subsequent operations remain possible.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/FileTransferCoreInteropTest.kt",
+      "cases": [
+        {"suite":"core","class":"jp.ydog.herdr.kt.conformance.FileTransferCoreInteropTest","name":"aCancelledPutAbortsItsPartAndKeepsTheConnection"},
+        {"suite":"core","class":"jp.ydog.herdr.kt.conformance.FileTransferCoreInteropTest","name":"aClosedConnectionRemovesItsPart"}
+      ]
+    },
+    {
+      "id": "transfer-path-safety",
+      "assertions": "Relative file paths use cwd, absolute paths ignore cwd, and transferred script bytes do not execute; an explicit terminal run does execute.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/FileTransferCoreInteropTest.kt",
+      "cases": [
+        {"suite":"core","class":"jp.ydog.herdr.kt.conformance.FileTransferCoreInteropTest","name":"filePathsFollowCwdAndAbsolutePaths"},
+        {"suite":"core","class":"jp.ydog.herdr.kt.conformance.FileTransferCoreInteropTest","name":"transferredBytesAreNeverExecuted"}
+      ]
+    },
+    {
       "id": "isolated-core",
       "assertions": "The unit fixture rejects an executable without lifecycle isolation and inherited HC_SOCKET. The mandatory real-Core channel test attaches and detaches against the isolated pinned binary.",
       "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/protocol/JsonLineCodecCoreInteropTest.kt; src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/ChannelCoreInteropTest.kt; scripts/build-03/with_pinned_core.py",
@@ -62,9 +86,6 @@
     }
   ],
   "gaps": [
-    {"id":"real-core-stalled-channel", "detail":"ChannelCreditCoreInteropTest.boundsAStalledCallerAndKeepsChannelZeroAnsweringOnThePinnedCore runs in jvmTest and is skipped without the isolated Core; it is not in mandatory jvmCoreTest. A passing unit report cannot establish this assertion."},
-    {"id":"real-core-transfer-cleanup", "detail":"FileTransferCoreInteropTest.aCancelledPutAbortsItsPartAndKeepsTheConnection and aClosedConnectionRemovesItsPart are not in mandatory jvmCoreTest; their jvmTest skips are not passing evidence."},
-    {"id":"credential-logs", "detail":"Password/key exception assertions do not establish that all credential types are absent from logs and CI artifacts or that passphrases are not persisted."},
-    {"id":"transfer-path-safety", "detail":"FileTransferCoreInteropTest.filePathsFollowCwdAndAbsolutePaths and transferredBytesAreNeverExecuted are not in mandatory jvmCoreTest. The scripted file.write assertion does not replace those real-Core checks."}
+    {"id":"credential-logs", "detail":"Password/key exception assertions do not establish that all credential types are absent from logs and CI artifacts or that passphrases are not persisted."}
   ]
 }

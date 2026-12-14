@@ -1,12 +1,19 @@
-package jp.ydog.herdr.kt.session
+package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
+import jp.ydog.herdr.kt.session.ChannelEvent
+import jp.ydog.herdr.kt.session.ChannelStream
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.PinnedCoreAttach
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Before
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -30,10 +37,26 @@ private const val QUIET_MILLIS = 200L
  * keeps answering.
  */
 class ChannelCreditCoreInteropTest {
+    private lateinit var core: PinnedCoreFixture
+
+    @Before
+    fun startCore() {
+        core = PinnedCoreFixture.start()
+    }
+
+    @After
+    fun stopCore() {
+        core.close()
+    }
+
+    private fun transport(): LocalProcessTransport = LocalProcessTransport.start(core.transportConfig())
+
+    private suspend fun connect(framed: Boolean = true): HerdrSession = HerdrSession.connect(transport(), framed)
+
     @Test
     fun keepsDeliveringPastTheStartingWindowOnThePinnedCore(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             var address: String? = null
             try {
                 address = PinnedCoreAttach.run(session, floodScript())
@@ -54,7 +77,7 @@ class ChannelCreditCoreInteropTest {
     @Test
     fun boundsAStalledCallerAndKeepsChannelZeroAnsweringOnThePinnedCore(): Unit =
         runBlocking {
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             var address: String? = null
             try {
                 address = PinnedCoreAttach.run(session, floodScript())

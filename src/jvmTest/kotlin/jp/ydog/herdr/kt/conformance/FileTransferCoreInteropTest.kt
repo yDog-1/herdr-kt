@@ -1,4 +1,4 @@
-package jp.ydog.herdr.kt.session
+package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.Edit
 import jp.ydog.herdr.kt.rpc.generated.FileEditRpc
@@ -14,7 +14,15 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalPutChunkRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalPutFinishRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRmRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.FileTransferException
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.MAX_TRANSFER_BYTES
+import jp.ydog.herdr.kt.session.PinnedCoreAttach
+import jp.ydog.herdr.kt.session.RpcException
+import jp.ydog.herdr.kt.session.putFile
+import jp.ydog.herdr.kt.session.writeFile
 import jp.ydog.herdr.kt.transport.ByteStreamTransport
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -22,6 +30,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import org.junit.Before
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -70,15 +80,6 @@ private suspend fun sha256OfFile(
         Base64.getDecoder().decode(executed.stdout).decodeToString().trim().substringBefore(" ")
     }"
 }
-
-private fun scratchPath(name: String): String {
-    val home = requireNotNull(System.getenv("HOME")) { "the isolated runner sets HOME" }
-    val directory = File(home, "herdr-kt-transfer-${UUID.randomUUID()}").apply { mkdirs() }
-    return File(directory, name).path
-}
-
-/** A fresh folder under the isolated HOME, for path-restriction fixtures. */
-private fun scratchDirectory(): File = File(scratchPath("scratch")).parentFile.also { check(it.isDirectory) }
 
 /** Runs [script] in Core's own shell, with [args] as `$1`.., and returns its standard output. */
 private suspend fun shell(
@@ -165,11 +166,30 @@ private suspend fun <T> withLiveTerminal(
  * boundary results match the contract.
  */
 class FileTransferCoreInteropTest {
+    private lateinit var core: PinnedCoreFixture
+
+    @Before
+    fun startCore() {
+        core = PinnedCoreFixture.start()
+    }
+
+    @After
+    fun stopCore() {
+        core.close()
+    }
+
+    private fun transport(): LocalProcessTransport = LocalProcessTransport.start(core.transportConfig())
+
+    private suspend fun connect(framed: Boolean = true): HerdrSession = HerdrSession.connect(transport(), framed)
+
+    private fun scratchPath(name: String): String = Files.createTempDirectory(core.scratch, "transfer-").resolve(name).toString()
+
+    private fun scratchDirectory(): File = File(scratchPath("scratch")).parentFile
+
     @Test
     fun chunkedPutLandsBinaryBytesWholeAndCompletes(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 withLiveTerminal(session) { terminal ->
                     val payload = patterned(2_621_440)
@@ -189,8 +209,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun putAtTheEightMebibyteBoundaryLandsWhole(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 withLiveTerminal(session) { terminal ->
                     val payload = patterned(8_388_608)
@@ -206,8 +225,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun coreRefusesAnOverSizeBeginAnOverSizePieceAndAPartialFinish(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 val handle = "0123456789abcdef"
                 val tooBig =
@@ -253,8 +271,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun plainModeRefusesTheChunkedUpload(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect(framed = false)
+            val session = connect(framed = false)
             try {
                 val failure =
                     assertFailsWith<RpcException> {
@@ -275,8 +292,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun fileReadGivesAWindowAndNonePastTheEnd(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             val path = scratchPath("lines.txt")
             try {
                 session.writeFile(path = path, bytes = THREE_LINES.encodeToByteArray())
@@ -327,8 +343,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun fileWriteAcceptsTheEightMebibyteBoundaryAndCoreRefusesOneByteMore(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 val payload = patterned(8_388_608)
                 val path = scratchPath("boundary.bin")
@@ -359,8 +374,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun anAbortedPutRemovesItsPartAndFreesItsHandle(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 withLiveTerminal(session) { terminal ->
                     val handle = "0123456789abcdef"
@@ -415,8 +429,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun aCancelledPutAbortsItsPartAndKeepsTheConnection(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = HerdrSession.connect(DelayedReads(PinnedCoreAttach.transport(), 200), framed = true)
+            val session = HerdrSession.connect(DelayedReads(transport(), 200), framed = true)
             try {
                 withLiveTerminal(session) { terminal ->
                     val upload =
@@ -445,8 +458,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun aPutThatMeetsAFinishedTerminalLeavesNoPart(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = HerdrSession.connect(DelayedReads(PinnedCoreAttach.transport(), 250), framed = true)
+            val session = HerdrSession.connect(DelayedReads(transport(), 250), framed = true)
             var terminal: String? = null
             try {
                 val live = PinnedCoreAttach.run(session, "sleep 30")
@@ -482,12 +494,11 @@ class FileTransferCoreInteropTest {
     @Test
     fun aClosedConnectionRemovesItsPart(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 withLiveTerminal(session) { terminal ->
                     val handle = "deadbeefdeadbeef"
-                    val dropping = HerdrSession.connect(PinnedCoreAttach.transport(), framed = true)
+                    val dropping = HerdrSession.connect(transport(), framed = true)
                     try {
                         TerminalPutBeginRpc.putBegin(
                             dropping,
@@ -526,11 +537,10 @@ class FileTransferCoreInteropTest {
     @Test
     fun aPutNameStaysBesideItsTerminal(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 withLiveTerminal(session) { terminal ->
-                    assertPutNamesLandBesideTheTerminal(session, terminal)
+                    assertPutNamesLandBesideTheTerminal(session, terminal, core.scratch.resolve("state").toString())
                 }
             } finally {
                 session.close()
@@ -540,8 +550,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun filePathsFollowCwdAndAbsolutePaths(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 assertCwdAndAbsolutePaths(session, scratchDirectory())
             } finally {
@@ -552,8 +561,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun fileReadsRefuseWhatCouldBlockOrNeverEnd(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 assertReadRefusals(session, scratchDirectory())
             } finally {
@@ -564,8 +572,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun aWriteSwapsTheFileInWholeAndKeepsWhatItWas(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             try {
                 assertWriteSwapsIn(session, scratchDirectory())
             } finally {
@@ -576,8 +583,7 @@ class FileTransferCoreInteropTest {
     @Test
     fun transferredBytesAreNeverExecuted(): Unit =
         runBlocking {
-            PinnedCoreAttach.requireIsolatedRun()
-            val session = PinnedCoreAttach.connect()
+            val session = connect()
             val marker = scratchPath("ran")
             var started: String? = null
             try {
@@ -624,18 +630,18 @@ class FileTransferCoreInteropTest {
 private suspend fun assertPutNamesLandBesideTheTerminal(
     session: HerdrSession,
     terminal: String,
+    stateHome: String,
 ) {
     val travelled = session.putFile(terminal = terminal, name = "../../escape.bin", bytes = byteArrayOf(7))
     assertTrue(travelled.path.contains("/files/"), "a put lands in the terminal's folder: ${travelled.path}")
     assertTrue(travelled.path.endsWith("/escape.bin"), travelled.path)
     assertEquals(sha256(byteArrayOf(7)), sha256OfFile(session, travelled.path))
-    val stateHome = requireNotNull(System.getenv("XDG_STATE_HOME")) { "the runner sets XDG_STATE_HOME" }
     val found =
         shell(session, "find \"\$1\" -name escape.bin -print", stateHome)
             .lines()
             .filter { it.isNotBlank() }
     assertEquals(listOf(travelled.path), found, "nothing landed outside the terminal's folder")
-    val elsewhere = File("/tmp", "elsewhere-${UUID.randomUUID()}.bin")
+    val elsewhere = File(stateHome, "elsewhere-${UUID.randomUUID()}.bin")
     val absolute = session.putFile(terminal = terminal, name = elsewhere.path, bytes = byteArrayOf(9))
     assertTrue(absolute.path.contains("/files/"), "an absolute name is reduced to its basename: ${absolute.path}")
     assertFalse(elsewhere.exists(), "a put never writes at the name it was given")
