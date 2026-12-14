@@ -55,14 +55,23 @@ def reject_all(validator, values, label):
             raise ValueError(f"{label}[{index}] unexpectedly validates")
 
 
-def main():
-    document = json.loads(SCHEMA.read_text())
-    fixture = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else CONTRACTS / "templates-list.json").read_text())
+def validate_templates(document, fixture, *, require_empty=False):
     params, result = validators(document, "templates.list")
     params.validate(fixture["params"])
     result.validate(fixture["validResult"])
+    if require_empty or "emptyResult" in fixture:
+        empty = fixture["emptyResult"]
+        result.validate(empty)
+        if empty["templates"] != []:
+            raise ValueError("emptyResult must have no templates")
     reject_all(result, fixture["invalidResults"], "invalidResults")
-    print(f"templates.list: params and valid result accepted; {len(fixture['invalidResults'])} invalid results rejected")
+    return f"templates.list: params and valid results accepted; {len(fixture['invalidResults'])} invalid results rejected"
+
+
+def main():
+    document = json.loads(SCHEMA.read_text())
+    fixture = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else CONTRACTS / "templates-list.json").read_text())
+    print(validate_templates(document, fixture))
     if len(sys.argv) > 1:
         return
     fixtures = json.loads((CONTRACTS / "rpc-payloads.json").read_text())

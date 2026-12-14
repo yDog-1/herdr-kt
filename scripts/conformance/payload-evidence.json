@@ -1,0 +1,15 @@
+{
+  "schema_sha256": "bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8",
+  "methods": {
+    "templates.list": {
+      "scope": "full",
+      "fixture_sha256": "f3987037bb5c9eae824efc1987db28a56dffdaf8cc0133e6cb9ddbdc9c5f6bb6",
+      "tests": [
+        {"class": "jp.ydog.herdr.kt.session.TemplatesPayloadContractTest", "test": "decodesAllTemplateFieldsAndExtensions[jvm]"},
+        {"class": "jp.ydog.herdr.kt.session.TemplatesPayloadContractTest", "test": "decodesEmptyTemplates[jvm]"},
+        {"class": "jp.ydog.herdr.kt.session.TemplatesPayloadContractTest", "test": "rejectsInvalidResultsAndRequiredFields[jvm]"},
+        {"class": "jp.ydog.herdr.kt.session.TemplatesPayloadContractTest", "test": "exposesJsonRpcErrorEnvelope[jvm]"}
+      ]
+    }
+  }
+}
