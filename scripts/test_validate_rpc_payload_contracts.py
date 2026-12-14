@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import validate_rpc_payload_contracts as contracts
+from scripts import validate_rpc_payload_contracts as contracts
 from jsonschema.exceptions import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]

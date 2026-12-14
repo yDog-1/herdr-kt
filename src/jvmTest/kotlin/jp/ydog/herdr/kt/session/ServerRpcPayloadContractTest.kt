@@ -219,7 +219,8 @@ class ServerRpcPayloadContractTest {
                         cases.assertRequest("missingPath", request)
                         jsonLine(
                             """{"jsonrpc":"2.0","id":$id,"error":{"code":-32602,""" +
-                                """"message":"invalid_params","data":{"kind":"invalid_params"}}}""",
+                                """"message":"replacement environment must include PATH",""" +
+                                """"data":{"kind":"invalid_params","hint":"see `hc schema`"}}}""",
                         )
                     }
                 }
@@ -229,8 +230,8 @@ class ServerRpcPayloadContractTest {
                         ServerRestartRpc.restart(session, environment = OptionalNullable.Value(emptyMap()))
                     }
                 assertEquals(-32602, failure.code)
-                assertEquals("invalid_params", failure.message)
-                assertEquals(json("""{"kind":"invalid_params"}"""), failure.data)
+                assertEquals("replacement environment must include PATH", failure.message)
+                assertEquals(json("""{"kind":"invalid_params","hint":"see `hc schema`"}"""), failure.data)
             }
             cases.withReply("replacement", cases.result("future")) {
                 val environment = mapOf("PATH" to "/bin", "PROOF" to "café=ready", "EMPTY" to "")
