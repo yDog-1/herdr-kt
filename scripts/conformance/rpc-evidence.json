@@ -217,6 +217,13 @@
     "assertion": "Typed list filters by labels and state and reports hidden finished matches."
   },
   {
+    "method": "terminal.put",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "wholePutWorksInPlainAndFramedModes",
+    "scope": "partial",
+    "assertion": "Typed put writes bytes and collision-named files in plain and framed modes and rejects invalid base64."
+  },
+  {
     "method": "terminal.run",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
     "test": "waitedRunReturnsOutputAndExitCode",
