@@ -38,13 +38,20 @@ class WorkflowControlsTest(unittest.TestCase):
             self.jobs['candidate'].get('if'),
             "github.event_name != 'push' || (github.repository == 'yDog-1/herdr-kt' && !github.event.deleted)",
         )
-        proof_jobs = {'build', 'jvm_core', 'ssh_e2e', 'distribution', 'android'}
+        proof_jobs = {'build', 'jvm_core', 'ssh_e2e', 'distribution', 'android', 'upstream'}
         self.assertEqual(set(self.jobs), proof_jobs | {'candidate', 'report'})
         for job in proof_jobs:
             self.assertEqual(self.jobs[job]['needs'], 'candidate')
             self.assertNotIn('if', self.jobs[job])
         self.assertEqual(self.jobs['report']['if'], "always() && needs.candidate.result != 'skipped'")
         self.assertEqual(set(self.jobs['report']['needs']), proof_jobs | {'candidate'})
+
+    def test_upstream_checks_pinned_release_with_its_own_python_environment(self):
+        job = self.jobs['upstream']
+        commands = '\n'.join(step.get('run', '') for step in job['steps'])
+        self.assertIn('pyyaml==6.0.4', commands)
+        self.assertIn('.venv/bin/python scripts/upstream/verify_release.py', commands)
+        self.assertEqual(job['outputs']['sha'], '${{ steps.revision.outputs.sha }}')
 
     def test_each_checkout_uses_the_immutable_event_sha(self):
         self.assertEqual(self.workflow['permissions'], {'contents': 'read'})

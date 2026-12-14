@@ -67,6 +67,23 @@ jobs:
           python3 scripts/build-03/test_jvm_core_gate.py
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
           python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
+  upstream:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+          .venv/bin/python scripts/upstream/verify_release.py
   jvm_core:
     needs: candidate
     runs-on: ubuntu-22.04
@@ -181,7 +198,7 @@ jobs:
       - run: bash scripts/android-device-e2e.sh
   report:
     if: always() && needs.candidate.result != 'skipped'
-    needs: [candidate, build, jvm_core, ssh_e2e, distribution, android]
+    needs: [candidate, build, upstream, jvm_core, ssh_e2e, distribution, android]
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
