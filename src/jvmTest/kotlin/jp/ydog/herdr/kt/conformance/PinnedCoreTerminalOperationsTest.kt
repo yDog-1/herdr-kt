@@ -4,12 +4,14 @@ import jp.ydog.herdr.kt.rpc.generated.IdleOrWorking
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalInterruptRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKeepRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKeysRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalLabelRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalRmRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalSendRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalWaitRpc
@@ -120,6 +122,56 @@ class PinnedCoreTerminalOperationsTest {
             }
         }
 
+    @Test
+    fun rmRejectsLiveThenRemovesFinishedRecord() =
+        terminalCore { session ->
+            val address = session.shell("echo ready; read -r line", name = "worker")
+            session.screenContains(address, "ready")
+            terminalError("live") { TerminalRmRpc.rm(session, "worker") }
+            assertEquals(address, TerminalGetRpc.get(session, "worker").address)
+            TerminalKillRpc.kill(session, address)
+            assertEquals(address, TerminalRmRpc.rm(session, address, OptionalNullable.Null).removed)
+            terminalError("not_found") { TerminalGetRpc.get(session, address) }
+            terminalError("not_found") { TerminalRmRpc.rm(session, address) }
+        }
+
+    @Test
+    fun interruptReportsEscapeExit() =
+        terminalCore { session ->
+            val probe =
+                """
+                import os, tty
+                tty.setraw(0)
+                os.write(1, b"\x1b]7501;state=working\x1b\\ready\r\n")
+                os.write(1, b"received:" + os.read(0, 1).hex().encode())
+                raise SystemExit(23)
+                """.trimIndent()
+            val address = TerminalRunRpc.run(session, argv = Optional.Value(listOf("python3", "-c", probe))).address
+            session.screenContains(address, "ready")
+            terminalError("invalid_params") { TerminalInterruptRpc.interrupt(session, address, opt(-1.0)) }
+            val result = TerminalInterruptRpc.interrupt(session, address, opt(3.0))
+            assertEquals("esc", result.key)
+            assertEquals("exited", result.outcome)
+            assertEquals(OptionalNullable.Value(23), session.waitFor(address).exitCode)
+            session.screenContains(address, "received:1b")
+            terminalError("finished") { TerminalInterruptRpc.interrupt(session, address) }
+        }
+
+    @Test
+    fun readReturnsScreenAndHistory() =
+        terminalCore { session ->
+            val address = session.shell("seq 1 20; read -r line")
+            session.screenContains(address, "20")
+            val screen = TerminalReadRpc.read(session, address)
+            assertEquals("screen", screen.how)
+            assertTrue(screen.complete)
+            assertTrue(screen.text.contains("20"))
+            val history = TerminalReadRpc.read(session, address, lines = Optional.Value(2u))
+            assertEquals("history", history.how)
+            assertTrue(history.complete)
+            assertTrue(history.text.contains("20"))
+            terminalError("not_found") { TerminalReadRpc.read(session, "missing") }
+        }
 }
 
 private fun <T> opt(value: T): OptionalNullable<T> = OptionalNullable.Value(value)
