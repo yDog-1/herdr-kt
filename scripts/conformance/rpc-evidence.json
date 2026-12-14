@@ -266,6 +266,27 @@
     "assertion": "Typed get resolves names and addresses and reports missing targets."
   },
   {
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "interruptReportsEscapeExit",
+    "scope": "partial",
+    "assertion": "Typed interrupt rejects an invalid timeout, sends escape, reports exit, and refuses a finished terminal."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "readReturnsScreenAndHistory",
+    "scope": "partial",
+    "assertion": "Typed read returns complete screen and history text and reports a missing terminal."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "rmRejectsLiveThenRemovesFinishedRecord",
+    "scope": "partial",
+    "assertion": "Typed rm refuses a live terminal, removes a finished record, and reports the removed terminal as missing."
+  },
+  {
     "method": "terminal.keep",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "keepTogglesTheSameRecordAndRejectsFinished",
