@@ -29,72 +29,75 @@ import kotlin.test.assertFailsWith
 
 class PinnedCoreStorageReleaseTest {
     @Test
-    fun documentsRejectInvalidNamesAndOversizedValues() = withCore { session, _ ->
-        for (name in listOf("", "bad/name", "t1")) {
-            assertRpcError("invalid_params", -32602) { DocGetRpc.get(session, name) }
+    fun documentsRejectInvalidNamesAndOversizedValues() =
+        withCore { session, _ ->
+            for (name in listOf("", "bad/name", "t1")) {
+                assertRpcError("invalid_params", -32602) { DocGetRpc.get(session, name) }
+            }
+            assertRpcError("invalid_params", -32602) {
+                DocSetRpc.set(session, "app", JsonPrimitive("x".repeat(1024 * 1024)), 0u)
+            }
+            assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "app"))
         }
-        assertRpcError("invalid_params", -32602) {
-            DocSetRpc.set(session, "app", JsonPrimitive("x".repeat(1024 * 1024)), 0u)
-        }
-        assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "app"))
-    }
 
     @Test
-    fun documentVersionsAndConflictsPreserveValues() = withCore { session, _ ->
-        val value = Json.parseToJsonElement("""{"terminal":"t1","nested":[1,true,null]}""")
-        assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "app"))
-        assertEquals(DocSetResult(1u), DocSetRpc.set(session, "app", value, 0u))
-        assertRpcError("conflict", -32000) { DocSetRpc.set(session, "app", JsonPrimitive("stale"), 0u) }
-        assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, "app"))
-        assertEquals(DocSetResult(2u), DocSetRpc.set(session, "app", JsonNull, 1u))
-        assertEquals(DocGetResult(JsonNull, 2u), DocGetRpc.get(session, "app"))
-    }
+    fun documentVersionsAndConflictsPreserveValues() =
+        withCore { session, _ ->
+            val value = Json.parseToJsonElement("""{"terminal":"t1","nested":[1,true,null]}""")
+            assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "app"))
+            assertEquals(DocSetResult(1u), DocSetRpc.set(session, "app", value, 0u))
+            assertRpcError("conflict", -32000) { DocSetRpc.set(session, "app", JsonPrimitive("stale"), 0u) }
+            assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, "app"))
+            assertEquals(DocSetResult(2u), DocSetRpc.set(session, "app", JsonNull, 1u))
+            assertEquals(DocGetResult(JsonNull, 2u), DocGetRpc.get(session, "app"))
+        }
 
     @Test
-    fun typedFileWritesAndEditsAreAtomicOnFailure() = withCore { session, core ->
-        val cwd = OptionalNullable.Value(core.scratch.toString())
-        val path = core.scratch.resolve("nested/file.txt")
-        val original = "a b c\nd b e\n"
-        val data = Base64.getEncoder().encodeToString(original.toByteArray())
-        assertEquals(FileResult(path.toString(), 12u), FileWriteRpc.write(session, data, "nested/file.txt", cwd))
-        assertEquals(original, Files.readString(path))
-        assertEquals(
-            FileResult(path.toString(), 12u),
-            FileEditRpc.edit(session, listOf(Edit("a", "A"), Edit("e\n", "E\n")), "nested/file.txt", cwd),
-        )
-        val edited = "A b c\nd b E\n"
-        assertEquals(edited, Files.readString(path))
-        assertRpcError("edit_failed", -32000, "edit 2 is in the file 2 times") {
-            FileEditRpc.edit(session, listOf(Edit("A", "a"), Edit(" b ", "")), "nested/file.txt", cwd)
-        }
-        assertEquals(edited, Files.readString(path))
-        assertRpcError("edit_failed", -32000, "edits 1 and 2 overlap") {
-            FileEditRpc.edit(session, listOf(Edit("A b", ""), Edit("b c", "")), "nested/file.txt", cwd)
-        }
-        assertEquals(edited, Files.readString(path))
-        assertRpcError("invalid_params", -32602) {
-            FileEditRpc.edit(session, listOf(Edit("", "x")), "nested/file.txt", cwd)
-        }
-        assertRpcError("invalid_params", -32602) { FileEditRpc.edit(session, emptyList(), "nested/file.txt", cwd) }
-        assertEquals(edited, Files.readString(path))
+    fun typedFileWritesAndEditsAreAtomicOnFailure() =
+        withCore { session, core ->
+            val cwd = OptionalNullable.Value(core.scratch.toString())
+            val path = core.scratch.resolve("nested/file.txt")
+            val original = "a b c\nd b e\n"
+            val data = Base64.getEncoder().encodeToString(original.toByteArray())
+            assertEquals(FileResult(path.toString(), 12u), FileWriteRpc.write(session, data, "nested/file.txt", cwd))
+            assertEquals(original, Files.readString(path))
+            assertEquals(
+                FileResult(path.toString(), 12u),
+                FileEditRpc.edit(session, listOf(Edit("a", "A"), Edit("e\n", "E\n")), "nested/file.txt", cwd),
+            )
+            val edited = "A b c\nd b E\n"
+            assertEquals(edited, Files.readString(path))
+            assertRpcError("edit_failed", -32000, "edit 2 is in the file 2 times") {
+                FileEditRpc.edit(session, listOf(Edit("A", "a"), Edit(" b ", "")), "nested/file.txt", cwd)
+            }
+            assertEquals(edited, Files.readString(path))
+            assertRpcError("edit_failed", -32000, "edits 1 and 2 overlap") {
+                FileEditRpc.edit(session, listOf(Edit("A b", ""), Edit("b c", "")), "nested/file.txt", cwd)
+            }
+            assertEquals(edited, Files.readString(path))
+            assertRpcError("invalid_params", -32602) {
+                FileEditRpc.edit(session, listOf(Edit("", "x")), "nested/file.txt", cwd)
+            }
+            assertRpcError("invalid_params", -32602) { FileEditRpc.edit(session, emptyList(), "nested/file.txt", cwd) }
+            assertEquals(edited, Files.readString(path))
 
-        Files.writeString(path, original)
-        assertEquals(
-            FileResult(path.toString(), 10u),
-            FileEditRpc.edit(session, listOf(Edit("a", "b"), Edit("b c", "x")), "nested/file.txt", cwd),
-        )
-        assertEquals("b x\nd b e\n", Files.readString(path))
-        Files.writeString(path, "aaa")
-        assertRpcError("edit_failed", -32000, "the old text is in the file 2 times") {
-            FileEditRpc.edit(session, listOf(Edit("aa", "X")), "nested/file.txt", cwd)
+            Files.writeString(path, original)
+            assertEquals(
+                FileResult(path.toString(), 10u),
+                FileEditRpc.edit(session, listOf(Edit("a", "b"), Edit("b c", "x")), "nested/file.txt", cwd),
+            )
+            assertEquals("b x\nd b e\n", Files.readString(path))
+            Files.writeString(path, "aaa")
+            assertRpcError("edit_failed", -32000, "the old text is in the file 2 times") {
+                FileEditRpc.edit(session, listOf(Edit("aa", "X")), "nested/file.txt", cwd)
+            }
+            assertEquals("aaa", Files.readString(path))
+            Files.writeString(path, original)
+            assertRpcError("edit_failed", -32000, "the old text is not in the file") {
+                FileEditRpc.edit(session, listOf(Edit("z", "")), "nested/file.txt", cwd)
+            }
+            assertEquals(original, Files.readString(path))
         }
-        assertEquals("aaa", Files.readString(path))
-        Files.writeString(path, original)
-        assertRpcError("edit_failed", -32000, "the old text is not in the file") {
-            FileEditRpc.edit(session, listOf(Edit("z", "")), "nested/file.txt", cwd)
-        }
-        assertEquals(original, Files.readString(path))
-    }
 
     private fun withCore(block: suspend (HerdrSession, PinnedCoreFixture) -> Unit) {
         PinnedCoreFixture.start().use { core ->
@@ -124,6 +127,12 @@ class PinnedCoreStorageReleaseTest {
         val error = assertFailsWith<RpcException> { block() }
         assertEquals(code, error.code)
         if (message != null) assertEquals(message, error.message)
-        assertEquals(kind, error.data!!.jsonObject.getValue("kind").jsonPrimitive.content)
+        assertEquals(
+            kind,
+            error.data!!
+                .jsonObject
+                .getValue("kind")
+                .jsonPrimitive.content,
+        )
     }
 }
