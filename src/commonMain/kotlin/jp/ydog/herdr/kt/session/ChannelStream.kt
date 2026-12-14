@@ -105,16 +105,16 @@ public class ChannelStream internal constructor(
 
     @Volatile
     private var bufferedBytes = 0
-    private var closeReason: ChannelCloseReason? = null
-
-    @Volatile
-    private var ended = false
+    private var coreClose: ChannelEvent.Closed? = null
 
     @Volatile
     private var detachStarted = false
 
     @Volatile
     private var terminalFailure: Throwable? = null
+
+    private val ended: Boolean
+        get() = coreClose != null || terminalFailure != null
 
     /**
      * The next event in wire order: data, a grid announcement, and then one [ChannelEvent.Closed]
@@ -142,8 +142,8 @@ public class ChannelStream internal constructor(
                         next = event
                     }
 
-                    ended -> {
-                        next = ChannelEvent.Closed(closeReason)
+                    else -> {
+                        next = coreClose
                     }
                 }
             }
@@ -235,8 +235,10 @@ public class ChannelStream internal constructor(
         kind: Int,
         payload: ByteArray,
     ) {
-        terminalFailure?.let { throw it }
-        if (lock.withLock { ended || detachStarted }) throw SessionException("Channel $channel is closed")
+        lock.withLock {
+            terminalFailure?.let { throw it }
+            if (coreClose != null || detachStarted) throw SessionException("Channel $channel is closed")
+        }
         session.writeChannelFrame(channel, kind.toUByte(), payload)
     }
 
@@ -248,10 +250,10 @@ public class ChannelStream internal constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     public suspend fun close() {
-        terminalFailure?.let { throw it }
         val startDetach =
             lock.withLock {
-                if (ended) return
+                terminalFailure?.let { throw it }
+                if (coreClose != null) return
                 if (detachStarted) {
                     false
                 } else {
@@ -326,8 +328,7 @@ public class ChannelStream internal constructor(
     internal suspend fun deliverClose(reason: ChannelCloseReason?) {
         lock.withLock {
             if (ended) return
-            ended = true
-            closeReason = closeReason ?: reason
+            coreClose = ChannelEvent.Closed(reason)
         }
         confirmedClose.complete(Unit)
         signal.trySend(Unit)
@@ -340,7 +341,6 @@ public class ChannelStream internal constructor(
 
     private fun failWith(cause: Throwable) {
         terminalFailure = cause
-        ended = true
         confirmedClose.completeExceptionally(cause)
         signal.trySend(Unit)
     }
