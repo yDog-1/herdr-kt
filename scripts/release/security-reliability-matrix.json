@@ -1,0 +1,70 @@
+{
+  "scope": "Pinned Core v0.1.23 d21484342a1431b018f41e753b328ad049983649; Linux x86-64 JVM local and SSH; Android API 36 x86-64 SSH only. Tests establish only the assertions described, not general security certification.",
+  "requirements": [
+    {
+      "id": "json-limit",
+      "assertions": "Configured byte boundary accepts a three-byte character; too-small limits reject output and input without emitting a rejected prefix.",
+      "source": "src/commonTest/kotlin/jp/ydog/herdr/kt/protocol/JsonLineCodecTest.kt",
+      "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.protocol.JsonLineCodecTest","name":"enforcesConfiguredUtf8ByteLimitsAndDoesNotEmitRejectedPrefixes[jvm]"}]
+    },
+    {
+      "id": "frame-limit",
+      "assertions": "An oversized announced frame is rejected before payload input and the configured boundary is accepted.",
+      "source": "src/commonTest/kotlin/jp/ydog/herdr/kt/protocol/BinaryFrameCodecTest.kt",
+      "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.protocol.BinaryFrameCodecTest","name":"rejectsOversizedLengthBeforeReadingPayloadAndAcceptsTheConfiguredBoundary[jvm]"}]
+    },
+    {
+      "id": "timeout-cancellation-unknown-outcome",
+      "assertions": "With one pending slot, timeout is unknown outcome, cancellation releases the slot, late replies are ignored, and subsequent calls work. Disconnect during doc.set reports unknown outcome, closes transport and does not retry.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/session/HerdrSessionTest.kt",
+      "cases": [
+        {"suite":"unit","class":"jp.ydog.herdr.kt.session.HerdrSessionTest","name":"timeoutAndCancellationReleaseSlotsAndLateRepliesAreIgnored[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.session.HerdrSessionTest","name":"disconnectDuringCallReportsUnknownOutcomeAndClosesTheTransport[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.session.HerdrSessionTest","name":"matchesConcurrentOutOfOrderAndDuplicateResponsesByRequestId[jvm]"}
+      ]
+    },
+    {
+      "id": "local-cleanup",
+      "assertions": "Cancellation and timeout of a blocked read terminate the owned child; close releases a blocked read and is idempotent.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/LocalProcessTransportTest.kt",
+      "cases": [
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.LocalProcessTransportTest","name":"cancellationOfBlockedReadTerminatesOwnedChild[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.LocalProcessTransportTest","name":"timeoutOfBlockedReadTerminatesOwnedChild[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.LocalProcessTransportTest","name":"closeIsIdempotentAndClosesBlockedRead[jvm]"}
+      ]
+    },
+    {
+      "id": "ssh-host-and-credentials",
+      "assertions": "Unknown and changed keys are rejected before authentication; first-use registration is retained. Wrong password is absent from the exception and config rendering. Separate SSH E2E job verifies the pinned real Core and key authentication failure.",
+      "source": "src/jvmAndroidTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshExecTransportTest.kt; src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshExecCoreInteropTest.kt",
+      "cases": [
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsUnknownHostKeyBeforeAuthenticatingByDefault[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsAChangedHostKeyEvenWhenFirstUseRegistrationIsAllowed[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"registersAFirstUseHostKeyAndAcceptsItLater[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshExecTransportTest","name":"rejectsAWrongPasswordWithoutLeakingCredentials[jvm]"}
+      ]
+    },
+    {
+      "id": "transfer-path-unit",
+      "assertions": "The SDK passes relative and absolute paths unchanged and does not invoke terminal.run or machine.exec for file.write.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/session/FileTransferTest.kt",
+      "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.session.FileTransferTest","name":"writesAtTheGivenPathAndRunsNothing[jvm]"}]
+    },
+    {
+      "id": "isolated-core",
+      "assertions": "The unit fixture rejects an executable without lifecycle isolation and inherited HC_SOCKET. The mandatory real-Core channel test attaches and detaches against the isolated pinned binary.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/protocol/JsonLineCodecCoreInteropTest.kt; src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/ChannelCoreInteropTest.kt; scripts/build-03/with_pinned_core.py",
+      "cases": [
+        {"suite":"unit","class":"jp.ydog.herdr.kt.protocol.JsonLineCodecCoreInteropEnvironmentTest","name":"rejectsAnExecutablePathWithoutLifecycleIsolation[jvm]"},
+        {"suite":"unit","class":"jp.ydog.herdr.kt.protocol.JsonLineCodecCoreInteropEnvironmentTest","name":"rejectsAnInheritedCoreSocketInTheTestEnvironment[jvm]"},
+        {"suite":"core","class":"jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest","name":"attachesReadsTheFirstPaintAndDetachesOnThePinnedCore"}
+      ]
+    }
+  ],
+  "gaps": [
+    {"id":"real-core-stalled-channel", "detail":"ChannelCreditCoreInteropTest.boundsAStalledCallerAndKeepsChannelZeroAnsweringOnThePinnedCore runs in jvmTest and is skipped without the isolated Core; it is not in mandatory jvmCoreTest. A passing unit report cannot establish this assertion."},
+    {"id":"real-core-transfer-cleanup", "detail":"FileTransferCoreInteropTest.aCancelledPutAbortsItsPartAndKeepsTheConnection and aClosedConnectionRemovesItsPart are not in mandatory jvmCoreTest; their jvmTest skips are not passing evidence."},
+    {"id":"credential-logs", "detail":"Password/key exception assertions do not establish that all credential types are absent from logs and CI artifacts or that passphrases are not persisted."},
+    {"id":"transfer-path-safety", "detail":"FileTransferCoreInteropTest.filePathsFollowCwdAndAbsolutePaths and transferredBytesAreNeverExecuted are not in mandatory jvmCoreTest. The scripted file.write assertion does not replace those real-Core checks."}
+  ]
+}

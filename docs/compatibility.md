@@ -22,6 +22,19 @@ The App does not pin an exact Core release. See [upstream.lock](../upstream.lock
 
 See the [local transport](progress/01-local-transport.md), [SSH](progress/05-ssh.md), [Android](progress/05-android.md), and [release](progress/07-release.md) checklists for the recorded commands and results.
 
+## Security and reliability evidence
+
+The [security and reliability matrix](../scripts/release/security-reliability-matrix.json) records test identities, the assertions they exercise, and uncovered requirements. `scripts/release/security_matrix_gate.py` checks those identities in the JVM unit and mandatory real-Core XML reports. It also requires successful `build`, `jvm_core`, `ssh_e2e`, and `android` job results for the candidate SHA. A listed gap blocks the gate. The gate does not establish overall release readiness.
+
+To wire the gate into release CI, delete each XML output directory before its job runs. Run the existing tests with `--rerun-tasks` and upload the reports from that job. Download the unit and real-Core reports from the same workflow run, not from another run or a cache. Pass the workflow's `needs` object as `RELEASE_NEEDS` and its candidate commit as `GITHUB_SHA`. Run the gate after all four jobs complete, including when a job fails:
+
+```sh
+python3 scripts/release/security_matrix_gate.py \
+  --unit-xml path/to/jvmTest --core-xml path/to/jvmCoreTest
+```
+
+The gate trusts the workflow to supply reports from those jobs in that run. Job SHA outputs alone cannot prove XML provenance. Continue to run `scripts/build-03/jvm_core_gate.py`, `scripts/build-03/ssh_gate.py`, and the Android device gate. The SSH and Android job results are not substitutes for the XML checks. Licensing is separate: `scripts/upstream/verify-license-audit.sh` checks the Core and App licenses and notice paths at their pinned commits.
+
 ## Known limits
 
 - The SDK does not reconnect or resynchronize event subscriptions. After a disconnect, establish a new session, subscribe again, and reread watched documents. Core does not replay changes made while disconnected.
