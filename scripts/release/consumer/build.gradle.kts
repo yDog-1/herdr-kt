@@ -22,6 +22,9 @@ kotlin {
     sourceSets.commonMain.dependencies {
         implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT")
     }
+    sourceSets.jvmMain.dependencies {
+        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    }
 }
 
 if (androidEnabled) {
@@ -40,6 +43,15 @@ if (androidEnabled) {
             }) { "Android consumer did not resolve the herdr-kt-android AAR with an Android variant: $sdk" }
         }
     }
+}
+
+tasks.register<Sync>("usageSampleDistribution") {
+    val target = kotlin.targets.getByName<org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget>("jvm")
+    val compilation = target.compilations.getByName("main")
+    dependsOn(compilation.compileTaskProvider)
+    from(compilation.output.allOutputs) { into("classes") }
+    from(compilation.runtimeDependencyFiles) { into("lib") }
+    into(layout.buildDirectory.dir("usage-sample"))
 }
 
 tasks.register<JavaExec>("runSample") {

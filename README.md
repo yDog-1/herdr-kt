@@ -34,7 +34,7 @@ kotlin {
 
 The recorded temporary-repository test ran a JVM consumer and an Android AAR codec assertion on an emulator. See the [compatibility table](docs/compatibility.md) for tested environments and limits.
 
-See the [API entry points](docs/api.md) and [changelog](CHANGELOG.md).
+See the [API entry points](docs/api.md), [published SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
 
 ## Set up the development environment
 
