@@ -48,10 +48,10 @@ class PinnedCoreTypedLifecycleInteropTest {
                             TerminalWaitRpc.wait(
                                 session,
                                 terminal = OptionalNullable.Value(address),
-                                output = OptionalNullable.Value("hi"),
                                 timeout = OptionalNullable.Value(5.0),
                             )
                         assertTrue(waited.ended)
+                        assertEquals("exit", waited.reason)
                         assertEquals(OptionalNullable.Value(0), waited.exitCode)
                         val read = TerminalReadRpc.read(session, terminal = address, lines = Optional.Value(2uL))
                         assertTrue(read.text.contains("<hi>"))
