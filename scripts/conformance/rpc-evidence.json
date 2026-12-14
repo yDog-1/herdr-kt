@@ -1,9 +1,37 @@
 [
   {
+    "method": "hello",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+    "test": "framedHelloSwitchesChannelZeroToDataFrames",
+    "scope": "partial",
+    "assertion": "Typed framed hello returns framed true; unsupported generation two returns unsupported_generation."
+  },
+  {
+    "method": "machine.exec",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
+    "test": "execEchoesBinaryStdinAndClosesOmittedStdin",
+    "scope": "partial",
+    "assertion": "Exec echoes binary stdin and closes omitted stdin, producing a zero byte count."
+  },
+  {
     "method": "server.restart",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRestartSdkInteropTest",
     "test": "restartReplacesEnvironmentForNewChild",
     "scope": "partial",
     "assertion": "Typed restart returns stopped; a new Core process gives a new child the replacement environment."
+  },
+  {
+    "method": "server.status",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+    "test": "framedHelloSwitchesChannelZeroToDataFrames",
+    "scope": "partial",
+    "assertion": "Typed status returns a positive pid after framed hello."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
+    "test": "waitedRunReturnsOutputAndExitCode",
+    "scope": "partial",
+    "assertion": "Waited child run returns hi and a completed wait result with exit code three."
   }
 ]
