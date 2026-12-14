@@ -1,7 +1,6 @@
 package jp.ydog.herdr.kt.session
 
 import jp.ydog.herdr.kt.rpc.generated.Display
-import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.encodeDisplay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -14,7 +13,6 @@ import kotlinx.serialization.json.JsonObject
 
 private const val LOW_BYTE_MASK: Int = 0xff
 private const val BITS_PER_BYTE: Int = 8
-private const val DISPLAY_CELL_VALUES: Int = 2
 
 internal object FrameKind {
     const val DATA: Int = 0
@@ -212,14 +210,7 @@ public class ChannelStream internal constructor(
      * ignores a color that is not `#rrggbb` and drops a frame whose JSON it cannot parse.
      */
     public suspend fun displayFacts(facts: Display) {
-        requireDisplayCell(facts.cell)
         sendFrame(FrameKind.FACTS, encodeDisplay(facts).toString().encodeToByteArray())
-    }
-
-    private fun requireDisplayCell(cell: OptionalNullable<List<UInt>>) {
-        if (cell is OptionalNullable.Value) {
-            require(cell.value.size == DISPLAY_CELL_VALUES) { "Display.cell must hold a width and a height" }
-        }
     }
 
     private suspend fun sendFrame(

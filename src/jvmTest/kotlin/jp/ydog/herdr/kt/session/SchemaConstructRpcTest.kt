@@ -1,5 +1,7 @@
 package jp.ydog.herdr.kt.session
 
+import jp.ydog.herdr.kt.protocol.BinaryFrame
+import jp.ydog.herdr.kt.protocol.BinaryFrameCodec
 import jp.ydog.herdr.kt.rpc.generated.Children
 import jp.ydog.herdr.kt.rpc.generated.Display
 import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
@@ -14,6 +16,7 @@ import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.RpcDiscoverRpc
 import jp.ydog.herdr.kt.rpc.generated.Status
 import jp.ydog.herdr.kt.rpc.generated.Terminal
+import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKeysRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalLabelRpc
@@ -318,6 +321,118 @@ class NonScalarParameterRpcTest {
     private suspend fun recordingSession(seen: MutableList<JsonObject>) =
         jp.ydog.herdr.kt.session
             .recordingSession(seen)
+}
+
+class DisplayCellRpcTest {
+    @Test
+    fun terminalRunRejectsInvalidCellLengthsBeforeWritingALine(): Unit =
+        runBlocking {
+            assertInvalidCellsRejected(framed = false, ::runTerminal)
+        }
+
+    @Test
+    fun terminalAttachRejectsInvalidCellLengthsBeforeWritingAFrame(): Unit =
+        runBlocking {
+            assertInvalidCellsRejected(framed = true, ::attachTerminal)
+        }
+
+    @Test
+    fun terminalRunWritesSuppliedNullAndOmittedCells(): Unit =
+        runBlocking {
+            assertValidCellsWritten(framed = false, ::runTerminal)
+        }
+
+    @Test
+    fun terminalAttachWritesSuppliedNullAndOmittedCells(): Unit =
+        runBlocking {
+            assertValidCellsWritten(framed = true, ::attachTerminal)
+        }
+
+    private suspend fun assertInvalidCellsRejected(
+        framed: Boolean,
+        call: suspend (HerdrSession, Display) -> Unit,
+    ) {
+        val seen = mutableListOf<JsonObject>()
+        val session = displaySession(framed, seen)
+        try {
+            val sizes = listOf(0, 1, 3)
+            val failures =
+                sizes.map { size ->
+                    val display = Display(cell = OptionalNullable.Value(List(size) { 7u }))
+                    runCatching { call(session, display) }.exceptionOrNull()
+                }
+            assertEquals(emptyList(), seen, "invalid cells must not reach the wire")
+            sizes.zip(failures).forEach { (size, failure) ->
+                assertIs<IllegalArgumentException>(failure, "cell of length $size must be rejected")
+            }
+        } finally {
+            session.close()
+        }
+    }
+
+    private suspend fun assertValidCellsWritten(
+        framed: Boolean,
+        call: suspend (HerdrSession, Display) -> Unit,
+    ) {
+        val seen = mutableListOf<JsonObject>()
+        val session = displaySession(framed, seen)
+        try {
+            call(session, Display(cell = OptionalNullable.Value(listOf(7u, UInt.MAX_VALUE))))
+            call(session, Display(cell = OptionalNullable.Null))
+            call(session, Display())
+            assertEquals(
+                listOf("""{"cell":[7,4294967295]}""", """{"cell":null}""", "{}"),
+                seen.map { it.getValue("display").toString() },
+            )
+        } finally {
+            session.close()
+        }
+    }
+
+    private suspend fun displaySession(
+        framed: Boolean,
+        seen: MutableList<JsonObject>,
+    ): HerdrSession =
+        HerdrSession.connect(
+            ScriptedTransport { request, frame ->
+                val id = request.requestId()
+                val method = request.methodName()
+                if (method == "hello") return@ScriptedTransport plainResult(id, helloResult(framed = framed))
+                seen += request.getValue("params").jsonObject
+                assertEquals(framed, frame != null)
+                when (method) {
+                    "terminal.run" -> {
+                        plainResult(id, TERMINAL_BASIC)
+                    }
+
+                    "terminal.attach" -> {
+                        val result =
+                            """{"channel":$id,"terminal":$TERMINAL_BASIC,"resize_notifications":false,"automatic_input":false}"""
+                        val response = """{"jsonrpc":"2.0","id":$id,"result":$result}"""
+                        BinaryFrameCodec().encode(BinaryFrame(0u, 0u, response.encodeToByteArray()))
+                    }
+
+                    else -> {
+                        error("unexpected RPC $method")
+                    }
+                }
+            },
+            framed = framed,
+        )
+
+    private suspend fun runTerminal(
+        session: HerdrSession,
+        display: Display,
+    ) {
+        TerminalRunRpc.run(session, display = OptionalNullable.Value(display))
+    }
+
+    private suspend fun attachTerminal(
+        session: HerdrSession,
+        display: Display,
+    ) {
+        TerminalAttachRpc.attach(session, cols = 80u, rows = 24u, terminal = "t1", display = Optional.Value(display))
+    }
 }
 
 class NumericDecodeRpcTest {

@@ -88,12 +88,20 @@ private fun JsonElement.requiredArray(
     name: String,
     minimumSize: Int = 0,
     maximumSize: Int = Int.MAX_VALUE,
-): JsonArray {
+): List<JsonElement> {
     val array = this as? JsonArray ?: throw IllegalArgumentException("Expected array for '$name'")
-    require(array.size in minimumSize..maximumSize) {
+    return array.checkedArraySize(name, minimumSize, maximumSize)
+}
+
+private fun <T> List<T>.checkedArraySize(
+    name: String,
+    minimumSize: Int,
+    maximumSize: Int,
+): List<T> {
+    require(size in minimumSize..maximumSize) {
         "Expected $minimumSize..$maximumSize items for '$name'"
     }
-    return array
+    return this
 }
 
 private fun <T> JsonElement.requiredMap(
@@ -2038,7 +2046,7 @@ internal fun encodeDisplay(value: Display): JsonObject =
     buildJsonObject {
         value.additionalProperties.forEach { (key, item) -> put(key, item) }
         value.bg.writeTo("bg", this) { JsonPrimitive(it) }
-        value.cell.writeTo("cell", this) { buildJsonArray { it.forEach { add(JsonPrimitive(it)) } } }
+        value.cell.writeTo("cell", this) { JsonArray(it.checkedArraySize("cell", 2, 2).map { JsonPrimitive(it) }) }
         value.cursor.writeTo("cursor", this) { JsonPrimitive(it) }
         value.fg.writeTo("fg", this) { JsonPrimitive(it) }
     }
