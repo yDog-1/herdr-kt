@@ -4,6 +4,7 @@ import jp.ydog.herdr.kt.rpc.generated.IdleOrWorking
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.ServerRestartRpc
+import jp.ydog.herdr.kt.rpc.generated.Terminal
 import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalInterruptRpc
@@ -458,7 +459,16 @@ class PinnedCoreOfficialM4ProofTest {
                         "dd bs=1 count=1 >/dev/null 2>&1; r state=idle; sleep 100",
                 )
             val stubborn = start(session, "stty raw -echo; r state=working; sleep 100")
-            val exits = start(session, "stty raw -echo; r state=working; dd bs=1 count=1 >/dev/null 2>&1; exit 0")
+            // python3 provides a direct raw-mode reader, avoiding shell exit clearing the working status.
+            val exitOnInterrupt =
+                """
+                import os, tty
+                tty.setraw(0)
+                os.write(1, b"\x1b]7501;state=working\x1b\\")
+                os.read(0, 1)
+                """.trimIndent()
+            val exits =
+                TerminalRunRpc.run(session, argv = Optional.Value(listOf("python3", "-c", exitOnInterrupt))).address
             for (terminal in listOf(stops, stubborn, exits)) awaitState(session, terminal, "working")
 
             suspend fun interrupt(terminal: String) =
@@ -485,6 +495,7 @@ class PinnedCoreOfficialM4ProofTest {
             val unknown = interrupt(deaf)
             assertEquals("unknown", unknown.outcome)
             assertEquals("ctrl+c", unknown.key)
+            awaitTerminal(session, exits) { it.state == "finished" }
             val finished = assertFailsWith<RpcException> { TerminalSendRpc.send(session, exits, "x") }
             assertEquals(
                 "finished",
@@ -714,11 +725,15 @@ class PinnedCoreOfficialM4ProofTest {
         session: HerdrSession,
         terminal: String,
         state: String,
+    ) = awaitTerminal(session, terminal) { (it.status as? OptionalNullable.Value)?.value?.state == state }
+
+    private suspend fun awaitTerminal(
+        session: HerdrSession,
+        terminal: String,
+        ready: (Terminal) -> Boolean,
     ) {
         withTimeout(5_000) {
-            while ((TerminalGetRpc.get(session, terminal).status as? OptionalNullable.Value)?.value?.state != state) {
-                delay(25)
-            }
+            while (!ready(TerminalGetRpc.get(session, terminal))) delay(25)
         }
     }
 
