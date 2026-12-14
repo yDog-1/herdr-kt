@@ -267,6 +267,25 @@ The AAR is `build/outputs/aar/herdr-kt.aar`. It targets API 36 with minSdk 26.
 The default `./gradlew check` remains JVM-only and does not require an Android SDK.
 The local process transport is JVM-only; SSH is available on both targets.
 
+On x86-64 Linux with procfs and pidfd support, run the isolated API 36 emulator
+SSH test with the Android shell, OpenSSH, KVM access, and network access to the
+pinned Core archive:
+
+```sh
+bash scripts/android-device-e2e.sh
+```
+
+The script rebuilds the test APK, verifies the Core archive checksum, generates
+temporary SSH keys, and starts a private emulator, adb server, and loopback SSH
+server. The test key is restricted to the fixture's Core connection command.
+
+To check ADB startup and cleanup without booting an emulator, run this command
+in the Android shell:
+
+```sh
+python3 scripts/test_android_adb_cleanup.py -v
+```
+
 ## Run isolated Core checks
 
 On Linux x86-64, run the fake-process checks and the pinned Core check from the
