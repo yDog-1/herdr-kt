@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Validate shared templates.list fixtures against the pinned OpenRPC schema.
+"""Validate shared RPC fixtures with independent Draft 7 validation.
 
 Run: nix develop --command python scripts/validate_templates_contract.py
 Hosted alternative: python -m pip install 'jsonschema==4.26.0'
-then: python scripts/validate_templates_contract.py
-jsonschema is MIT-licensed and is used only for tests, not distributed in the SDK.
-An optional fixture path enables negative checks without editing the shared fixture.
+An optional fixture path validates templates.list only, for negative checks.
+jsonschema is test-only and is not distributed in the SDK.
 """
 
 import json
@@ -16,30 +15,28 @@ from jsonschema import Draft7Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "schema/hc.openrpc.json"
-FIXTURE = ROOT / "src/jvmTest/resources/contracts/templates-list.json"
+CONTRACTS = ROOT / "src/jvmTest/resources/contracts"
 
 
-def main():
-    document = json.loads(SCHEMA.read_text())
-    fixture = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else FIXTURE).read_text())
-    methods = [method for method in document["methods"] if method["name"] == "templates.list"]
+def validators(document, name):
+    methods = [method for method in document["methods"] if method["name"] == name]
     if len(methods) != 1:
-        raise ValueError("expected exactly one templates.list method")
+        raise ValueError(f"expected exactly one {name} method")
     method = methods[0]
     if method["paramStructure"] != "by-name" or not isinstance(method["params"], list):
         raise ValueError("expected by-name parameters")
     properties = {}
     required = []
     for param in method["params"]:
-        name = param["name"]
-        if not isinstance(name, str) or name in properties or not isinstance(param["schema"], dict):
+        key = param["name"]
+        if not isinstance(key, str) or key in properties or not isinstance(param["schema"], dict):
             raise ValueError("invalid parameter definition")
         is_required = param.get("required", False)
         if not isinstance(is_required, bool):
             raise ValueError("invalid required flag")
-        properties[name] = param["schema"]
+        properties[key] = param["schema"]
         if is_required:
-            required.append(name)
+            required.append(key)
     params_schema = {
         "type": "object", "properties": properties, "required": required,
         "additionalProperties": False, "components": document["components"],
@@ -47,16 +44,49 @@ def main():
     result_schema = {"allOf": [method["result"]["schema"]], "components": document["components"]}
     for schema in (params_schema, result_schema):
         Draft7Validator.check_schema(schema)
-    Draft7Validator(params_schema).validate(fixture["params"])
-    validator = Draft7Validator(result_schema)
-    validator.validate(fixture["validResult"])
-    invalid = fixture["invalidResults"]
-    if not isinstance(invalid, list) or not invalid:
-        raise ValueError("invalidResults must be a nonempty list")
-    for index, result in enumerate(invalid):
-        if validator.is_valid(result):
-            raise ValueError(f"invalidResults[{index}] unexpectedly validates")
-    print(f"templates.list: params and valid result accepted; {len(invalid)} invalid results rejected")
+    return Draft7Validator(params_schema), Draft7Validator(result_schema)
+
+
+def reject_all(validator, values, label):
+    if not isinstance(values, list) or not values:
+        raise ValueError(f"{label} must be a nonempty list")
+    for index, value in enumerate(values):
+        if validator.is_valid(value):
+            raise ValueError(f"{label}[{index}] unexpectedly validates")
+
+
+def main():
+    document = json.loads(SCHEMA.read_text())
+    fixture = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else CONTRACTS / "templates-list.json").read_text())
+    params, result = validators(document, "templates.list")
+    params.validate(fixture["params"])
+    result.validate(fixture["validResult"])
+    reject_all(result, fixture["invalidResults"], "invalidResults")
+    print(f"templates.list: params and valid result accepted; {len(fixture['invalidResults'])} invalid results rejected")
+    if len(sys.argv) > 1:
+        return
+    fixtures = json.loads((CONTRACTS / "rpc-payloads.json").read_text())
+    expected = {
+        "server.restart": {"omitted", "null", "value"},
+        "machine.rm": {"machine"},
+        "terminal.put_chunk": {"ordinary", "zero", "max"},
+    }
+    if set(fixtures) != set(expected):
+        raise ValueError("unexpected RPC fixture methods")
+    for name, ids in expected.items():
+        cases = fixtures[name]
+        valid = cases["valid"]
+        if len(valid) != len(ids) or {case["id"] for case in valid} != ids:
+            raise ValueError(f"unexpected valid cases for {name}")
+        params, result = validators(document, name)
+        for case in valid:
+            params.validate(case["params"])
+            result.validate(case["result"])
+        if len(cases["invalidParams"]) != 3 or len(cases["invalidResults"]) != 3:
+            raise ValueError(f"unexpected invalid case count for {name}")
+        reject_all(params, cases["invalidParams"], f"{name} invalidParams")
+        reject_all(result, cases["invalidResults"], f"{name} invalidResults")
+        print(f"{name}: {len(valid)} valid pairs accepted; invalid params and results rejected")
 
 
 if __name__ == "__main__":

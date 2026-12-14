@@ -115,21 +115,52 @@ class RpcPayloadProbeTest {
         )
     }
 
+    private val fixtures =
+        Json
+            .parseToJsonElement(requireNotNull(javaClass.getResource("/contracts/rpc-payloads.json")).readText())
+            .jsonObject
+
+    private fun cases(method: String): Map<String, JsonObject> {
+        val valid =
+            fixtures
+                .getValue(method)
+                .jsonObject
+                .getValue("valid")
+                .jsonArray
+        val cases =
+            valid.associate {
+                it.jsonObject
+                    .getValue("id")
+                    .jsonPrimitive.content to it.jsonObject
+            }
+        assertEquals(valid.size, cases.size, "duplicate fixture IDs for $method")
+        return cases
+    }
+
     @Test
     fun routesAndPayloadsForThreeFittedBindings() =
         runBlocking {
+            val restart = cases("server.restart")
+            val machine = cases("machine.rm")
+            val terminal = cases("terminal.put_chunk")
+            assertEquals(setOf("omitted", "null", "value"), restart.keys)
+            assertEquals(setOf("machine"), machine.keys)
+            assertEquals(setOf("ordinary", "zero", "max"), terminal.keys)
+
+            fun exchange(
+                method: String,
+                case: JsonObject,
+            ) = Exchange(method, case.getValue("params").toString(), case.getValue("result").toString())
             val probe =
                 PayloadProbe(
                     listOf(
-                        Exchange("server.restart", "{}", """{"stopped":true}"""),
-                        Exchange("server.restart", """{"environment":null}""", """{"stopped":false}"""),
-                        Exchange("server.restart", """{"environment":{"PATH":"/bin"}}""", """{"stopped":true}"""),
-                        Exchange("machine.rm", """{"machine":"node-a"}""", """{"removed":"node-a"}"""),
-                        Exchange(
-                            "terminal.put_chunk",
-                            """{"data":"YWJj","offset":42,"transfer":"t1"}""",
-                            """{"bytes":45}""",
-                        ),
+                        exchange("server.restart", restart.getValue("omitted")),
+                        exchange("server.restart", restart.getValue("null")),
+                        exchange("server.restart", restart.getValue("value")),
+                        exchange("machine.rm", machine.getValue("machine")),
+                        exchange("terminal.put_chunk", terminal.getValue("ordinary")),
+                        exchange("terminal.put_chunk", terminal.getValue("zero")),
+                        exchange("terminal.put_chunk", terminal.getValue("max")),
                     ),
                 )
             probe.run { session ->
@@ -139,17 +170,45 @@ class RpcPayloadProbeTest {
                 assertEquals(true, ServerRestartRpc.restart(session, environment).stopped)
                 assertEquals("node-a", MachineRmRpc.rm(session, "node-a").removed)
                 assertEquals(45uL, TerminalPutChunkRpc.putChunk(session, "YWJj", 42uL, "t1").bytes)
+                assertEquals(0uL, TerminalPutChunkRpc.putChunk(session, "", 0uL, "t1").bytes)
+                assertEquals(ULong.MAX_VALUE, TerminalPutChunkRpc.putChunk(session, "", ULong.MAX_VALUE, "t1").bytes)
             }
         }
 
     @Test
     fun missingOrWrongRequiredResultIsRejected() =
         runBlocking {
-            for (bad in listOf("{}", """{"removed":12}""")) {
+            val invalid =
+                fixtures
+                    .getValue("machine.rm")
+                    .jsonObject
+                    .getValue("invalidResults")
+                    .jsonArray
+            assertEquals(3, invalid.size)
+            for (result in invalid) {
+                val bad = result.toString()
                 val probe = PayloadProbe(listOf(Exchange("machine.rm", """{"machine":"node-a"}""", bad)))
                 probe.run { session ->
                     assertFailsWith<IllegalArgumentException> { MachineRmRpc.rm(session, "node-a") }
                 }
+            }
+        }
+
+    @Test
+    fun unsignedResultAboveRuntimeMaximumIsRejected() =
+        runBlocking {
+            val probe =
+                PayloadProbe(
+                    listOf(
+                        Exchange(
+                            "terminal.put_chunk",
+                            """{"data":"","offset":0,"transfer":"t1"}""",
+                            """{"bytes":18446744073709551616}""",
+                        ),
+                    ),
+                )
+            probe.run { session ->
+                assertFailsWith<IllegalArgumentException> { TerminalPutChunkRpc.putChunk(session, "", 0uL, "t1") }
             }
         }
 

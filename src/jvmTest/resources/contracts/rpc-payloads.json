@@ -1,0 +1,25 @@
+{
+  "server.restart": {
+    "valid": [
+      {"id":"omitted", "params":{}, "result":{"stopped":true}},
+      {"id":"null", "params":{"environment":null}, "result":{"stopped":false}},
+      {"id":"value", "params":{"environment":{"PATH":"/bin"}}, "result":{"stopped":true}}
+    ],
+    "invalidParams": [{"environment":{"PATH":1}}, {"environment":[]}, {"extra":true}],
+    "invalidResults": [{}, {"stopped":"true"}, {"stopped":null}]
+  },
+  "machine.rm": {
+    "valid": [{"id":"machine", "params":{"machine":"node-a"}, "result":{"removed":"node-a"}}],
+    "invalidParams": [{}, {"machine":null}, {"machine":"node-a","extra":1}],
+    "invalidResults": [{}, {"removed":12}, {"removed":null}]
+  },
+  "terminal.put_chunk": {
+    "valid": [
+      {"id":"ordinary", "params":{"data":"YWJj","offset":42,"transfer":"t1"}, "result":{"bytes":45}},
+      {"id":"zero", "params":{"data":"","offset":0,"transfer":"t1"}, "result":{"bytes":0}},
+      {"id":"max", "params":{"data":"","offset":18446744073709551615,"transfer":"t1"}, "result":{"bytes":18446744073709551615}}
+    ],
+    "invalidParams": [{"data":"","offset":-1,"transfer":"t1"}, {"data":"","offset":0}, {"data":"","offset":0,"transfer":"t1","extra":0}],
+    "invalidResults": [{}, {"bytes":-1}, {"bytes":"1"}]
+  }
+}
