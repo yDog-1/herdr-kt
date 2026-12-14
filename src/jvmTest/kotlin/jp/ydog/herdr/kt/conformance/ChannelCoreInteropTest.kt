@@ -1,6 +1,9 @@
-package jp.ydog.herdr.kt.session
+package jp.ydog.herdr.kt.conformance
 
-import jp.ydog.herdr.kt.protocol.requireIsolatedCoreExecutable
+import jp.ydog.herdr.kt.session.ChannelCloseReason
+import jp.ydog.herdr.kt.session.ChannelEvent
+import jp.ydog.herdr.kt.session.ChannelStream
+import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
@@ -8,11 +11,9 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
-import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,8 +29,7 @@ import kotlin.test.assertTrue
 class ChannelCoreInteropTest {
     @Test
     fun attachesReadsTheFirstPaintAndDetachesOnThePinnedCore(): Unit =
-        runBlocking {
-            val session = connectToPinnedCore(framed = true)
+        withCoreSession { session ->
             var address: String? = null
             try {
                 val run =
@@ -64,14 +64,12 @@ class ChannelCoreInteropTest {
                 assertNull(closed.reason, "Core answers a viewer detach with an empty close")
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
-                session.close()
             }
         }
 
     @Test
     fun endsTheChannelWithCoresCloseReasonOnThePinnedCore(): Unit =
-        runBlocking {
-            val session = connectToPinnedCore(framed = true)
+        withCoreSession { session ->
             var address: String? = null
             try {
                 val run =
@@ -98,43 +96,24 @@ class ChannelCoreInteropTest {
                 assertFalse(reason.payload.isEmpty())
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
-                session.close()
             }
         }
 }
 
-private const val CHANNEL_READ_DEADLINE_MILLIS = 10_000L
-
-private suspend fun connectToPinnedCore(framed: Boolean): HerdrSession {
-    val systemEnvironment = System.getenv()
-    assumeTrue(
-        "Run this test through scripts/build-03/lifecycle.py",
-        "HERDR_CORE_EXECUTABLE" in systemEnvironment,
-    )
-    val environment =
-        systemEnvironment.filterKeys { key ->
-            key in
-                setOf(
-                    "HOME",
-                    "HC_SESSION",
-                    "XDG_RUNTIME_DIR",
-                    "XDG_STATE_HOME",
-                    "XDG_CONFIG_HOME",
-                    "XDG_CACHE_HOME",
-                    "XDG_DATA_HOME",
-                )
+private fun withCoreSession(test: suspend (HerdrSession) -> Unit) {
+    PinnedCoreFixture.start().use { core ->
+        runBlocking {
+            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+            try {
+                test(session)
+            } finally {
+                session.close()
+            }
         }
-    return HerdrSession.connect(
-        LocalProcessTransport.start(
-            LocalProcessConfig(
-                executable = requireIsolatedCoreExecutable(systemEnvironment),
-                arguments = listOf("connect"),
-                environment = environment,
-            ),
-        ),
-        framed,
-    )
+    }
 }
+
+private const val CHANNEL_READ_DEADLINE_MILLIS = 10_000L
 
 private suspend fun readChannelUntil(
     stream: ChannelStream,
