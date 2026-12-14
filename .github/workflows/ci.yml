@@ -41,6 +41,24 @@ jobs:
           python3 scripts/build-03/test_lifecycle.py
       - name: SSH gate tests
         run: python3 scripts/build-03/test_ssh_gate.py
+      - name: JVM Core report gate tests
+        run: python3 scripts/build-03/test_jvm_core_gate.py
+
+  jvm-core:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Run all pinned Core conformance tests
+        run: python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
+      - name: Verify required reports
+        run: python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
 
   ssh-e2e:
     runs-on: ubuntu-22.04
