@@ -18,10 +18,10 @@
       "description": "DATA on an attached stream",
       "evidence": [
         {
-          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
-          "test": "attachStreamsFirstPaintThenLiveBytesAndTyping",
-          "scope": "partial",
-          "assertion": "Pinned Core first paint and typed input round-trip on the stream channel; SDK framing and other DATA obligations remain unverified."
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit",
+          "scope": "full",
+          "assertion": "SDK receives initial and history paint, sends binary DATA, and receives binary program output on the attached channel."
         }
       ]
     },
@@ -31,10 +31,10 @@
       "description": "CLOSE detaches a viewer",
       "evidence": [
         {
-          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
-          "test": "detachAnswersWithAnEmptyClose",
-          "scope": "partial",
-          "assertion": "Pinned Core replies with an empty CLOSE and leaves the terminal live; SDK mapping remains unverified."
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit",
+          "scope": "full",
+          "assertion": "SDK detach sends an empty CLOSE, receives a null-reason close and leaves the terminal live."
         }
       ]
     },
@@ -47,7 +47,13 @@
           "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
           "test": "viewerLearnsWhenTheProgramEnds",
           "scope": "partial",
-          "assertion": "Pinned Core reports exited, exit_code, signal and finished_ms; other reasons and SDK mapping remain unverified."
+          "assertion": "Pinned Core reports exited, exit_code, signal and finished_ms; other reasons and SDK mapping remain unverified. Core's OS/holder CLOSE-reason paths remain unproven."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "dataAndCloseDistinguishBinaryTrafficDetachAndProgramExit",
+          "scope": "partial",
+          "assertion": "Pinned Core exit CLOSE is decoded; Core's OS/holder CLOSE-reason paths remain unproven."
         }
       ]
     },
@@ -263,7 +269,18 @@
       "category": "frames",
       "description": "CREDIT byte accounting and normalized direction limits.",
       "evidence": [
-        {"class":"jp.ydog.herdr.kt.conformance.PinnedCoreCreditAccountingProofTest","test":"consumedBytesCreditOnlyTheirChannelAndUnblockCore","scope":"partial","assertion":"Consumed DATA bytes produce matching credit on their channel, allowing the pinned Core to send beyond its initial window while a second channel remains stalled. Other credit directions and bounds remain unproven."}
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreCreditAccountingProofTest",
+          "test": "consumedBytesCreditOnlyTheirChannelAndUnblockCore",
+          "scope": "partial",
+          "assertion": "Consumed DATA bytes produce matching credit on their channel, allowing the pinned Core to send beyond its initial window while a second channel remains stalled. Other credit directions and bounds remain unproven. Saturating credit arithmetic and relay forwarding remain unproven."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "recordingPeerProvesControlDirectionResizeBoundsAndCreditPayloads",
+          "scope": "partial",
+          "assertion": "A scripted peer checks invalid direction and consumed-byte CREDIT encoding; saturating credit arithmetic and relay forwarding remain unproven."
+        }
       ]
     },
     {
@@ -271,9 +288,30 @@
       "category": "frames",
       "description": "RESIZE payload bounds and invalid direction.",
       "evidence": [
-        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"viewerControlFramesUseTheAttachedChannelAndSpecifiedPayloads[jvm]","scope":"partial","assertion":"Recording transport observes attached-channel resize frames and boundary payloads."},
-        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"inboundViewerOnlyFramesAreIgnoredAndValidObserverResizeIsDelivered[jvm]","scope":"partial","assertion":"A valid observer resize is delivered before the following paint at the scripted transport boundary."},
-        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"inboundResizeWithShortPayloadFailsTheStream[jvm]","scope":"partial","assertion":"A short inbound resize payload fails the stream at the scripted transport boundary."}
+        {
+          "class": "jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest",
+          "test": "viewerControlFramesUseTheAttachedChannelAndSpecifiedPayloads[jvm]",
+          "scope": "full",
+          "assertion": "Recording transport observes attached-channel resize frames and boundary payloads."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest",
+          "test": "inboundViewerOnlyFramesAreIgnoredAndValidObserverResizeIsDelivered[jvm]",
+          "scope": "full",
+          "assertion": "A valid observer resize is delivered before the following paint at the scripted transport boundary."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest",
+          "test": "inboundResizeWithShortPayloadFailsTheStream[jvm]",
+          "scope": "full",
+          "assertion": "A short inbound resize payload fails the stream at the scripted transport boundary."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "recordingPeerProvesControlDirectionResizeBoundsAndCreditPayloads",
+          "scope": "full",
+          "assertion": "A scripted peer checks inbound RESIZE boundary values, direction and rejection of a five-byte payload."
+        }
       ]
     },
     {
@@ -281,8 +319,24 @@
       "category": "frames",
       "description": "FOCUS and FACTS payload, bounds, and invalid direction.",
       "evidence": [
-        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"viewerControlFramesUseTheAttachedChannelAndSpecifiedPayloads[jvm]","scope":"partial","assertion":"Recording transport observes focus and display facts payloads and rejects invalid cell dimensions."},
-        {"class":"jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest","test":"inboundViewerOnlyFramesAreIgnoredAndValidObserverResizeIsDelivered[jvm]","scope":"partial","assertion":"The SDK ignores inbound focus and facts at the scripted transport boundary; Core rejection is not established."}
+        {
+          "class": "jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest",
+          "test": "viewerControlFramesUseTheAttachedChannelAndSpecifiedPayloads[jvm]",
+          "scope": "partial",
+          "assertion": "Recording transport observes focus and display facts payloads and rejects invalid cell dimensions. Core's malformed FOCUS/FACTS handling normalizes by first byte and silently ignores unparseable FACTS; that Core behavior remains unproven."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.session.ViewerFrameBoundsProofTest",
+          "test": "inboundViewerOnlyFramesAreIgnoredAndValidObserverResizeIsDelivered[jvm]",
+          "scope": "partial",
+          "assertion": "The SDK ignores inbound focus and facts at the scripted transport boundary; Core rejection is not established. Core's malformed FOCUS/FACTS handling normalizes by first byte and silently ignores unparseable FACTS; that Core behavior remains unproven."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "recordingPeerProvesControlDirectionResizeBoundsAndCreditPayloads",
+          "scope": "partial",
+          "assertion": "A scripted peer checks SDK FOCUS and FACTS payloads and inbound direction; Core's malformed FOCUS/FACTS handling normalizes by first byte and silently ignores unparseable FACTS, and remains unproven."
+        }
       ]
     },
     {
@@ -290,38 +344,114 @@
       "category": "events",
       "description": "Framed missed event snapshot and sequence recovery.",
       "evidence": [
-        {"class":"jp.ydog.herdr.kt.conformance.PinnedCoreFramedMissedProofTest","test":"peerEstablishmentRefreshesSnapshotsAndDocumentReaders","scope":"partial","assertion":"Real pinned peers cause framed missed snapshots to replace SDK state, and document events and reads continue. Slow-consumer backlog recovery remains unproven by this case."}
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFramedMissedProofTest",
+          "test": "peerEstablishmentRefreshesSnapshotsAndDocumentReaders",
+          "scope": "full",
+          "assertion": "Real pinned peers cause framed missed snapshots to replace SDK state, and document events and reads continue. Slow-consumer backlog recovery remains unproven by this case."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "framedSubscriberRecoversFromBacklogWithANewFloorAndFreshDelta",
+          "scope": "full",
+          "assertion": "Pinned Core backlog produces a framed missed snapshot followed by a fresh advancing delta."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "recordingPeerProvesMissedDropsEqualAndOlderEventsBeforeTheNextDelta",
+          "scope": "full",
+          "assertion": "A scripted framed peer confirms equal and older events after missed are dropped before a later delta."
+        }
       ]
     },
     {
       "id": "event.other.types",
       "category": "events",
       "description": "Remaining event types and full event payloads.",
-      "evidence": []
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "framedEventsExposeProgramFactsAndEndPayloads",
+          "scope": "full",
+          "assertion": "Typed foreground, size, status, turn, title and finished events expose their checked fields and sequence ordering."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "labelsEventCarriesARecordOnlyWhenTheTerminalEntersTheFilter",
+          "scope": "full",
+          "assertion": "Label-filter entry includes its record; filter exit omits it."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "keptProgramEventsDistinguishLossFromReplacement",
+          "scope": "full",
+          "assertion": "Keep, lost and restarted events expose ordered loss and replacement details."
+        }
+      ]
     },
     {
       "id": "capability.automatic.reconnect",
       "category": "capabilities",
       "description": "Reattach after capability loss and renegotiate fallback.",
-      "evidence": []
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "realRelayDowngradeClosesTheOldStreamAndRenegotiatesDataFallback",
+          "scope": "full",
+          "assertion": "A downgraded relay closes the old capable stream; a new unconfirmed stream sends automatic input as DATA with exact bytes."
+        }
+      ]
     },
     {
       "id": "capability.resize.unconfirmed",
       "category": "capabilities",
       "description": "Resize behavior when observer notification was not confirmed.",
-      "evidence": []
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "unconfirmedObserverTracksGridThroughEventsAndStillGetsLiveData",
+          "scope": "full",
+          "assertion": "An unconfirmed observer receives live data without replacement paint; grid changes arrive via size events."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "realRelayDowngradeClosesTheOldStreamAndRenegotiatesDataFallback",
+          "scope": "full",
+          "assertion": "After capability downgrade, an unconfirmed observer receives live DATA without replacement paint while size events track the grid."
+        }
+      ]
     },
     {
       "id": "stream.flow.backlog",
       "category": "streams",
       "description": "Bounded backlog, coalescing, and unrelated stream progress.",
-      "evidence": []
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "stalledViewerSkipsBacklogAndOnlyTheLatestGridPrecedesItsRepaint",
+          "scope": "full",
+          "assertion": "A stalled Core viewer recovers via repaint, latest grid precedes paint, and unrelated streams progress."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "recordingPeerProvesQueueBoundAndResizeCoalescingWithoutBlockingOtherChannels",
+          "scope": "full",
+          "assertion": "A scripted peer exercises SDK queue bounds, resize coalescing and progress on another channel."
+        }
+      ]
     },
     {
       "id": "stream.reconnect.state",
       "category": "streams",
       "description": "Fresh channels, credits, and snapshot after reconnect.",
-      "evidence": []
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreWireObligationProofTest",
+          "test": "reconnectTakesAFreshSnapshotAndRestartsCreditOnReusedChannelNumbers",
+          "scope": "full",
+          "assertion": "A new Core connection receives a fresh snapshot and credit state even when channel numbers recur."
+        }
+      ]
     }
   ]
 }
