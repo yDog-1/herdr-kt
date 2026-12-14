@@ -1,1 +1,22 @@
-{"version": 1, "entries": []}
+{
+  "version": 1,
+  "entries": [
+    {
+      "test_id": "Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone",
+      "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Document-only subscription receives the named app document and excludes terminal label events, with a combined subscriber as a positive control.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    }
+  ]
+}

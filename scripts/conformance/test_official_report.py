@@ -86,6 +86,16 @@ class OfficialReportTest(unittest.TestCase):
         (self.results / "TEST.xml").write_text('<testsuite tests="0" failures="0" errors="0" skipped="0"><testcase classname="sdk.Test" name="reads"/></testsuite>')
         with self.assertRaises(ValueError): self.report()
 
+    def test_repository_partial_mapping_does_not_pass(self):
+        root = Path(official_report.__file__).resolve().parents[2]
+        self.xml(name="namingDocumentsAsksForDocumentsAlone")
+        xml = self.results / "TEST.xml"
+        xml.write_text(xml.read_text().replace("sdk.Test", "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest"))
+        result = official_report.report(root / "docs/inventory/official-tests.tsv", root / "scripts/conformance/official-evidence.json", self.results)
+        case = result["cases"]["Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone"]
+        self.assertEqual(case["status"], "partial")
+        self.assertEqual(case["evidence"]["results"][0]["result"], "passed")
+
     def test_cli_rejects_unpinned_inventory_as_json(self):
         result = subprocess.run([sys.executable, str(Path(official_report.__file__)), "--inventory", str(self.inventory), "--results", str(self.results), "--mapping", str(self.mapping)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
