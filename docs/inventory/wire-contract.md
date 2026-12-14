@@ -4,9 +4,17 @@ This inventory is intentionally separate from `official-tests.tsv` and OpenRPC m
 
 ## Machine evidence gate
 
-Run `python3 scripts/conformance/wire_report.py --results build/test-results/jvmCoreTest` after the pinned tests. Exit 0 means all declared obligations passed and all inventory completeness flags are true; exit 1 means incomplete evidence; exit 2 means invalid input. The JSON identifies missing, skipped, failed, partial and unmapped evidence. The manifest is a deliberately incomplete, manually audited subset, not a derived inventory. Its overall and four category completeness flags block release until an independent inventory audit establishes the complete obligations and SDK-facing evidence. The three registered Core probes are partial because they do not exercise the SDK. The source is S05 at the commit and SHA-256 recorded in the manifest. The audited test source is `src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/PinnedCoreAttachContractTest.kt` at baseline `48a5296824407de1f88f58bf89c9ce88d2d3241d`, SHA-256 `d279f2d98262c82f938f4852cc9ab05b2d4df59b4228bc02e85d184fbebbcba5`.
+Run `python3 scripts/conformance/wire_report.py --results <combined-xml-directory>` after the JVM and pinned tests. Exit 0 means all declared obligations passed and all inventory completeness flags are true; exit 1 means incomplete evidence; exit 2 means invalid input. The JSON identifies missing, skipped, failed, partial and unmapped evidence. The manifest is a deliberately incomplete, manually audited subset, not a derived inventory. Its overall and four category completeness flags block release until an independent inventory audit establishes the complete obligations and SDK-facing evidence. The three original Core probes remain partial because they do not exercise the SDK. The source is S05 at the commit and SHA-256 recorded in the manifest. The audited test source is `src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/PinnedCoreAttachContractTest.kt` at baseline `48a5296824407de1f88f58bf89c9ce88d2d3241d`, SHA-256 `d279f2d98262c82f938f4852cc9ab05b2d4df59b4228bc02e85d184fbebbcba5`.
 
 JUnit XML does not authenticate the test binary, source revision, or Core pin. CI must produce the results in a clean checkout using the pinned fixture; this report alone cannot establish provenance. A diagnostic run against prior `jvmCoreTest` XML from the exact baseline returned exit 1: the three registered probes passed as partial, with the inventory and all four categories incomplete. The parser rejects duplicate test identities and inconsistent suite counts, rather than merging conflicting runs.
+
+## Assertion audit at 638af91
+
+Core `schema/README.md` and App `src/hc.rs` were checked in local pinned source checkouts. Their commits are `d21484342a1431b018f41e753b328ad049983649` and `4e6c8b3b3a146925aeae9069d4c06d328c2c44a1`. Their SHA-256 values match `upstream.lock`. Core's wire specification requires both automatic-input confirmations, fallback to DATA, unchanged bytes, and ordered stream traffic. App's `src/hc.rs` is a client reference, not an override of S05.
+
+The manifest maps narrow SDK assertions separately. `TerminalAutomaticInputTest` checks both confirmations, absent and false attach confirmation, fallback bytes, duplicate bytes, and closed streams. `WireAutomaticOrderingProofTest` checks sequential human and automatic input, including NUL and non-ASCII bytes, on confirmed and fallback paths. These use a recording transport and do not prove Core receives kind 6. `ChannelCoreInteropTest` exercises SDK attach, first paint, detach, and killed close against pinned Core. The manifest also names SDK event and observer-resize tests, but they require the isolated lifecycle runner and remain unverified when their XML says skipped. Event delivery does not prove every field or application state transition.
+
+The gate accepts one XML directory. Combine fresh `jvmTest` and `jvmCoreTest` XML there without duplicate test identities. JVM test names include the `[jvm]` suffix. Do not replace missing, skipped, or partial rows with passing claims. All category and inventory completeness flags remain false. Explicit unmapped rows name outstanding areas and are not a complete enumeration. The frame and lifecycle descriptions below distinguish direct Core probes from SDK tests; the former alone do not prove SDK conformance.
 
 ## Frames
 
@@ -20,7 +28,7 @@ Header for all frames: channel `u32 LE`, kind `u8`, payload length `u32 LE`; pay
 | 3 | RESIZE | Viewer→core and core→observer | `u16 LE cols`, `u16 LE rows`; observers apply before subsequent DATA when negotiated. | Verified against pinned Core: a viewer RESIZE changes the terminal size, and an opted-in observer receives RESIZE before the repaint DATA for both an active attach and a viewer resize (`PinnedCoreAttachContractTest.activeViewerTakesSizeAndObserverSeesTheResize`); typing on a stream is what makes that viewer lead the size (`::focusAndTypingDecideWhichViewerLeads`). Pending: an observer that did not opt in. |
 | 4 | FOCUS | Viewer→core | One byte: 1 gained, 0 lost focus. | Verified against pinned Core: a viewer that lost size leadership sends one byte 1 and the terminal size returns to that viewer, while byte 0 is not sent by any test (`PinnedCoreAttachContractTest.focusAndTypingDecideWhichViewerLeads`). SDK frame mapping pending. |
 | 5 | FACTS | Viewer→core | JSON `Display` facts. | Verified against pinned Core: `bg`, `fg`, and `cell` facts from a stream that lost leadership never change the size or state, while FOCUS 1 on that same stream does; the same FACTS bytes never reach a `cat` program as input, while the same bytes over DATA do, so the payload is not forwarded as stream input (`PinnedCoreAttachContractTest.displayFactsNeverTakeSizeLeadership`). Whether Core stores those bytes as display state, and what they do to program query answers and DEC 2031 notifications, stays pending. |
-| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | Attach confirms it per path: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Sending kind 6 and the fallback stay pending. |
+| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | Attach confirms it per path: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Recording-transport tests cover SDK kind 6 and fallback. Pinned Core receipt of kind 6 stays pending. |
 
 ## Events
 
@@ -50,13 +58,12 @@ Unknown event behavior must be determined from pinned server and client implemen
 
 | Flag | Advertised / confirmed at | Client rule | Verification mapping |
 |---|---|---|---|
-| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | Partial: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Sending kind 6 and the fallback stay pending. |
+| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | A framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Recording-transport tests cover SDK kind 6 and fallback. Pinned Core receipt of kind 6 stays pending. |
 | `resize_notifications` | hello request/reply and per-attach confirmation | For confirmed observer, apply server RESIZE before following paint DATA; otherwise rely on size events. | Partial: an observer attach with the flag replies `true` and receives RESIZE before the repaint; an active attach replies `false` (`PinnedCoreAttachContractTest.observerKeepsTheSizeTheTerminalStartedWith`, `::activeViewerTakesSizeAndObserverSeesTheResize`). |
 
 The pinned Core advertises both hello features as established by `.audit/upstream-01/hello-plain.jsonl` and
 `hello-framed.jsonl`. Per-attach confirmation and the observer RESIZE order are now verified at the wire
-level for the two tests above; sending AUTOMATIC_INPUT bytes and the non-negotiated fallback remain unverified
-in this inventory run.
+level for the two tests above. Recording-transport tests now check SDK framing and fallback. Pinned Core receipt of kind 6 remains unverified in this inventory run.
 
 ## Stream lifecycle and state transitions
 
