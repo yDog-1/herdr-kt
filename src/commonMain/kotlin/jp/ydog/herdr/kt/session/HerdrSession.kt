@@ -226,11 +226,12 @@ public class HerdrSession private constructor(
     }
 
     /** Calls `hello` and settles the wire mode before returning the result. */
-    internal suspend fun connectHello(framed: Boolean = false): JsonElement {
+    private suspend fun connectHello(params: JsonObject): JsonElement {
+        val framed = params["framed"] == JsonPrimitive(true)
         val result =
             callInternal(
                 "hello",
-                buildJsonObject { put("framed", framed) },
+                params,
                 limits.requestTimeoutMillis,
                 framed,
             )
@@ -959,15 +960,21 @@ public class HerdrSession private constructor(
             )
 
         /** Opens a session and performs the mandatory hello negotiation. */
-        @Suppress("TooGenericExceptionCaught")
         public suspend fun connect(
             transport: ByteStreamTransport,
             framed: Boolean = false,
             limits: SessionLimits = SessionLimits(),
+        ): HerdrSession = connectWithHello(transport, buildJsonObject { put("framed", framed) }, limits)
+
+        @Suppress("TooGenericExceptionCaught")
+        internal suspend fun connectWithHello(
+            transport: ByteStreamTransport,
+            params: JsonObject,
+            limits: SessionLimits,
         ): HerdrSession {
             val session = HerdrSession(transport, limits)
             try {
-                session.connectHello(framed)
+                session.connectHello(params)
                 session.stateLock.withLock {
                     session.ensureOpen()
                     session.connectionEstablished = true

@@ -25,12 +25,12 @@ internal sealed interface ExpectedDeclaration {
         val resultType: String,
     ) : ExpectedDeclaration
 
-    /** A method the session negotiates itself, exposed through a result accessor only. */
-    data class ResultOnly(
+    data class SessionOpening(
         override val method: String,
         override val objectName: String,
         val resultType: String,
         val refusesRawCall: Boolean,
+        val params: List<ExpectedParam>,
     ) : ExpectedDeclaration
 
     /** A method this SDK does not route, declared with a stated reason. */
@@ -64,6 +64,8 @@ internal data class DeclaredRpc(
 internal data class DeclaredCallable(
     val functionName: String,
     val takesSession: Boolean,
+    val takesTransport: Boolean = false,
+    val hasLimits: Boolean = false,
     val params: List<DeclaredParam>,
     val resultType: String,
 )
@@ -83,8 +85,7 @@ internal data class RpcSurface(
     val refusals: Map<String, String>,
 )
 
-/** Methods the pinned contract routes through [ExpectedDeclaration.ResultOnly]. */
-internal val RESULT_ONLY_METHODS: Set<String> = setOf("hello")
+internal val SESSION_OPENING_METHODS: Set<String> = setOf("hello")
 
 /** Methods this SDK refuses on purpose, each with a reason the session reports. */
 internal val REFUSED_METHODS: Set<String> = emptySet()
@@ -157,7 +158,7 @@ internal fun compareRpcSurface(
     for (declaration in expected.declarations) {
         when (declaration) {
             is ExpectedDeclaration.Callable -> compareCallable(declaration, actual, violations)
-            is ExpectedDeclaration.ResultOnly -> compareResultOnly(declaration, actual, violations)
+            is ExpectedDeclaration.SessionOpening -> compareSessionOpening(declaration, actual, violations)
             is ExpectedDeclaration.Refused -> compareRefused(declaration, actual, violations)
         }
     }
@@ -183,7 +184,7 @@ private fun refusedMethods(expected: ExpectedSurface): Set<String> {
     val refused = expected.declarations.filterIsInstance<ExpectedDeclaration.Refused>().map { it.method }
     val negotiated =
         expected.declarations
-            .filterIsInstance<ExpectedDeclaration.ResultOnly>()
+            .filterIsInstance<ExpectedDeclaration.SessionOpening>()
             .filter { it.refusesRawCall }
             .map { it.method }
     return refused.toSet() + negotiated
@@ -290,25 +291,44 @@ private fun compareParam(
     }
 }
 
-private fun compareResultOnly(
-    expected: ExpectedDeclaration.ResultOnly,
+private fun compareSessionOpening(
+    expected: ExpectedDeclaration.SessionOpening,
     actual: RpcSurface,
     violations: MutableList<String>,
 ) {
     val declared = actual.declarations[expected.objectName]
     if (declared == null) {
-        violations += "missing public typed result binding ${expected.objectName} for ${expected.method}"
+        violations += "missing public typed opening binding ${expected.objectName} for ${expected.method}"
         return
     }
     if (!declared.isPublicObject) {
         violations += "${expected.objectName} is not a public object"
     }
-    if (declared.callable != null) {
-        violations += "${expected.objectName} calls ${expected.method} directly, which the session negotiates"
+    val callable = declared.callable
+    if (callable == null) {
+        violations += "${expected.objectName} declares no opening callable for ${expected.method}"
+    } else {
+        if (callable.functionName != "connect" || !callable.takesTransport || !callable.hasLimits) {
+            violations += "${expected.objectName} opening callable must take a transport and limits"
+        }
+        if (callable.resultType != "HerdrSession") {
+            violations += "${expected.objectName} opening callable must return HerdrSession"
+        }
+        compareParams(
+            ExpectedDeclaration.Callable(
+                expected.method,
+                expected.objectName,
+                "connect",
+                expected.params,
+                "HerdrSession",
+            ),
+            callable,
+            violations,
+        )
     }
     if (declared.wireNames.isNotEmpty()) {
         violations +=
-            "${expected.objectName} carries an RPC name for ${expected.method}, which is never called directly"
+            "${expected.objectName} carries an RPC name for ${expected.method}, whose wire call is owned by the session"
     }
     val accessor = declared.resultAccessor
     if (accessor == null) {
@@ -382,8 +402,14 @@ private fun expectedDeclaration(
             ExpectedDeclaration.Refused(name, objectName)
         }
 
-        name in RESULT_ONLY_METHODS -> {
-            ExpectedDeclaration.ResultOnly(name, objectName, expectedResultType(name, method), refusesRawCall = true)
+        name in SESSION_OPENING_METHODS -> {
+            ExpectedDeclaration.SessionOpening(
+                name,
+                objectName,
+                expectedResultType(name, method),
+                refusesRawCall = true,
+                params = expectedParams(name, method),
+            )
         }
 
         else -> {
