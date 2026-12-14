@@ -62,14 +62,23 @@ private fun describeRpc(kclass: KClass<*>): DeclaredRpc {
             DeclaredCallable(
                 functionName = function.name,
                 takesSession = parameters.firstOrNull()?.type?.isHerdrSession() == true,
+                takesTransport = parameters.firstOrNull()?.type?.render() == "ByteStreamTransport",
+                hasLimits =
+                    parameters.lastOrNull()?.let {
+                        it.name == "limits" && it.type.render() == "SessionLimits" && it.isOptional
+                    } == true,
                 params =
-                    parameters.drop(1).map { parameter ->
-                        DeclaredParam(
-                            name = parameter.name.orEmpty(),
-                            type = parameter.type.render(),
-                            hasDefault = parameter.isOptional,
-                        )
-                    },
+                    parameters
+                        .drop(1)
+                        .filterNot { parameter ->
+                            kclass.simpleName == "HelloRpc" && parameter.name == "limits"
+                        }.map { parameter ->
+                            DeclaredParam(
+                                name = parameter.name.orEmpty(),
+                                type = parameter.type.render(),
+                                hasDefault = parameter.isOptional,
+                            )
+                        },
                 resultType = function.returnType.render(),
             )
         }

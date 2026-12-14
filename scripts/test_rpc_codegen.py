@@ -1496,8 +1496,8 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertIn("public fun result(session: HerdrSession): HelloResult = decode(session.hello)", source)
         self.assertIn("decodeHelloResult(element)", source)
         self.assertNotIn('session.call("hello"', source)
-        self.assertNotIn("framed:", source.split("public object HelloRpc")[1])
-        self.assertIn("sends only the `framed` parameter", source)
+        self.assertIn("public suspend fun connect(", source.split("public object HelloRpc")[1])
+        self.assertIn("framed: Optional<Boolean> = Optional.Omitted", source.split("public object HelloRpc")[1])
 
     def test_parameter_name_overrides_keep_the_pinned_wire_name(self):
         module = load_generator_module()

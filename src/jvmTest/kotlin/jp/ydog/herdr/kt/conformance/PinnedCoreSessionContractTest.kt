@@ -1,5 +1,12 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.rpc.generated.HelloRpc
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
+import jp.ydog.herdr.kt.session.RpcException
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -9,6 +16,7 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -25,6 +33,34 @@ class PinnedCoreSessionContractTest {
     @Test
     fun framedHelloSwitchesChannelZeroToDataFrames() {
         PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                val session =
+                    HelloRpc.connect(
+                        LocalProcessTransport.start(core.transportConfig()),
+                        framed = Optional.Value(true),
+                        generation = OptionalNullable.Value(1u),
+                    )
+                try {
+                    assertTrue(HelloRpc.result(session).framed)
+                    assertTrue(ServerStatusRpc.status(session).pid > 0u)
+                } finally {
+                    session.close()
+                }
+                val error =
+                    assertFailsWith<RpcException> {
+                        HelloRpc.connect(
+                            LocalProcessTransport.start(core.transportConfig()),
+                            generation = OptionalNullable.Value(2u),
+                        )
+                    }
+                assertEquals(
+                    "unsupported_generation",
+                    error.data!!
+                        .jsonObject
+                        .getValue("kind")
+                        .jsonPrimitive.content,
+                )
+            }
             val conn = core.connect()
 
             val hello = conn.callJson(1, "hello", """{"framed":true}""")

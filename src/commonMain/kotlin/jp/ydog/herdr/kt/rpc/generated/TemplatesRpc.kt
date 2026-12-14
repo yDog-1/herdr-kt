@@ -11,6 +11,8 @@
 package jp.ydog.herdr.kt.rpc.generated
 
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.SessionLimits
+import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -774,9 +776,29 @@ public object FileWriteRpc {
 public object HelloRpc {
     /**
      * Handshake: protocol generation, core identity, methods and features. `framed: true` switches the connection to
-     * framed mode. HerdrSession negotiates hello during connect; this reads the result it negotiated and performs no
-     * RPC. Connect sends only the `framed` parameter, so the other pinned hello parameters have no typed path.
+     * framed mode. Open a new session with connect; result reads its negotiated reply without another RPC. calls_you,
+     * core and features describe a peer core connection.
      */
+    public suspend fun connect(
+        transport: ByteStreamTransport,
+        callsYou: OptionalNullable<String> = OptionalNullable.Omitted,
+        core: OptionalNullable<CoreInfo> = OptionalNullable.Omitted,
+        features: Optional<List<String>> = Optional.Omitted,
+        framed: Optional<Boolean> = Optional.Omitted,
+        generation: OptionalNullable<UInt> = OptionalNullable.Omitted,
+        limits: SessionLimits = SessionLimits(),
+    ): HerdrSession {
+        val params =
+            buildJsonObject {
+                callsYou.writeTo("calls_you", this) { JsonPrimitive(it) }
+                core.writeTo("core", this) { encodeCoreInfo(it) }
+                features.writeTo("features", this) { buildJsonArray { it.forEach { add(JsonPrimitive(it)) } } }
+                framed.writeTo("framed", this) { JsonPrimitive(it) }
+                generation.writeTo("generation", this) { JsonPrimitive(it) }
+            }
+        return HerdrSession.connectWithHello(transport, params, limits)
+    }
+
     public fun decode(element: JsonElement): HelloResult = decodeHelloResult(element)
 
     public fun result(session: HerdrSession): HelloResult = decode(session.hello)
@@ -2004,6 +2026,13 @@ private fun encodeChildren(value: Children): JsonElement {
         }
     return JsonPrimitive(word)
 }
+
+internal fun encodeCoreInfo(value: CoreInfo): JsonObject =
+    buildJsonObject {
+        value.additionalProperties.forEach { (key, item) -> put(key, item) }
+        put("id", JsonPrimitive(value.id))
+        put("name", JsonPrimitive(value.name))
+    }
 
 internal fun encodeDisplay(value: Display): JsonObject =
     buildJsonObject {
