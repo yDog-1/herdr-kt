@@ -63,7 +63,7 @@ pinned methods: `templates.list`, `server.status`, `server.stop`,
 `terminal.rm`, `terminal.run`, `terminal.send`, `terminal.wait`,
 `terminal.interrupt`, `terminal.put`, `terminal.put_begin`,
 `terminal.put_chunk`, `terminal.put_finish`, `terminal.put_abort`,
-`rpc.discover`, and the typed `hello` result. Models, enums, and encoders are
+`rpc.discover`, and `hello`. Models, enums, and encoders are
 generated only for the schemas those methods reach. Call them through
 `HerdrSession`: for example `TemplatesRpc.list(session)`,
 `DocSetRpc.set(session, name, value, version)`,
@@ -75,12 +75,37 @@ Terminal facts and document changes come through `jp.ydog.herdr.kt.events`:
 `Events.subscribe(session, terminal = "t7").receive()` returns typed
 `EventNotification`s in order, plus heartbeats, missed snapshots, and an
 `UnknownEvent` for a type this SDK does not name yet. Prefer framed mode: the
-reply names an event channel, and the subscription credits what it reads.
+reply names an event channel, the subscription credits what it reads, and calls
+continue on the session. In plain mode the subscription owns the connection, so
+later calls fail with `PlainSubscriptionOwnsConnectionException`. A call still
+awaiting a reply when the subscription starts fails with the same exception.
 
-`hello` is negotiated by connect, so `HelloRpc.result(session)` returns the typed
-result it negotiated and performs no second call; `HerdrSession.call("hello")` is
-refused with an `UnsupportedRpcMethodException` that names the method and the
-reason. Every other pinned method has a typed binding, and the generator fails
+When Core closes the event channel or the connection ends, `receive()` throws
+`SubscriptionEndedException` with a `SubscriptionEnd` describing the closure.
+Subscribe before the initial reads of watched documents. Snapshots contain only
+terminals, not documents. Read watched documents with `doc.get` on all watched
+machines after subscribing. In plain mode, use a separate session for these calls.
+
+The SDK does not reconnect or resynchronize the subscription. After a disconnect,
+connect a new session, subscribe again, and read the watched documents again. Core
+does not replay changes made while disconnected. The pinned Core restarts `seq`
+with each process.
+
+A `MissedNotification` replaces the terminal snapshot. Read watched documents on
+all watched machines again after a `MissedNotification`. Core reports a remote
+stream's `missed` and each successful remote event subscription establishment,
+including the first connection and reconnects, as a local `missed` to unfiltered
+and document subscribers, using the local sequence.
+
+`HelloRpc.connect(transport, framed = Optional.Value(true))` opens a session and
+performs the typed `hello` handshake. Its optional arguments preserve omission and
+explicit null where the schema permits them. `callsYou`, `core`, and `features`
+describe a peer Core connection; the SDK does not manage peers. Use
+`HelloRpc.result(session)` to read the typed result without another call.
+`HerdrSession.connect(transport)` remains available and sends `framed: false` by
+default. `HerdrSession.call("hello")` is refused with an
+`UnsupportedRpcMethodException` because the mode switch belongs to connection
+setup. Every pinned method has a typed binding, and the generator fails
 when a pinned method is neither bound nor refused (`assert_complete_coverage`). `machine.add`'s `session` parameter is
 `sessionName` in Kotlin because each binding already takes a `session`; the wire
 name stays `session`. `server.stop` and `server.restart` end the connection they
