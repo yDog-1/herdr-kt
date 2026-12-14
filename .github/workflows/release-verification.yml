@@ -67,6 +67,13 @@ jobs:
           python3 scripts/build-03/test_jvm_core_gate.py
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
           python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
+      - name: Upload JVM unit evidence
+        if: always() && steps.revision.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: unit-test-evidence
+          path: build/test-results/jvmTest/*.xml
+          if-no-files-found: error
   upstream:
     needs: candidate
     runs-on: ubuntu-22.04
@@ -105,6 +112,13 @@ jobs:
           rm -rf build/test-results/jvmCoreTest
           python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
           python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
+      - name: Upload pinned Core test evidence
+        if: always() && steps.revision.outcome == 'success'
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: core-test-evidence
+          path: build/test-results/jvmCoreTest/*.xml
+          if-no-files-found: error
       - name: RPC, official and wire inventory reports
         if: always() && steps.revision.outcome == 'success'
         run: |
@@ -196,9 +210,35 @@ jobs:
           } >> "$GITHUB_PATH"
       - run: ANDROID_RELEASE_SMOKE=true ./scripts/release/verify-maven.sh --no-daemon
       - run: bash scripts/android-device-e2e.sh
+  security_matrix:
+    if: always() && needs.candidate.result == 'success'
+    needs: [candidate, build, jvm_core, ssh_e2e, android]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: unit-test-evidence
+          path: evidence/unit
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: core-test-evidence
+          path: evidence/core
+      - name: Check security and reliability matrix
+        env:
+          RELEASE_NEEDS: ${{ toJSON(needs) }}
+        run: python3 scripts/release/security_matrix_gate.py --unit-xml evidence/unit --core-xml evidence/core
   report:
     if: always() && needs.candidate.result != 'skipped'
-    needs: [candidate, build, upstream, jvm_core, ssh_e2e, distribution, android]
+    needs: [candidate, build, upstream, jvm_core, ssh_e2e, distribution, android, security_matrix]
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
