@@ -16,20 +16,24 @@ import kotlin.test.assertTrue
 class StatusModelContractTest {
     @Test
     fun statusResultFieldsMatchPinnedSchema() {
-        val violations = statusModelViolations(schema(), fields())
+        val violations = modelViolations("StatusResult", schema(), fields())
         assertEquals(emptyList(), violations, violations.joinToString("\n"))
     }
 
     @Test
     fun detectsMissingAndIncorrectFields() {
         val fields = fields()
-        val missing = statusModelViolations(schema(), fields - "pid")
+        val missing = modelViolations("StatusResult", schema(), fields - "pid")
         assertTrue(missing.any { "pid" in it }, missing.toString())
         val wrongType =
-            statusModelViolations(schema(), fields + ("pid" to fields.getValue("pid").copy(type = "String")))
+            modelViolations("StatusResult", schema(), fields + ("pid" to fields.getValue("pid").copy(type = "String")))
         assertTrue(wrongType.any { "pid" in it }, wrongType.toString())
         val wrongDefault =
-            statusModelViolations(schema(), fields + ("pid" to fields.getValue("pid").copy(hasDefault = true)))
+            modelViolations(
+                "StatusResult",
+                schema(),
+                fields + ("pid" to fields.getValue("pid").copy(hasDefault = true)),
+            )
         assertTrue(wrongDefault.any { "pid" in it }, wrongDefault.toString())
     }
 
@@ -51,7 +55,8 @@ class StatusModelContractTest {
         }
 }
 
-private fun statusModelViolations(
+internal fun modelViolations(
+    modelName: String,
     schema: JsonObject,
     fields: Map<String, DeclaredParam>,
 ): List<String> {
@@ -67,15 +72,15 @@ private fun statusModelViolations(
     for ((wireName, property) in properties) {
         val name = checkNotNull(kotlinParamName(wireName))
         expectedNames += name
-        val type = expectedParamType(property.jsonObject, "StatusResult.$wireName", wireName in required)
+        val type = expectedParamType(property.jsonObject, "$modelName.$wireName", wireName in required)
         val field = fields[name]
         if (field == null) {
-            violations += "StatusResult missing field $name"
+            violations += "$modelName missing field $name"
         } else {
-            if (field.type != type) violations += "StatusResult field $name is ${field.type}, expected $type"
-            if (field.hasDefault == (wireName in required)) violations += "StatusResult field $name has wrong default"
+            if (field.type != type) violations += "$modelName field $name is ${field.type}, expected $type"
+            if (field.hasDefault == (wireName in required)) violations += "$modelName field $name has wrong default"
         }
     }
-    for (name in fields.keys - expectedNames) violations += "StatusResult has unexpected field $name"
+    for (name in fields.keys - expectedNames) violations += "$modelName has unexpected field $name"
     return violations
 }

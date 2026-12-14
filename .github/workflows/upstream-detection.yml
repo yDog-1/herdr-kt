@@ -1,0 +1,58 @@
+name: Upstream detection
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/upstream/**'
+      - 'scripts/rpc_codegen.py'
+      - '.github/workflows/upstream-detection.yml'
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install Python dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+      - name: Test detector and comparator
+        run: PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -m unittest discover -s scripts/upstream -p 'test_*.py' -v
+
+  detect:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install Python dependency
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+      - name: Detect upstream changes
+        run: |
+          set +e
+          .venv/bin/python scripts/upstream/detect.py > report.json
+          status=$?
+          set -e
+          cat report.json
+          case "$status" in
+            0) echo 'No upstream change detected.' >> "$GITHUB_STEP_SUMMARY" ;;
+            1)
+              echo 'Upstream change detected. Review the detection log and upstream sources manually.' >> "$GITHUB_STEP_SUMMARY"
+              echo '::warning::Upstream change detected; manual review required.' ;;
+            *)
+              echo 'Upstream detection failed. Inspect the detection log.' >> "$GITHUB_STEP_SUMMARY"
+              exit "$status" ;;
+          esac
