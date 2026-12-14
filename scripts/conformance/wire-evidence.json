@@ -262,7 +262,9 @@
       "id": "frame.credit.accounting",
       "category": "frames",
       "description": "CREDIT byte accounting and normalized direction limits.",
-      "evidence": []
+      "evidence": [
+        {"class":"jp.ydog.herdr.kt.conformance.PinnedCoreCreditAccountingProofTest","test":"consumedBytesCreditOnlyTheirChannelAndUnblockCore","scope":"partial","assertion":"Consumed DATA bytes produce matching credit on their channel, allowing the pinned Core to send beyond its initial window while a second channel remains stalled. Other credit directions and bounds remain unproven."}
+      ]
     },
     {
       "id": "frame.resize.bounds",

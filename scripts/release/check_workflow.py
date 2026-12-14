@@ -64,6 +64,13 @@ class WorkflowControlsTest(unittest.TestCase):
         commands = '\n'.join(step.get('run', '') for step in steps)
         self.assertIn('--core-results evidence/core --unit-results evidence/unit', commands)
 
+    def test_conformance_upload_includes_json_and_markdown(self):
+        upload, = (step for step in self.jobs['conformance']['steps']
+                   if step.get('with', {}).get('name') == 'conformance-evidence')
+        self.assertEqual(set(upload['with']['path'].splitlines()),
+                         {'build/release-conformance/*.json', 'build/release-conformance/*.md'})
+        self.assertEqual(upload['with']['if-no-files-found'], 'error')
+
     def test_unit_xml_upload_requires_successful_credential_guard(self):
         steps = self.jobs['build']['steps']
         guard, = (step for step in steps if step.get('id') == 'credential_guard')
@@ -82,6 +89,7 @@ class WorkflowControlsTest(unittest.TestCase):
         gradle = './gradlew check -PrpcPython=.venv/bin/python --no-daemon --rerun-tasks'
         self.assertLess(commands.index(install), commands.index(validate))
         self.assertLess(commands.index(validate), commands.index(gradle))
+        self.assertIn(".venv/bin/python -m unittest discover -s scripts/conformance -p 'test_*.py'", commands)
 
     def test_upstream_checks_pinned_release_with_its_own_python_environment(self):
         job = self.jobs['upstream']

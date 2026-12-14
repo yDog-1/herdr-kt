@@ -171,19 +171,26 @@
     {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::labels_are_stored_filtered_and_removed",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
-      "scope": "partial",
+      "scope": "full",
       "assertions": [
         {
-          "assertion": "A typed label update returns the value, and a filtered list contains that terminal. Empty labels, exclusion of other terminals, matching multiple labels and removal are not exercised.",
-          "tests": [
-            {
-              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
-              "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore"
-            }
-          ]
+          "assertion": "Empty labels are omitted on run, a two-label filter selects the matching terminal, and clearing a label removes it. Decoys also test intersection behavior.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest", "test": "m1LabelsUseIntersectionAndEmptyValuesRemoveLabels"}]
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::rm_removes_only_finished_terminals",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Removal rejects a live terminal, then succeeds after kill; get reports not_found.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1ProofTest", "test": "m1RemoveRejectsLiveAndForgetsFinishedRecords"}]
+        }
+      ],
+      "exclusions": [{"assertion": "CLI get exits with status 3.", "reason": "The SDK exposes the RPC error kind, not the CLI process exit code."}]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/remote.rs::terminals_on_another_machine_work_like_local_ones",

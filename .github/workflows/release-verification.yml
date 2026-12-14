@@ -67,7 +67,7 @@ jobs:
           python3 scripts/build-03/test_ssh_gate.py
           python3 scripts/build-03/test_jvm_core_gate.py
           python3 -m unittest discover -s scripts/release -p 'test_*.py'
-          python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
+          .venv/bin/python -m unittest discover -s scripts/conformance -p 'test_*.py'
       - name: Guard JVM unit evidence
         id: credential_guard
         if: always() && steps.revision.outcome == 'success'
@@ -158,7 +158,9 @@ jobs:
         uses: actions/upload-artifact@v4.6.2
         with:
           name: conformance-evidence
-          path: build/release-conformance/*.json
+          path: |
+            build/release-conformance/*.json
+            build/release-conformance/*.md
           if-no-files-found: error
   ssh_e2e:
     needs: candidate
