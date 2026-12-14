@@ -206,6 +206,34 @@
       "exclusions": [
         {"assertion": "Restart, reconnect scheduling and decision not to wait on the remote process", "reason": "These are Core responsibilities; the SDK test checks the resulting observable states and errors."}
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::a_bad_timeout_is_refused_before_anything_is_typed",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [{"assertion": "Typed send rejects a negative timeout without typing and a later valid send succeeds. Negative interrupt timeout remains uncovered.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest", "test": "negativeTimeoutIsRejectedBeforeTyping"}]}],
+      "exclusions": [{"assertion": "CLI timeout parsing", "reason": "The SDK does not implement the upstream command-line interface."}]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::send_refuses_a_blocked_program_and_checks_status_atomically",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [{"assertion": "Typed blocked and mismatched sends do not reach the process, while forced and later valid sends do.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest", "test": "blockedAndConditionalSendsDoNotTypeButForceDoes"}]}],
+      "exclusions": [{"assertion": "CLI exit codes and options", "reason": "The SDK does not implement the upstream command-line interface."}]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::stopped_kept_terminal_returns_at_next_start",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "partial",
+      "assertions": [{"assertion": "Typed stop returns success; a fresh session observes the kept terminal live with a new PID.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest", "test": "stopReturnsResponseAndStopsOnlyItsOwnSession"}]}],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::planned_restart_restores_the_exact_screen",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [{"assertion": "Typed restart succeeds, changes the Core PID and leaves the terminal live. Exact screen restoration and remaining restart assertions are not covered.", "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest", "test": "restartReturnsResponseAndRetainsRunningTerminal"}]}],
+      "exclusions": []
     }
   ]
 }

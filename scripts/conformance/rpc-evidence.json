@@ -34,6 +34,10 @@
     "scope": "partial",
     "assertion": "Typed restart returns stopped; a new Core process gives a new child the replacement environment."
   },
+  {"method":"server.stop","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest","test":"stopReturnsResponseAndStopsOnlyItsOwnSession","scope":"partial","assertion":"Typed stop returns stopped, ends its own Core, preserves the other Core, and a fresh Core restores the kept terminal."},
+  {"method":"server.restart","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedServerReleaseTest","test":"restartReturnsResponseAndRetainsRunningTerminal","scope":"partial","assertion":"Typed restart returns stopped, changes Core PID and retains a running terminal."},
+  {"method":"terminal.send","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest","test":"negativeTimeoutIsRejectedBeforeTyping","scope":"partial","assertion":"A negative timeout returns invalid_params without typing, and a subsequent valid send succeeds."},
+  {"method":"terminal.send","class":"jp.ydog.herdr.kt.conformance.PinnedCoreTypedSendAcceptanceTest","test":"blockedAndConditionalSendsDoNotTypeButForceDoes","scope":"partial","assertion":"Blocked and status-mismatched sends do not type; a forced send and a later valid send reach the process in order."},
   {
     "method": "server.status",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
