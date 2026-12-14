@@ -3491,6 +3491,204 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::a_repaint_into_a_dirty_viewer_turns_off_modes_the_screen_no_longer_has",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives paint followed by live bytes after mode-disable sequences.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "paintAfterProgramDisablesInputModes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "The dirty viewer's decoded DEC mode state is excluded, as an emulator assertion, at lines 57-69. This test does not prove that a dirty emulator clears its modes."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::a_painted_terminal_looks_the_same_on_a_fresh_one",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives pre-attach text in paint and later live output.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "lateViewerReceivesPaintThenLiveOutput"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "History bounds, decoded title, modes, and screen equivalence remain unproved; fresh-emulator decoding is excluded at lines 96-118."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::attaching_on_alternate_screen_preserves_primary_when_the_program_exits",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives alternate-screen paint and output after exit.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "attachPaintThenLiveOutputAcrossAlternateScreen"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "History variants, split continuation, and equivalence with the primary screen remain unproved; snapshot and screen-row comparisons are excluded at lines 121-150."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::the_primary_screens_pen_margins_and_charset_stay_out_of_the_alternate_replay",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives paint and later live bytes after those primary and alternate-screen sequences.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "paintDuringAlternateScreenWithPrimaryAttributes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "Decoded pen, margins, charset and screen equivalence are excluded at lines 153-166."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::repaint_uses_the_active_screen_not_stale_alternate_screen_modes",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives paint and live bytes after alternate-screen exit.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "paintAfterLeavingAlternateScreen"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "The upstream mode matrix and decoded viewer state are excluded at lines 169-201; the test does not prove every matrix case."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::program_status_reports_and_title_changes_reach_us",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives working status with app/progress and the title event.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "programStatusAndTitleReachSdkEvents"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "Blocked, clear, bogus-report behavior and the protocol-query response remain unmapped. Internal parser buffers and change flags are excluded at lines 204-224."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::grapheme_clustering_is_on_like_ghostty",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Receives the combining grapheme through `terminal.read`.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "terminalReadPreservesGraphemeText"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "Private DEC-mode query and reset state are excluded at lines 264-272."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::a_replay_carries_the_text_and_colors_but_not_the_programs_modes_or_title",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Reads ordered text after holder loss and kept-terminal restoration.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "restoredKeptTerminalReadRetainsColoredText"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "Replay bytes, color decoding, and emulator modes/title are excluded at lines 275-289."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/ghostty-vt/src/tests.rs::a_replay_of_a_full_screen_program_keeps_what_it_hid_then_its_last_frame",
+      "file_sha256": "f772410c1c7a069fb784ba2652017e24eb4962d089746bd3d1da6bd92618e2bd",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Reads primary text before last-frame text after restoration.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialDocsProofTest",
+              "test": "restoredKeptTerminalReadRetainsPrimaryAndLastFrame"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Decoded emulator state and other non-SDK assertions",
+          "reason": "Direct replay and decoded alternate-screen state are excluded at lines 292-303."
+        }
+      ]
     }
   ]
 }
