@@ -14,6 +14,9 @@ kotlin {
             namespace = "example.consumer"
             compileSdk = 36
             minSdk = 26
+            withDeviceTest {
+                instrumentationRunner = "example.consumer.ReleaseInstrumentation"
+            }
         }
     }
     sourceSets.commonMain.dependencies {
