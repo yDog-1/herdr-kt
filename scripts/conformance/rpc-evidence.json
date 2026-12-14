@@ -126,11 +126,53 @@
     "assertion": "Typed framed hello returns framed true; unsupported generation two returns unsupported_generation."
   },
   {
+    "method": "machine.add",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddProbesAndPersistsPeer",
+    "scope": "partial",
+    "assertion": "Typed add probes a peer, returns its profile and reports duplicate names and peers."
+  },
+  {
+    "method": "machine.connect",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddProbesAndPersistsPeer",
+    "scope": "partial",
+    "assertion": "Typed connect returns the persisted profile in connected state after restart."
+  },
+  {
+    "method": "machine.connect",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRenameMovesRoutingAndPersistsAlias",
+    "scope": "partial",
+    "assertion": "Typed connect accepts the persisted new alias and rejects the old alias."
+  },
+  {
     "method": "machine.exec",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
     "test": "execEchoesBinaryStdinAndClosesOmittedStdin",
     "scope": "partial",
     "assertion": "Exec echoes binary stdin and closes omitted stdin, producing a zero byte count."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListShowsProfilesAndLineState",
+    "scope": "partial",
+    "assertion": "Typed list returns peer profiles and connection state and becomes empty after removal."
+  },
+  {
+    "method": "machine.rename",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRenameMovesRoutingAndPersistsAlias",
+    "scope": "partial",
+    "assertion": "Typed rename changes the peer alias and route, persists it and rejects invalid names."
+  },
+  {
+    "method": "machine.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRmForgetsRoutesButKeepsPeerTerminal",
+    "scope": "partial",
+    "assertion": "Typed removal forgets routes while the peer terminal remains live and rejects unknown machines."
   },
   {
     "method": "rpc.discover",
