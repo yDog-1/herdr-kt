@@ -17,6 +17,166 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/events.rs::no_names_means_every_document_unless_a_terminal_is_selected",
+      "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "With no document names or terminal selection, a document is received.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        },
+        {
+          "assertion": "With a terminal selection and no document names, the preceding document is filtered before the terminal label event.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        },
+        {
+          "assertion": "A named document is received alongside a selected terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::hello_switches_to_framed_mode",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "SDK hello negotiates framed mode; a subsequent typed server.status returns a numeric PID. The same test independently checks channel-zero DATA and reply ID at the wire.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+              "test": "framedHelloSwitchesChannelZeroToDataFrames"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap",
+      "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Offset 2 and limit 2 return lines 2 and 3 with first, last and total metadata.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+              "test": "readsLinesAndRejectsInvalidRanges"
+            }
+          ]
+        },
+        {
+          "assertion": "The fixed RPC byte cap cuts at a whole line for multibyte text; an oversized escaped-control line is invalid_params. The upstream mixed short-line/control-character cutoff is not covered.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+              "test": "readsLinesAndRejectsInvalidRanges"
+            }
+          ]
+        },
+        {
+          "assertion": "An empty file returns empty text, first 1, last 0 and total 0; offsets 0 and past end return invalid_params.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+              "test": "readsLinesAndRejectsInvalidRanges"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/exec.rs::exec_feeds_what_is_piped_with_stdin_flag_and_nothing_without",
+      "file_sha256": "6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Local machine.exec echoes all 300000 binary input bytes with code 0; omitted input gives wc a closed stdin and zero bytes. Remote machine execution is not exercised; CLI -i and piped-input handling are not SDK operations.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
+              "test": "execEchoesBinaryStdinAndClosesOmittedStdin"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/run.rs::a_quick_command_returns_its_output_and_exit_code_and_leaves_no_note",
+      "file_sha256": "4dbcbee6f9851a287b55c6619261ada491254cbe64c3952066e4ce9df27b70c7",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A waited child run returns hi, ended and exit code 3. The parent no-note assertion and the separate shell-line command and output are not exercised.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
+              "test": "waitedRunReturnsOutputAndExitCode"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI process exit status and stdout presentation",
+          "reason": "The SDK exposes RPC results rather than the hc run command-line interface."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::first_paint_then_live_bytes_and_typing",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "An SDK attach receives first paint. Typing and the resulting live bytes are not exercised by this test.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+              "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::labels_are_stored_filtered_and_removed",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed label update returns the value, and a filtered list contains that terminal. Empty labels, exclusion of other terminals, matching multiple labels and removal are not exercised.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedLifecycleInteropTest",
+              "test": "terminalLifecycleBindingsDecodeAgainstThePinnedCore"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
     }
   ]
 }
