@@ -59,7 +59,7 @@ public class FileTransferException(
  * @throws FileTransferException before any request when the session is not framed, or the handle, size,
  * or limits break the pinned contract; after sending, when Core acknowledges fewer bytes than were sent or
  * reports another finished size. A Core refusal arrives as [RpcException]. A cancelled call throws the
- * [kotlinx.coroutines.CancellationException] it was given, after aborting.
+ * `CancellationException` it was given, after aborting.
  */
 @Suppress("TooGenericExceptionCaught")
 public suspend fun HerdrSession.putFile(
