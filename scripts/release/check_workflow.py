@@ -63,6 +63,9 @@ class WorkflowControlsTest(unittest.TestCase):
         self.assertTrue(all('run-id' not in step['with'] for step in downloads))
         commands = '\n'.join(step.get('run', '') for step in steps)
         self.assertIn('--core-results evidence/core --unit-results evidence/unit', commands)
+        self.assertIn('pyyaml==6.0.4 jsonschema==4.26.0', commands)
+        self.assertIn('.venv/bin/python scripts/release/conformance_reports.py', commands)
+        self.assertIn('exit "$result"', commands)
 
     def test_conformance_upload_includes_json_and_markdown(self):
         upload, = (step for step in self.jobs['conformance']['steps']

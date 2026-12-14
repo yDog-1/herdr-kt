@@ -148,8 +148,10 @@ jobs:
           path: evidence/core
       - name: RPC, official and wire inventory reports
         run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4 jsonschema==4.26.0
           set +e
-          python3 scripts/release/conformance_reports.py --core-results evidence/core --unit-results evidence/unit > conformance-summary.json
+          .venv/bin/python scripts/release/conformance_reports.py --core-results evidence/core --unit-results evidence/unit > conformance-summary.json
           result=$?
           { echo '### Conformance'; echo '```json'; cat conformance-summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$result"

@@ -33,19 +33,45 @@ class ConformanceReportsTest(unittest.TestCase):
         wire = {'source': {'commit': CORE, 'path': 'schema/README.md', 'sha256': 'c' * 64}, 'categories': {'frames': True, 'events': True, 'capabilities': True, 'streams': True}, 'blockers': [], 'obligations': {'frames.data': {'status': 'passed', 'evidence': [{'result': 'passed', 'scope': 'full'}]}}}
         official = {'inventory_sha256': hashlib.sha256(b'test_id\ncase\n').hexdigest(), 'counts': {'passed': 1}, 'cases': {'case': {'class': 'A', 'status': 'passed', 'evidence': {'scope': 'full', 'results': [{'result': 'passed'}]}}}}
         wire['obligations'] = {category + '.data': {'category': category, 'status': 'passed', 'evidence': [{'result': 'passed', 'scope': 'full'}]} for category in wire['categories']}
-        return {'report': (json.dumps(rpc), 0), 'wire_report': (json.dumps(wire), 0), 'official_report': (json.dumps(official), 0)}
+        payload = {'suite': 'jvmTest', 'core_commit': CORE, 'schema_sha256': 'b' * 64,
+                   'methods': {'hello': {'status': 'passed', 'scope': 'full',
+                                         'tests': [{'class': 'A', 'test': 'a', 'status': 'passed'}],
+                                         'contract': {'status': 'passed', 'fixture_sha256': 'd' * 64,
+                                                      'reviewed_fixture_sha256': 'd' * 64}}}}
+        return {'report': (json.dumps(rpc), 0), 'wire_report': (json.dumps(wire), 0),
+                'official_report': (json.dumps(official), 0), 'payload_report': (json.dumps(payload), 0)}
 
     def test_all_pass_and_mismatch_fails_without_short_circuit(self):
         reports = self.reports()
         run, files = self.run_reports(reports)
         self.assertEqual(0, run.returncode, run.stdout + run.stderr)
-        self.assertEqual({'rpc.json', 'wire.json', 'official.json', 'summary.json', 'summary.md'}, set(files))
+        self.assertEqual({'rpc.json', 'wire.json', 'official.json', 'payload.json', 'summary.json', 'summary.md'}, set(files))
+        self.assertEqual('passed', files['summary.json']['reports']['payload']['status'])
+        self.assertIn('[payload.json](payload.json)', files['summary.md'])
         wire = json.loads(reports['wire_report'][0]); wire['source']['commit'] = '0' * 40
         reports['wire_report'] = (json.dumps(wire), 0)
         run, files = self.run_reports(reports)
         self.assertNotEqual(0, run.returncode)
         self.assertEqual('incomplete', files['summary.json']['reports']['wire']['status'])
         self.assertEqual('passed', files['summary.json']['reports']['official']['status'])
+
+    def test_payload_failures_do_not_pass_or_change_rpc_coverage(self):
+        for scenario in ('invalid-json', 'missing-xml', 'wrong-digest', 'partial', 'nonzero'):
+            with self.subTest(scenario=scenario):
+                reports = self.reports()
+                payload = json.loads(reports['payload_report'][0])
+                row = payload['methods']['hello']
+                if scenario == 'invalid-json':
+                    reports['payload_report'] = ('{', 0)
+                else:
+                    if scenario == 'missing-xml': row['tests'][0]['status'] = 'missing'
+                    if scenario == 'wrong-digest': row['contract']['fixture_sha256'] = 'e' * 64
+                    if scenario == 'partial': row['scope'] = 'partial'
+                    reports['payload_report'] = (json.dumps(payload), 1 if scenario == 'nonzero' else 0)
+                run, files = self.run_reports(reports)
+                self.assertNotEqual(0, run.returncode)
+                self.assertEqual('incomplete', files['summary.json']['reports']['payload']['status'])
+                self.assertEqual('passed', files['summary.json']['reports']['rpc']['status'])
 
     def test_markdown_reports_gaps_safely_and_deterministically(self):
         reports = self.reports()

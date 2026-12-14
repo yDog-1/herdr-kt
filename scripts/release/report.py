@@ -22,6 +22,9 @@ def evaluate(sha, needs, required, blockers):
         actual_sha = (job.get('outputs') or {}).get('sha')
         passed = bool(sha) and result == 'success' and actual_sha == sha
         jobs[name] = {'result': result, 'sha': actual_sha, 'status': 'passed' if passed else 'incomplete'}
+    blockers = dict(blockers)
+    if jobs.get('conformance', {}).get('status') == 'passed':
+        blockers.pop('typed_contracts', None)
     return {'sha': sha, 'status': 'passed' if jobs and all(j['status'] == 'passed' for j in jobs.values()) and not blockers else 'incomplete',
             'jobs': jobs, 'blockers': blockers}
 

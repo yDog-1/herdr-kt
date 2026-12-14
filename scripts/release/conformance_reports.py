@@ -59,6 +59,21 @@ def validate(name, data, pin):
         for row in rows.values():
             if row['status'] != 'passed' or not row['evidence'] or any(e['result'] != 'passed' or e['scope'] != 'full' for e in row['evidence']):
                 raise ValueError('RPC evidence incomplete')
+    elif name == 'payload':
+        if data['core_commit'] != core or data['schema_sha256'] != schema or data['suite'] != 'jvmTest':
+            raise ValueError('payload provenance mismatch')
+        rows = data['methods']
+        if not isinstance(rows, dict) or set(rows) != methods:
+            raise ValueError('payload methods do not match schema')
+        for row in rows.values():
+            contract = row['contract']
+            tests = row['tests']
+            if (row['status'] != 'passed' or row['scope'] != 'full' or not tests
+                    or any(test['status'] != 'passed' for test in tests)
+                    or contract['status'] != 'passed'
+                    or not re.fullmatch(r'[0-9a-f]{64}', contract['fixture_sha256'])
+                    or contract['fixture_sha256'] != contract['reviewed_fixture_sha256']):
+                raise ValueError('payload evidence incomplete')
     elif name == 'wire':
         if data['source'] != {'commit': core, 'path': wire[0], 'sha256': wire[1]}:
             raise ValueError('wire provenance mismatch')
@@ -96,7 +111,7 @@ def markdown(summary, pin, report_rows):
              '', 'Upstream Core: ' + (pin[0] if pin else 'unavailable'), '',
              'Row statuses are reported evidence, not an independent release pass. '
              'An incomplete report is invalid or failed validation.', '']
-    for name in ('rpc', 'wire', 'official'):
+    for name in ('rpc', 'payload', 'wire', 'official'):
         result = summary['reports'][name]
         lines += ['## ' + name.upper(), '', 'Report: **' + result['status'] + '** · [' + name + '.json](' + name + '.json)', '']
         rows, expected = report_rows[name]
@@ -143,6 +158,7 @@ def main():
         wire_results += ['--unit-results', str(args.unit_results)]
     commands = {
         'rpc': ['report.py', '--results', str(results)],
+        'payload': ['payload_report.py', '--results', str(args.unit_results or root / 'build/test-results/jvmTest')],
         'wire': ['wire_report.py', *wire_results],
         'official': ['official_report.py', '--inventory', str(root / 'docs/inventory/official-tests.tsv'), '--results', str(results)],
     }
@@ -158,7 +174,8 @@ def main():
         wire_ids = {row['id'] for row in json.loads((root / 'scripts/conformance/wire-evidence.json').read_text())['obligations'] if isinstance(row['id'], str)}
     except (OSError, ValueError, KeyError, TypeError):
         wire_ids = set()
-    expected = {'rpc': pin[5] if pin else set(), 'wire': wire_ids, 'official': pin[4] if pin else set()}
+    expected = {'rpc': pin[5] if pin else set(), 'payload': pin[5] if pin else set(),
+                'wire': wire_ids, 'official': pin[4] if pin else set()}
     for name, command in commands.items():
         (out / (name + '.json')).write_text(json.dumps({'error': 'report did not run'}) + '\n')
         counts = {}
@@ -172,7 +189,7 @@ def main():
             except (ValueError, TypeError) as error:
                 data = {'error': 'invalid report JSON: ' + str(error), 'stderr': proc.stderr}
             (out / (name + '.json')).write_text(json.dumps(data, indent=2) + '\n')
-            rows = data.get({'rpc': 'methods', 'wire': 'obligations', 'official': 'cases'}[name])
+            rows = data.get({'rpc': 'methods', 'payload': 'methods', 'wire': 'obligations', 'official': 'cases'}[name])
             if isinstance(rows, dict):
                 report_rows[name] = (rows, expected[name])
             if isinstance(rows, dict) and all(isinstance(row, dict) and isinstance(row.get('status'), str) for row in rows.values()):
