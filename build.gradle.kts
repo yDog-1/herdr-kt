@@ -97,6 +97,7 @@ dokka {
 // The pinned-Core conformance tests need HERDR_CORE_BIN and a real process, so
 // they stay out of the default check and fail rather than skip when it is unset.
 tasks.named<Test>("jvmTest") {
+    doFirst { systemProperty("herdr.test.classpath", classpath.asPath) }
     filter {
         excludeTestsMatching("jp.ydog.herdr.kt.conformance.*")
         isFailOnNoMatchingTests = false
