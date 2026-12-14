@@ -119,8 +119,33 @@ verify_avd() {
   name=$(timeout -k 2 10 adb "${adb_endpoint[@]}" -s "$serial" emu avd name | tr -d '\r' | head -1)
   [[ "$name" == "$avd" ]] || { echo 'unexpected emulator AVD' >&2; exit 1; }
 }
+wait_for_guest_ssh() {
+  local attempt status
+  for attempt in {1..10}; do
+    if ! kill -0 "$emulator_pid" "$sshd_pid" 2>/dev/null; then
+      echo 'Android guest SSH readiness stopped: private emulator or sshd exited' >&2
+      return 1
+    fi
+    if timeout -k 1 3 "$adb_bin" "${adb_endpoint[@]}" -s "$serial" shell -T "sh -s $sshport" >/dev/null 2>&1 <<'GUEST'; then
+set -o pipefail
+toybox nc -w 1 -q 1 10.0.2.2 "$1" </dev/null | toybox head -c 255 |
+  (IFS= read -r ident && [[ "$ident" == SSH-2.0-OpenSSH_?*$'\r' ]])
+GUEST
+      printf 'Android guest SSH endpoint ready at 10.0.2.2:%s\n' "$sshport"
+      return 0
+    else
+      status=$?
+    fi
+    if (( attempt < 10 )); then sleep 1; fi
+  done
+  printf 'Android guest SSH readiness failed: no OpenSSH identification at 10.0.2.2:%s (host 127.0.0.1:%s; last probe exit %s)\n' \
+    "$sshport" "$sshport" "$status" >&2
+  return 1
+}
 verify_avd
 timeout -k 5 60 adb "${adb_endpoint[@]}" -s "$serial" install -r "$apk"
+verify_avd
+wait_for_guest_ssh
 verify_avd
 timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as jp.ydog.herdr.kt.test sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
 hostkey=$(awk '{print $2}' "$root/host.pub")
