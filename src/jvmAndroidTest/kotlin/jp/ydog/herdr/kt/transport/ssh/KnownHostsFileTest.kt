@@ -1,11 +1,13 @@
 package jp.ydog.herdr.kt.transport.ssh
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class KnownHostsFileTest {
@@ -125,6 +127,29 @@ class KnownHostsFileTest {
                     .single()
                     .startsWith("default.example.com ssh-ed25519 "),
             )
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun temporaryKnownHostsFilesAreAbsentAfterSuccessAndInvalidParentFailure() {
+        val root = Files.createTempDirectory("herdr-known-hosts-cleanup-")
+        try {
+            val path = root.resolve("known_hosts")
+            KnownHostsFile.load(path).record("test.example", 22, SshHostKey.fromBlob(SshHostKeyTest.ED25519_VECTOR))
+            assertEquals("test.example ssh-ed25519 $ED25519\n", Files.readString(path))
+            Files.list(root).use { files ->
+                assertFalse(files.anyMatch { it.fileName.toString().matches(Regex("\\.known_hosts.*\\.tmp")) })
+            }
+            val invalidParent = Files.writeString(root.resolve("not-a-directory"), "fixture")
+            val invalid = KnownHostsFile.load(invalidParent.resolve("known_hosts"))
+            assertFailsWith<IOException> {
+                invalid.record("test.example", 22, SshHostKey.fromBlob(SshHostKeyTest.ED25519_VECTOR))
+            }
+            Files.list(root).use { files ->
+                assertFalse(files.anyMatch { it.fileName.toString().matches(Regex("\\.known_hosts.*\\.tmp")) })
+            }
         } finally {
             root.toFile().deleteRecursively()
         }

@@ -79,6 +79,12 @@
       ]
     },
     {
+      "id": "ssh-known-hosts-temp-cleanup",
+      "assertions": "A successful public-host-key write has the expected known_hosts bytes and leaves no temporary file; an invalid-parent failure also leaves none. KnownHostsFile.persist writes those bytes to the temporary file and deletes it in finally (KnownHostsFile.kt:99-105); failure after creation is not exercised by this test.",
+      "source": "src/jvmAndroidTest/kotlin/jp/ydog/herdr/kt/transport/ssh/KnownHostsFileTest.kt",
+      "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.KnownHostsFileTest","name":"temporaryKnownHostsFilesAreAbsentAfterSuccessAndInvalidParentFailure[jvm]"}]
+    },
+    {
       "id": "ssh-scratch-credentials",
       "assertions": "A child JVM performs password rejection and encrypted-key success and failure against loopback SSH. Present regular files under its isolated home and temporary directories do not contain the tested synthetic passwords, passphrases or encrypted-key markers. Transient files, other paths and encodings remain unproven.",
       "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshScratchPersistenceTest.kt",
@@ -126,6 +132,6 @@
     }
   ],
   "gaps": [
-    {"id":"credential-logs", "detail":"Open: demonstrate that KnownHostsFile's same-directory temporary file is removed after success and after failure after creation, and that its written bytes are the intended public known_hosts text; hosted verification of the guarded artifact paths and the key-diagnostic identities including wrong-passphrase. Transient files and arbitrary encodings are extra assurance, not additional specified log/exception/artifact sinks. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. Applications own their suppliers and loggers beyond SDK handling."}
+    {"id":"credential-logs", "detail":"Open: hosted verification of the guarded artifact paths and the key-diagnostic identities including wrong-passphrase. KnownHostsFile.kt:99-105 writes the intended known_hosts bytes to its temporary file and deletes it in finally; the reachable invalid-parent failure test occurs before creation, so failure after creation is code-cited rather than experimentally observed. Transient files and arbitrary encodings are extra assurance, not additional specified log/exception/artifact sinks. Artifact scans do not join markers split across separate files; empty regular files remain uploadable as failure evidence and do not establish a passing job. Applications own their suppliers and loggers beyond SDK handling."}
   ]
 }
