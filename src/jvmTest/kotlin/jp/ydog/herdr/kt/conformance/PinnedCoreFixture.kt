@@ -40,6 +40,13 @@ class PinnedCoreFixture private constructor(
         Files.write(root.resolve(name), ByteArray(0))
     }
 
+    fun transportConfig(): jp.ydog.herdr.kt.transport.LocalProcessConfig =
+        jp.ydog.herdr.kt.transport.LocalProcessConfig(
+            executable = binary.toString(),
+            arguments = listOf("connect"),
+            environment = environment,
+        )
+
     fun connect(): Connection {
         // A connection starts a core when none runs, so a session stopped earlier can run again
         // and [close] must stop that second one too.

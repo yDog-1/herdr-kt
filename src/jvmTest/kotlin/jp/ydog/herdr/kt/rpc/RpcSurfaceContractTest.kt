@@ -147,10 +147,9 @@ class RpcSurfaceContractTest {
     }
 
     @Test
-    fun detectsHelloGainingACallable() {
+    fun detectsHelloMissingOpeningCallable() {
         val actual = compiledRpcSurface()
-        val callable = checkNotNull(actual.declaration("TerminalGetRpc").callable)
-        val hello = actual.declaration("HelloRpc").copy(callable = callable)
+        val hello = actual.declaration("HelloRpc").copy(callable = null)
         val violations = violationsFor(pinnedSchema(), actual.withDeclaration(hello))
         assertViolation(violations, "HelloRpc", "hello")
     }
