@@ -43,12 +43,7 @@ ANDROID_ADB_SERVER_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind((
 export ANDROID_ADB_SERVER_PORT ADB_SERVER_SOCKET="tcp:127.0.0.1:$ANDROID_ADB_SERVER_PORT"
 adb_endpoint=(-H 127.0.0.1 -P "$ANDROID_ADB_SERVER_PORT")
 mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
-# Share the emulator port lock with the Android SSH test runner.
-lock_dir="${HOME}/.cache/herdr-android-e2e"
-mkdir -p "$lock_dir"
-[[ -O "$lock_dir" && ! -L "$lock_dir" ]] || { echo 'unsafe emulator lock directory' >&2; exit 1; }
-exec 9>"$lock_dir/emulator.lock"
-flock -w 300 9 || { echo 'emulator port lock deadline expired' >&2; exit 1; }
+source "$(dirname -- "${BASH_SOURCE[0]}")/../android-emulator-lock.sh"
 
 port=$(python3 -c 'import socket,sys
 for p in range(15620, 16000, 2):

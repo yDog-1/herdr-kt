@@ -48,12 +48,7 @@ export HOME_FOR_CORE="$root/home" XDG_RUNTIME_FOR_CORE="$root/run" XDG_STATE_FOR
 core_env=(env "HOME=$HOME_FOR_CORE" "XDG_RUNTIME_DIR=$XDG_RUNTIME_FOR_CORE" "XDG_STATE_HOME=$XDG_STATE_FOR_CORE" "XDG_CONFIG_HOME=$XDG_CONFIG_FOR_CORE" "XDG_CACHE_HOME=$XDG_CACHE_FOR_CORE" "XDG_DATA_HOME=$XDG_DATA_FOR_CORE" "HC_SESSION=$SESSION_FOR_CORE")
 mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME" "$root/home" "$root/run" "$root/state" "$root/config" "$root/cache" "$root/data"
 
-# Serialize this runner's build and emulator port reservation across invocations.
-lock_dir="${HOME}/.cache/herdr-android-e2e"
-mkdir -p "$lock_dir"
-[[ -O "$lock_dir" && ! -L "$lock_dir" ]] || { echo 'unsafe emulator lock directory' >&2; exit 1; }
-exec 9>"$lock_dir/emulator.lock"
-flock -w 300 9 || { echo 'emulator port lock deadline expired' >&2; exit 1; }
+source "$(dirname -- "${BASH_SOURCE[0]}")/android-emulator-lock.sh"
 
 # Rebuild in this invocation; select the one APK named by AGP's output metadata.
 timeout -k 10 600 ./gradlew -Pandroid=true --rerun-tasks assembleAndroidDeviceTest 9>&-
