@@ -3,6 +3,8 @@ package jp.ydog.herdr.kt.session
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullableString
 import jp.ydog.herdr.kt.rpc.generated.TemplatesRpc
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
@@ -10,15 +12,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class TemplatesPayloadContractTest {
+    private val fixture =
+        Json
+            .parseToJsonElement(
+                requireNotNull(javaClass.getResource("/contracts/templates-list.json"))
+                    .readText(),
+            ).jsonObject
+
     @Test
     fun decodesAllTemplateFieldsAndExtensions() =
         runBlocking {
-            withTemplatesResponse(
-                """{"templates":[{"name":"review","description":"Review",""" +
-                    """"command":"go","error":"broken","extra":3},""" +
-                    """{"name":"ok","description":"","command":"","error":null},""" +
-                    """{"name":"none","description":"","command":""}],"extension":true}""",
-            ) { session ->
+            withTemplatesResponse(fixture.getValue("validResult").toString()) { session ->
                 val result = TemplatesRpc.list(session)
                 assertEquals(listOf("review", "ok", "none"), result.templates.map { it.name })
                 assertEquals("Review", result.templates[0].description)
@@ -40,26 +44,9 @@ class TemplatesPayloadContractTest {
     @Test
     fun rejectsInvalidResultsAndRequiredFields() =
         runBlocking {
-            val invalid =
-                listOf(
-                    "null",
-                    "[]",
-                    "{}",
-                    """{"templates":null}""",
-                    """{"templates":{}}""",
-                    """{"templates":[null]}""",
-                    """{"templates":[{}]}""",
-                    """{"templates":[{"description":"d","command":"c"}]}""",
-                    """{"templates":[{"name":"n","command":"c"}]}""",
-                    """{"templates":[{"name":"n","description":"d"}]}""",
-                    """{"templates":[{"name":1,"description":"d","command":"c"}]}""",
-                    """{"templates":[{"name":"n","description":false,"command":"c"}]}""",
-                    """{"templates":[{"name":"n","description":"d","command":null}]}""",
-                    """{"templates":[{"name":"n","description":"d","command":"c","error":1}]}""",
-                )
-            for (result in invalid) {
-                withTemplatesResponse(result) { session ->
-                    assertFailsWith<IllegalArgumentException>(result) { TemplatesRpc.list(session) }
+            for (result in fixture.getValue("invalidResults").jsonArray) {
+                withTemplatesResponse(result.toString()) { session ->
+                    assertFailsWith<IllegalArgumentException>(result.toString()) { TemplatesRpc.list(session) }
                 }
             }
         }
@@ -100,7 +87,7 @@ class TemplatesPayloadContractTest {
 
                     "templates.list" -> {
                         assertEquals("2.0", request.getValue("jsonrpc").jsonPrimitive.content)
-                        assertEquals(emptyMap(), request.getValue("params").jsonObject)
+                        assertEquals(fixture.getValue("params"), request.getValue("params"))
                         assertEquals(setOf("jsonrpc", "id", "method", "params"), request.keys)
                         if (error) {
                             jsonLine(
