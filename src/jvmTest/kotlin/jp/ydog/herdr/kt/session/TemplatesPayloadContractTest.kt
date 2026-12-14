@@ -42,6 +42,14 @@ class TemplatesPayloadContractTest {
         }
 
     @Test
+    fun decodesEmptyTemplates() =
+        runBlocking {
+            withTemplatesResponse(fixture.getValue("emptyResult").toString()) { session ->
+                assertEquals(emptyList(), TemplatesRpc.list(session).templates)
+            }
+        }
+
+    @Test
     fun rejectsInvalidResultsAndRequiredFields() =
         runBlocking {
             for (result in fixture.getValue("invalidResults").jsonArray) {

@@ -1,5 +1,6 @@
 {
   "params": {},
+  "emptyResult": {"templates": []},
   "validResult": {
     "templates": [
       {"name": "review", "description": "Review", "command": "go", "error": "broken", "extra": 3},

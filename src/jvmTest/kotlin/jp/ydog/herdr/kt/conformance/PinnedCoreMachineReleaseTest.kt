@@ -122,7 +122,21 @@ exec '${config.executable}' connect
                         assertEquals("", bad.command)
                         assertTrue((bad.error as OptionalNullableString.Value).value.contains("no frontmatter"))
                         Files.delete(dir.resolve("bad.md"))
-                        assertEquals(listOf("good"), TemplatesRpc.list(session).templates.map { it.name })
+                        Files.writeString(
+                            dir.resolve("good.md"),
+                            """---
+                                |description: Changed
+                                |command: echo changed
+                                |---
+                                |
+                            """.trimMargin(),
+                        )
+                        val changed = TemplatesRpc.list(session).templates.single()
+                        assertEquals("good", changed.name)
+                        assertEquals("Changed", changed.description)
+                        assertEquals("echo changed", changed.command)
+                        Files.delete(dir.resolve("good.md"))
+                        assertTrue(TemplatesRpc.list(session).templates.isEmpty())
                     } finally {
                         session.close()
                     }
