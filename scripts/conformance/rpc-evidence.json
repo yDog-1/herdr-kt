@@ -1,0 +1,9 @@
+[
+  {
+    "method": "server.restart",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRestartSdkInteropTest",
+    "test": "restartReplacesEnvironmentForNewChild",
+    "scope": "partial",
+    "assertion": "Typed restart returns stopped; a new Core process gives a new child the replacement environment."
+  }
+]

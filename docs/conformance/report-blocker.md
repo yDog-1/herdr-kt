@@ -1,34 +1,23 @@
-# Conformance report evidence and blocker
+# Real-server RPC evidence ledger
 
-This is a bounded assessment at SDK base `ff34b2db111987ef5011380331c302179f66c4f8`. It is not a conformance report or a release acceptance result.
+The ledger compares the pinned OpenRPC method names with manually reviewed typed SDK assertions and JUnit XML. It is an initial gap report, not a conformance or release report. The schema is from Core commit `d21484342a1431b018f41e753b328ad049983649`; its SHA-256 is `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`.
 
-## Real-server RPC evidence
+## Run
 
-The expected method set comes from `schema/hc.openrpc.json`, whose SHA-256 is pinned in `upstream.lock`. The existing `scripts/rpc_codegen.py` validates the schema hash, rejects duplicate method names, and extracts methods. A report must independently inspect callable bindings and must not treat generated method constants as proof of an implementation.
-
-The `jvmCoreTest` gate has a required test-identity manifest in `scripts/build-03/jvm_core_required.tsv`. The manifest is not a method-to-assertion inventory. Several tests exercise Core through a raw connection, while others use typed SDK bindings. A passing test identity does not establish all required success and failure cases for a method. For example, `PinnedCoreRunExecSdkInteropTest` exercises typed `terminal.run` and `machine.exec` against Core, but its two passing tests do not establish all required method behavior. The scope of those tests is recorded in [the inventory](../inventory/README.md#local-run-and-exec-results).
-
-A trustworthy method-level pass set needs an audited mapping from each method's required behavior, including relevant failure cases, to SDK test identities. It must reconcile that mapping with fresh results, retaining failed, skipped, and missing identities. The mapping must distinguish complete evidence from partial evidence and raw-wire tests. The current gate manifest does not provide that mapping. A report derived from it would either overstate coverage or omit known partial evidence. No executable method coverage report is added until that dependency is available. The schema denominator alone is not a useful pass/fail reconciliation.
-
-## Gate run
-
-On the base above, the following commands ran on Linux x86-64 with JDK 17:
+Run from the repository root with JDK 17 available:
 
 ```sh
-python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon
-python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
+python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
+python3 scripts/conformance/report.py --results build/test-results/jvmCoreTest > rpc-report.json
+python3 -m unittest discover -s scripts/conformance -v
 ```
 
-The first command verified the official Core archive SHA-256 `c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d` and passed. The second command reported `All required jvmCoreTest reports passed`. This establishes the existing gate result for that run, not typed RPC or full SDK conformance. An initial attempt with JDK 21 failed because Gradle could not find JDK 17; the commands above were rerun with JDK 17.
+The report is JSON. Exit 0 means every schema method has full reviewed evidence and every mapped test passed. Exit 1 means at least one method is unmapped, partial, missing, failed, or skipped. Exit 2 means an input is invalid, including duplicate schema methods, mapping entries or JUnit identities. The report lists every method and each mapped assertion's test result. `--schema`, `--schema-sha256`, and `--mapping` support isolated fixture tests. Use the defaults for the pinned report. The tool does not establish XML freshness or binary provenance; run the pinned-Core command first and retain its log with the report.
 
-## Release acceptance handoff
+## Audit and limits
 
-Use one release candidate for the complete [final acceptance](../spec/release.md#final-acceptance) review. The following work remains open:
+`scripts/conformance/rpc-evidence.json` maps an exact JUnit class and test name to an observable assertion and a reviewed `partial` or `full` scope. A `full` review must cover the method's required success and failure cases; a passing test alone does not establish that scope. Add an entry only after reading its SDK test and confirming it exercises the public typed binding against pinned Core. Keep partial evidence partial until all required cases are reviewed. A raw protocol test or a transport-only test is not typed RPC evidence.
 
-- Audit the official-test inventory and map each applicable SDK assertion to passing SDK tests. Finish the frame, event, capability, and stream-transition inventory and its SDK mappings.
-- Verify every public typed RPC binding, parameter and result contract, and required real-server success and failure case. Generate machine-readable and human-readable reports from the pinned inventories and fresh results. Reject missing, failed, skipped, duplicate, and stale evidence.
-- Complete the compatibility matrix, security and reliability checks, supported JVM, SSH, and Android execution, and required CI gates. Record line and branch coverage separately.
-- Complete the README dependency and usage guidance, supported environments and SSH setup, KDoc and API reference, samples, compatibility table, changelog, and licensing review.
-- Run the Android artifact in a clean consumer on a device or emulator. Verify upstream change detection, regeneration, and regressions. Keep external publication separate and obtain owner approval before publishing.
+The seed maps `server.restart` to `PinnedCoreRestartSdkInteropTest.restartReplacesEnvironmentForNewChild` in `src/jvmTest/kotlin/jp/ydog/herdr/kt/conformance/PinnedCoreRestartSdkInteropTest.kt`. It checks the typed stopped result and replacement environment in a child of the restarted server. It does not review every restart case. No other methods have been audited into this ledger. In particular, existing hello session tests must not be treated as typed RPC evidence without a separate audit.
 
-The authoritative checklist for release work is [phase 7](../progress/07-release.md). None of these open requirements is waived by the gate run above.
+The ledger does not inspect callable public bindings or parameter and result schemas. It does not cover official test inventory, frames, events, capabilities, stream transitions, compatibility, or Android. Complete those checks independently before release. The [phase 6 checklist](../progress/06-conformance.md) and [release checklist](../progress/07-release.md) remain open.

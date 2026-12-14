@@ -3,6 +3,6 @@
 Read the [conformance gates](../spec/conformance.md#coverage-and-reporting) and [CI requirements](../spec/ci.md).
 
 - [ ] **VERIFY-01** Reconcile the expected and passing real-server RPC sets. Verify all typed bindings and parameter and result contracts.
-  - Blocker: the existing pinned-Core test gate does not map complete method behavior to SDK test identities. Its passing result cannot establish a method-level pass set. See the [evidence and reporting blocker](../conformance/report-blocker.md).
+  - The [RPC evidence ledger](../conformance/report-blocker.md) reconciles audited typed assertions with pinned-Core JUnit results. Its initial mapping is partial. Complete the method and behavior audit, callable binding checks, and parameter and result contract checks before closing this item.
 - [ ] **VERIFY-02** Verify every applicable frame, event, capability, and stream transition. Check that all class A and B official tests pass and that class C exclusions leave no SDK coverage gap.
 - [ ] **VERIFY-03** Run the compatibility matrix, security checks, and regressions. Publish coverage and test reports with zero mandatory failures, missing cases, or skips.
