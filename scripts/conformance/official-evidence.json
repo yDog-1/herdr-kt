@@ -3034,6 +3034,37 @@
           "reason": "The assertions call Core’s staging helpers and inspect private files. The observable publication remains covered (crates/herdr-core/src/put.rs:210–216)."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_wait_on_what_is_not_working_returns_at_once_and_a_timeout_is_a_check_in",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed wait on a terminal in done status returns within two seconds with ended=true, reason=status and status=done.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "stoppedReturnsImmediatelyAndWorkingTimesOut"
+            }
+          ]
+        },
+        {
+          "assertion": "After the terminal reports working, a typed wait with a 0.5-second timeout returns ended=false, reason=timeout and status=working.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedWaitReleaseTest",
+              "test": "stoppedReturnsImmediatelyAndWorkingTimesOut"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI wait option parsing and JSON presentation.",
+          "reason": "crates/herdr-core/tests/m5.rs:56-68 invokes hc; the SDK uses typed RPC inputs and decoded results."
+        }
+      ]
     }
   ]
 }
