@@ -25,7 +25,26 @@ class DetectionTest(unittest.TestCase):
         git(self.app, 'tag', 'v1.0.0')
         digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
         self.lock = self.root / 'upstream.lock'
-        self.lock.write_text(f'core:\n  repository: {self.core}\n  tag: v1.2.3\n  commit: {self.core_pin}\n  schema:\n    path: schema/hc.openrpc.json\n    sha256: {digest(self.core / 'schema/hc.openrpc.json')}\n  wire_spec:\n    path: schema/README.md\n    sha256: {digest(self.core / 'schema/README.md')}\nherdr_app:\n  repository: {self.app}\n  tag: v1.0.0\n  commit: {self.app_pin}\n  hc_source: {self.app}/blob/{self.app_pin}/src/hc.rs\n  hc_source_sha256: {digest(self.app / 'src/hc.rs')}\n  cargo_toml_sha256: {digest(self.app / 'Cargo.toml')}\n  core_minimum_source: {self.app}/blob/{self.app_pin}/distribution/core-version\n')
+        self.lock.write_text(f"""\
+core:
+  repository: {self.core}
+  tag: v1.2.3
+  commit: {self.core_pin}
+  schema:
+    path: schema/hc.openrpc.json
+    sha256: {digest(self.core / 'schema/hc.openrpc.json')}
+  wire_spec:
+    path: schema/README.md
+    sha256: {digest(self.core / 'schema/README.md')}
+herdr_app:
+  repository: {self.app}
+  tag: v1.0.0
+  commit: {self.app_pin}
+  hc_source: {self.app}/blob/{self.app_pin}/src/hc.rs
+  hc_source_sha256: {digest(self.app / 'src/hc.rs')}
+  cargo_toml_sha256: {digest(self.app / 'Cargo.toml')}
+  core_minimum_source: {self.app}/blob/{self.app_pin}/distribution/core-version
+""")
 
     def repo(self, name):
         p = self.root / name
