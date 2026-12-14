@@ -48,6 +48,12 @@
       ]
     },
     {
+      "id": "ssh-scratch-credentials",
+      "assertions": "A child JVM performs password rejection and encrypted-key success and failure against loopback SSH. Present regular files under its isolated home and temporary directories do not contain the tested synthetic passwords, passphrases or encrypted-key markers. Transient files, other paths and encodings remain unproven.",
+      "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/transport/ssh/SshScratchPersistenceTest.kt",
+      "cases": [{"suite":"unit","class":"jp.ydog.herdr.kt.transport.ssh.SshScratchPersistenceTest","name":"credentialsDoNotPersistInIsolatedHomeOrTemp[jvm]"}]
+    },
+    {
       "id": "transfer-path-unit",
       "assertions": "The SDK passes relative and absolute paths unchanged and does not invoke terminal.run or machine.exec for file.write.",
       "source": "src/jvmTest/kotlin/jp/ydog/herdr/kt/session/FileTransferTest.kt",
