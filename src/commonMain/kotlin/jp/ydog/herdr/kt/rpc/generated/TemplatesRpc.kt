@@ -634,8 +634,21 @@ public data class WaitResult(
     public val additionalProperties: Map<String, JsonElement> = emptyMap(),
 )
 
+/**
+ * Read an opaque JSON document and its version (zero when never written). Optional on selects another machine.
+ *
+ * RPC method `doc.get`.
+ */
 public object DocGetRpc {
-    /** Read an opaque JSON document and its version (zero when never written). Optional on selects another machine. */
+    /**
+     * Read an opaque JSON document and its version (zero when never written). Optional on selects another machine.
+     *
+     * @param session Active session used for the RPC call.
+     * @param name Wire name `name`. Required, non-null. Document name, using the terminal name rules.
+     * @param on Wire name `on`. Optional, nullable. Another machine; omitted for this core. Omitted values are not
+     * sent. Explicit null is sent as JSON null.
+     * @return Decoded `DocGetResult` result from `doc.get`.
+     */
     public suspend fun get(
         session: HerdrSession,
         name: String,
@@ -650,10 +663,25 @@ public object DocGetRpc {
     }
 }
 
+/**
+ * Write an opaque JSON document (at most 1 MiB) if its version still matches. Null deletes the value but retains its
+ * version. Persists atomically and emits a doc event.
+ *
+ * RPC method `doc.set`.
+ */
 public object DocSetRpc {
     /**
      * Write an opaque JSON document (at most 1 MiB) if its version still matches. Null deletes the value but retains
      * its version. Persists atomically and emits a doc event.
+     *
+     * @param session Active session used for the RPC call.
+     * @param name Wire name `name`. Required, non-null.
+     * @param on Wire name `on`. Optional, nullable. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param value Wire name `value`. Required, non-null. Any JSON value, at most 1 MiB when serialized; null deletes
+     * it.
+     * @param version Wire name `version`. Required, non-null. Current version from doc.get; zero for a name never
+     * written.
+     * @return Decoded `DocSetResult` result from `doc.set`.
      */
     public suspend fun set(
         session: HerdrSession,
@@ -673,12 +701,31 @@ public object DocSetRpc {
     }
 }
 
+/**
+ * Snapshot of matching terminals, then every matching fact change in order (created, lost, restarted, keep, finished,
+ * removed, status, turn, title, labels, size, doc) as `event` notifications, `heartbeat` every 15 s, and `missed` +
+ * fresh snapshot for a subscriber that fell behind. Document-only subscriptions receive empty terminal snapshots.
+ *
+ * RPC method `events.subscribe`.
+ */
 public object EventsSubscribeRpc {
     /**
      * Snapshot of matching terminals, then every matching fact change in order (created, lost, restarted, keep,
      * finished, removed, status, turn, title, labels, size, doc) as `event` notifications, `heartbeat` every 15 s, and
      * `missed` + fresh snapshot for a subscriber that fell behind. Document-only subscriptions receive empty terminal
      * snapshots.
+     *
+     * @param session Active session used for the RPC call.
+     * @param childrenOf Wire name `children_of`. Optional, nullable. Only children of this terminal. Omitted values are
+     * not sent. Explicit null is sent as JSON null.
+     * @param docs Wire name `docs`. Optional, non-null. Documents by name (repeatable); a name ending in `*` is a
+     * prefix. Naming narrows, so documents alone hear only them — name a terminal for both. Omitted values are not
+     * sent.
+     * @param labels Wire name `labels`. Optional, non-null. Only terminals carrying all of these labels (repeatable).
+     * Omitted values are not sent.
+     * @param terminal Wire name `terminal`. Optional, nullable. Only this terminal. Omitted values are not sent.
+     * Explicit null is sent as JSON null.
+     * @return Decoded `SubscribeResult` result from `events.subscribe`.
      */
     public suspend fun subscribe(
         session: HerdrSession,
@@ -703,10 +750,26 @@ public object EventsSubscribeRpc {
     }
 }
 
+/**
+ * Edit a text file here or on a machine (`on`): each `old` must be found exactly once in the file as it was, edits must
+ * not overlap; all are made or none. Written like file.write.
+ *
+ * RPC method `file.edit`.
+ */
 public object FileEditRpc {
     /**
      * Edit a text file here or on a machine (`on`): each `old` must be found exactly once in the file as it was, edits
      * must not overlap; all are made or none. Written like file.write.
+     *
+     * @param session Active session used for the RPC call.
+     * @param cwd Wire name `cwd`. Optional, nullable. Where a relative path starts (default: where hc runs; through the
+     * API, the core's; with --on, that machine's home). Omitted values are not sent. Explicit null is sent as JSON
+     * null.
+     * @param edits Wire name `edits`. Required, non-null. Replacements, all made or none (CLI: --old/--new pairs).
+     * @param on Wire name `on`. Optional, nullable. On another machine (see `hc machine ls`). Omitted values are not
+     * sent. Explicit null is sent as JSON null.
+     * @param path Wire name `path`. Required, non-null. The file: absolute, or from `cwd`.
+     * @return Decoded `FileResult` result from `file.edit`.
      */
     public suspend fun edit(
         session: HerdrSession,
@@ -726,9 +789,27 @@ public object FileEditRpc {
     }
 }
 
+/**
+ * Read a text file here or on a machine (`on`): lines from `offset`, at most `limit` and 8 MB, and how many it has.
+ *
+ * RPC method `file.read`.
+ */
 public object FileReadRpc {
     /**
      * Read a text file here or on a machine (`on`): lines from `offset`, at most `limit` and 8 MB, and how many it has.
+     *
+     * @param session Active session used for the RPC call.
+     * @param cwd Wire name `cwd`. Optional, nullable. Where a relative path starts (default: where hc runs; through the
+     * API, the core's; with --on, that machine's home). Omitted values are not sent. Explicit null is sent as JSON
+     * null.
+     * @param limit Wire name `limit`. Optional, nullable. At most this many lines (default: all, up to 8 MB). Omitted
+     * values are not sent. Explicit null is sent as JSON null.
+     * @param offset Wire name `offset`. Optional, nullable. The first line to give, from 1. Omitted values are not
+     * sent. Explicit null is sent as JSON null.
+     * @param on Wire name `on`. Optional, nullable. On another machine (see `hc machine ls`). Omitted values are not
+     * sent. Explicit null is sent as JSON null.
+     * @param path Wire name `path`. Required, non-null. The file: absolute, or from `cwd`.
+     * @return Decoded `FileReadResult` result from `file.read`.
      */
     public suspend fun read(
         session: HerdrSession,
@@ -750,10 +831,27 @@ public object FileReadRpc {
     }
 }
 
+/**
+ * Write a file here or on a machine (`on`), making missing folders. Swapped in whole: a reader sees old or new, never
+ * half. An existing file keeps its mode; a symlink is followed.
+ *
+ * RPC method `file.write`.
+ */
 public object FileWriteRpc {
     /**
      * Write a file here or on a machine (`on`), making missing folders. Swapped in whole: a reader sees old or new,
      * never half. An existing file keeps its mode; a symlink is followed.
+     *
+     * @param session Active session used for the RPC call.
+     * @param cwd Wire name `cwd`. Optional, nullable. Where a relative path starts (default: where hc runs; through the
+     * API, the core's; with --on, that machine's home). Omitted values are not sent. Explicit null is sent as JSON
+     * null.
+     * @param data Wire name `data`. Required, non-null. Its new content, base64, at most 8 MB raw (CLI: what is piped
+     * in).
+     * @param on Wire name `on`. Optional, nullable. On another machine (see `hc machine ls`). Omitted values are not
+     * sent. Explicit null is sent as JSON null.
+     * @param path Wire name `path`. Required, non-null. The file: absolute, or from `cwd`.
+     * @return Decoded `FileResult` result from `file.write`.
      */
     public suspend fun write(
         session: HerdrSession,
@@ -773,11 +871,31 @@ public object FileWriteRpc {
     }
 }
 
+/**
+ * Handshake: protocol generation, core identity, methods and features. `framed: true` switches the connection to framed
+ * mode.
+ *
+ * RPC method `hello`.
+ */
 public object HelloRpc {
     /**
      * Handshake: protocol generation, core identity, methods and features. `framed: true` switches the connection to
-     * framed mode. Open a new session with connect; result reads its negotiated reply without another RPC. calls_you,
-     * core and features describe a peer core connection.
+     * framed mode.
+     *
+     * Opens a session and performs the `hello` handshake.
+     * @param transport Byte stream used for the connection.
+     * @param callsYou Wire name `calls_you`. Optional, nullable. What that core calls this one (`rohan`), so news about
+     * `t7` reaches it as `rohan/t7`. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param core Wire name `core`. Optional, nullable. Another core dialing in: who it is. Its terminals may then be
+     * parents of terminals here, and hear from them. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param features Wire name `features`. Optional, non-null. Features supported by a core dialing in, including
+     * relaying size notifications. Omitted values are not sent.
+     * @param framed Wire name `framed`. Optional, non-null. Switch this connection to framed mode after the reply.
+     * Omitted values are not sent.
+     * @param generation Wire name `generation`. Optional, nullable. Protocol generation the caller speaks. Omitted
+     * values are not sent. Explicit null is sent as JSON null.
+     * @param limits Resource limits applied to the session.
+     * @return Connected session with its negotiated hello reply.
      */
     public suspend fun connect(
         transport: ByteStreamTransport,
@@ -799,13 +917,40 @@ public object HelloRpc {
         return HerdrSession.connectWithHello(transport, params, limits)
     }
 
+    /** Decodes a `hello` reply from its JSON representation. */
     public fun decode(element: JsonElement): HelloResult = decodeHelloResult(element)
 
+    /** Returns the negotiated `hello` reply stored in this session, without another RPC. */
     public fun result(session: HerdrSession): HelloResult = decode(session.hello)
 }
 
+/**
+ * Add another machine: dial it over ssh, check that hc answers there, and keep it under a name.
+ *
+ * RPC method `machine.add`.
+ */
 public object MachineAddRpc {
-    /** Add another machine: dial it over ssh, check that hc answers there, and keep it under a name. */
+    /**
+     * Add another machine: dial it over ssh, check that hc answers there, and keep it under a name.
+     *
+     * @param session Active session used for the RPC call.
+     * @param name Wire name `name`. Optional, nullable. What to call it here (default: the target's host). Omitted
+     * values are not sent. Explicit null is sent as JSON null.
+     * @param sessionName Wire name `session`. Optional, nullable. The hc session on that machine (default: its
+     * default). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param target Wire name `target`. Optional, nullable. How ssh reaches it: `vps`, `can@10.0.0.7`,
+     * `can@10.0.0.7:2222`, a Host from ~/.ssh/config. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param temporary Wire name `temporary`. Optional, non-null. Mark it short-lived (a sandbox for a task), so
+     * clients can show it apart from machines that stay. hc treats it like any other; remove it with `hc machine rm`.
+     * Omitted values are not sent.
+     * @param via Wire name `via`. Optional, nullable. Reach it with this command instead of ssh: it is given a shell
+     * line to run there as its last argument, like ssh (`ssh -p 2222 -i key user@ip`, `fly ssh console -a app
+     * --pty=false -C`). It must pass bytes both ways untouched and ask nothing. Needs --name. On Windows, a program and
+     * its arguments (CommandLineToArgvW split, no shell), with the remote line appended as one argument, no console
+     * window; Unix stays an sh line. WSL: --via 'wsl.exe -d Ubuntu -e sh -c' --name wsl. Omitted values are not sent.
+     * Explicit null is sent as JSON null.
+     * @return Decoded `Machine` result from `machine.add`.
+     */
     public suspend fun add(
         session: HerdrSession,
         name: OptionalNullable<String> = OptionalNullable.Omitted,
@@ -826,8 +971,19 @@ public object MachineAddRpc {
     }
 }
 
+/**
+ * Dial a machine now instead of at its next retry (after a login), and report its line.
+ *
+ * RPC method `machine.connect`.
+ */
 public object MachineConnectRpc {
-    /** Dial a machine now instead of at its next retry (after a login), and report its line. */
+    /**
+     * Dial a machine now instead of at its next retry (after a login), and report its line.
+     *
+     * @param session Active session used for the RPC call.
+     * @param machine Wire name `machine`. Required, non-null. The machine's name.
+     * @return Decoded `MachineView` result from `machine.connect`.
+     */
     public suspend fun connect(
         session: HerdrSession,
         machine: String,
@@ -840,11 +996,36 @@ public object MachineConnectRpc {
     }
 }
 
+/**
+ * Run one program here or on a machine (`on`) without a terminal; return its exit code and exactly what it wrote
+ * (base64). `argv` runs as given, `line` in that machine's shell. Everything it started ends with it: at its exit, at
+ * `timeout` (default 60 s), or when the caller goes away. A nonzero exit or a timeout is a result, not an error.
+ *
+ * RPC method `machine.exec`.
+ */
 public object MachineExecRpc {
     /**
      * Run one program here or on a machine (`on`) without a terminal; return its exit code and exactly what it wrote
      * (base64). `argv` runs as given, `line` in that machine's shell. Everything it started ends with it: at its exit,
      * at `timeout` (default 60 s), or when the caller goes away. A nonzero exit or a timeout is a result, not an error.
+     *
+     * @param session Active session used for the RPC call.
+     * @param argv Wire name `argv`. Optional, non-null. Program and arguments, run as given (no shell). Omitted values
+     * are not sent.
+     * @param cwd Wire name `cwd`. Optional, nullable. Working directory (default: where hc runs; through the API, the
+     * core's; with --on, that machine's home). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param env Wire name `env`. Optional, non-null. Set on top of the core's environment, key=value (repeatable).
+     * Omitted values are not sent.
+     * @param input Wire name `input`. Optional, nullable. Bytes for its stdin, base64, at most 8 MB raw (without: stdin
+     * is closed). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param line Wire name `line`. Optional, nullable. A shell line instead of argv, run by that machine's shell (`sh
+     * -c`; Windows `%COMSPEC% /d /s /c`). The CLI sends one string with spaces or shell signs as a line. Omitted values
+     * are not sent. Explicit null is sent as JSON null.
+     * @param on Wire name `on`. Optional, nullable. Run it on another machine (see `hc machine ls`). Omitted values are
+     * not sent. Explicit null is sent as JSON null.
+     * @param timeout Wire name `timeout`. Optional, nullable. Seconds before it and everything it started are ended
+     * (default 60, at most 600). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @return Decoded `ExecResult` result from `machine.exec`.
      */
     public suspend fun exec(
         session: HerdrSession,
@@ -875,16 +1056,38 @@ public object MachineExecRpc {
     }
 }
 
+/**
+ * The machines this core has added.
+ *
+ * RPC method `machine.list`.
+ */
 public object MachineListRpc {
-    /** The machines this core has added. */
+    /**
+     * The machines this core has added.
+     *
+     * @param session Active session used for the RPC call.
+     * @return Decoded `MachineListResult` result from `machine.list`.
+     */
     public suspend fun list(session: HerdrSession): MachineListResult =
         decodeMachineListResult(
             session.call("machine.list"),
         )
 }
 
+/**
+ * Give a machine a new name here. Only this core's name for it changes.
+ *
+ * RPC method `machine.rename`.
+ */
 public object MachineRenameRpc {
-    /** Give a machine a new name here. Only this core's name for it changes. */
+    /**
+     * Give a machine a new name here. Only this core's name for it changes.
+     *
+     * @param session Active session used for the RPC call.
+     * @param machine Wire name `machine`. Required, non-null. The machine's name now.
+     * @param newName Wire name `new_name`. Required, non-null. Its new name. Addresses with the old one stop working.
+     * @return Decoded `Machine` result from `machine.rename`.
+     */
     public suspend fun rename(
         session: HerdrSession,
         machine: String,
@@ -899,8 +1102,19 @@ public object MachineRenameRpc {
     }
 }
 
+/**
+ * Forget a machine. Its terminals keep running there.
+ *
+ * RPC method `machine.rm`.
+ */
 public object MachineRmRpc {
-    /** Forget a machine. Its terminals keep running there. */
+    /**
+     * Forget a machine. Its terminals keep running there.
+     *
+     * @param session Active session used for the RPC call.
+     * @param machine Wire name `machine`. Required, non-null. The machine's name.
+     * @return Decoded `RemoveResult` result from `machine.rm`.
+     */
     public suspend fun rm(
         session: HerdrSession,
         machine: String,
@@ -913,13 +1127,37 @@ public object MachineRmRpc {
     }
 }
 
+/**
+ * The whole API as an OpenRPC document: every method with its params, result and errors in JSON Schema.
+ *
+ * RPC method `rpc.discover`.
+ */
 public object RpcDiscoverRpc {
-    /** The whole API as an OpenRPC document: every method with its params, result and errors in JSON Schema. */
+    /**
+     * The whole API as an OpenRPC document: every method with its params, result and errors in JSON Schema.
+     *
+     * @param session Active session used for the RPC call.
+     * @return JSON `JsonElement` result from `rpc.discover`.
+     */
     public suspend fun discover(session: HerdrSession): JsonElement = session.call("rpc.discover")
 }
 
+/**
+ * Planned restart (e.g. after an update): screens are saved, programs keep running, the next core adopts them.
+ *
+ * RPC method `server.restart`.
+ */
 public object ServerRestartRpc {
-    /** Planned restart (e.g. after an update): screens are saved, programs keep running, the next core adopts them. */
+    /**
+     * Planned restart (e.g. after an update): screens are saved, programs keep running, the next core adopts them.
+     *
+     * @param session Active session used for the RPC call.
+     * @param environment Wire name `environment`. Optional, nullable. Replacement environment for the next core;
+     * requires PATH. Omit to preserve this core's environment. Normal startup filtering applies; session paths and
+     * service bookkeeping still belong to the next launcher. Omitted values are not sent. Explicit null is sent as JSON
+     * null.
+     * @return Decoded `StopResult` result from `server.restart`.
+     */
     public suspend fun restart(
         session: HerdrSession,
         environment: OptionalNullable<Map<String, String>> = OptionalNullable.Omitted,
@@ -937,28 +1175,82 @@ public object ServerRestartRpc {
     }
 }
 
+/**
+ * This core's identity, version, pid, uptime, holder and terminal counts.
+ *
+ * RPC method `server.status`.
+ */
 public object ServerStatusRpc {
-    /** This core's identity, version, pid, uptime, holder and terminal counts. */
+    /**
+     * This core's identity, version, pid, uptime, holder and terminal counts.
+     *
+     * @param session Active session used for the RPC call.
+     * @return Decoded `StatusResult` result from `server.status`.
+     */
     public suspend fun status(session: HerdrSession): StatusResult = decodeStatusResult(session.call("server.status"))
 }
 
+/**
+ * Stop the core and its programs. Kept terminals remain pending and get new shells when the core next starts.
+ *
+ * RPC method `server.stop`.
+ */
 public object ServerStopRpc {
-    /** Stop the core and its programs. Kept terminals remain pending and get new shells when the core next starts. */
+    /**
+     * Stop the core and its programs. Kept terminals remain pending and get new shells when the core next starts.
+     *
+     * @param session Active session used for the RPC call.
+     * @return Decoded `StopResult` result from `server.stop`.
+     */
     public suspend fun stop(session: HerdrSession): StopResult = decodeStopResult(session.call("server.stop"))
 }
 
+/**
+ * Templates by name and description, so you can pick a role without knowing its command.
+ *
+ * RPC method `templates.list`.
+ */
 public object TemplatesRpc {
-    /** Templates by name and description, so you can pick a role without knowing its command. */
+    /**
+     * Templates by name and description, so you can pick a role without knowing its command.
+     *
+     * @param session Active session used for the RPC call.
+     * @return Decoded `TemplatesResult` result from `templates.list`.
+     */
     public suspend fun list(session: HerdrSession): TemplatesResult =
         decodeTemplatesResult(
             session.call("templates.list"),
         )
 }
 
+/**
+ * Open a raw stream to a live terminal on this framed connection (see `hello` with `framed`). Loss ends the stream even
+ * when kept; reattach after the restarted event.
+ *
+ * RPC method `terminal.attach`.
+ */
 public object TerminalAttachRpc {
     /**
      * Open a raw stream to a live terminal on this framed connection (see `hello` with `framed`). Loss ends the stream
      * even when kept; reattach after the restarted event.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Who is calling (`HC_TERMINAL_ID` inside a terminal): never
+     * itself. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param cols Wire name `cols`. Required, non-null. The viewer's size in cells.
+     * @param display Wire name `display`. Optional, non-null. The viewer's own colors and cell size, used to answer
+     * display queries. Omitted values are not sent.
+     * @param history Wire name `history`. Optional, non-null. Scrollback lines to show first (main screen only).
+     * Omitted values are not sent.
+     * @param observe Wire name `observe`. Optional, non-null. Watch only: never type or resize. Omitted values are not
+     * sent.
+     * @param resizeNotifications Wire name `resize_notifications`. Optional, non-null. Observer understands
+     * core-to-viewer RESIZE before replacement paints. Omitted values are not sent.
+     * @param resumed Wire name `resumed`. Optional, non-null. Back after a dropped line: sets the size only once active
+     * again. Omitted values are not sent.
+     * @param rows Wire name `rows`. Required, non-null.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `AttachResult` result from `terminal.attach`.
      */
     public suspend fun attach(
         session: HerdrSession,
@@ -988,8 +1280,21 @@ public object TerminalAttachRpc {
     }
 }
 
+/**
+ * One terminal's facts, live or finished.
+ *
+ * RPC method `terminal.get`.
+ */
 public object TerminalGetRpc {
-    /** One terminal's facts, live or finished. */
+    /**
+     * One terminal's facts, live or finished.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Who is calling; a parent looking at its child has seen its
+     * news. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `Terminal` result from `terminal.get`.
+     */
     public suspend fun get(
         session: HerdrSession,
         terminal: String,
@@ -1004,8 +1309,21 @@ public object TerminalGetRpc {
     }
 }
 
+/**
+ * Press the stop key (esc if it reports status, else ctrl+c), then report what was observed. Never escalates.
+ *
+ * RPC method `terminal.interrupt`.
+ */
 public object TerminalInterruptRpc {
-    /** Press the stop key (esc if it reports status, else ctrl+c), then report what was observed. Never escalates. */
+    /**
+     * Press the stop key (esc if it reports status, else ctrl+c), then report what was observed. Never escalates.
+     *
+     * @param session Active session used for the RPC call.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @param timeout Wire name `timeout`. Optional, nullable. Seconds to watch for an effect (default 10). Omitted
+     * values are not sent. Explicit null is sent as JSON null.
+     * @return Decoded `InterruptResult` result from `terminal.interrupt`.
+     */
     public suspend fun interrupt(
         session: HerdrSession,
         terminal: String,
@@ -1020,11 +1338,24 @@ public object TerminalInterruptRpc {
     }
 }
 
+/**
+ * Set whether a live terminal restarts as a shell after loss, including death by signal without an exit code. Exit with
+ * a code and explicit kill close it. Recovery runs on every OS after a grace delay, except while the core
+ * stops/restarts or Windows reports session shutdown. Streams end on loss; reattach after restarted.
+ *
+ * RPC method `terminal.keep`.
+ */
 public object TerminalKeepRpc {
     /**
      * Set whether a live terminal restarts as a shell after loss, including death by signal without an exit code. Exit
      * with a code and explicit kill close it. Recovery runs on every OS after a grace delay, except while the core
      * stops/restarts or Windows reports session shutdown. Streams end on loss; reattach after restarted.
+     *
+     * @param session Active session used for the RPC call.
+     * @param keep Wire name `keep`. Required, non-null. Keep this live terminal after loss. Existing streams end with
+     * the loss reason; reattach after `restarted`.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `Terminal` result from `terminal.keep`.
      */
     public suspend fun keep(
         session: HerdrSession,
@@ -1040,10 +1371,23 @@ public object TerminalKeepRpc {
     }
 }
 
+/**
+ * Press named keys, encoded for the program's current keyboard modes, after ~3 s of quiet. Does not wait for an unsent
+ * draft.
+ *
+ * RPC method `terminal.keys`.
+ */
 public object TerminalKeysRpc {
     /**
      * Press named keys, encoded for the program's current keyboard modes, after ~3 s of quiet. Does not wait for an
      * unsent draft.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Omitted values are not sent. Explicit null is sent as JSON
+     * null.
+     * @param keys Wire name `keys`. Required, non-null. Key names: enter, esc, tab, up, ctrl+c, alt+x, f5, a, ...
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `KeysResult` result from `terminal.keys`.
      */
     public suspend fun keys(
         session: HerdrSession,
@@ -1061,8 +1405,21 @@ public object TerminalKeysRpc {
     }
 }
 
+/**
+ * End the program: hangup, then terminate, then kill. Returns the observed result.
+ *
+ * RPC method `terminal.kill`.
+ */
 public object TerminalKillRpc {
-    /** End the program: hangup, then terminate, then kill. Returns the observed result. */
+    /**
+     * End the program: hangup, then terminate, then kill. Returns the observed result.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Who is calling; a parent looking at its child has seen its
+     * news. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `Terminal` result from `terminal.kill`.
+     */
     public suspend fun kill(
         session: HerdrSession,
         terminal: String,
@@ -1077,8 +1434,20 @@ public object TerminalKillRpc {
     }
 }
 
+/**
+ * Set or remove labels (free-form `key=value`, never interpreted).
+ *
+ * RPC method `terminal.label`.
+ */
 public object TerminalLabelRpc {
-    /** Set or remove labels (free-form `key=value`, never interpreted). */
+    /**
+     * Set or remove labels (free-form `key=value`, never interpreted).
+     *
+     * @param session Active session used for the RPC call.
+     * @param labels Wire name `labels`. Required, non-null. Labels to set, key=value; `key=` removes one.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `Terminal` result from `terminal.label`.
+     */
     public suspend fun label(
         session: HerdrSession,
         labels: Map<String, String>,
@@ -1093,8 +1462,21 @@ public object TerminalLabelRpc {
     }
 }
 
+/**
+ * Live terminals (all with `all`), optionally filtered by labels.
+ *
+ * RPC method `terminal.list`.
+ */
 public object TerminalListRpc {
-    /** Live terminals (all with `all`), optionally filtered by labels. */
+    /**
+     * Live terminals (all with `all`), optionally filtered by labels.
+     *
+     * @param session Active session used for the RPC call.
+     * @param all Wire name `all`. Optional, non-null. Include finished terminals. Omitted values are not sent.
+     * @param labels Wire name `labels`. Optional, non-null. Only terminals carrying all of these labels (repeatable).
+     * Omitted values are not sent.
+     * @return Decoded `ListResult` result from `terminal.list`.
+     */
     public suspend fun list(
         session: HerdrSession,
         all: Optional<Boolean> = Optional.Omitted,
@@ -1114,12 +1496,27 @@ public object TerminalListRpc {
     }
 }
 
+/**
+ * Write bytes to a file beside a live terminal, on its machine, for its program to read (a pasted image). Lands in a
+ * folder of its own, removed with the terminal; the name is kept (a suffix when taken). On a direct route with chunk
+ * support, the timeout applies to each piece. A core sending the whole file to a relay applies its machine timeout to
+ * that call. Types nothing: paste the path yourself.
+ *
+ * RPC method `terminal.put`.
+ */
 public object TerminalPutRpc {
     /**
      * Write bytes to a file beside a live terminal, on its machine, for its program to read (a pasted image). Lands in
      * a folder of its own, removed with the terminal; the name is kept (a suffix when taken). On a direct route with
      * chunk support, the timeout applies to each piece. A core sending the whole file to a relay applies its machine
      * timeout to that call. Types nothing: paste the path yourself.
+     *
+     * @param session Active session used for the RPC call.
+     * @param data Wire name `data`. Required, non-null. Its bytes, base64; at most 8 MB raw.
+     * @param name Wire name `name`. Required, non-null. The file's name, kept so `.png` stays `.png` (CLI: the local
+     * file to send).
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `PutResult` result from `terminal.put`.
      */
     public suspend fun put(
         session: HerdrSession,
@@ -1137,8 +1534,19 @@ public object TerminalPutRpc {
     }
 }
 
+/**
+ * Between cores: give up a put; what came is removed. Also happens when its connection or terminal goes.
+ *
+ * RPC method `terminal.put_abort`.
+ */
 public object TerminalPutAbortRpc {
-    /** Between cores: give up a put; what came is removed. Also happens when its connection or terminal goes. */
+    /**
+     * Between cores: give up a put; what came is removed. Also happens when its connection or terminal goes.
+     *
+     * @param session Active session used for the RPC call.
+     * @param transfer Wire name `transfer`. Required, non-null.
+     * @return Decoded `Empty` result from `terminal.put_abort`.
+     */
     public suspend fun putAbort(
         session: HerdrSession,
         transfer: String,
@@ -1151,10 +1559,24 @@ public object TerminalPutAbortRpc {
     }
 }
 
+/**
+ * Between cores: begin a put that comes in pieces, so a big file never holds up a line. The file appears only once
+ * finished.
+ *
+ * RPC method `terminal.put_begin`.
+ */
 public object TerminalPutBeginRpc {
     /**
      * Between cores: begin a put that comes in pieces, so a big file never holds up a line. The file appears only once
      * finished.
+     *
+     * @param session Active session used for the RPC call.
+     * @param bytes Wire name `bytes`. Required, non-null. Its whole size in raw bytes; at most 8 MB.
+     * @param name Wire name `name`. Required, non-null. The file's name, as for terminal.put.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7` or a name, on this core.
+     * @param transfer Wire name `transfer`. Required, non-null. Names this transfer in its pieces: 16 to 64 hex digits
+     * the sender picks.
+     * @return Decoded `PutBeginResult` result from `terminal.put_begin`.
      */
     public suspend fun putBegin(
         session: HerdrSession,
@@ -1174,8 +1596,21 @@ public object TerminalPutBeginRpc {
     }
 }
 
+/**
+ * Between cores: the next piece of a put, at exactly the offset received so far. Answers once written.
+ *
+ * RPC method `terminal.put_chunk`.
+ */
 public object TerminalPutChunkRpc {
-    /** Between cores: the next piece of a put, at exactly the offset received so far. Answers once written. */
+    /**
+     * Between cores: the next piece of a put, at exactly the offset received so far. Answers once written.
+     *
+     * @param session Active session used for the RPC call.
+     * @param data Wire name `data`. Required, non-null. The bytes, base64; at most 1 MB raw.
+     * @param offset Wire name `offset`. Required, non-null. Where these bytes start: exactly the bytes received so far.
+     * @param transfer Wire name `transfer`. Required, non-null.
+     * @return Decoded `PutPieceResult` result from `terminal.put_chunk`.
+     */
     public suspend fun putChunk(
         session: HerdrSession,
         data: String,
@@ -1192,8 +1627,19 @@ public object TerminalPutChunkRpc {
     }
 }
 
+/**
+ * Between cores: the put is whole: the file lands as terminal.put lands it, never replacing another.
+ *
+ * RPC method `terminal.put_finish`.
+ */
 public object TerminalPutFinishRpc {
-    /** Between cores: the put is whole: the file lands as terminal.put lands it, never replacing another. */
+    /**
+     * Between cores: the put is whole: the file lands as terminal.put lands it, never replacing another.
+     *
+     * @param session Active session used for the RPC call.
+     * @param transfer Wire name `transfer`. Required, non-null.
+     * @return Decoded `PutResult` result from `terminal.put_finish`.
+     */
     public suspend fun putFinish(
         session: HerdrSession,
         transfer: String,
@@ -1206,8 +1652,23 @@ public object TerminalPutFinishRpc {
     }
 }
 
+/**
+ * The screen plus `lines` of history as text, live or finished.
+ *
+ * RPC method `terminal.read`.
+ */
 public object TerminalReadRpc {
-    /** The screen plus `lines` of history as text, live or finished. */
+    /**
+     * The screen plus `lines` of history as text, live or finished.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Omitted values are not sent. Explicit null is sent as JSON
+     * null.
+     * @param lines Wire name `lines`. Optional, non-null. Lines of history above the screen. Omitted values are not
+     * sent.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `ReadResult` result from `terminal.read`.
+     */
     public suspend fun read(
         session: HerdrSession,
         terminal: String,
@@ -1224,8 +1685,21 @@ public object TerminalReadRpc {
     }
 }
 
+/**
+ * Remove a finished terminal.
+ *
+ * RPC method `terminal.rm`.
+ */
 public object TerminalRmRpc {
-    /** Remove a finished terminal. */
+    /**
+     * Remove a finished terminal.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Who is calling; a parent looking at its child has seen its
+     * news. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @return Decoded `RemoveResult` result from `terminal.rm`.
+     */
     public suspend fun rm(
         session: HerdrSession,
         terminal: String,
@@ -1240,11 +1714,62 @@ public object TerminalRmRpc {
     }
 }
 
+/**
+ * Start a program in a new terminal; or, when argv[0] names a template, start its command and send its body plus the
+ * rest of argv as the first message once the agent is ready. Returns once it runs (and the first message is sent or
+ * not).
+ *
+ * RPC method `terminal.run`.
+ */
 public object TerminalRunRpc {
     /**
      * Start a program in a new terminal; or, when argv[0] names a template, start its command and send its body plus
      * the rest of argv as the first message once the agent is ready. Returns once it runs (and the first message is
      * sent or not).
+     *
+     * @param session Active session used for the RPC call.
+     * @param argv Wire name `argv`. Optional, non-null. Program and arguments, or a template name and its task. With
+     * neither argv nor line: that machine's own shell. Omitted values are not sent.
+     * @param caller Wire name `caller`. Optional, nullable. Who is calling (`HC_TERMINAL_ID` inside a terminal).
+     * Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param cwd Wire name `cwd`. Optional, nullable. Working directory (default: where hc runs; through the API, the
+     * core's; with --on, that machine's home). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param dieWithParent Wire name `die_with_parent`. Optional, non-null. Ignored: children end with their parent
+     * unless `outlive_parent`. Omitted values are not sent.
+     * @param display Wire name `display`. Optional, nullable. The caller's colors and cell size, answering the
+     * program's display queries from its start. Omitted: Ghostty's defaults until a viewer attaches. Omitted values are
+     * not sent. Explicit null is sent as JSON null.
+     * @param env Wire name `env`. Optional, non-null. Override the core's environment and terminal identity. Omit
+     * terminal identity variables to use the core's defaults. Omitted values are not sent.
+     * @param keep Wire name `keep`. Optional, non-null. Recover a lost terminal in place using its OSC 7577 resume
+     * command, if available, or a shell. Omitted values are not sent.
+     * @param labels Wire name `labels`. Optional, non-null. Labels, key=value (repeatable). Omitted values are not
+     * sent.
+     * @param line Wire name `line`. Optional, nullable. A shell line instead of argv, run by that machine's shell (`sh
+     * -c`; Windows `%COMSPEC% /d /s /c`). The CLI sends one string with spaces or shell signs as a line. Omitted values
+     * are not sent. Explicit null is sent as JSON null.
+     * @param name Wire name `name`. Optional, nullable. Name, unique among live terminals: 1-32 of a-z 0-9 - _ .
+     * Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param noNotify Wire name `no_notify`. Optional, non-null. Don't type notes about it into its parent. Omitted
+     * values are not sent.
+     * @param noParent Wire name `no_parent`. Optional, non-null. No parent, even when started from a terminal. Omitted
+     * values are not sent.
+     * @param on Wire name `on`. Optional, nullable. Run it on another machine (see `hc machine ls`); its address is
+     * `machine/t7`. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param outliveParent Wire name `outlive_parent`. Optional, non-null. Keep it running when its parent's program
+     * ends (by default it ends too). Omitted values are not sent.
+     * @param parent Wire name `parent`. Optional, nullable. Parent terminal (default: the terminal it is started from).
+     * Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param rm Wire name `rm`. Optional, non-null. Remove it right after it exits (once a waiting parent has the exit
+     * code). Omitted values are not sent.
+     * @param size Wire name `size`. Optional, nullable. Initial size before the program starts. Omitted: the configured
+     * headless size (default 200 columns by 120 rows). Later viewers resize normally. Omitted values are not sent.
+     * Explicit null is sent as JSON null.
+     * @param timeout Wire name `timeout`. Optional, nullable. Seconds before a wait checks in, leaving it running
+     * (default: config `wait_timeout`, else 180). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param wait Wire name `wait`. Optional, non-null. Then wait until it is not working, like `terminal.wait`, and
+     * return its output (the CLI waits unless --bg). Omitted values are not sent.
+     * @return Decoded `RunResult` result from `terminal.run`.
      */
     public suspend fun run(
         session: HerdrSession,
@@ -1304,11 +1829,33 @@ public object TerminalRunRpc {
     }
 }
 
+/**
+ * Paste text and press Enter after a person sends or clears their draft (at most 60 s since their last key), otherwise
+ * after ~3 s of quiet. Keys pressed during delivery are held, then delivered. Refuses a blocked program unless `force`.
+ *
+ * RPC method `terminal.send`.
+ */
 public object TerminalSendRpc {
     /**
      * Paste text and press Enter after a person sends or clears their draft (at most 60 s since their last key),
      * otherwise after ~3 s of quiet. Keys pressed during delivery are held, then delivered. Refuses a blocked program
      * unless `force`.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. Who is sending (`HC_TERMINAL_ID`, else the calling
+     * process's parent), so a bare wait from the same caller waits for this send's turn. Omitted values are not sent.
+     * Explicit null is sent as JSON null.
+     * @param force Wire name `force`. Optional, non-null. Type even if the program is blocked (it may answer its
+     * dialog). Omitted values are not sent.
+     * @param `if` Wire name `if`. Optional, nullable. Only type if the status is exactly this. Omitted values are not
+     * sent. Explicit null is sent as JSON null.
+     * @param terminal Wire name `terminal`. Required, non-null. The terminal: `t7`, a name, or `machine/t7`.
+     * @param text Wire name `text`. Required, non-null. Pasted, then submitted with Enter.
+     * @param timeout Wire name `timeout`. Optional, nullable. With wait: seconds before it checks in (default: config,
+     * else 180). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param wait Wire name `wait`. Optional, non-null. Then wait for the turn this send started. Omitted values are
+     * not sent.
+     * @return Decoded `SendResult` result from `terminal.send`.
      */
     public suspend fun send(
         session: HerdrSession,
@@ -1334,12 +1881,39 @@ public object TerminalSendRpc {
     }
 }
 
+/**
+ * Wait until the program is not working (any word but working, or it exited/was lost); already not working returns at
+ * once. A program that never reported status is working until it exits. After a send from the same caller, waits for
+ * the turn that send started. A message to the caller also ends it: ended false, reason message, from = sender. A
+ * timeout is a check-in: ended false, current status.
+ *
+ * RPC method `terminal.wait`.
+ */
 public object TerminalWaitRpc {
     /**
      * Wait until the program is not working (any word but working, or it exited/was lost); already not working returns
      * at once. A program that never reported status is working until it exits. After a send from the same caller, waits
      * for the turn that send started. A message to the caller also ends it: ended false, reason message, from = sender.
      * A timeout is a check-in: ended false, current status.
+     *
+     * @param session Active session used for the RPC call.
+     * @param caller Wire name `caller`. Optional, nullable. See `terminal.send`. Omitted values are not sent. Explicit
+     * null is sent as JSON null.
+     * @param children Wire name `children`. Optional, nullable. Wait on children instead: all = until none is working,
+     * any = next news or a message to you. `all`: until none of the children is working (one that hasn't reported yet
+     * counts as working). `any`: the parent's unseen news (a turn ended, it blocked, it hit an error, it exited), else
+     * the next child to stop working; for the parent itself, also a message typed into it while it worked (reason
+     * `message`). A child with a sent launch task counts as working until its turn advances past delivery, or it
+     * reports done, blocked, error, or exits. Startup idle does not complete that task in either mode. Without a launch
+     * task, idle still counts as stopped. Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param output Wire name `output`. Optional, nullable. For programs, not agents: end when output printed after the
+     * wait started contains this text (plain text, escape sequences stripped). Blocked, error or exit end it too.
+     * Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param terminal Wire name `terminal`. Optional, nullable. The terminal; with `children`, whose children (default:
+     * the caller). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @param timeout Wire name `timeout`. Optional, nullable. Seconds before it checks in (default: config
+     * `wait_timeout`, else 180). Omitted values are not sent. Explicit null is sent as JSON null.
+     * @return Decoded `WaitResult` result from `terminal.wait`.
      */
     public suspend fun wait(
         session: HerdrSession,

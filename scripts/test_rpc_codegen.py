@@ -468,7 +468,9 @@ class RpcCodegenTest(unittest.TestCase):
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(kotlin_path.read_bytes(), generated)
 
-            kotlin_path.write_text("stale\n", encoding="utf-8")
+            self.assertIn(b"RPC method `file.read`.", generated)
+            self.assertIn(b"Returns the negotiated `hello` reply stored in this session", generated)
+            kotlin_path.write_bytes(generated.replace(b"RPC method `file.read`.", b"RPC method `file.write`.", 1))
             stale = self.run_generator(*args, kotlin_output=kotlin_path, check=True)
             self.assertNotEqual(stale.returncode, 0)
             self.assertIn("generated Kotlin bindings are stale", stale.stderr)
@@ -1523,6 +1525,34 @@ class RpcCodegenTest(unittest.TestCase):
             generated = kotlin_path.read_text(encoding="utf-8")
         self.assertIn('sessionName.writeTo("session", this)', generated)
 
+    def test_method_kdoc_describes_wire_parameters_and_result(self):
+        module = load_generator_module()
+        method = {
+            "name": "sample.get",
+            "description": "Fetch a sample.",
+            "paramStructure": "by-name",
+            "params": [
+                {"name": "item_id", "required": True, "description": "Identifies the sample.",
+                 "schema": {"type": "string"}},
+                {"name": "filter", "required": False, "description": "Limits the selection.",
+                 "schema": {"type": ["string", "null"]}},
+                {"name": "note", "required": True,
+                 "schema": {"type": ["string", "null"], "description": "An optional note value."}},
+                {"name": "active", "required": False, "schema": {"type": "boolean"}},
+            ],
+            "result": {"schema": {"$ref": "#/components/schemas/SampleResult"}},
+        }
+        document = descriptor_document({"SampleResult": {"type": "object", "properties": {}}}, [method])
+        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        self.assertIn("Fetch a sample.\n *\n * RPC method `sample.get`.", source)
+        self.assertIn("@param itemId Wire name `item_id`. Required, non-null. Identifies the sample.", source)
+        self.assertIn("@param filter Wire name `filter`. Optional, nullable. Limits the selection.", source)
+        self.assertIn("@param note Wire name `note`. Required, nullable. An optional note value.", source)
+        self.assertIn("@param active Wire name `active`. Optional, non-null.", source)
+        self.assertIn("@return Decoded `SampleResult` result from `sample.get`.", source)
+        self.assertIn("Omitted values are not sent.", source)
+        self.assertIn("Explicit null is sent as JSON null.", source.replace("\n     * ", " "))
+
     def test_method_descriptions_render_as_binding_kdoc(self):
         module = load_generator_module()
         document = descriptor_document(
@@ -1538,7 +1568,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
         source = module.generate_kotlin_bindings(document, ("sample.get",))
-        self.assertIn("/** Changes the machine before it answers. */", source)
+        self.assertIn(" * Changes the machine before it answers.", source)
 
     def test_pinned_descriptions_reach_every_binding_that_has_one(self):
         module = load_generator_module()

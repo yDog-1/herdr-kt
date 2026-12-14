@@ -308,6 +308,7 @@ class Member:
     type: object
     required: bool
     nullable: bool
+    description: str = ""
 
 
 @dataclass(frozen=True)
@@ -816,6 +817,10 @@ def parse_method(methods, name, resolver):
             required,
             object_base + title_case(camel_name(param_location, param_name)),
         )
+        param_description = param.get("description", param["schema"].get("description", ""))
+        if not isinstance(param_description, str):
+            raise CodegenError(f"parameter description must be a string at {param_location}")
+        member = replace(member, description=param_description)
         override_name = PARAM_KOTLIN_NAMES.get((name, param_name))
         if override_name is not None:
             member = replace(member, kotlin_name=override_name)
@@ -1211,17 +1216,61 @@ def render_kdoc(indent, description):
     return lines
 
 
+def kdoc_paragraph(indent, text):
+    rendered = render_kdoc(indent, text.replace("*/", "*&#47;"))
+    if not rendered:
+        return []
+    if len(rendered) == 1:
+        return [f"{indent} * {' '.join(text.replace('*/', '*&#47;').split())}"]
+    return rendered[1:-1]
+
+
+def method_object_kdoc(method):
+    lines = ["/**", *kdoc_paragraph("", method.description)]
+    if method.description.strip():
+        lines.append(" *")
+    lines.extend([f" * RPC method `{method.json_name}`.", " */"])
+    return lines
+
+
 def method_kdoc(method):
+    lines = ["    /**"]
+    if method.description.strip():
+        lines.extend(kdoc_paragraph("    ", method.description))
+        lines.append("     *")
     if method.json_name in SESSION_RESULT_METHODS:
-        description = " ".join(
-            [
-                method.description,
-                "Open a new session with connect; result reads its negotiated reply without another RPC."
-                " calls_you, core and features describe a peer core connection.",
-            ]
-        )
-        return render_kdoc("    ", description.strip())
-    return render_kdoc("    ", method.description)
+        lines.append("     * Opens a session and performs the `hello` handshake.")
+        lines.append("     * @param transport Byte stream used for the connection.")
+    else:
+        lines.append("     * @param session Active session used for the RPC call.")
+    for param in method.params:
+        requirement = "Required" if param.required else "Optional"
+        nullability = "nullable" if param.nullable else "non-null"
+        description = " ".join(param.description.split()).replace("*/", "*&#47;")
+        text = f"@param {param.kotlin_name} Wire name `{param.json_name}`. {requirement}, {nullability}."
+        if description:
+            text += f" {description}"
+        if not param.required:
+            text += " Omitted values are not sent."
+            if param.nullable:
+                text += " Explicit null is sent as JSON null."
+        words = text.split()
+        current = "     *"
+        for word in words:
+            if len(current) + len(word) + 1 > MAX_LINE_LENGTH and current != "     *":
+                lines.append(current)
+                current = "     *"
+            current += " " + word
+        lines.append(current)
+    if method.json_name in SESSION_RESULT_METHODS:
+        lines.append("     * @param limits Resource limits applied to the session.")
+        lines.append("     * @return Connected session with its negotiated hello reply.")
+    else:
+        result = kotlin_type_text(method.result_type)
+        form = "JSON" if isinstance(method.result_type, AnyJson) else "Decoded"
+        lines.append(f"     * @return {form} `{result}` result from `{method.json_name}`.")
+    lines.append("     */")
+    return lines
 
 
 def render_session_result_method(method):
@@ -1240,7 +1289,7 @@ def render_session_result_method(method):
     ordered = [param for param in method.params if param.required] + [
         param for param in method.params if not param.required
     ]
-    lines = [f"public object {method.object_name} {{", *method_kdoc(method)]
+    lines = [*method_object_kdoc(method), f"public object {method.object_name} {{", *method_kdoc(method)]
     lines += ["    public suspend fun connect(", "        transport: ByteStreamTransport,"]
     for param in ordered:
         default = "" if param.required else f" = {optional_default(param)}"
@@ -1258,8 +1307,10 @@ def render_session_result_method(method):
         "        return HerdrSession.connectWithHello(transport, params, limits)",
         "    }",
         "",
+        "    /** Decodes a `hello` reply from its JSON representation. */",
         decode,
         "",
+        "    /** Returns the negotiated `hello` reply stored in this session, without another RPC. */",
         result,
         "}",
     ]
@@ -1307,13 +1358,14 @@ def render_method(method):
             )
         return "\n".join(
             [
+                *method_object_kdoc(method),
                 f"public object {method.object_name} {{",
                 *method_kdoc(method),
                 method_body,
                 "}",
             ]
         )
-    lines = [f"public object {method.object_name} {{"]
+    lines = [*method_object_kdoc(method), f"public object {method.object_name} {{"]
     lines.extend(method_kdoc(method))
     lines.append(f"    public suspend fun {method.function_name}(")
     lines.extend(declaration)
