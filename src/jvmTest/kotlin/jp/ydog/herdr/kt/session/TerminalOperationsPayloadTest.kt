@@ -299,6 +299,7 @@ class TerminalOperationsPayloadTest {
                 TerminalRunRpc.run(
                     it,
                     line = arg("printf ok"),
+                    rm = set(true),
                     size = arg(InitialSize(UShort.MAX_VALUE, 1u)),
                     timeout = arg(0.0),
                 )
@@ -323,7 +324,7 @@ class TerminalOperationsPayloadTest {
             on = arg("peer"),
             outliveParent = set(false),
             parent = arg("t2"),
-            rm = set(true),
+            rm = set(false),
             size = arg(InitialSize(1u, UShort.MAX_VALUE, extension("true"))),
             timeout = arg(1.25),
             wait = set(true),
@@ -359,7 +360,7 @@ class TerminalOperationsPayloadTest {
                         set(display),
                         set(max),
                         set(true),
-                        set(false),
+                        set(true),
                         set(true),
                     )
             }
