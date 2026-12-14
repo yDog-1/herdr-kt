@@ -287,7 +287,9 @@
       "id": "event.missed.framed",
       "category": "events",
       "description": "Framed missed event snapshot and sequence recovery.",
-      "evidence": []
+      "evidence": [
+        {"class":"jp.ydog.herdr.kt.conformance.PinnedCoreFramedMissedProofTest","test":"peerEstablishmentRefreshesSnapshotsAndDocumentReaders","scope":"partial","assertion":"Real pinned peers cause framed missed snapshots to replace SDK state, and document events and reads continue. Slow-consumer backlog recovery remains unproven by this case."}
+      ]
     },
     {
       "id": "event.other.types",
