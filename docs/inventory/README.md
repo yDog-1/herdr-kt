@@ -42,6 +42,24 @@ python3 scripts/build-03/lifecycle.py --command-timeout 240 --workload-command "
 
 Check the Gradle test report to confirm that the selected test ran and was not skipped. Run `python3 -m unittest docs.inventory.test_generate.GenerateInventoryTests.test_document_only_sdk_mapping_is_source_bound` to verify that a changed upstream source drops the mapping.
 
+### Local run and exec results
+
+These SDK tests passed on Linux against the checksum-verified official Core at
+`d21484342a1431b018f41e753b328ad049983649`. Both use `HerdrSession.connect`
+and generated RPC bindings in `PinnedCoreRunExecSdkInteropTest`.
+
+| Pinned Core case | Required SDK test | Verified and open assertions |
+| --- | --- | --- |
+| `crates/herdr-core/tests/run.rs::a_quick_command_returns_its_output_and_exit_code_and_leaves_no_note` | `waitedRunReturnsOutputAndExitCode` | `terminal.run` returns `hi` and an ended wait with exit code 3. The absence of a parent notification and the shell-line case remain unverified. |
+| `crates/herdr-core/tests/exec.rs::exec_feeds_what_is_piped_with_stdin_flag_and_nothing_without` | `execEchoesBinaryStdinAndClosesOmittedStdin` | Local `machine.exec` echoes 300,000 binary bytes. With input omitted, the child sees EOF. Remote execution and CLI flag handling are not covered. |
+
+Run the tests and validate their reports from the repository root:
+
+```sh
+python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon
+python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
+```
+
 ## Scope and evidence
 
 The Core source scan includes every `crates/*/tests/**/*.rs` and `crates/*/src/**/*.rs` test function. App scope includes its complete pinned `src/hc.rs` tests; other App tests are not SDK protocol tests unless a source audit finds communication assertions outside this module. Core CI source is `.github/workflows/ci.yml`; the release workflow is `.github/workflows/release.yml`. The CI test job runs `cargo test --locked --no-fail-fast --target <matrix target> <optional filter> -- --test-threads <matrix threads>`. Review workflow matrix and test commands when establishing upstream baseline runs. Do not confuse running upstream Rust tests with exercising Kotlin SDK.
