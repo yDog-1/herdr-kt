@@ -1,9 +1,5 @@
 package jp.ydog.herdr.kt.conformance
 
-import jp.ydog.herdr.kt.session.ChannelCloseReason
-import jp.ydog.herdr.kt.session.ChannelEvent
-import jp.ydog.herdr.kt.session.ChannelStream
-import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
@@ -11,6 +7,10 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.ChannelCloseReason
+import jp.ydog.herdr.kt.session.ChannelEvent
+import jp.ydog.herdr.kt.session.ChannelStream
+import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
