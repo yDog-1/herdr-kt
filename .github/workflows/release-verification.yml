@@ -1,0 +1,159 @@
+name: Release verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
+          expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
+          test "$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)" = "$expected"
+          ./gradlew check -PrpcPython=.venv/bin/python --no-daemon --rerun-tasks
+          .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
+          unshare --user --map-root-user --pid --fork --mount-proc --kill-child=KILL -- true
+          python3 scripts/build-03/test_lifecycle.py
+          python3 scripts/build-03/test_ssh_gate.py
+          python3 scripts/build-03/test_jvm_core_gate.py
+          python3 -m unittest discover -s scripts/release -p 'test_*.py'
+  jvm_core:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          rm -rf build/test-results/jvmCoreTest
+          python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon --rerun-tasks
+          python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
+      - name: Official and wire inventory reports
+        if: always()
+        run: bash scripts/release/conformance-reports.sh
+  ssh_e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          test -x /usr/sbin/sshd
+          command -v ssh-keygen
+          echo /usr/sbin >> "$GITHUB_PATH"
+      - run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
+  distribution:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: ./scripts/upstream/verify-license-audit.sh
+      - run: ./gradlew dokkaGeneratePublicationHtml --no-daemon --rerun-tasks
+      - run: ./scripts/release/verify-maven.sh --no-daemon --rerun-tasks
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA" && echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Require KVM and Android SDK 36
+        run: |
+          test -e /dev/kvm || { echo 'KVM unavailable' >&2; exit 1; }
+          sudo chmod a+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          command -v sdkmanager || { echo 'Hosted Android sdkmanager unavailable' >&2; exit 1; }
+          test -d "$ANDROID_HOME/licenses" || { echo 'Hosted Android SDK licenses unavailable' >&2; exit 1; }
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'system-images;android-36;default;x86_64' </dev/null || { echo 'SDK packages or accepted licenses unavailable' >&2; exit 1; }
+          test -x /usr/sbin/sshd || { echo 'OpenSSH server unavailable' >&2; exit 1; }
+          {
+            echo "$ANDROID_HOME/emulator"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo /usr/sbin
+          } >> "$GITHUB_PATH"
+      - run: ANDROID_RELEASE_SMOKE=true ./scripts/release/verify-maven.sh --no-daemon
+      - run: bash scripts/android-device-e2e.sh
+  report:
+    if: always()
+    needs: [build, jvm_core, ssh_e2e, distribution, android]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Report release readiness
+        if: always()
+        env:
+          RELEASE_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set +e
+          if test "$(git rev-parse HEAD 2>/dev/null)" = "$GITHUB_SHA" && test -f scripts/release/report.py; then
+            python3 scripts/release/report.py > release-report.json
+            result=$?
+          else
+            printf '{"status":"incomplete","error":"report checkout unavailable or wrong revision"}\n' > release-report.json
+            result=1
+          fi
+          { echo '```json'; cat release-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"

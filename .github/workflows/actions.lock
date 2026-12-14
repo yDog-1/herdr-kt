@@ -7,6 +7,10 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-java@v4.9.1'
         - 'github/gh-actions-lock@verify/v0.5.1'
+    '.github/workflows/release-verification.yml':
+        - 'actions/checkout@v4.4.0'
+        - 'actions/setup-java@v4.9.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/upstream-detection.yml':
         - 'actions/checkout@v4.4.0'
 dependencies:

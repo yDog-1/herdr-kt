@@ -43,6 +43,8 @@ jobs:
         run: python3 scripts/build-03/test_ssh_gate.py
       - name: JVM Core report gate tests
         run: python3 scripts/build-03/test_jvm_core_gate.py
+      - name: Release report tests
+        run: python3 -m unittest discover -s scripts/release -p 'test_*.py'
 
   jvm-core:
     runs-on: ubuntu-22.04
