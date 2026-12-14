@@ -29,7 +29,13 @@ class PinnedCoreTypedSendAcceptanceTest {
             awaitSendStatus(session, address, "idle")
             val error =
                 assertFailsWith<RpcException> {
-                    TerminalSendRpc.send(session, address, "hello", timeout = OptionalNullable.Value(-1.0), wait = Optional.Value(true))
+                    TerminalSendRpc.send(
+                        session,
+                        address,
+                        "hello",
+                        timeout = OptionalNullable.Value(-1.0),
+                        wait = Optional.Value(true),
+                    )
                 }
             assertEquals(
                 "invalid_params",
@@ -62,7 +68,12 @@ class PinnedCoreTypedSendAcceptanceTest {
             awaitSendStatus(session, address, "idle")
             val mismatch =
                 assertFailsWith<RpcException> {
-                    TerminalSendRpc.send(session, address, "mismatch", `if` = OptionalNullable.Value(IdleOrWorking.Working))
+                    TerminalSendRpc.send(
+                        session,
+                        address,
+                        "mismatch",
+                        `if` = OptionalNullable.Value(IdleOrWorking.Working),
+                    )
                 }
             assertEquals(
                 "status_mismatch",
@@ -79,7 +90,8 @@ class PinnedCoreTypedSendAcceptanceTest {
         }
 
     private fun withSendCore(test: suspend (HerdrSession) -> Unit) {
-        PinnedCoreFixture.start(mapOf("HC_QUIET_MS" to "100", "HC_STARTED_MS" to "200", "HC_FOREGROUND_MS" to "60000")).use { core ->
+        val environment = mapOf("HC_QUIET_MS" to "100", "HC_STARTED_MS" to "200", "HC_FOREGROUND_MS" to "60000")
+        PinnedCoreFixture.start(environment).use { core ->
             runBlocking {
                 withTimeout(30_000) {
                     val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()))
@@ -106,7 +118,8 @@ class PinnedCoreTypedSendAcceptanceTest {
                             listOf(
                                 "sh",
                                 "-c",
-                                "stty -echo; r(){ printf '\\033]7501;%s\\033\\\\' \"\$1\"; }; r state=$state; while read -r l; do echo got:\$l; r state=idle; done",
+                                """stty -echo; r(){ printf '\033]7501;%s\033\\' "${'$'}1"; }; """ +
+                                    """r state=$state; while read -r l; do echo got:${'$'}l; r state=idle; done""",
                             ),
                         ),
             ).address
@@ -117,7 +130,9 @@ class PinnedCoreTypedSendAcceptanceTest {
         state: String,
     ) {
         withTimeout(5_000) {
-            while ((TerminalGetRpc.get(session, address).status as? OptionalNullable.Value)?.value?.state != state) delay(25)
+            while ((TerminalGetRpc.get(session, address).status as? OptionalNullable.Value)?.value?.state != state) {
+                delay(25)
+            }
         }
     }
 
