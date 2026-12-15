@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 import re
 import sys
@@ -37,7 +38,7 @@ def inventory_rows(path, digest):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("inventory SHA-256 mismatch")
-    with path.open(encoding="utf-8", newline="") as stream:
+    with io.StringIO(raw.decode("utf-8"), newline="") as stream:
         reader = csv.DictReader(stream, delimiter="\t", strict=True)
         if reader.fieldnames != list(FIELDS):
             raise ValueError("invalid inventory header")

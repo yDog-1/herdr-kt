@@ -1,11 +1,12 @@
 import csv
 import hashlib
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 import official_report
@@ -46,6 +47,17 @@ class OfficialReportTest(unittest.TestCase):
 
     def test_full_exact_passing_evidence(self):
         self.assertEqual(self.report()["cases"][self.row["test_id"]]["status"], "passed")
+
+    def test_report_uses_inventory_verified_by_digest(self):
+        raw = self.inventory.read_bytes()
+        inventory = Mock(spec=Path)
+        inventory.read_bytes.return_value = raw
+        inventory.open.return_value = io.StringIO(raw.decode("utf-8").replace("audited assertion", "unverified reason"), newline="")
+
+        with patch.object(official_report, "INVENTORY_SHA256", self.digest):
+            result = official_report.report(inventory, self.mapping, self.results)
+
+        self.assertEqual(result["cases"][self.row["test_id"]]["reason"], "audited assertion")
 
     def test_missing_partial_skipped_failed_and_mismatched(self):
         self.write_mapping([])
