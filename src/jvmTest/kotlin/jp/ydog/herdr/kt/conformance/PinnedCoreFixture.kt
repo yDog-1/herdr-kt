@@ -352,6 +352,25 @@ class PinnedCoreFixture private constructor(
         }
     }
 
+    fun startServer(extraEnvironment: Map<String, String>) {
+        val outputPath = root.resolve("server-start.log")
+        val builder =
+            ProcessBuilder(binary.toString(), "server", "start")
+                .directory(root.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(outputPath.toFile())
+        builder.environment().clear()
+        builder.environment().putAll(environment)
+        builder.environment().putAll(extraEnvironment)
+        val process = builder.start()
+        if (!process.waitFor(REPLY_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            val reaped = reapStop(process)
+            error("server start did not exit for session $session; reaped=$reaped")
+        }
+        check(process.exitValue() == 0) { "server start failed for session $session: ${Files.readString(outputPath)}" }
+        serverStopped = false
+    }
+
     /**
      * Stops this session's daemon, once. A later call, including the one in [close], does nothing,
      * because a second `server stop` finds no running core and reports `stopped:false`.

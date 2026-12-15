@@ -15,6 +15,45 @@ import kotlin.test.assertTrue
 
 class PinnedCoreChildEnvironmentTest {
     @Test
+    fun childDoesNotInheritCoreSshLogin() {
+        PinnedCoreFixture.start().use { core ->
+            core.startServer(
+                mapOf(
+                    "SSH_CONNECTION" to "100.1.1.1 1 100.2.2.2 22",
+                    "SSH_CLIENT" to "100.1.1.1 1 22",
+                    "SSH_TTY" to "/dev/synthetic-tty",
+                    "HERDR_TEST_ORDINARY" to "fixture-control-7921",
+                ),
+            )
+            runBlocking {
+                withTimeout(30_000) {
+                    val session = HerdrSession.connect(core.connectTransport(), framed = false)
+                    try {
+                        val script =
+                            """printf 'ssh=%s client=%s tty=%s control=[%s]\n' """ +
+                                """"${'$'}{SSH_CONNECTION+set}" "${'$'}{SSH_CLIENT+set}" """ +
+                                """"${'$'}{SSH_TTY+set}" "${'$'}HERDR_TEST_ORDINARY"; sleep 100"""
+                        val address =
+                            TerminalRunRpc.run(session, argv = Optional.Value(listOf("sh", "-c", script))).address
+                        val text =
+                            withTimeout(10_000) {
+                                while (true) {
+                                    val output = TerminalReadRpc.read(session, address).text
+                                    if (output.contains(" control=[")) return@withTimeout output
+                                    delay(25)
+                                }
+                                error("unreachable")
+                            }
+                        assertTrue(text.contains("ssh= client= tty= control=[fixture-control-7921]"), text)
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun childReceivesCoreEnvironmentIdentityCwdAndAddress() {
         PinnedCoreFixture.start(mapOf("FOO" to "core-value", "TERM_PROGRAM" to "WezTerm")).use { core ->
             runBlocking {
