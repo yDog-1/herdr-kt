@@ -178,8 +178,8 @@
     "method": "rpc.discover",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "discoverReturnsPinnedOpenRpcInBothModes",
-    "scope": "partial",
-    "assertion": "Typed discovery returns the pinned OpenRPC document in plain and framed modes."
+    "scope": "full",
+    "assertion": "Typed discovery preserves every field of the pinned OpenRPC document in plain and framed mode."
   },
   {
     "method": "server.restart",
