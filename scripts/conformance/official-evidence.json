@@ -4,10 +4,19 @@
     {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::plain_mode_speaks_json_rpc_lines",
       "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
-      "scope": "partial",
+      "scope": "full",
       "assertions": [
         {
-          "assertion": "In plain mode, typed rpc.discover returns the complete pinned OpenRPC document (tests/m0.rs:92-104). Hello method equality, error responses, and the other SDK-facing assertions remain open.",
+          "assertion": "In plain mode, typed hello reports generation and Core identity; typed discovery matches its method list and verifies method metadata. The session delivers unknown-method and invalid-parameter codes and kinds, using terminal.list for invalid parameters because hello cannot be called directly (tests/m0.rs:87-111).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+              "test": "plainHelloDiscoveryAndErrors"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed rpc.discover returns the complete pinned OpenRPC document (tests/m0.rs:92-104).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
@@ -16,7 +25,12 @@
           ]
         }
       ],
-      "exclusions": []
+      "exclusions": [
+        {
+          "assertion": "Malformed JSON request and parse error (tests/m0.rs:113-117)",
+          "reason": "The SDK serializes its requests and does not expose an API to send malformed JSON. Core's parse-error response is not an SDK client contract."
+        }
+      ]
     },
     {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::hello_switches_to_framed_mode",
