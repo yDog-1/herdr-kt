@@ -21,7 +21,7 @@
           "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStreamReconnectTest",
           "test": "reconnectsToFreshSnapshotAndPaintOfLiveTerminal",
           "scope": "partial",
-          "assertion": "Each session negotiates hello and attach; the second subscribes afresh, sees the retained terminal and its offline output in a new paint, and receives live output after writing. Numeric channel reuse and credit reset are not asserted."
+          "assertion": "Drop the transport after exhausting the first attach's credit window. The old subscription ends with SessionEnded and the old stream rejects reads and writes. The new session negotiates again, sees the offline label in its fresh snapshot, receives the offline output in the first paint, and receives live I/O and a later typed label event. Wire DATA reaches the new attach's 256 KiB starting window without client CREDIT. Consuming DATA credits the exact bytes on the new attach's channel and lets delivery pass that window. Channel numbers are not compared across connections."
         }
       ]
     },
