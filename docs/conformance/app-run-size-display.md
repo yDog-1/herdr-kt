@@ -1,0 +1,12 @@
+# App `terminal.run` initial size and display
+
+At App commit `4e6c8b3b3a146925aeae9069d4c06d328c2c44a1`, [`src/hc.rs:836–857`](https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/src/hc.rs#L836-L857) checks one outgoing `terminal.run` request. It checks the 80-by-24 `size` and all four `display` fields in that request, then checks the returned address. The [pinned OpenRPC schema](../../schema/hc.openrpc.json) declares both options on `terminal.run` and describes their effects before a viewer attaches. The [class A mapping](../../scripts/conformance/official-evidence.json) covers the public assertions without using App's private helper.
+
+- `TerminalOperationsPayloadTest.runPayload` compares the full JSON-RPC request against an independent fixture and verifies the typed result, including the address. The fixture supplies distinct foreground, background, cursor, cell, column, and row values in a single request.
+- `PinnedCoreTerminalOperationsTest.runAppliesInitialSizeAndDisplayTogether` uses the App test's values against official Core `v0.1.23`. With no viewer attached, the same program reports `24 80` from `stty size` and receives `11;rgb:ffff/ffff/ffff` in response to its first background query. The request fixture, not the Core test, checks the wire values of foreground, cursor, and cell.
+
+## Verification
+
+`python3 scripts/build-03/with_pinned_core.py -- ./gradlew check jvmCoreTest --no-daemon --rerun-tasks` verifies the archive SHA-256 in `upstream.lock` before running the suites. The fresh run passed with a JDK 17 toolchain and `-PrpcPython` set to a Python interpreter with the CI-pinned PyYAML 6.0.4. `python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest` also passed and requires the exact Core test identity. The `jvmTest` report names the payload test `runPayload[jvm]`.
+
+The unmodified PR #28 reporter from `07f6910a` rejects the unchanged TSV with `inventory SHA-256 mismatch` and exits `2`. Its expected digest is `0473c26cb5b04a0ad120f7734b9b69160161b5d49a93ff99639dcdc67077ebe3`. In a separate diagnostic, call that reporter's `report(inventory, mapping, results, digest=...)` with the exact current digest `2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e` and the combined fresh `jvmTest` and `jvmCoreTest` reports. Comparing the `e99d8828` mapping to the new mapping changes only the selected App case from `unmapped` to `passed`. The diagnostic is not a passing inventory gate because other cases remain unmapped.

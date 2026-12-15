@@ -1,5 +1,6 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.rpc.generated.Display
 import jp.ydog.herdr.kt.rpc.generated.IdleOrWorking
 import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
@@ -156,6 +157,43 @@ class PinnedCoreTerminalOperationsTest {
             assertEquals(OptionalNullable.Value(23), session.waitFor(address).exitCode)
             session.screenContains(address, "received:1b")
             terminalError("finished") { TerminalInterruptRpc.interrupt(session, address) }
+        }
+
+    @Test
+    fun runAppliesInitialSizeAndDisplayTogether() =
+        terminalCore { session ->
+            val probe =
+                """
+                set -e
+                stty size
+                stty raw -echo min 0 time 10
+                printf '\033]11;?\033\\'
+                reply=${'$'}(dd bs=256 count=1 2>/dev/null)
+                stty sane
+                printf '%s' "${'$'}reply" | od -An -c | tr -d ' \n'
+                """.trimIndent()
+            val run =
+                TerminalRunRpc.run(
+                    session,
+                    argv = Optional.Value(listOf("sh", "-c", probe)),
+                    display =
+                        opt(
+                            Display(
+                                fg = opt("#25272c"),
+                                bg = opt("#ffffff"),
+                                cursor = opt("#25272c"),
+                                cell = opt(listOf(9u, 18u)),
+                            ),
+                        ),
+                    size = opt(InitialSize(cols = 80u, rows = 24u)),
+                    wait = Optional.Value(true),
+                    timeout = opt(5.0),
+                )
+            val output = assertIs<OptionalNullable.Value<String>>(run.output).value
+            assertEquals("24 80", output.lineSequence().first().trim())
+            assertTrue("11;rgb:ffff/ffff/ffff" in output, "unexpected terminal output: $output")
+            val waited = assertIs<OptionalNullable.Value<WaitResult>>(run.wait).value
+            assertEquals(OptionalNullable.Value(0), waited.exitCode)
         }
 
     @Test
