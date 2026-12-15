@@ -2,6 +2,22 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/files.rs::files_are_written_read_and_edited_here_and_on_a_machine",
+      "file_sha256": "ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed file.edit request with a unique first replacement and an ambiguous second replacement returns edit_failed and leaves the original file bytes untouched.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileEditSdkInteropTest", "test": "invalidEditsLeaveOriginalBytesUntouched"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Large file write, whole and partial reads, and successful multi-edit results.", "reason": "The cited witness checks refused edits only."},
+        {"assertion": "Remote machine behavior, CLI output and exit status, and the exact ambiguity count in the error message.", "reason": "The witness uses a local typed RPC and does not assert these outcomes."},
+        {"assertion": "Atomic publication under concurrent observation.", "reason": "The witness checks file bytes after the failed request, not concurrent readers."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/wire.rs::resize_replaces_stalled_and_partially_sent_paints_atomically",
       "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
       "scope": "partial",
