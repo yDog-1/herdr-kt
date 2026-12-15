@@ -11,6 +11,7 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.jsonObject
@@ -105,6 +106,41 @@ class PinnedCoreUploadRpcProofTest {
             assertEquals(Empty(), TerminalPutAbortRpc.putAbort(session, early))
             assertEquals(Empty(), TerminalPutAbortRpc.putAbort(session, early))
             assertKind("invalid_params") { TerminalPutAbortRpc.putAbort(session, "not-hex") }
+        }
+    }
+
+    @Test
+    fun closingOwnerRemovesUnfinishedUploadWithoutPublication() {
+        withSession(true) { core, survivor, terminal ->
+            val owner = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+            try {
+                val handle = "deadbeefdeadbeef"
+                val stage =
+                    core.scratch
+                        .resolve("state/herdr-core")
+                        .resolve(core.transportConfig().environment.getValue("HC_SESSION"))
+                        .resolve("files")
+                        .resolve(terminal)
+                val part = stage.resolve(".hc-put-$handle")
+                val destination = stage.resolve("unfinished.bin")
+                TerminalPutBeginRpc.putBegin(owner, 3u, "unfinished.bin", terminal, handle)
+                TerminalPutChunkRpc.putChunk(owner, "YQ==", 0u, handle)
+                assertContentEquals(byteArrayOf(97), Files.readAllBytes(part))
+                assertFalse(Files.exists(destination))
+                owner.close()
+                withTimeout(10_000) {
+                    while (Files.exists(part)) delay(20)
+                }
+                assertFalse(Files.exists(destination))
+                val liveHandle = "eeeeeeeeeeeeeeee"
+                TerminalPutBeginRpc.putBegin(survivor, 3u, "survivor.bin", terminal, liveHandle)
+                TerminalPutChunkRpc.putChunk(survivor, "eHl6", 0u, liveHandle)
+                val landed = TerminalPutFinishRpc.putFinish(survivor, liveHandle)
+                assertEquals(stage.resolve("survivor.bin"), Path.of(landed.path))
+                assertContentEquals("xyz".toByteArray(), Files.readAllBytes(Path.of(landed.path)))
+            } finally {
+                owner.close()
+            }
         }
     }
 
