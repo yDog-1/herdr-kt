@@ -2,6 +2,32 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::framed_subscribers_get_events_on_their_own_channel",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The public framed subscription delivers typed created and finished events for the target terminal; a typed server.status call succeeds between them.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFramedEventDeliveryTest",
+              "test": "deliversTypedLifecycleEventsAroundAStatusCall"
+            }
+          ]
+        },
+        {
+          "assertion": "The raw framed witness reads created and finished notifications naming the target from DATA frames on the channel returned by events.subscribe, distinct from channel 0.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+              "test": "framedSubscriberGetsEventsOnItsOwnChannel"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::events_arrive_in_order_after_a_snapshot",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
