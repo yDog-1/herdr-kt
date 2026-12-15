@@ -226,6 +226,13 @@
   {
     "method": "server.status",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "statusReportsIdentityUptimeHolderAndInstallMetadata",
+    "scope": "partial",
+    "assertion": "Typed status matches Core identity and version from generation-1 hello, reports a stable positive PID and growing uptime, distinguishes no holder from one current holder with one live terminal, reports plain and mise install origins, and returns explicit null logout-linger fields for an isolated runtime."
+  },
+  {
+    "method": "server.status",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "stopAcknowledgesCallerAndClosesBothConnections",
     "scope": "partial",
     "assertion": "Typed status reports live and finished counts before and after stop, and distinguishes the replacement Core PID."

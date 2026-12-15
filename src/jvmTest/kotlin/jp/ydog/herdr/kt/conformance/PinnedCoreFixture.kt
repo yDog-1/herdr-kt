@@ -405,7 +405,10 @@ class PinnedCoreFixture private constructor(
         private const val POLL_MILLIS = 2L
         private val counter = AtomicInteger()
 
-        fun start(extraEnvironment: Map<String, String> = emptyMap()): PinnedCoreFixture {
+        fun start(
+            extraEnvironment: Map<String, String> = emptyMap(),
+            baseEnvironment: Map<String, String> = System.getenv(),
+        ): PinnedCoreFixture {
             val configured =
                 System.getenv("HERDR_CORE_BIN")?.takeIf { it.isNotBlank() }
                     ?: error("HERDR_CORE_BIN must name the pinned herdr-core binary")
@@ -422,7 +425,7 @@ class PinnedCoreFixture private constructor(
             val config = Files.createDirectories(root.resolve("config"))
             val session = "test-${ProcessHandle.current().pid()}-${counter.getAndIncrement()}"
 
-            val environment = inheritedCoreEnvironment(System.getenv())
+            val environment = inheritedCoreEnvironment(baseEnvironment)
             environment["HC_SESSION"] = session
             environment["HOME"] = home.toString()
             environment["XDG_RUNTIME_DIR"] = runtime.toString()
