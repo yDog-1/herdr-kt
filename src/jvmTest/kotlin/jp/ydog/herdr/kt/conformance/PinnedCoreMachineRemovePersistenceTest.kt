@@ -56,6 +56,7 @@ class PinnedCoreMachineRemovePersistenceTest {
                                     via = OptionalNullable.Value(quotedRoute),
                                 )
                             assertEquals(Optional.Value(false), added.temporary)
+                            assertEquals(listOf(alias), MachineListRpc.list(local).machines.map { it.name })
                         }
                         core.stopServer()
                         session { local ->
