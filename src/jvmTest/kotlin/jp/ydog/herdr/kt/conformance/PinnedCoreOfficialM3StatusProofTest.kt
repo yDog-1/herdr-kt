@@ -23,6 +23,47 @@ import kotlin.test.assertTrue
 
 class PinnedCoreOfficialM3StatusProofTest {
     @Test
+    fun unchangedRootWordKeepsStatusTimestampAcrossReports(): Unit =
+        runBlocking {
+            withCore { core, session ->
+                val terminal =
+                    core.runShell(
+                        session,
+                        STATUS_SCRIPT +
+                            "w first; r state=working; w second; r state=working:app=fake; " +
+                            "w child; r state=done:id=job; w finish",
+                    )
+                val initial = TerminalGetRpc.get(session, terminal)
+                assertEquals(OptionalNullable.Null, initial.statusMs)
+
+                core.touch("first")
+                val first = session.awaitTerminal(terminal) { it.statusWord() == "working" }
+                val timestamp = assertIs<OptionalNullable.Value<ULong>>(first.statusMs).value
+
+                withTimeout(5_000) {
+                    while (System.currentTimeMillis().toULong() <= timestamp) delay(1)
+                }
+                core.touch("second")
+                val second =
+                    session.awaitTerminal(terminal) {
+                        (it.status as? OptionalNullable.Value)?.value?.app == Optional.Value("fake")
+                    }
+                assertEquals(OptionalNullable.Value(timestamp), second.statusMs)
+
+                withTimeout(5_000) {
+                    while (System.currentTimeMillis().toULong() <= timestamp) delay(1)
+                }
+                core.touch("child")
+                val child =
+                    session.awaitTerminal(terminal) {
+                        (it.records as? Optional.Value)?.value?.containsKey("job") == true
+                    }
+                assertEquals(OptionalNullable.Value(timestamp), child.statusMs)
+                core.touch("finish")
+            }
+        }
+
+    @Test
     fun typedStatusKeepsWordsAndTurnsAndResetsOnExit(): Unit =
         runBlocking {
             withCore { core, session ->
