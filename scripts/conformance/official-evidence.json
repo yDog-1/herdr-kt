@@ -656,6 +656,50 @@
       "exclusions": []
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::a_subscription_can_ask_for_documents_by_name",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A named document subscription snapshots no terminals and receives app after an unnamed document is set; an unfiltered subscription snapshots the live terminal and receives both document names.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The complete official sequence and absence of other events outside the observed phases.",
+          "reason": "The Kotlin test subscribes at different points and observes bounded deliveries, not the complete official ordering or unlimited absence."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::terminal_filtered_subscribers_do_not_hear_document_changes",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A terminal-only subscription receives a terminal label after preceding document changes without receiving those changes first.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Document event absence beyond the observed label delivery and CLI terminal creation.",
+          "reason": "The Kotlin test observes a bounded sequence and creates the terminal through the typed RPC."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone",
       "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
       "scope": "full",
