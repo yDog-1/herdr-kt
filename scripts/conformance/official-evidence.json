@@ -707,6 +707,46 @@
       "exclusions": []
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/keep.rs::kept_terminals_close_only_on_exit_or_kill",
+      "file_sha256": "471fe3ba825f337c66e604ad6ddf6119e22e141fc35a1dbe442b538129a3ed1b",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A program started with typed terminal.run and keep enabled reaches finished with reason exited in typed terminal.get (keep.rs:8-10).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+              "test": "keptProgramExitFinishesItsRecordAndClosesItsChannel"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed terminal.keep returns true, false, and true for the same address. Typed terminal.kill then returns reason killed for that address (keep.rs:11-15).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+              "test": "keepTogglesLeaveTheChannelUsableUntilExplicitKill"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed terminal.run with keep enabled and no command starts a shell whose typed record has keep true and a positive PID (keep.rs:16-18). A typed kill cleans it up (keep.rs:19).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+              "test": "keptRunWithoutArgvStartsALiveShell"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The one-shot hc commands accept run --bg --keep and keep --off, exit successfully, and return parseable --json stdout (tests/common/mod.rs:118-122,271-278; keep.rs:8-19).",
+          "reason": "CLI flag parsing, process exit status, and stdout formatting are outside the SDK. The typed witnesses run the equivalent RPCs and assert their decoded results."
+        }
+      ]
+    },
+    {
       "test_id": "App:src/hc.rs::run_sends_initial_size_and_display_together",
       "file_sha256": "fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d",
       "scope": "full",

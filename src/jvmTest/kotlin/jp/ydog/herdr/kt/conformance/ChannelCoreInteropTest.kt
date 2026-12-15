@@ -5,13 +5,14 @@ import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalKeepRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.ChannelCloseReason
 import jp.ydog.herdr.kt.session.ChannelEvent
 import jp.ydog.herdr.kt.session.ChannelStream
 import jp.ydog.herdr.kt.session.HerdrSession
-import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonNull
@@ -132,12 +133,86 @@ class ChannelCoreInteropTest {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
             }
         }
+
+    @Test
+    fun keptProgramExitFinishesItsRecordAndClosesItsChannel(): Unit =
+        withCoreSession { session ->
+            val run =
+                TerminalRunRpc.run(
+                    session,
+                    argv = Optional.Value(listOf("/bin/sh", "-c", "read -r line; exit 3")),
+                    keep = Optional.Value(true),
+                    wait = Optional.Value(false),
+                )
+            assertEquals(Optional.Value(true), TerminalGetRpc.get(session, run.address).keep)
+            val attached = TerminalAttachRpc.attach(session, 80u, 24u, run.address)
+            val stream = assertNotNull(session.stream(attached.channel))
+            stream.write("\r".encodeToByteArray())
+
+            val close = assertNotNull(readChannelToEnd(stream).reason)
+            assertEquals("exited", close.reason)
+            assertEquals(3, close.exitCode)
+            val record = TerminalGetRpc.get(session, run.address)
+            assertEquals("finished", record.state)
+            assertEquals(OptionalNullable.Value("exited"), record.reason)
+            assertEquals(OptionalNullable.Value(3), record.exitCode)
+            val live = TerminalListRpc.list(session)
+            assertTrue(live.terminals.isEmpty())
+            assertEquals(1uL, live.hiddenFinished)
+            val listed = TerminalListRpc.list(session, all = Optional.Value(true)).terminals.single()
+            assertEquals(run.address, listed.address)
+            assertEquals("finished", listed.state)
+        }
+
+    @Test
+    fun keepTogglesLeaveTheChannelUsableUntilExplicitKill(): Unit =
+        withCoreSession { session ->
+            val program = "read -r line; printf 'worker-%s' \"\$line\"; read -r line"
+            val run =
+                TerminalRunRpc.run(
+                    session,
+                    argv = Optional.Value(listOf("/bin/sh", "-c", program)),
+                    wait = Optional.Value(false),
+                )
+            val attached = TerminalAttachRpc.attach(session, 80u, 24u, run.address)
+            val stream = assertNotNull(session.stream(attached.channel))
+            for (keep in listOf(true, false, true)) {
+                val result = TerminalKeepRpc.keep(session, keep, run.address)
+                assertEquals(run.address, result.address)
+                assertEquals(Optional.Value(keep), result.keep)
+            }
+            stream.write("alive\r".encodeToByteArray())
+            readChannelUntil(stream, "worker-alive")
+
+            val killed = TerminalKillRpc.kill(session, run.address)
+            assertEquals(run.address, killed.address)
+            assertEquals("finished", killed.state)
+            assertEquals(OptionalNullable.Value("killed"), killed.reason)
+            val close = assertNotNull(readChannelToEnd(stream).reason)
+            assertEquals("killed", close.reason)
+            assertEquals(1, close.signal)
+        }
+
+    @Test
+    fun keptRunWithoutArgvStartsALiveShell(): Unit =
+        withCoreSession(mapOf("SHELL" to "/bin/sh", "ENV" to "")) { session ->
+            val run = TerminalRunRpc.run(session, keep = Optional.Value(true), wait = Optional.Value(false))
+            val record = TerminalGetRpc.get(session, run.address)
+            assertEquals("live", record.state)
+            assertEquals(listOf("/bin/sh"), record.argv)
+            assertEquals(Optional.Value(true), record.keep)
+            assertTrue(assertIs<OptionalNullable.Value<UInt>>(record.pid).value > 0u)
+            TerminalKillRpc.kill(session, run.address)
+        }
 }
 
-private fun withCoreSession(test: suspend (HerdrSession) -> Unit) {
-    PinnedCoreFixture.start().use { core ->
+private fun withCoreSession(
+    extraEnvironment: Map<String, String> = emptyMap(),
+    test: suspend (HerdrSession) -> Unit,
+) {
+    PinnedCoreFixture.start(extraEnvironment).use { core ->
         runBlocking {
-            val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+            val session = HerdrSession.connect(core.connectTransport(), framed = true)
             try {
                 test(session)
             } finally {
