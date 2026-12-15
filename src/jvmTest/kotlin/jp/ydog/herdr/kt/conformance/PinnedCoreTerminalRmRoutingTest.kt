@@ -21,6 +21,8 @@ import kotlinx.serialization.json.jsonObject
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,17 +92,17 @@ class PinnedCoreTerminalRmRoutingTest {
             assertEquals("finished", TerminalKillRpc.kill(remote, address).state)
             val qualified = "$RM_PEER/$address"
             val mode = peer.scratch.resolve("route-mode")
-            Files.writeString(mode, "offline")
+            publishRmRouteMode(mode, "offline")
             peer.stopServer()
             awaitRmMachine(local, "unreachable")
             rmError("unavailable") { TerminalRmRpc.rm(local, qualified) }
 
             peer.connect().use { assertTrue(it.callJson(1, "hello", """{"generation":1}""").containsKey("result")) }
-            Files.writeString(mode, "generation")
+            publishRmRouteMode(mode, "generation")
             awaitRmMachine(local, "needs_update")
             rmError("needs_update") { TerminalRmRpc.rm(local, qualified) }
 
-            Files.delete(mode)
+            publishRmRouteMode(mode, "normal")
             awaitRmMachine(local, "connected")
             assertEquals("finished", TerminalGetRpc.get(local, qualified).state)
             assertEquals(qualified, TerminalRmRpc.rm(local, qualified).removed)
@@ -151,6 +153,19 @@ private fun withRmPeers(test: suspend RmPeers.() -> Unit) =
             }
         }
     }
+
+private fun publishRmRouteMode(
+    path: Path,
+    mode: String,
+) {
+    val pending = Files.createTempFile(path.parent, "route-mode-", ".tmp")
+    try {
+        Files.writeString(pending, mode)
+        Files.move(pending, path, ATOMIC_MOVE, REPLACE_EXISTING)
+    } finally {
+        Files.deleteIfExists(pending)
+    }
+}
 
 private fun writeRmRoute(
     route: Path,
