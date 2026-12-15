@@ -1,3 +1,6 @@
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
@@ -18,6 +21,27 @@ version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
 
 providers.gradleProperty("releaseBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
 val releaseDocs = providers.gradleProperty("releaseDocs").map(String::toBoolean).getOrElse(false)
+
+tasks.withType<Zip>().matching {
+    it is Jar || it.name.endsWith("sourcesJar", ignoreCase = true)
+}.configureEach {
+    from(rootProject.files("LICENSE", "NOTICE")) {
+        into("META-INF")
+    }
+}
+
+if (androidEnabled) {
+    extensions.configure<com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension> {
+        onVariants { variant ->
+            val notices = tasks.register<AarNotices>("add${variant.name.replaceFirstChar { it.uppercase() }}AarNotices") {
+                licenseFiles.from(rootProject.files("LICENSE", "NOTICE"))
+            }
+            variant.artifacts.use(notices)
+                .wiredWithFiles(AarNotices::inputArchive, AarNotices::outputArchive)
+                .toTransform(com.android.build.api.artifact.SingleArtifact.AAR)
+        }
+    }
+}
 val releaseJavadoc =
     tasks.register<Jar>("releaseJavadocJar") {
         archiveClassifier.set("javadoc")
@@ -165,4 +189,36 @@ val verifyRpcContracts =
 
 tasks.named("check") {
     dependsOn(rpcCodegenTest, verifyRpcContracts)
+}
+
+abstract class AarNotices : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val inputArchive: RegularFileProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val licenseFiles: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val outputArchive: RegularFileProperty
+
+    @TaskAction
+    fun addNotices() {
+        ZipFile(inputArchive.get().asFile).use { input ->
+            ZipOutputStream(outputArchive.get().asFile.outputStream()).use { output ->
+                input.entries().asSequence().forEach { entry ->
+                    require(entry.name != "LICENSE" && entry.name != "NOTICE") { "AAR already contains ${entry.name}" }
+                    output.putNextEntry(ZipEntry(entry.name).apply { time = entry.time })
+                    input.getInputStream(entry).use { it.copyTo(output) }
+                    output.closeEntry()
+                }
+                licenseFiles.files.sortedBy { it.name }.forEach { file ->
+                    output.putNextEntry(ZipEntry(file.name).apply { time = 0L })
+                    file.inputStream().use { it.copyTo(output) }
+                    output.closeEntry()
+                }
+            }
+        }
+    }
 }
