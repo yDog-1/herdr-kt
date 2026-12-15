@@ -36,7 +36,8 @@ class GenerateInventoryTests(unittest.TestCase):
 
             row = generate()
             self.assertEqual(row["class"], "B")
-            self.assertEqual(row["kotlin_test_id"], "sdk:jvmTest#EventsCoreInteropTest.documentSubscriptionHasAnEmptySnapshotAndHearsDocumentChanges (partial)")
+            self.assertEqual(row["kotlin_test_id"], "sdk:jvmCoreTest#PinnedCoreEventsContractTest.namingDocumentsAsksForDocumentsAlone (partial)")
+            self.assertIn("a missed snapshot for a document-only subscriber remains open", row["exclusion_or_action_reason"])
             source.write_text(source.read_text(encoding="utf-8") + "// changed\n", encoding="utf-8")
             row = generate()
             self.assertEqual(row["class"], "C-unreviewed")
