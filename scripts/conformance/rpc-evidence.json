@@ -225,6 +225,27 @@
   },
   {
     "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileWriteOutcomesTest",
+    "test": "writeReportsIoForNonemptyDirectoryAndPreservesItsContents",
+    "scope": "partial",
+    "assertion": "Typed write to a nonempty directory returns -32000 io and preserves its original entry and bytes. No extra entry remains beside the directory."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileWriteOutcomesTest",
+    "test": "writeReportsIoWhenAnAncestorIsAFileAndPreservesIt",
+    "scope": "partial",
+    "assertion": "Typed write with a regular file blocking parent creation returns -32000 io and preserves that file's bytes."
+  },
+  {
+    "method": "file.write",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileWriteOutcomesTest",
+    "test": "writeReturnsAbsolutePathAndDecodedByteCountOnCreateAndReplace",
+    "scope": "partial",
+    "assertion": "Typed write creates missing parents below an explicit cwd, then replaces the file using an absolute path and a different cwd. Both calls return the absolute path and the decoded byte count, and the file contains exactly the bytes written."
+  },
+  {
+    "method": "file.write",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "fileWriteEnforcesRawSizeAndLeavesFileOnErrors",
     "scope": "partial",
