@@ -37,6 +37,6 @@ python3 scripts/build-03/lifecycle.py --workload-command \
   example.usage.UsageSampleKt
 ```
 
-Set `JAVA_HOME` to your JDK 17 installation. The SDK group resolves exclusively from the specified local Maven repository. Gradle resolves other dependencies from its configured repositories or cache. The sample runs only when invoked explicitly; the lightweight Maven smoke does not start Core. Successful output includes `Terminal input and output received`, `RPC rejected as expected`, and `Disconnected`.
+Set `JAVA_HOME` to your JDK 17 installation. The SDK group resolves exclusively from the specified local Maven repository. Gradle resolves other dependencies from its configured repositories or cache. The sample runs only when invoked explicitly; the JVM Maven smoke does not start Core. Successful output includes `Terminal input and output received`, `RPC rejected as expected`, and `Disconnected`.
 
 `RpcException` means Core returned an error. A connection failure or `RpcOutcomeUnknownException` is different: the request may have run without a reply, so do not retry it blindly. On disconnect, create a new session and event subscription and apply its new snapshot. This sample does not implement a reconnect loop or terminal rendering.
