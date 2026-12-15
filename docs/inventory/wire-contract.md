@@ -14,7 +14,7 @@ Header for all frames: channel `u32 LE`, kind `u8`, payload length `u32 LE`; pay
 | 3 | RESIZE | Viewer→core and core→observer | `u16 LE cols`, `u16 LE rows`; observers apply before subsequent DATA when negotiated. | Verified against pinned Core: a viewer RESIZE changes the terminal size, and an opted-in observer receives RESIZE before the repaint DATA for both an active attach and a viewer resize (`PinnedCoreAttachContractTest.activeViewerTakesSizeAndObserverSeesTheResize`); typing on a stream is what makes that viewer lead the size (`::focusAndTypingDecideWhichViewerLeads`). Pending: an observer that did not opt in. |
 | 4 | FOCUS | Viewer→core | One byte: 1 gained, 0 lost focus. | Verified against pinned Core: a viewer that lost size leadership sends one byte 1 and the terminal size returns to that viewer, while byte 0 is not sent by any test (`PinnedCoreAttachContractTest.focusAndTypingDecideWhichViewerLeads`). SDK frame mapping pending. |
 | 5 | FACTS | Viewer→core | JSON `Display` facts. | Verified against pinned Core: `bg`, `fg`, and `cell` facts from a stream that lost leadership never change the size or state, while FOCUS 1 on that same stream does; the same FACTS bytes never reach a `cat` program as input, while the same bytes over DATA do, so the payload is not forwarded as stream input (`PinnedCoreAttachContractTest.displayFactsNeverTakeSizeLeadership`). Whether Core stores those bytes as display state, and what they do to program query answers and DEC 2031 notifications, stays pending. |
-| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | Attach confirms it per path: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Sending kind 6 and the fallback stay pending. |
+| 6 | AUTOMATIC_INPUT | Viewer→core | Terminal-generated response bytes, not human input; requires both hello and attach capability confirmation. Fallback to DATA if absent/false. | A typed SDK attach confirms the feature and delivers exact automatic-input bytes to a raw child on pinned Core (`AutomaticInputCoreInteropTest.confirmedAutomaticInputReachesRawTerminalUnchanged`). `TerminalAutomaticInputTest` separately checks kind 6 and DATA fallback using a scripted transport. Real-Core fallback and duplicate-forwarding guarantees remain unverified. |
 
 ## Events
 
@@ -44,13 +44,13 @@ Unknown event behavior must be determined from pinned server and client implemen
 
 | Flag | Advertised / confirmed at | Client rule | Verification mapping |
 |---|---|---|---|
-| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | Partial: a framed attach replies `automatic_input: true` (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`). Sending kind 6 and the fallback stay pending. |
+| `automatic_input` | `hello.features` and per-attach `automatic_input` | Send kind 6 only if both are true; otherwise send DATA. | Partial: `AutomaticInputCoreInteropTest.confirmedAutomaticInputReachesRawTerminalUnchanged` checks hello advertisement, typed attach confirmation, and byte delivery to pinned Core. `TerminalAutomaticInputTest` checks kind 6 and fallback with a scripted transport; real-Core fallback remains unverified. |
 | `resize_notifications` | hello request/reply and per-attach confirmation | For confirmed observer, apply server RESIZE before following paint DATA; otherwise rely on size events. | Partial: an observer attach with the flag replies `true` and receives RESIZE before the repaint; an active attach replies `false` (`PinnedCoreAttachContractTest.observerKeepsTheSizeTheTerminalStartedWith`, `::activeViewerTakesSizeAndObserverSeesTheResize`). |
 
 The pinned Core advertises both hello features as established by `.audit/upstream-01/hello-plain.jsonl` and
 `hello-framed.jsonl`. Per-attach confirmation and the observer RESIZE order are now verified at the wire
-level for the two tests above; sending AUTOMATIC_INPUT bytes and the non-negotiated fallback remain unverified
-in this inventory run.
+level for the two tests above. The typed SDK delivers automatic-input bytes to pinned Core as described above;
+the non-negotiated fallback remains unverified against Core.
 
 ## Stream lifecycle and state transitions
 
