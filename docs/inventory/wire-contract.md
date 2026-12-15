@@ -65,9 +65,9 @@ the non-negotiated fallback remains unverified against Core.
 | State / transition | Contract | Verification mapping |
 |---|---|---|
 | Plain → framed | Start newline-delimited JSON-RPC. Switch only after successful `hello` with `framed:true`; reply precedes frames. | Raw wire behavior verified against pinned Core (`framedHelloSwitchesChannelZeroToDataFrames`, `connectKeepsTheProtocolOverStdio`). The SDK connects in plain and framed modes and performs RPCs against pinned Core (`HerdrSessionCoreInteropTest.discoversThePinnedCoreOverPlainMode`, `::negotiatesAndCallsThePinnedCoreOverFramedMode`). The SDK tests do not independently inspect raw frame ordering or assert the framed hello value. See [assertion-level limits and reproduction](README.md#plain-and-framed-sessions). |
-| Attach pending → active | `terminal.attach` returns channel; reply precedes stream frames, including first paint/data. | Verified against pinned Core: the reply carries the channel and terminal record, then the stream sends RESIZE (observer) and the grid paint (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`, `::observerKeepsTheSizeTheTerminalStartedWith`). SDK mapping pending. |
+| Attach pending → active | `terminal.attach` returns channel; reply precedes stream frames, including first paint/data. | Verified against pinned Core: the reply carries the channel and terminal record, then the stream sends RESIZE (observer) and the grid paint (`PinnedCoreAttachContractTest.attachStreamsFirstPaintThenLiveBytesAndTyping`, `::observerKeepsTheSizeTheTerminalStartedWith`). On the local active path, `PinnedCoreActiveAttachFallbackTest.activeAttachFitsFirstPaintWithoutSizeControl` matches the wire reply to the typed request and checks that it precedes first-paint DATA. See [active attach without `size_control`](#active-attach-without-size_control). |
 | Attach request `history` | Scrollback lines to show above the screen in the first paint; main screen only. | Verified against pinned Core: `history: N` prepends exactly the N scrollback lines below the no-history paint and no other line, and `history: 300` reaches line 1 (`PinnedCoreAttachContractTest.historyPrependsScrollbackToTheFirstPaint`). Alternate-screen history and the reconnect paint stay pending. |
-| Attach request `resumed` | A viewer rejoining after `restarted`: no size or input leadership. | Verified against pinned Core: a `resumed` attach still receives a first paint and never takes size leadership, while a later attach without `resumed` does take it (`PinnedCoreAttachContractTest.resumedViewerRejoinsWithoutSizeLeadership`). Input leadership by a resumed viewer stays pending. |
+| Attach request `resumed` | A viewer rejoining after a dropped connection only takes size when it becomes active. | `PinnedCoreAttachContractTest.resumedViewerRejoinsWithoutSizeLeadership` checks the wire behavior with an existing active viewer. `PinnedCoreActiveAttachFallbackTest.activeAttachFitsFirstPaintWithoutSizeControl` contrasts a typed resumed attach with a typed active attach while another viewer owns the grid. Input leadership by a resumed viewer stays pending. |
 | Active → output consumption | Core starts with 256 KiB credit. Client consumes output and sends CREDIT for consumed bytes. | Partial: the starting window holds and a credit resumes delivery (`PinnedCoreAttachContractTest.stalledViewerStaysWithinItsCreditWindow`); the typed SDK sends byte-matched credit only for the consumed stream across the frames observed in `PinnedCoreCreditAccountingProofTest.consumedBytesCreditOnlyTheirChannelAndUnblockCore`. |
 | Slow consumer | If queued DATA would exceed 4 MiB, Core drops it and queues a fresh repaint for that viewer. Delivery still requires credit. | `PinnedCoreRepaintOverflowTest.stalledViewerRepaintsOnlyAfterCrossingThePendingLimit` consumes the initial paint, then leaves one typed stream unread at its 256 KiB window. A distinct typed stream on the same terminal receives every burst intact, and `server.status` answers on the same session before the stalled stream resumes. Exactly 4 MiB pending replays DATA. One more byte replaces that backlog with a CAN-prefixed repaint containing the updated grid, then live DATA resumes. This checks the wire transition, not Core heap usage or repaint coalescing. |
 | Active → detached | Viewer sends CLOSE; core answers empty CLOSE. | Raw frames are verified against pinned Core (`PinnedCoreAttachContractTest.detachAnswersWithAnEmptyClose`). The typed SDK exposes the response as `Closed` with a null reason (`ChannelCoreInteropTest.attachesReadsTheFirstPaintAndDetachesOnThePinnedCore`). The typed test does not independently inspect the outgoing frame. |
@@ -82,3 +82,27 @@ For the slow-consumer boundary, pinned Core [`Outbox::data`][pending-limit] drop
 
 [pending-limit]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/wire.rs#L268-L283
 [overflow-paint]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/viewers.rs#L195-L223
+
+### Active attach without `size_control`
+
+Pinned [Core S05][s05-attach] does not define `size_control` or kind 7. The pinned OpenRPC does
+accept `resumed` on `terminal.attach`. The pinned App's
+[`an_older_relay_path_gets_an_active_attach_before_its_paint_is_drawn`][app-fallback] is motivation,
+not an official test mapping for this evidence. Its scripted peer advertises `size_control` in
+`hello`, then declines it on a resumed path. The App selects the active channel's paint and closes
+the rejected channel. The pinned Core cannot offer that hello/attach capability pair.
+
+The typed test uses an isolated official Core and a passive byte recorder. Core advertises
+`resize_notifications`, not `size_control`. With an existing 80×24 active viewer, `resumed: true`
+at the requested 120×40 preserves the old grid and yields a wrapped marker. The test consumes that
+paint and detaches the resumed viewer. An explicit `resumed: false` request for 120×40 changes the
+grid, and the first paint contains the marker unwrapped. Each matching channel-0 reply arrives
+before its stream's first DATA. Both replies decline `resize_notifications` and omit `size_control`.
+The typed stream delivers the same paint bytes captured on the wire.
+
+This verifies the local active attach available to SDK callers at this pin. It does not exercise a
+legacy relay, negotiate `size_control`, check the App's automatic retry or paint selection, or
+verify the separate S05 capability-loss transitions for `resize_notifications` and `automatic_input`.
+
+[s05-attach]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md#attach-streams
+[app-fallback]: https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/src/hc.rs#L861-L897

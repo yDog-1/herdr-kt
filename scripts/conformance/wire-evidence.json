@@ -39,6 +39,19 @@
       ]
     },
     {
+      "id": "stream.attach.active-first-paint-without-size-control",
+      "category": "streams",
+      "description": "On the local pinned Core path without size_control, a typed active attach sizes the grid before the first paint.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreActiveAttachFallbackTest",
+          "test": "activeAttachFitsFirstPaintWithoutSizeControl",
+          "scope": "full",
+          "assertion": "Checks the hello feature set, framed requests, and matching replies before first-paint DATA on both channels. A resumed attach leaves the marker wrapped on the old grid. An explicit active attach returns the requested grid and delivers an unwrapped marker in its first paint. No relay or App retry is exercised."
+        }
+      ]
+    },
+    {
       "id": "frame.resize.typed-observer-order",
       "category": "frames",
       "description": "The SDK exposes each negotiated observer grid before its corresponding paint on pinned Core.",
