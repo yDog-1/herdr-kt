@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, and `templates.list` have full evidence, and 32 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, `server.stop`, and `templates.list` have full evidence, and 31 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
@@ -25,13 +25,19 @@ The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 
 
 The `server.status` witnesses check live and finished counts across a stop and replacement Core. They also check identity and version against typed `hello`, a stable positive PID, growing uptime, and the transition from no holder to one current holder. Copies of the official executable in temporary directories verify explicit null install origin for a plain install and `mise` for a managed path. The isolated runtime returns explicit null for both logout-linger fields. `server.status` remains partial. The witnesses do not cover draining holders, other package-manager origins, or known systemd logout-linger results. There is no `server.env` RPC in the pinned schema.
 
-The `server.stop` witness does not schedule the `unavailable` error during restart or verify kept-terminal recovery. Pinned Core sources at `d21484342a1431b018f41e753b328ad049983649`: `schema/hc.openrpc.json` and `crates/herdr-core/src/{api.rs,api/types.rs,client.rs,platform/systemd.rs}`.
-
 The ledger records typed assertions in mandatory `jvmCoreTest` cases. Entries identify the exact test and observed behavior. Calls used only for setup or cleanup and raw-wire assertions are not evidence for those methods. An entry does not claim all assertions in its test or all cases for its method. The remaining methods are partial.
 
 The `jvmCoreTest` filter selects the `conformance` package. Typed tests in the `session` package include attach, wait, file, document, and machine assertions, but their identities are absent from this task's XML. They are not mapped here. Run and audit those tests in an appropriate mandatory suite before adding their evidence. Raw-wire attach, wait, file, and event tests do not substitute for typed RPC assertions.
 
 The ledger does not inspect callable public bindings or parameter and result schemas. It does not cover official test inventory, frames, events, capabilities, stream transitions, compatibility, or Android. Complete those checks independently before release. The [phase 6 checklist](../progress/06-conformance.md) and [release checklist](../progress/07-release.md) remain open.
+
+### Server stop
+
+At Core `d21484342a1431b018f41e753b328ad049983649`, `schema/hc.openrpc.json` declares no parameters and a `StopResult` with required boolean `stopped`. Its error list is empty, but `crates/herdr-core/src/api.rs` dispatches `Empty` and the handler returns `unavailable` if a restart is prepared. Otherwise it returns `stopped: true`, even when the shutdown flush reports an error. The CLI's `stopped: false` when no Core is running is not a result from this RPC. `ServerRpcPayloadContractTest.stopSendsEmptyParamsAndRejectsInvalidResults` and the independent `server-rpc.json` fixture validator cover the empty request, boolean result, extra result members, and malformed results.
+
+The required `stopAcknowledgesCallerAndClosesBothConnections` test checks the framed reply, both stdio exits, replacement Core status, and the unkept terminal's `finished` state and `server_stop` reason. `plainStopParksKeptTerminalForANewShellAndPreservesFinishedTerminal` checks the plain reply and exit, a kept terminal parked at its original address with no PID and reason `server_stop`, and recovery at that address with a new shell and PID. An already-finished kept terminal still reports its original exit. `stopWhileCoreIsRestartingReturnsUnavailable` holds open an isolated registry write during handoff, verifies the error code, kind, and retry hint, then checks that the existing program survives at the same PID. For the pinned lifecycle evidence, see `crates/herdr-core/src/{server.rs,rpc.rs,runtime.rs,runtime/tests.rs,terminals.rs,kept.rs,restart.rs,cli/server.rs}` and `crates/herdr-core/tests/keep.rs`.
+
+This closes the SDK-visible `server.stop` RPC outcomes only. The tests do not force a registry flush timeout or verify signal escalation, restart-note deletion, a caller inside the terminal being stopped, agent-specific resume, or attach and event stream termination. `server.restart` remains partial; the handoff is setup for the stop refusal, not a restart audit.
 
 ### Document reads
 
