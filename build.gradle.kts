@@ -17,7 +17,39 @@ group = "jp.ydog.herdr-kt"
 version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
 
 providers.gradleProperty("releaseBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
+val releaseDocs = providers.gradleProperty("releaseDocs").map(String::toBoolean).getOrElse(false)
+val releaseJavadoc = tasks.register<Jar>("releaseJavadocJar") {
+    archiveClassifier.set("javadoc")
+    from(tasks.named("dokkaGeneratePublicationHtml"))
+}
+
 publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name.set("herdr-kt")
+            description.set("Unofficial Kotlin SDK for Herdr-core.")
+            url.set("https://github.com/yDog-1/herdr-kt")
+            licenses {
+                license {
+                    name.set("Apache License, Version 2.0")
+                    url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                }
+            }
+            scm {
+                url.set("https://github.com/yDog-1/herdr-kt")
+                connection.set("scm:git:https://github.com/yDog-1/herdr-kt.git")
+                developerConnection.set("scm:git:ssh://git@github.com/yDog-1/herdr-kt.git")
+            }
+            developers {
+                developer {
+                    id.set("yDog-1")
+                    name.set("yDog")
+                    url.set("https://github.com/yDog-1")
+                }
+            }
+        }
+        if (releaseDocs) artifact(releaseJavadoc)
+    }
     providers.gradleProperty("releaseRepository").orNull?.let { repositoryPath ->
         repositories {
             maven {
@@ -75,6 +107,12 @@ kotlin {
         jvmTest.dependencies {
             implementation(kotlin("reflect"))
         }
+    }
+}
+
+if (!androidEnabled) {
+    tasks.named<org.gradle.jvm.tasks.Jar>("sourcesJar") {
+        from(kotlin.sourceSets.getByName("commonMain").kotlin) { into("commonMain") }
     }
 }
 
