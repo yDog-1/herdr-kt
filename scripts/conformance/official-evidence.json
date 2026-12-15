@@ -131,6 +131,28 @@
           "reason": "The hc ls command omits the empty machines key (tests/m0.rs:127–128). CLI output is outside the SDK RPC contract."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::rm_removes_only_finished_terminals",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Removing a live terminal returns the live error; after killing and removing it, get returns not_found (tests/m1.rs:289–298).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+              "test": "rmRejectsLiveThenRemovesFinishedRecord"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The get command exits with status 3 (tests/m1.rs:297–298).",
+          "reason": "The SDK exposes the RPC error kind, not the hc CLI exit status."
+        }
+      ]
     }
   ]
 }
