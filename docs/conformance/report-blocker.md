@@ -47,3 +47,20 @@ The pinned `schema/hc.openrpc.json` declares four `doc.get` errors. Under `crate
 The missing-method fixture does not represent an official release. The pinned binary always dispatches `doc.get` in `api.rs`, and the audited Core tags from `v0.1.10` through `v0.1.23` all include it. The fixture supplies only the peer response. The official local Core performs the routing and error translation, and the SDK receives the translated error through `DocGetRpc`.
 
 The audit covers the public `doc.get` outcomes, not every transport schedule. Initial dial expiry, in-flight line loss, and request timeout can also produce `unavailable`. The tests do not isolate those paths or establish when they fire. The pinned schema does not distinguish them as separate `doc.get` errors.
+
+### Document writes
+
+The pinned `schema/hc.openrpc.json` declares six error code and kind pairs for `doc.set`. A successful call returns the next version, persists the opaque JSON value or tombstone, and emits a document event. Typed tests observe these results through writes, readback across restart, and a framed subscription.
+
+The table traces the error pairs to the pinned sources under `crates/herdr-core/src/`.
+
+| Error | Typed evidence and Core source |
+| --- | --- |
+| `-32602 invalid_params` | Invalid local and forwarded names, and a value one byte above the 1 MiB serialized JSON limit. `api/doc.rs` checks the name through `addr.rs` and measures the serialized value. |
+| `-32000 conflict` | Stale writes cannot overwrite a competing update or resurrect a tombstone, including with version zero. A conflict forwarded from a real peer keeps its retry hint. Reading the current version lets a subsequent routed write succeed. `api/doc.rs` compares the versions and `remote/run.rs` passes the conflict through. |
+| `-32603 internal` | `api/doc.rs` returns this pair for both a failed save and version exhaustion, with distinct messages. The typed save test blocks the temp file path used by `paths.rs` with a directory in isolated test state. A failed update restores the previous value and version. A failed insertion leaves the name absent at version zero. The saved file stays unchanged and neither failure emits a document event. |
+| `-32000 machine_unknown` | An unknown selector and a registered, disconnected reverse-only peer. `remote.rs` rejects reverse-only peers as `on` selectors. |
+| `-32000 unavailable` | An unreachable added machine and one that needs login. `remote.rs` maps both line states to the same kind. |
+| `-32000 needs_update` | An incompatible handshake and an `unknown_method` reply from a connected generation-1 stdio fixture. `remote.rs` handles the handshake state. `remote/run.rs` translates the missing method and adds the update hint. The fixture is not an official release. The pinned local Core performs the translation. |
+
+`doc.set` stays partial. No typed test starts with a stored version of `u64::MAX` and submits a matching write. That branch returns `internal` with the message `document version exhausted` before changing the value or emitting an event. Supplying the maximum version against a different stored version only proves `conflict`. The save fault covers failure to open the temporary file and both rollback branches. It does not separately inject failure while writing, syncing, or renaming the file. No test forwards either `internal` error from a peer. The routing tests do not cover dial expiry, in-flight line loss, or request timeout. They do not imply that a write which loses its reply never reached the peer.

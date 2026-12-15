@@ -85,6 +85,62 @@ class PinnedCoreStorageContractTest {
         }
 
     @Test
+    fun docSetRejectsStaleVersionsAfterAnotherClientUpdatesAndDeletes() =
+        withCore(framed = true) { core, reader ->
+            val name = "notes"
+            val original = JsonPrimitive("original")
+            val winner = JsonPrimitive("winning update")
+            val stale = JsonPrimitive("stale write")
+            assertEquals(DocSetResult(1u), DocSetRpc.set(reader, name, original, 0u))
+            val beforeUpdate = DocGetRpc.get(reader, name)
+            assertEquals(DocGetResult(original, 1u), beforeUpdate)
+            core.withSession { writer ->
+                assertEquals(DocSetResult(2u), DocSetRpc.set(writer, name, winner, beforeUpdate.version))
+                assertRpcError(-32000, "conflict") { DocSetRpc.set(reader, name, stale, beforeUpdate.version) }
+
+                val beforeDelete = DocGetRpc.get(reader, name)
+                assertEquals(DocGetResult(winner, 2u), beforeDelete)
+                assertEquals(DocSetResult(3u), DocSetRpc.set(writer, name, JsonNull, beforeDelete.version))
+                assertRpcError(-32000, "conflict") { DocSetRpc.set(reader, name, stale, beforeDelete.version) }
+                assertRpcError(-32000, "conflict") { DocSetRpc.set(reader, name, stale, 0u) }
+                assertEquals(DocGetResult(JsonNull, 3u), DocGetRpc.get(reader, name))
+            }
+        }
+
+    @Test
+    fun docSetRollsBackWhenAtomicSaveFails() =
+        withCore(framed = true) { core, session ->
+            val events = Events.subscribe(session, docs = listOf("notes", "new", "recovered"))
+            val original = JsonPrimitive("original")
+            val next = JsonPrimitive("next")
+            assertEquals(DocSetResult(1u), DocSetRpc.set(session, "notes", original, 0u))
+            val written = withTimeout(10_000) { assertIs<DocEvent>(events.receive()) }
+
+            val env = core.transportConfig().environment
+            val state = core.scratch.resolve("state/herdr-core").resolve(env.getValue("HC_SESSION"))
+            val docs = state.resolve("docs.json")
+            val persisted = Files.readAllBytes(docs)
+            // A directory at Core's temporary write path makes the save fail even when run as root.
+            val obstacle = Files.createDirectory(state.resolve("docs.tmp"))
+            try {
+                assertRpcError(-32603, "internal") { DocSetRpc.set(session, "notes", next, 1u) }
+                assertRpcError(-32603, "internal") { DocSetRpc.set(session, "new", next, 0u) }
+                assertEquals(DocGetResult(original, 1u), DocGetRpc.get(session, "notes"))
+                assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "new"))
+                assertContentEquals(persisted, Files.readAllBytes(docs))
+            } finally {
+                Files.delete(obstacle)
+            }
+
+            assertEquals(DocSetResult(1u), DocSetRpc.set(session, "recovered", next, 0u))
+            val recovered = withTimeout(10_000) { assertIs<DocEvent>(events.receive()) }
+            assertEquals(written.seq + 1u, recovered.seq)
+            assertEquals("recovered", recovered.name)
+            assertEquals(1uL, recovered.version)
+            assertEquals(DocSetResult(2u), DocSetRpc.set(session, "notes", next, 1u))
+        }
+
+    @Test
     fun fileReadDefaultsPathsAndErrors() =
         withCore { core, session ->
             val path = core.scratch.resolve("notes.txt")

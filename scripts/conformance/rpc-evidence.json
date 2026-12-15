@@ -91,6 +91,55 @@
     "assertion": "Typed calls route to the peer and report an unknown machine."
   },
   {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docSetRejectsStaleVersionsAfterAnotherClientUpdatesAndDeletes",
+    "scope": "partial",
+    "assertion": "Typed stale writes after another client updates or deletes a document report conflict. Typed reads retain the winning value and then the tombstone version, even when the stale writer tries version zero."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "docSetRollsBackWhenAtomicSaveFails",
+    "scope": "partial",
+    "assertion": "Blocking the isolated temporary save path returns internal. Typed reads retain the existing value and version and leave the new document absent. The saved file is unchanged, failed writes emit no document events, and a write with the original version succeeds after removing the obstacle."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentWritePreservesPeerConflictAndWinningValue",
+    "scope": "partial",
+    "assertion": "Typed routed writes preserve the remote conflict and retry hint and forward invalid_params. The peer retains the winning value until a write with the current version succeeds. Local state remains empty."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadReportsUnavailableAndIncompatibleMachineThenRecovers",
+    "scope": "partial",
+    "assertion": "Typed routed writes report unavailable for an unreachable peer and needs_update after incompatible negotiation. Readback preserves the peer values and versions across both refusals and leaves local state empty."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListShowsProfilesAndLineState",
+    "scope": "partial",
+    "assertion": "Typed set reports unavailable for an added machine that now requires login."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadRejectsRegisteredDisconnectedReversePeer",
+    "scope": "partial",
+    "assertion": "Typed set reports machine_unknown for a registered, disconnected reverse peer that was never added as a machine."
+  },
+  {
+    "method": "doc.set",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadReportsNeedsUpdateWhenConnectedMachineLacksMethod",
+    "scope": "partial",
+    "assertion": "Pinned Core translates a connected generation-1 fixture peer's unknown_method reply to needs_update on a typed set and supplies the machine update hint."
+  },
+  {
     "method": "events.subscribe",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
     "test": "namingDocumentsAsksForDocumentsAlone",
