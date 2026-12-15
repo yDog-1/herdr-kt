@@ -2,6 +2,22 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_whose_caller_goes_leaves_nothing_there_and_the_next_one_goes_on",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Closing the owner of a local unfinished upload removes its staging without publication; a later upload publishes the exact bytes.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest", "test": "closingOwnerRemovesUnfinishedUploadWithoutPublication"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The CLI kills a routed caller during its upload.", "reason": "The witness closes a local upload owner, not a routed CLI caller."},
+        {"assertion": "An upload already queued behind the unfinished upload proceeds after the caller leaves.", "reason": "The witness starts the later upload after cleanup, not while waiting in a queue."},
+        {"assertion": "A concurrent get observes the official timing while the caller leaves.", "reason": "The witness does not exercise concurrent get timing."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::autostarts_and_keeps_its_identity_across_restarts",
       "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
       "scope": "partial",
