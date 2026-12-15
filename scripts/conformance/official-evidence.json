@@ -500,6 +500,28 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::programs_never_get_the_ssh_login_that_started_the_core",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.run and terminal.read observe SSH_CONNECTION, SSH_CLIENT, and SSH_TTY unset in a child of a fixture-owned Core explicitly started by a launcher with synthetic SSH login marks; an ordinary synthetic environment variable survives.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChildEnvironmentTest",
+              "test": "childDoesNotInheritCoreSshLogin"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The upstream hc run and hc read CLI launch routes and process outcomes.",
+          "reason": "The witness uses typed SDK RPC after explicit local server start; it does not exercise hc run or read, implicit startup, or service-manager launch routes."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::child_gets_core_env_terminal_identity_cwd_and_its_own_address",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "partial",
