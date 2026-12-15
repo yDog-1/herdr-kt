@@ -83,6 +83,13 @@ class PinnedCoreServerRpcContractTest {
                 assertTrue(assertIs<OptionalNullableString.Value>(broken.error).value.contains("frontmatter"))
                 assertEquals(TemplateInfo("zebra", "Zebra role", command), templates.last())
                 assertFalse(Files.exists(marker), "listing reports the command without executing it")
+                Files.delete(dir.resolve("broken.md"))
+                writeTemplate(dir.resolve("alpha.md"), "Changed role", "echo changed")
+                val changed = TemplatesRpc.list(session).templates
+                assertEquals(TemplateInfo("alpha", "Changed role", "echo changed"), changed.first())
+                Files.delete(dir.resolve("alpha.md"))
+                Files.delete(dir.resolve("zebra.md"))
+                assertEquals(emptyList(), TemplatesRpc.list(session).templates)
             }
         }
 
