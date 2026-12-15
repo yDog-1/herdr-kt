@@ -4,15 +4,22 @@ import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.Status
 import jp.ydog.herdr.kt.rpc.generated.Terminal
+import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.ChannelEvent
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.nextEvent
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class PinnedCoreOfficialM3StatusProofTest {
     @Test
@@ -66,7 +73,61 @@ class PinnedCoreOfficialM3StatusProofTest {
             }
         }
 
+    @Test
+    fun newViewerReceivesExistingRootAndNamedStatus(): Unit =
+        runBlocking {
+            withCore { core, session ->
+                val terminal =
+                    core.runShell(
+                        session,
+                        STATUS_SCRIPT +
+                            "r state=working:app=fake:id=job:msg=aGk=; r state=blocked:kind=question; " +
+                            "w query; exec python3 -c '$PTY_QUERY'",
+                    )
+                session.awaitTerminal(terminal) { it.statusWord() == "blocked" }
+                val attached = TerminalAttachRpc.attach(session, 80u, 24u, terminal)
+                val stream = assertNotNull(session.stream(attached.channel))
+                val data = ByteArrayOutputStream()
+                val root = "\u001b]7501;state=blocked:kind=question\u001b\\"
+                val named = "\u001b]7501;state=working:id=job:app=fake:msg=aGk=\u001b\\"
+                while (root !in data.toString(Charsets.UTF_8.name()) ||
+                    named !in data.toString(Charsets.UTF_8.name())
+                ) {
+                    data.write(assertIs<ChannelEvent.Data>(stream.nextEvent()).bytes)
+                    assertTrue(data.size() < 1_000_000, "initial viewer data exceeded the limit")
+                }
+                core.touch("query")
+                while ("PTY-END" !in data.toString(Charsets.UTF_8.name())) {
+                    data.write(assertIs<ChannelEvent.Data>(stream.nextEvent()).bytes)
+                    assertTrue(data.size() < 1_000_000, "viewer data exceeded the limit")
+                }
+                val received = data.toString(Charsets.UTF_8.name())
+                val hex = assertNotNull(Regex("PTY-RESPONSE:([0-9a-f]*):PTY-END").find(received)).groupValues[1]
+                val answer =
+                    hex
+                        .chunked(2)
+                        .map { it.toInt(16).toByte() }
+                        .toByteArray()
+                        .toString(Charsets.ISO_8859_1)
+                assertEquals(1, Regex(Regex.escape("\u001b]7501;?")).findAll(answer).count(), answer)
+                assertTrue("\u001b]7501;?\u001b\\" !in received, "query reached the viewer")
+            }
+        }
+
     private companion object {
+        const val PTY_QUERY = """
+import os, select, time, tty
+tty.setraw(0)
+os.write(1, b"\x1b]7501;?\x1b\\")
+end = time.monotonic() + 1.0
+answer = b""
+while time.monotonic() < end:
+    ready, _, _ = select.select([0], [], [], max(0, end - time.monotonic()))
+    if ready:
+        answer += os.read(0, 4096)
+os.write(1, b"PTY-RESPONSE:" + answer.hex().encode() + b":PTY-END\r\n")
+time.sleep(100)
+"""
         const val DEADLINE_MS = 45_000L
         const val STATUS_SCRIPT =
             """r(){ printf '\033]7501;%s\033\\' "$1"; }; w(){ while [ ! -f "$1" ]; do sleep 0.02; done; }; """
