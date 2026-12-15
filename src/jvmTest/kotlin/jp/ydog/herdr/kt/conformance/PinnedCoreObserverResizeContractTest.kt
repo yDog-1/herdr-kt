@@ -5,11 +5,11 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalAttachRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
 import jp.ydog.herdr.kt.session.ChannelEvent
-import jp.ydog.herdr.kt.session.PinnedCoreAttach
 import jp.ydog.herdr.kt.session.HerdrSession
-import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import jp.ydog.herdr.kt.session.PinnedCoreAttach
 import jp.ydog.herdr.kt.session.nextEvent
 import jp.ydog.herdr.kt.session.readTextUntil
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,5 +72,4 @@ class PinnedCoreObserverResizeContractTest {
                 }
             }
         }
-
 }
