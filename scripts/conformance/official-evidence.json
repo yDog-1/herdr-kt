@@ -2,6 +2,40 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::plain_mode_speaks_json_rpc_lines",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "In plain mode, typed rpc.discover returns the complete pinned OpenRPC document (tests/m0.rs:92-104). Hello method equality, error responses, and the other SDK-facing assertions remain open.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "discoverReturnsPinnedOpenRpcInBothModes"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::hello_switches_to_framed_mode",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The SDK negotiates framed mode and receives a typed server.status result with a positive PID. A separate raw connection checks channel-zero DATA and the reply ID (tests/m0.rs:171-180).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+              "test": "framedHelloSwitchesChannelZeroToDataFrames"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::discoverable_errors_use_their_wire_codes",
       "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
       "scope": "full",
