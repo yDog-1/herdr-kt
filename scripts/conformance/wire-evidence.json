@@ -110,6 +110,19 @@
       ]
     },
     {
+      "id": "event.gap.framed-label-filtered-snapshot",
+      "category": "events",
+      "description": "After local framed subscriptions fall behind, their typed missed snapshots honor the label filter.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFramedEventGapTest",
+          "test": "framedSubscribersRecoverFilteredSnapshotsAndReceiveHeartbeat",
+          "scope": "full",
+          "assertion": "Two framed subscriptions recover from the same real Core flood. Unfiltered missed snapshots contain both terminals; filtered snapshots contain only the matching terminal. Each decoded snapshot replaces the subscription snapshot and a heartbeat follows convergence."
+        }
+      ]
+    },
+    {
       "id": "stream.close.detach-reply",
       "category": "streams",
       "description": "A viewer detach exposes Core’s empty CLOSE as a closed event without a reason.",
