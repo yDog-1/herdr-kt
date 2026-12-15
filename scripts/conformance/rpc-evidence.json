@@ -282,9 +282,44 @@
   {
     "method": "machine.list",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadRejectsRegisteredDisconnectedReversePeer",
+    "scope": "full",
+    "assertion": "Lists no machines on a peer with a registered but disconnected reverse-only caller."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddProbesAndPersistsPeer",
+    "scope": "full",
+    "assertion": "Lists the normalized SSH target and profile with false via and temporary flags and a null session."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListDistinguishesUnreachableAndNeedsUpdateThenRecovers",
+    "scope": "full",
+    "assertion": "Keeps the profile listed with an outage timestamp and diagnostic when unreachable, keeps the timestamp but omits the diagnostic for a generation mismatch, and clears both on recovery."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListIncludesAddedPeersButOmitsLiveReverseOnlyPeer",
+    "scope": "full",
+    "assertion": "Lists both added profiles and omits a live reverse-only caller on the receiving Core."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListShowsConnectingProfileThenRefreshesVersion",
+    "scope": "full",
+    "assertion": "After restart lists the renamed profile as connecting with its last-seen version and no failure metadata, then refreshes its version after the real peer answers."
+  },
+  {
+    "method": "machine.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
     "test": "machineListShowsProfilesAndLineState",
-    "scope": "partial",
-    "assertion": "Typed list returns peer profiles and connection state and becomes empty after removal."
+    "scope": "full",
+    "assertion": "Lists a temporary via profile in connected and needs_login states, with an outage timestamp only for needs_login and no diagnostic in either. The list is empty before add and after removal."
   },
   {
     "method": "machine.rename",

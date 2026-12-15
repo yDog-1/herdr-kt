@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, `server.stop`, `templates.list`, and `terminal.rm` have full evidence. The other 30 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `machine.list`, `rpc.discover`, `server.stop`, `templates.list`, and `terminal.rm` have full evidence. The other 29 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
@@ -30,6 +30,10 @@ The ledger records typed assertions in mandatory `jvmCoreTest` cases. Entries id
 The `jvmCoreTest` filter selects the `conformance` package. Typed tests in the `session` package include attach, wait, file, document, and machine assertions, but their identities are absent from this task's XML. They are not mapped here. Run and audit those tests in an appropriate mandatory suite before adding their evidence. Raw-wire attach, wait, file, and event tests do not substitute for typed RPC assertions.
 
 The ledger does not inspect callable public bindings or parameter and result schemas. It does not cover official test inventory, frames, events, capabilities, stream transitions, compatibility, or Android. Complete those checks independently before release. The [phase 6 checklist](../progress/06-conformance.md) and [release checklist](../progress/07-release.md) remain open.
+
+### Machine list
+
+The [machine list audit](../decisions/machine-list-outcomes.md) maps profile fields, membership, and all five pinned public line states to required typed tests. It covers exclusion of live and disconnected reverse-only peers. The full RPC result scope does not establish SSH, systemd, or other platform integration.
 
 ### Server stop
 

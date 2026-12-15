@@ -17,6 +17,7 @@ import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.session.RpcException
@@ -26,8 +27,12 @@ import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import java.nio.file.Path
@@ -90,28 +95,19 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(Optional.Value(true), added.via)
             assertEquals(Optional.Value(true), added.temporary)
             assertEquals(shellQuote(pair.route.toString()), added.target)
-            assertEquals(HelloRpc.result(remote).core.id, added.id)
-            awaitCondition {
-                MachineListRpc
-                    .list(local)
-                    .machines
-                    .single()
-                    .state == "connected"
-            }
-            val connected = MachineListRpc.list(local).machines.single()
+            val hello = HelloRpc.result(remote)
+            assertEquals(hello.core.id, added.id)
+            assertEquals(hello.core.name, added.host)
+            assertEquals(hello.version, added.version)
+            val connected = awaitMachineState(local, "connected")
             assertProfile(added, connected)
+            assertEquals(hello.keepsRunningAfterLogout, connected.keepsRunningAfterLogout)
+            assertEquals(hello.logoutLingerUser, connected.logoutLingerUser)
             assertEquals(OptionalNullable.Omitted, connected.sinceMs)
             assertEquals(OptionalNullable.Omitted, connected.why)
-            Files.writeString(pair.offline, "login")
+            pair.setRouteMode("login")
             pair.peer.stopServer()
-            awaitCondition {
-                MachineListRpc
-                    .list(local)
-                    .machines
-                    .single()
-                    .state == "needs_login"
-            }
-            val needsLogin = MachineListRpc.list(local).machines.single()
+            val needsLogin = awaitMachineState(local, "needs_login")
             assertProfile(added, needsLogin)
             assertTrue(assertIs<OptionalNullable.Value<ULong>>(needsLogin.sinceMs).value > 0u)
             assertEquals(OptionalNullable.Omitted, needsLogin.why)
@@ -119,6 +115,105 @@ class PinnedCoreMachineRpcContractTest {
             assertRpcError("unavailable") { DocSetRpc.set(local, "notes", JsonNull, 0u, present(added.name)) }
             assertEquals(ALIAS, MachineRmRpc.rm(local, ALIAS).removed)
             assertEquals(emptyList(), MachineListRpc.list(local).machines)
+        }
+
+    @Test
+    fun machineListShowsConnectingProfileThenRefreshesVersion() =
+        withPair { pair, local, remote ->
+            val added = pair.addVia(local)
+            awaitMachineState(local, "connected")
+            val renamed = added.copy(name = "renamed-peer")
+            MachineRenameRpc.rename(local, added.name, renamed.name)
+            pair.core.stopServer()
+
+            val saved = pair.core.documentStore.resolveSibling("machines.json")
+            val profile =
+                Json
+                    .parseToJsonElement(Files.readString(saved))
+                    .jsonArray
+                    .single()
+                    .jsonObject
+            val staleVersion = "0.0.1"
+            val staleProfile = JsonObject(profile + ("version" to JsonPrimitive(staleVersion)))
+            Files.writeString(saved, JsonArray(listOf(staleProfile)).toString())
+            pair.setRouteMode("hold")
+            try {
+                pair.core.startDaemon()
+                pair.core.withSession { restarted ->
+                    awaitCondition { Files.exists(pair.peer.scratch.resolve("dial-held")) }
+                    val connecting = awaitMachineState(restarted, "connecting")
+                    assertProfile(renamed.copy(version = staleVersion), connecting)
+                    assertEquals(OptionalNullable.Omitted, connecting.sinceMs)
+                    assertEquals(OptionalNullable.Omitted, connecting.why)
+
+                    pair.setRouteMode("normal")
+                    val connected = awaitMachineState(restarted, "connected")
+                    assertProfile(renamed.copy(version = HelloRpc.result(remote).version), connected)
+                    assertEquals(OptionalNullable.Omitted, connected.sinceMs)
+                    assertEquals(OptionalNullable.Omitted, connected.why)
+                }
+            } finally {
+                pair.setRouteMode("normal")
+            }
+        }
+
+    @Test
+    fun machineListDistinguishesUnreachableAndNeedsUpdateThenRecovers() =
+        withPair { pair, local, remote ->
+            val added = pair.addVia(local)
+            assertEquals(HelloRpc.result(remote).core.id, added.id)
+            assertProfile(added, awaitMachineState(local, "connected"))
+
+            pair.setRouteMode("offline")
+            pair.peer.stopServer()
+            val unreachable = awaitMachineState(local, "unreachable")
+            assertProfile(added, unreachable)
+            assertTrue(assertIs<OptionalNullable.Value<ULong>>(unreachable.sinceMs).value > 0u)
+            assertEquals(present("cannot reach ${added.target}: fixture peer offline"), unreachable.why)
+
+            pair.peer.startDaemon()
+            pair.setRouteMode("generation")
+            val incompatible = awaitMachineState(local, "needs_update")
+            assertProfile(added, incompatible)
+            assertEquals(unreachable.sinceMs, incompatible.sinceMs)
+            assertEquals(OptionalNullable.Omitted, incompatible.why)
+
+            pair.setRouteMode("normal")
+            val recovered = awaitMachineState(local, "connected")
+            assertProfile(added, recovered)
+            assertEquals(OptionalNullable.Omitted, recovered.sinceMs)
+            assertEquals(OptionalNullable.Omitted, recovered.why)
+        }
+
+    @Test
+    fun machineListIncludesAddedPeersButOmitsLiveReverseOnlyPeer() =
+        PinnedCoreFixture.start().use { other ->
+            other.startDaemon()
+            val otherRoute = makeRoute(other)
+            val otherSession = other.transportConfig().environment.getValue("HC_SESSION")
+            withPair { pair, local, remote ->
+                val incoming = HelloRpc.result(local).core.id
+                val first = pair.addVia(local)
+                assertProfile(first, awaitMachineState(local, "connected"))
+                val second =
+                    MachineAddRpc.add(
+                        local,
+                        name = present("other-peer"),
+                        sessionName = present(otherSession),
+                        via = present(shellQuote(otherRoute.toString())),
+                    )
+                val listed = MachineListRpc.list(local).machines
+                assertEquals(setOf(first.id, second.id), listed.map { it.id }.toSet())
+                assertProfile(first, listed.single { it.id == first.id })
+                assertProfile(second, listed.single { it.id == second.id })
+
+                val terminal = TerminalRunRpc.run(local, argv = args("sleep", "60")).address
+                awaitCondition {
+                    val failure = assertFailsWith<RpcException> { TerminalReadRpc.read(remote, "$incoming/$terminal") }
+                    failure.code == -32000 && failure.data?.jsonObject?.get("kind") == JsonPrimitive("denied")
+                }
+                assertEquals(emptyList(), MachineListRpc.list(remote).machines)
+            }
         }
 
     @Test
@@ -132,7 +227,7 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(DocGetResult(value, 1u), DocGetRpc.get(local, "notes", present(machine.id)))
             assertRpcError("invalid_params", -32602) { DocGetRpc.get(local, "bad/name", on) }
 
-            Files.writeString(pair.offline, "offline")
+            pair.setRouteMode("offline")
             pair.peer.stopServer()
             awaitMachineState(local, "unreachable")
             assertRpcError("unavailable") { DocGetRpc.get(local, "notes", on) }
@@ -144,12 +239,12 @@ class PinnedCoreMachineRpcContractTest {
                 assertEquals(DocGetResult(value, 1u), DocGetRpc.get(it, "notes"))
                 assertEquals(DocSetResult(2u), DocSetRpc.set(it, "notes", replacement, 1u))
             }
-            Files.writeString(pair.offline, "generation")
+            pair.setRouteMode("generation")
             awaitMachineState(local, "needs_update")
             assertRpcError("needs_update") { DocGetRpc.get(local, "notes", on) }
             assertRpcError("needs_update") { DocSetRpc.set(local, "notes", JsonNull, 2u, on) }
 
-            Files.delete(pair.offline)
+            pair.setRouteMode("normal")
             awaitMachineState(local, "connected")
             assertEquals(DocGetResult(replacement, 2u), DocGetRpc.get(local, "notes", on))
             assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(local, "notes"))
@@ -343,6 +438,7 @@ class PinnedCoreMachineRpcContractTest {
             listOf("HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME")
                 .joinToString(" ") { "$it=${shellQuote(config.environment.getValue(it))}" }
         val route = peer.scratch.resolve("route")
+        val held = shellQuote(peer.scratch.resolve("dial-held").toString())
         val path = "$bin:${config.environment.getValue("PATH")}"
         executable(
             route,
@@ -355,6 +451,17 @@ class PinnedCoreMachineRpcContractTest {
             |mode=${shellQuote(peer.scratch.resolve("offline").toString())}
             |if [ ! -f "${'$'}mode" ]; then run_peer "${'$'}1"; fi
             |case "${'$'}(cat "${'$'}mode")" in
+            |    normal) run_peer "${'$'}1" ;;
+            |    hold)
+            |        : > $held
+            |        retries=0
+            |        while [ "${'$'}(cat "${'$'}mode")" = hold ] && [ "${'$'}retries" -lt 300 ]; do
+            |            sleep 0.05
+            |            retries=${'$'}((retries + 1))
+            |        done
+            |        [ "${'$'}(cat "${'$'}mode")" = normal ] || exit 255
+            |        run_peer "${'$'}1"
+            |        ;;
             |    generation)
             |        IFS= read -r ignored || exit 255
             |        printf '%s\n' '$wrongGeneration' | run_peer "${'$'}1"
@@ -376,7 +483,8 @@ class PinnedCoreMachineRpcContractTest {
         val route: Path,
     ) {
         val peerSession: String = peer.transportConfig().environment.getValue("HC_SESSION")
-        val offline: Path = peer.scratch.resolve("offline")
+
+        fun setRouteMode(mode: String) = publishTerminalPeerMode(peer.scratch.resolve("offline"), mode)
 
         suspend fun addVia(session: HerdrSession): Machine =
             MachineAddRpc.add(
@@ -411,14 +519,14 @@ class PinnedCoreMachineRpcContractTest {
                 MachineAddRpc.add(session, name = present(ALIAS), via = present(shellQuote("$route-missing")))
             }
             try {
-                Files.writeString(offline, "offline")
+                setRouteMode("offline")
                 assertRpcError("unreachable") { addVia(session) }
-                Files.writeString(offline, "login")
+                setRouteMode("login")
                 assertRpcError("needs_login") { addVia(session) }
-                Files.writeString(offline, "generation")
+                setRouteMode("generation")
                 assertRpcError("incompatible") { addVia(session) }
             } finally {
-                Files.deleteIfExists(offline)
+                setRouteMode("normal")
             }
             assertTrue(MachineListRpc.list(session).machines.isEmpty())
         }
@@ -450,10 +558,15 @@ class PinnedCoreMachineRpcContractTest {
         suspend fun awaitMachineState(
             session: HerdrSession,
             state: String,
-        ) = awaitCondition {
-            val machines = MachineListRpc.list(session).machines
-            machines.single().state == state
-        }
+        ): MachineView =
+            withTimeout(10_000) {
+                var machine = MachineListRpc.list(session).machines.single()
+                while (machine.state != state) {
+                    delay(25)
+                    machine = MachineListRpc.list(session).machines.single()
+                }
+                machine
+            }
 
         suspend fun assertRpcError(
             kind: String,
