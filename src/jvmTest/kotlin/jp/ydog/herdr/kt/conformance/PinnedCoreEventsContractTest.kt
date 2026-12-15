@@ -191,6 +191,33 @@ class PinnedCoreEventsContractTest {
         }
     }
 
+    @Test
+    fun typedDocumentSubscriberHearsExactNamesAndPrefixes() {
+        PinnedCoreFixture.start(FOREGROUND_OFF).use { core ->
+            runBlocking {
+                val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
+                try {
+                    val subscription = Events.subscribe(session, docs = listOf("app", "job.*"))
+                    for (name in listOf("app2", "app", "jobs", "job.7", "job.")) {
+                        DocSetRpc.set(session, name = name, value = JsonPrimitive(name), version = 0uL)
+                    }
+                    withTimeout(10_000) {
+                        val exact = assertIs<DocEvent>(subscription.receive())
+                        val dotted = assertIs<DocEvent>(subscription.receive())
+                        val emptyTail = assertIs<DocEvent>(subscription.receive())
+                        assertEquals("app", exact.name)
+                        assertEquals("job.7", dotted.name)
+                        assertEquals("job.", emptyTail.name)
+                        assertEquals(exact.seq + 2uL, dotted.seq)
+                        assertEquals(dotted.seq + 1uL, emptyTail.seq)
+                    }
+                } finally {
+                    session.close()
+                }
+            }
+        }
+    }
+
     /** `crates/herdr-core/src/events.rs::no_names_means_every_document_unless_a_terminal_is_selected`. */
     @Test
     fun documentsAreHeardUnlessATerminalIsSelected() {
@@ -259,6 +286,12 @@ class PinnedCoreEventsContractTest {
                         assertTrue(labels.seq < document.seq)
                     }
 
+                    val terminalsOnly = Events.subscribe(session, terminal = terminal)
+                    val everything = Events.subscribe(session)
+                    assertEquals(listOf(terminal), terminalsOnly.snapshot.terminals.map { it.address })
+                    assertEquals(listOf(terminal), everything.snapshot.terminals.map { it.address })
+
+                    DocSetRpc.set(session, name = "anything", value = JsonPrimitive("other"), version = 0uL)
                     DocSetRpc.set(session, name = "app", value = JsonPrimitive("second"), version = 1uL)
                     TerminalLabelRpc.label(session, terminal = terminal, labels = mapOf("a" to "2"))
                     withTimeout(10_000) {
@@ -270,6 +303,20 @@ class PinnedCoreEventsContractTest {
                         assertEquals("2", labels.labels["a"])
                         val filtered = assertIs<DocEvent>(documentsOnly.receive())
                         assertEquals(document.seq, filtered.seq)
+                        val otherDocument =
+                            assertIs<DocEvent>(everything.receive(), "default includes unnamed documents")
+                        assertEquals("anything", otherDocument.name)
+                        val defaultDocument = assertIs<DocEvent>(everything.receive(), "default includes the document")
+                        assertEquals(document.seq, defaultDocument.seq)
+                        val defaultLabels = assertIs<LabelsEvent>(everything.receive(), "default includes the terminal")
+                        assertEquals(labels.seq, defaultLabels.seq)
+                        val terminalLabels =
+                            assertIs<LabelsEvent>(
+                                terminalsOnly.receive(),
+                                "terminal-only excludes the preceding document",
+                            )
+                        assertEquals(terminal, terminalLabels.terminal)
+                        assertEquals(labels.seq, terminalLabels.seq)
                     }
                 } finally {
                     session.close()
