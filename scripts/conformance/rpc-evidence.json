@@ -102,7 +102,14 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest",
     "test": "escapedControlLineAfterShortLineIsCutAtTheRealCap",
     "scope": "partial",
-    "assertion": "Typed read cuts escaped control text at the response cap and returns the complete next line at its offset. Typed coverage still lacks explicit null/default and zero-limit cases, cwd resolution, and missing, non-text and non-regular-file errors."
+    "assertion": "Typed read cuts escaped control text at the response cap and returns the complete next line at its offset using an increased session line limit."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileReadDefaultsPathsAndErrors",
+    "scope": "partial",
+    "assertion": "Typed reads cover explicit null defaults, zero limit, relative and absolute paths, and missing, non-text and non-regular-file errors. Near-cap responses with default session limits remain unverified."
   },
   {
     "method": "file.read",
