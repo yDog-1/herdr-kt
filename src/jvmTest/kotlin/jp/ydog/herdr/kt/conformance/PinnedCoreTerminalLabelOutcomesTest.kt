@@ -82,6 +82,7 @@ class PinnedCoreTerminalLabelOutcomesTest {
             assertEquals(storedLabels, TerminalGetRpc.get(remote, address).labels)
 
             peer.stopServer()
+            peer.connect().use { assertTrue(it.callJson(1, "hello", """{"generation":1}""").containsKey("result")) }
             peer.withTerminalPeerSession { replacement ->
                 assertEquals(storedLabels, TerminalGetRpc.get(replacement, address).labels)
             }
