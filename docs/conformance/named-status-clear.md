@@ -1,0 +1,9 @@
+# Named status clear witness
+
+Core `d21484342a1431b018f41e753b328ad049983649`, `crates/herdr-core/src/status.rs::clear_removes_a_record_and_its_children`, file SHA-256 `7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141`, clears `build` and `build/test` while retaining `buildx` and `deploy`. Core's `apply` handles `state=clear` with a nonempty ID by removing the exact ID and IDs prefixed with that ID and `/`.
+
+`PinnedCoreOfficialM3StatusProofTest.clearNamedStatusRemovesOnlyItsRecordAndChildren` observes all four working records using typed `terminal.get` before releasing the owned program to send `state=clear:id=build`. It observes exactly the two surviving records while the terminal is live. This is partial evidence for the SDK-facing observation, not a direct test of Core's internal `apply` function.
+
+With the clear report omitted, the focused witness reached the pre-clear observation and failed on its bounded wait for the post-clear state. Restoring the report passed the focused test. A fresh Nix JDK 17 run with default SIGHUP and checksum-pinned Core archive `c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d` passed `check` and `jvmCoreTest` with `--rerun-tasks`, followed by the tracked strict `jvm_core_gate.py`. Physically removing the witness testcase from a copy of the XML made that gate exit 1 and report its exact missing identity.
+
+The unchanged reporter and JUnit parser from `07f6910a82fdcc70339d5f147a33f33d94d52cb3` exit 2 in stock mode because the inventory digest differs. Calling the unchanged `report` function with the current inventory digest `2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e` and the same fresh XML compared all 702 rows against the parent mapping. Only this case changed, from `unmapped` to `partial`. Neither mapping had missing cases. The official Rust test was not run.
