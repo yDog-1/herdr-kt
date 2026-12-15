@@ -822,6 +822,54 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::a_terminal_cannot_attach_to_itself",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A framed typed terminal.attach whose caller equals the target returns refused and an error message containing itself. An external caller can attach to the same live terminal (tests/m2.rs:478-481; src/api.rs:449-466).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSelfAttachTest",
+              "test": "selfCallerIsRefusedButExternalViewerCanAttach"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc attach process writes the error into the PTY and exits nonzero (tests/m2.rs:478-481).",
+          "reason": "CLI display and process exit status are not SDK RPC behavior. The SDK test checks the structured refusal and message directly."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::a_failed_registry_write_does_not_hide_command_results",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "With the fixture-owned terminals.json replaced by a directory, typed label reports unavailable and typed get observes its mutation. Typed send, keys, wait and interrupt return while writes fail; typed read observes the text. After removal, typed label and get show recovery; a second rename obstacle still permits typed server.stop acknowledgment (m1.rs:439-470).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRegistryFailureTest",
+              "test": "typedCommandsContinueAcrossRegistryRenameFailures"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The one-shot hc commands return successful exit statuses and JSON output or a JSON error on stderr.",
+          "reason": "The SDK exposes typed RPC results, not CLI formatting or exit status."
+        },
+        {
+          "assertion": "The terminal program and Core process exit after server stop.",
+          "reason": "This witness asserts the typed acknowledgment only; it does not independently verify both process exits."
+        }
+      ]
     }
   ]
 }

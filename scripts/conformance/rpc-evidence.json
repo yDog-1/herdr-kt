@@ -525,6 +525,27 @@
     "assertion": "Typed get reports unavailable when the terminal's machine is unreachable."
   },
   {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalGetOutcomesTest",
+    "test": "getPreservesLocalAndRoutedTerminalResultsAndErrors",
+    "scope": "partial",
+    "assertion": "Typed get preserves a live peer record and distinguishes local, routed, unavailable and incompatible-peer errors."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalGetOutcomesTest",
+    "test": "getPreservesFinishedExit",
+    "scope": "partial",
+    "assertion": "Typed get preserves finished state, exited reason and exit code."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalLabelOutcomesTest",
+    "test": "routedLabelAndGetRewriteValuesForAddressAndParentLabels",
+    "scope": "partial",
+    "assertion": "Typed get exposes Core's routed rewrite of free-form address and parent label values while direct peer reads retain the originals."
+  },
+  {
     "method": "terminal.interrupt",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "interruptReportsEscapeExit",

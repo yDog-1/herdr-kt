@@ -97,6 +97,19 @@
       ]
     },
     {
+      "id": "event.gap.plain-label-filtered-snapshot",
+      "category": "events",
+      "description": "After a local plain subscription falls behind, its typed missed snapshot still honors the subscription label filter.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM3SlowSubscriberTest",
+          "test": "plainSubscriberRecoversFromCoreMissedAndReceivesHeartbeat",
+          "scope": "full",
+          "assertion": "The unfiltered and label-filtered plain subscriptions recover from the same Core flood. The decoded missed snapshots contain both terminals without a filter and only the matching terminal with the filter. Each missed snapshot becomes the corresponding subscription snapshot."
+        }
+      ]
+    },
+    {
       "id": "stream.close.detach-reply",
       "category": "streams",
       "description": "A viewer detach exposes Core’s empty CLOSE as a closed event without a reason.",

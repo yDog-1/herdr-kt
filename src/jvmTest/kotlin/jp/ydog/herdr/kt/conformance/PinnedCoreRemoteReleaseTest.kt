@@ -159,8 +159,12 @@ class PinnedCoreRemoteReleaseTest {
         try {
             call()
         } catch (failure: RpcException) {
-            val diagnostic = "RPC $name code=${failure.code} message=${failure.message} data=${failure.data}\n"
-            java.io.FileOutputStream(java.io.FileDescriptor.err).write(diagnostic.toByteArray())
+            try {
+                val diagnostic = "RPC $name code=${failure.code}\n"
+                java.io.FileOutputStream(java.io.FileDescriptor.err).write(diagnostic.toByteArray())
+            } catch (_: Throwable) {
+                // Diagnostics must not replace the RPC failure.
+            }
             throw failure
         }
 

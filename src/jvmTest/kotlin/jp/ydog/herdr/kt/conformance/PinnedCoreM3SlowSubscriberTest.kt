@@ -31,17 +31,32 @@ class PinnedCoreM3SlowSubscriberTest {
             PinnedCoreFixture.start(mapOf("HC_HEARTBEAT_MS" to "100", "HC_FOREGROUND_MS" to "60000")).use { core ->
                 val config = core.transportConfig()
                 LocalProcessTransport.start(config).withPlainSession { control ->
-                    val gate = ReadGate(LocalProcessTransport.start(config))
-                    gate.withPlainSession(SessionLimits(maxQueuedNotifications = 8192)) { slow ->
-                        val events = Events.subscribe(slow)
-                        assertTrue(events.snapshot.terminals.isEmpty())
-                        val terminal =
-                            withTimeout(20_000) {
-                                gate.pause()
-                                control.floodAndAwaitDone(core.scratch)
+                    val limits = SessionLimits(maxQueuedNotifications = 8192)
+                    val unfiltered = ReadGate(LocalProcessTransport.start(config))
+                    unfiltered.withPlainSession(limits) { allSession ->
+                        val filtered = ReadGate(LocalProcessTransport.start(config))
+                        filtered.withPlainSession(limits) { filteredSession ->
+                            val allEvents = Events.subscribe(allSession)
+                            val filteredEvents = Events.subscribe(filteredSession, labels = FILTER)
+                            assertTrue(allEvents.snapshot.terminals.isEmpty())
+                            assertTrue(filteredEvents.snapshot.terminals.isEmpty())
+                            val (other, terminal) =
+                                withTimeout(20_000) {
+                                    unfiltered.pause()
+                                    filtered.pause()
+                                    val other =
+                                        TerminalRunRpc
+                                            .run(control, argv = Optional.Value(listOf("sleep", "100")))
+                                            .address
+                                    other to control.floodAndAwaitDone(core.scratch)
+                                }
+                            unfiltered.resume()
+                            filtered.resume()
+                            withTimeout(10_000) {
+                                allEvents.assertRecovery(terminal, setOf(terminal, other))
+                                filteredEvents.assertRecovery(terminal, setOf(terminal))
                             }
-                        gate.resume()
-                        withTimeout(10_000) { events.assertRecovery(terminal) }
+                        }
                     }
                 }
             }
@@ -66,6 +81,7 @@ class PinnedCoreM3SlowSubscriberTest {
                     this,
                     argv = Optional.Value(listOf("/bin/sh", "-c", FLOOD)),
                     cwd = OptionalNullable.Value(scratch.toString()),
+                    labels = Optional.Value(FILTER),
                 ).address
         while (TerminalGetRpc.get(this, terminal).statusWord() != "done") {
             delay(20)
@@ -73,7 +89,10 @@ class PinnedCoreM3SlowSubscriberTest {
         return terminal
     }
 
-    private suspend fun EventSubscription.assertRecovery(terminal: String) {
+    private suspend fun EventSubscription.assertRecovery(
+        terminal: String,
+        expectedAddresses: Set<String>,
+    ) {
         var firstMissed: ULong? = null
         var done: ULong? = null
         while (done == null) {
@@ -81,6 +100,11 @@ class PinnedCoreM3SlowSubscriberTest {
                 is MissedNotification -> {
                     if (firstMissed == null) firstMissed = notice.seq
                     assertEquals(notice.snapshot, snapshot, "the SDK applies each Core recovery snapshot")
+                    val addresses =
+                        notice.snapshot.terminals
+                            .map { it.address }
+                            .toSet()
+                    assertEquals(expectedAddresses, addresses, "missed snapshot scope")
                     val recovered = assertNotNull(notice.snapshot.terminals.find { it.address == terminal })
                     if (recovered.statusWord() == "done") done = notice.seq
                 }
@@ -134,6 +158,7 @@ class PinnedCoreM3SlowSubscriberTest {
     }
 
     private companion object {
+        val FILTER = mapOf("source" to "status-flood")
         const val CORE_PLAIN_QUEUE = 1024uL
         const val FLOOD =
             """r(){ printf '\033]7501;%s\033\\' "$1"; }; """ +
