@@ -504,6 +504,69 @@
     "assertion": "Typed read returns the exact screen and two history windows with the complete flag, and reports a missing terminal."
   },
   {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+    "test": "readSaysWhenHistoryIsMissing",
+    "scope": "partial",
+    "assertion": "A short typed read is complete, while a longer read reports missing older scrollback both live and after exit."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "finishedReadDistinguishesRetainedAndMissingOutputAfterRestart",
+    "scope": "partial",
+    "assertion": "After restart, typed read returns exact retained history or empty incomplete screen and history if the finished record has lost its snapshot."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "fullScreenReadDecodesFallbackReasonOrItsAbsence",
+    "scope": "partial",
+    "assertion": "Typed full-screen history requests return incomplete screen text with an omitted reason or the working, blocked, or error reason."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "largestLiveHistoryRequestDropsAvailableTextDespiteCompleteFlag",
+    "scope": "partial",
+    "assertion": "Pinned Core returns only three of ten available lines with complete=true for the unsigned 64-bit maximum on a four-row live terminal; the typed binding preserves the reply."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "liveFullScreenReadStitchesTextButFinishedHistoryIsIncomplete",
+    "scope": "partial",
+    "assertion": "Typed read returns exact stitched live output with complete=true, restores the original screen, and reports incomplete history after exit."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "readBackToReversePeerRequiresAParentGrant",
+    "scope": "partial",
+    "assertion": "Typed reads back to a reverse-only peer are denied without a parent grant, return its screen with the grant, and report unavailable after disconnect."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "readReportsUnavailableAndIncompatibleAddedPeerThenRecovers",
+    "scope": "partial",
+    "assertion": "The typed routed read reports unavailable while the added peer is down, needs_update for a mismatched generation, and the same finished output after reconnection."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "readResolvesLocalAndAddedPeerTargetsAndPreservesText",
+    "scope": "partial",
+    "assertion": "Typed reads separate bare, self-qualified, and added-peer targets, preserve address-like and Unicode text, and report machine_unknown, not_found, and invalid_params."
+  },
+  {
+    "method": "terminal.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest",
+    "test": "readTranslatesUnknownMethodFromConnectedPeer",
+    "scope": "partial",
+    "assertion": "The official routing Core translates a connected generation-1 fixture peer's unknown_method reply into needs_update with a machine update hint."
+  },
+  {
     "method": "terminal.rm",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "rmRejectsLiveThenRemovesFinishedRecord",

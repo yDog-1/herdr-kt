@@ -43,6 +43,10 @@ This closes the SDK-visible `server.stop` RPC outcomes only. The tests do not fo
 
 The [terminal label audit](../decisions/terminal-label-outcomes.md) maps the returned terminal, the four OpenRPC errors, and two additional routing errors to required typed tests. An `unavailable` save error does not mean that the labels stayed unchanged. `terminal.label` remains partial. Pinned Core rewrites `address` and `parent` label values in routed label and get replies, while the peer stores the original values.
 
+### Terminal reads
+
+The [terminal read audit](../decisions/terminal-read-outcomes.md) maps typed live, finished, and routed outcomes, including the missing-history checks from #83. `terminal.read` remains partial. With the largest unsigned `lines` request, pinned Core omits available live output but still reports `complete=true`. The SDK preserves that reply.
+
 ### Terminal removal
 
 The [terminal removal audit](../decisions/terminal-rm-outcomes.md) maps the success result, the four OpenRPC errors, and three additional router and address errors to required typed tests.
