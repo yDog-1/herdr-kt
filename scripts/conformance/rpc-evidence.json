@@ -99,6 +99,20 @@
   },
   {
     "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest",
+    "test": "escapedControlLineAfterShortLineIsCutAtTheRealCap",
+    "scope": "partial",
+    "assertion": "With an increased session line limit, a capped typed read returns the short first line and omits the next escaped-control line; a read at offset 2 returns that next line in full."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
+    "test": "fileReadDefaultsPathsAndErrors",
+    "scope": "partial",
+    "assertion": "Typed reads cover explicit null defaults, zero limit, relative and absolute paths with a supplied cwd, and errors for a missing file, invalid UTF-8, and a directory. Near-cap responses with default session limits remain unverified."
+  },
+  {
+    "method": "file.read",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "fileReadAndEditRejectOversizedSource",
     "scope": "partial",

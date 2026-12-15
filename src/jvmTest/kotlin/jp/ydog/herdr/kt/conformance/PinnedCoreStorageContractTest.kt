@@ -85,6 +85,44 @@ class PinnedCoreStorageContractTest {
         }
 
     @Test
+    fun fileReadDefaultsPathsAndErrors() =
+        withCore { core, session ->
+            val path = core.scratch.resolve("notes.txt")
+            Files.writeString(path, "one\ntwo\n")
+            val whole = FileReadResult("one\ntwo\n", 1u, 2u, 2u)
+            assertEquals(
+                whole,
+                FileReadRpc.read(
+                    session,
+                    path.toString(),
+                    cwd = OptionalNullable.Null,
+                    limit = OptionalNullable.Null,
+                    offset = OptionalNullable.Null,
+                    on = OptionalNullable.Null,
+                ),
+            )
+            assertEquals(
+                whole,
+                FileReadRpc.read(session, "notes.txt", cwd = OptionalNullable.Value(core.scratch.toString())),
+            )
+            assertEquals(
+                whole,
+                FileReadRpc.read(session, path.toString(), cwd = OptionalNullable.Value("/nonexistent")),
+            )
+            assertEquals(
+                FileReadResult("", 1u, 0u, 2u),
+                FileReadRpc.read(session, path.toString(), limit = OptionalNullable.Value(0u)),
+            )
+            assertRpcError(-32000, "not_found") {
+                FileReadRpc.read(session, core.scratch.resolve("missing").toString())
+            }
+            val binary = core.scratch.resolve("binary")
+            Files.write(binary, byteArrayOf(-1, -2))
+            assertRpcError(-32000, "not_text") { FileReadRpc.read(session, binary.toString()) }
+            assertRpcError(-32602, "invalid_params") { FileReadRpc.read(session, core.scratch.toString()) }
+        }
+
+    @Test
     fun fileReadAndEditRejectOversizedSource() =
         withCore { core, session ->
             val path = core.scratch.resolve("large.txt")
