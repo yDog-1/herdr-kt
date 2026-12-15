@@ -15,7 +15,9 @@ import jp.ydog.herdr.kt.rpc.generated.MachineRmRpc
 import jp.ydog.herdr.kt.rpc.generated.MachineView
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.rpc.generated.ServerStopRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
@@ -115,6 +117,33 @@ class PinnedCoreMachineRpcContractTest {
             assertRpcError("unavailable") { DocSetRpc.set(local, "notes", JsonNull, 0u, present(added.name)) }
             assertEquals(ALIAS, MachineRmRpc.rm(local, ALIAS).removed)
             assertEquals(emptyList(), MachineListRpc.list(local).machines)
+        }
+
+    @Test
+    fun killReportsUnavailableWhenAddedPeerNeedsLogin() =
+        withPair { pair, local, remote ->
+            val added = pair.addVia(local)
+            awaitMachineState(local, "connected")
+            val address = TerminalRunRpc.run(remote, argv = args("sleep", "60")).address
+            pair.setRouteMode("login")
+            val transport = pair.peer.connectTransport()
+            val caller = HerdrSession.connect(transport)
+            try {
+                assertTrue(ServerStopRpc.stop(caller).stopped)
+                assertEquals(0, transport.awaitExit())
+            } finally {
+                caller.close()
+            }
+            pair.peer.withSession { replacement ->
+                awaitMachineState(local, "needs_login")
+                val error = assertRpcError("unavailable") { TerminalKillRpc.kill(local, "${added.name}/$address") }
+                assertEquals("${added.name} needs a login typed by a person", error.message)
+                assertEquals(
+                    JsonPrimitive("in a terminal: hc machine login ${added.name}"),
+                    error.data?.jsonObject?.get("hint"),
+                )
+                assertEquals(present("server_stop"), TerminalGetRpc.get(replacement, address).reason)
+            }
         }
 
     @Test
