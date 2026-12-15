@@ -168,6 +168,32 @@
       "exclusions": []
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::hc_events_prints_the_snapshot_then_one_line_per_event",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed unfiltered plain subscription returns an empty terminal snapshot before a separate connection runs true. The first received notification is a typed CreatedEvent whose terminal matches the address returned by terminal.run (m3.rs:142-149).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3EventsCliBoundaryTest",
+              "test": "plainSubscriptionReturnsEmptySnapshotThenCreatedEvent"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The first two stdout lines from piped hc events each parse as JSON in order (m3.rs:140-146).",
+          "reason": "Stdout formatting and line boundaries belong to the CLI. The pinned test reads two lines and stops the process; it does not count lines across the event stream."
+        },
+        {
+          "assertion": "The first stdout object exposes terminals at the top level, and the second exposes type and terminal under params (m3.rs:143-149).",
+          "reason": "In JSON mode the CLI prints the unwrapped subscription result, then forwards notification lines. The SDK exposes typed snapshots and notifications, not the CLI's output transformation."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::status_words_and_turns_are_kept_exactly_and_reset_on_exit",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
