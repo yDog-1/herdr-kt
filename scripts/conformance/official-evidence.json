@@ -94,6 +94,30 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::pieces_must_come_in_order_and_whole_and_go_with_their_connection",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A duplicate transfer ID, a chunk at the wrong offset, and a chunk exceeding the declared size return invalid_params. A valid three-byte chunk reports three bytes, and a complete upload publishes the supplied bytes.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest", "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce"}]
+        },
+        {
+          "assertion": "Finishing after three of six declared bytes returns invalid_params, and a later chunk for that transfer returns not_found.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest", "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce"}]
+        },
+        {
+          "assertion": "Closing the framed owner of an unfinished upload eventually removes its staging file.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest", "test": "closingOwnerRemovesUnfinishedUploadWithoutPublication"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Begin rejects an oversized declared upload and a malformed transfer ID.", "reason": "The cited witnesses do not test either begin failure."},
+        {"assertion": "A chunked upload colliding with an existing a.png lands as a-2.png without changing the original.", "reason": "The cited chunked witness does not exercise a destination collision."},
+        {"assertion": "Closing the owner removes staging for an empty upload and a successor connection can upload.", "reason": "The owner witness sends one byte before closing and uses an already open survivor, not a successor connection."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_whose_caller_goes_leaves_nothing_there_and_the_next_one_goes_on",
       "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
       "scope": "partial",
