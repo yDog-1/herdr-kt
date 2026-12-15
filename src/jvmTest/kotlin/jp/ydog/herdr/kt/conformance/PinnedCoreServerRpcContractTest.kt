@@ -5,13 +5,16 @@ import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullableString
 import jp.ydog.herdr.kt.rpc.generated.RpcDiscoverRpc
+import jp.ydog.herdr.kt.rpc.generated.ServerRestartRpc
 import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
 import jp.ydog.herdr.kt.rpc.generated.ServerStopRpc
 import jp.ydog.herdr.kt.rpc.generated.TemplateInfo
 import jp.ydog.herdr.kt.rpc.generated.TemplatesRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalWaitRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
@@ -19,11 +22,17 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.StandardOpenOption.WRITE
+import java.util.concurrent.TimeUnit.SECONDS
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
@@ -64,6 +73,105 @@ class PinnedCoreServerRpcContractTest {
                 assertEquals("finished", stopped.state)
                 assertEquals(OptionalNullable.Value("server_stop"), stopped.reason)
                 assertTrue(acknowledged, "stop must acknowledge on the caller connection")
+            }
+        }
+
+    @Test
+    fun plainStopParksKeptTerminalForANewShellAndPreservesFinishedTerminal() =
+        withCore { core ->
+            val caller = core.transport()
+            val (kept, oldPid, finished) =
+                HerdrSession.connect(caller).using { session ->
+                    val kept =
+                        TerminalRunRpc
+                            .run(
+                                session,
+                                argv = Optional.Value(listOf("sleep", "60")),
+                                keep = Optional.Value(true),
+                            ).address
+                    val oldPid = assertIs<OptionalNullable.Value<UInt>>(TerminalGetRpc.get(session, kept).pid).value
+                    val finished =
+                        TerminalRunRpc
+                            .run(
+                                session,
+                                argv = Optional.Value(listOf("sh", "-c", "exit 7")),
+                                keep = Optional.Value(true),
+                            ).address
+                    val exit = TerminalWaitRpc.wait(session, terminal = OptionalNullable.Value(finished))
+                    assertEquals(OptionalNullable.Value(7), exit.exitCode)
+                    assertTrue(ServerStopRpc.stop(session).stopped)
+                    assertEquals(0, caller.awaitExit())
+                    Triple(kept, oldPid, finished)
+                }
+
+            val config = Files.createDirectories(core.scratch.resolve("config/herdr-core")).resolve("config.toml")
+            Files.writeString(config, "shell = []\n")
+            core.open().using { replacement ->
+                val parked = TerminalGetRpc.get(replacement, kept)
+                assertEquals("live", parked.state)
+                assertEquals(Optional.Value(true), parked.keep)
+                assertEquals(OptionalNullable.Null, parked.pid)
+                assertEquals(OptionalNullable.Value("server_stop"), parked.reason)
+
+                val exited = TerminalGetRpc.get(replacement, finished)
+                assertEquals("finished", exited.state)
+                assertEquals(OptionalNullable.Value("exited"), exited.reason)
+                assertEquals(OptionalNullable.Value(7), exited.exitCode)
+
+                Files.writeString(config, """shell = ["sh", "-i"]""")
+                withTimeout(10_000) {
+                    var recovered = TerminalGetRpc.get(replacement, kept)
+                    while (recovered.pid !is OptionalNullable.Value) {
+                        delay(25)
+                        recovered = TerminalGetRpc.get(replacement, kept)
+                    }
+                    assertEquals("live", recovered.state)
+                    assertEquals(listOf("sh", "-i"), recovered.argv)
+                    assertNotEquals(oldPid, assertIs<OptionalNullable.Value<UInt>>(recovered.pid).value)
+                }
+            }
+        }
+
+    @Test
+    fun stopWhileCoreIsRestartingReturnsUnavailable() =
+        withCore { core ->
+            val restarting = core.transport()
+            val caller = core.transport()
+            HerdrSession.connect(restarting).using { initiator ->
+                HerdrSession.connect(caller, framed = true).using { session ->
+                    val terminal = runTerminal(session)
+                    val before = TerminalGetRpc.get(session, terminal)
+                    assertIs<OptionalNullable.Value<UInt>>(before.pid)
+
+                    // Hold the handoff open in the isolated registry writer, not the RPC connections.
+                    val namespace = core.transportConfig().environment.getValue("HC_SESSION")
+                    val fifo = core.scratch.resolve("state/herdr-core/$namespace/terminals.tmp")
+                    val mkfifo = ProcessBuilder("mkfifo", fifo.toString()).start()
+                    if (!mkfifo.waitFor(5, SECONDS)) {
+                        mkfifo.destroyForcibly()
+                        error("Timed out creating $fifo")
+                    }
+                    check(mkfifo.exitValue() == 0) { "Could not create $fifo" }
+                    try {
+                        assertTrue(ServerRestartRpc.restart(initiator).stopped)
+                        val error = withTimeout(5_000) { assertFailsWith<RpcException> { ServerStopRpc.stop(session) } }
+                        assertEquals(-32000, error.code)
+                        assertEquals("the core is restarting", error.message)
+                        val data = error.data?.jsonObject
+                        assertEquals("unavailable", data?.get("kind")?.jsonPrimitive?.content)
+                        assertEquals("run it again once it has restarted", data?.get("hint")?.jsonPrimitive?.content)
+                    } finally {
+                        // Restore the registry path and unblock any writer waiting to open the FIFO.
+                        val released = Files.move(fifo, core.scratch.resolve("handoff-fifo"))
+                        FileChannel.open(released, READ, WRITE).use { }
+                    }
+                    assertEquals(0, restarting.awaitExit())
+                    core.open().using { replacement ->
+                        val after = TerminalGetRpc.get(replacement, terminal)
+                        assertEquals("live", after.state)
+                        assertEquals(before.pid, after.pid)
+                    }
+                }
             }
         }
 

@@ -339,8 +339,22 @@
     "method": "server.stop",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "stopAcknowledgesCallerAndClosesBothConnections",
-    "scope": "partial",
-    "assertion": "Typed stop acknowledges the caller, both connections eventually close, and the terminal finishes with server_stop."
+    "scope": "full",
+    "assertion": "Typed stop acknowledges the framed caller, both stdio connections close, and the unkept terminal finishes with server_stop on the replacement Core."
+  },
+  {
+    "method": "server.stop",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "plainStopParksKeptTerminalForANewShellAndPreservesFinishedTerminal",
+    "scope": "full",
+    "assertion": "Typed stop acknowledges the plain caller and closes it. The replacement Core reports the same kept terminal pending with server_stop, then starts a new configured shell at its address. An already-finished kept terminal retains its exit code."
+  },
+  {
+    "method": "server.stop",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "stopWhileCoreIsRestartingReturnsUnavailable",
+    "scope": "full",
+    "assertion": "Typed stop during a prepared handoff returns JSON-RPC -32000 with kind unavailable and the pinned retry hint. The previously live program still runs with the same PID after the handoff."
   },
   {
     "method": "templates.list",
