@@ -301,6 +301,13 @@
     "assertion": "Typed add probes a peer, returns its profile and reports duplicate names and peers."
   },
   {
+    "method": "machine.add",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddRejectsInvalidNamesWithoutChangingExistingProfile",
+    "scope": "partial",
+    "assertion": "Typed add rejects empty and option-shaped names without changing an existing profile."
+  },
+  {
     "method": "machine.connect",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
     "test": "machineAddProbesAndPersistsPeer",
