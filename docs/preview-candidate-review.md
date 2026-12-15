@@ -11,7 +11,7 @@ The review reported these local checks on that bundle:
 - Metadata and notice checks passed for three POMs and nine archives. An earlier candidate lacked archive notices, so check the exact future bundle again.
 - A separate JVM consumer ran the usage sample on Linux x86-64 against checksum-verified Core `0.1.23`. It exercised terminal input and output, an expected RPC rejection, and disconnection. The fixture observed the Core daemon exit.
 - An Android API 36 x86-64 emulator consumed the packaged AAR without republishing. Codec controls passed, a changed SSH host key was rejected, and framed hello and typed `server.status` succeeded over SSH to checksum-verified Core `0.1.23`.
-- Four local Central ZIP tests used disposable signing credentials. The three POMs' direct dependencies had reachable public Central POMs. Neither observation establishes production signing or a full transitive dependency audit.
+- Six local Central ZIP tests used disposable signing credentials, with independent public-key-only verification of the 16 unchanged component files. The three POMs' direct dependencies had reachable public Central POMs. Neither observation establishes production signing, Central Portal validation, or a full transitive dependency audit.
 
 The Dokka build reported an unresolved `java.io.IOException` link in `KnownHostsFile.load`. The source now uses a literal name, but confirmation in generated documentation is deferred to a fresh candidate. Nonempty generated HTML alone does not verify links. See [API entry points](api.md).
 
