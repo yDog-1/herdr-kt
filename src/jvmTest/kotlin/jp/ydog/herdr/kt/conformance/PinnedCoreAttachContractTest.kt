@@ -153,6 +153,24 @@ class PinnedCoreAttachContractTest {
             stream.awaitClose()
             assertEquals(73 to 19, sizeOf(getFramed(conn, 6, address)), "an observer never led the size")
         }
+
+        PinnedCoreFixture.start().use { core ->
+            val conn = framedConnection(core)
+            val address = runFramed(conn, 2, """{"argv":["sleep","60"],"size":{"cols":73,"rows":19}}""")
+            assertEquals(73 to 19, sizeOf(getFramed(conn, 3, address)))
+
+            val attach = conn.callFramed(4, "terminal.attach", attachParams(address, 40, 10, """, "observe":true"""))
+            val result = attach.objectValue("result")!!
+            assertFalse(result["resize_notifications"]!!.jsonPrimitive.boolean)
+            val stream = Stream(conn, result.intValue("channel")!!)
+            val paint = stream.awaitKind(PinnedCoreFixture.DATA)
+            assertTrue(paint.payload.decodeToString().contains("\u001b[!p"), "the observer receives the grid paint")
+            assertEquals(73 to 19, sizeOf(getFramed(conn, 5, address)), "attaching to watch changes nothing")
+
+            conn.sendClose(stream.channel)
+            stream.awaitClose()
+            assertEquals(73 to 19, sizeOf(getFramed(conn, 6, address)), "an observer never led the size")
+        }
     }
 
     /** `tests/m2.rs::observers_receive_the_terminal_grid_and_a_repaint_when_it_changes`, resize half. */

@@ -7,7 +7,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "A raw framed observer attaches at 40 by 10 to a terminal started at 73 by 19. Core confirms the attachment and sends the initial grid and paint; terminal.get remains 73 by 19 both after attach and after the observer closes.",
+          "assertion": "A raw framed observer omitting resize_notifications attaches at 40 by 10 to a terminal started at 73 by 19. Core confirms the attachment and sends the initial paint; terminal.get remains 73 by 19 both after attach and after the observer closes. A separate opted-in observer receives the initial grid size before the paint.",
           "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "observerKeepsTheSizeTheTerminalStartedWith"}]
         }
       ],
