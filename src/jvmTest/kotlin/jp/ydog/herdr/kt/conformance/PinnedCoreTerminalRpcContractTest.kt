@@ -15,12 +15,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -267,29 +267,45 @@ class PinnedCoreTerminalRpcContractTest {
 
     /** `tests/m1.rs::a_read_missing_history_says_so`. */
     @Test
-    fun readSaysWhenHistoryIsMissing() {
+    fun readSaysWhenHistoryIsMissing() =
         PinnedCoreFixture.start().use { core ->
-            val conn = core.connect()
-            val launched =
-                call(conn, 1, "terminal.run", """{"argv":["sh","-c","seq 1 20000; sleep 60"]}""")
-            val address = launched.objectValue("result")!!.textValue("address")!!
-            awaitReadText(conn, 2, address, "20000")
+            runBlocking {
+                withTimeout(20_000) {
+                    val transport = LocalProcessTransport.start(core.transportConfig())
+                    val session = HerdrSession.connect(transport, framed = false)
+                    try {
+                        val run =
+                            TerminalRunRpc.run(
+                                session,
+                                argv = Optional.Value(listOf("sh", "-c", "seq 1 20000; sleep 100")),
+                                wait = Optional.Value(false),
+                            )
+                        val address = run.address
+                        while (true) {
+                            val read = TerminalReadRpc.read(session, address, lines = Optional.Value(100uL))
+                            if (read.text.contains("20000")) break
+                            delay(25)
+                        }
 
-            val small = call(conn, 3, "terminal.read", """{"terminal":"$address","lines":10}""").objectValue("result")!!
-            assertTrue(small["complete"]!!.jsonPrimitive.boolean, "ten lines fit the scrollback: $small")
+                        val short = TerminalReadRpc.read(session, address, lines = Optional.Value(10uL))
+                        assertTrue(short.complete, "ten lines fit the scrollback")
 
-            val bigReply = call(conn, 4, "terminal.read", """{"terminal":"$address","lines":30000}""")
-            val big = bigReply.objectValue("result")!!
-            assertTrue(!big["complete"]!!.jsonPrimitive.boolean, "the scrollback is shorter: $big")
-            assertTrue(!big.textValue("text")!!.startsWith("1\n"), "missing history is not invented: $big")
+                        val live = TerminalReadRpc.read(session, address, lines = Optional.Value(30_000uL))
+                        assertFalse(live.text.startsWith("1\n"), "older lines were dropped")
+                        assertFalse(live.complete, "the live read reports missing history")
 
-            call(conn, 5, "terminal.kill", terminalParams(address))
-            awaitRecord(conn, 6, address) { it.textValue("state") == "finished" }
-            val finishedReply = call(conn, 7, "terminal.read", """{"terminal":"$address","lines":30000}""")
-            val finished = finishedReply.objectValue("result")!!
-            assertTrue(!finished["complete"]!!.jsonPrimitive.boolean, "a finished read still says so: $finished")
+                        TerminalKillRpc.kill(session, address)
+                        while (TerminalGetRpc.get(session, address).state != "finished") {
+                            delay(25)
+                        }
+                        val finished = TerminalReadRpc.read(session, address, lines = Optional.Value(30_000uL))
+                        assertFalse(finished.complete, "the finished read still reports missing history")
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
         }
-    }
 
     private fun call(
         conn: PinnedCoreFixture.Connection,
