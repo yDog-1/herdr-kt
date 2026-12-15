@@ -1,0 +1,29 @@
+{
+  "source": {
+    "commit": "d21484342a1431b018f41e753b328ad049983649",
+    "path": "schema/README.md",
+    "sha256": "fdb8b947d13ee8954e5e0fd44cb9e4a7d292e12daf4e47b345e56cd8ce064c0b"
+  },
+  "inventory_complete": false,
+  "categories": {
+    "frames": false,
+    "events": false,
+    "capabilities": false,
+    "streams": false
+  },
+  "obligations": [
+    {
+      "id": "frame.automatic.core-receipt",
+      "category": "frames",
+      "description": "A confirmed SDK attach delivers automatic input bytes unchanged to a raw terminal on pinned Core.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.AutomaticInputCoreInteropTest",
+          "test": "confirmedAutomaticInputReachesRawTerminalUnchanged",
+          "scope": "full",
+          "assertion": "Checks hello advertisement, attach confirmation, and exact bytes read by the child."
+        }
+      ]
+    }
+  ]
+}
