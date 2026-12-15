@@ -18,6 +18,26 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::send_pastes_submits_and_reports_whether_work_started",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed send to an idle reporting program returns idle, turn 0, and started true; the program receives the submitted text and reaches turn 1.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest", "test": "waitedSendStartsAndCompletesReportedTurn"}]
+        },
+        {
+          "assertion": "A typed send to an idle reporting program that does not start work returns started false and delivers the submitted text.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest", "test": "waitedSendCanDeliverTextWithoutStartingWork"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Bracketed paste framing is delivered to a program that enables it.", "reason": "The witnesses do not enable or inspect bracketed paste mode."},
+        {"assertion": "A program that never reports status yields a null started result.", "reason": "Both witnesses use a program that reports idle."},
+        {"assertion": "The CLI send command and its output match the official test.", "reason": "The witnesses use typed RPC with wait enabled, not the CLI."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::keys_follow_the_programs_keyboard_modes",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
       "scope": "partial",
