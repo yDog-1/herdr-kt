@@ -25,6 +25,23 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::legacy_observers_do_not_receive_unsolicited_resize_paints",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A raw framed observer omitting resize_notifications receives no frames after an active viewer changes the actual grid to 60 by 20, but receives subsequent live output.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest",
+              "test": "legacyObserversDoNotReceiveUnsolicitedResizePaints"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::viewers_learn_when_the_program_ends",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "full",
