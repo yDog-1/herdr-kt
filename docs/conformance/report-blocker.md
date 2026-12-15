@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `rpc.discover` and `templates.list` have full evidence, and 34 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `rpc.discover`, and `templates.list` have full evidence, and 33 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
@@ -32,3 +32,18 @@ The ledger records typed assertions in mandatory `jvmCoreTest` cases. Entries id
 The `jvmCoreTest` filter selects the `conformance` package. Typed tests in the `session` package include attach, wait, file, document, and machine assertions, but their identities are absent from this task's XML. They are not mapped here. Run and audit those tests in an appropriate mandatory suite before adding their evidence. Raw-wire attach, wait, file, and event tests do not substitute for typed RPC assertions.
 
 The ledger does not inspect callable public bindings or parameter and result schemas. It does not cover official test inventory, frames, events, capabilities, stream transitions, compatibility, or Android. Complete those checks independently before release. The [phase 6 checklist](../progress/06-conformance.md) and [release checklist](../progress/07-release.md) remain open.
+
+### Document reads
+
+The pinned `schema/hc.openrpc.json` declares four `doc.get` errors. Under `crates/herdr-core/src/` at the SHA above, the handlers and router explain the cases the SDK can observe:
+
+| Error | Typed evidence and Core source |
+| --- | --- |
+| `-32602 invalid_params` | Local and forwarded invalid names. `api/doc.rs` checks names through `addr.rs` before reading. |
+| `-32000 machine_unknown` | An unknown selector and a registered reverse-only peer after disconnect. `remote.rs` rejects reverse-only peers as `on` selectors before checking their connection. |
+| `-32000 unavailable` | An unreachable added machine and an added machine that needs login. `remote.rs` maps both line states to the same error kind. |
+| `-32000 needs_update` | An incompatible handshake and an `unknown_method` reply from a connected generation-1 fixture peer. `remote.rs` handles the handshake state. `remote/run.rs` translates the peer's `-32601 unknown_method` to `-32000 needs_update`. |
+
+The missing-method fixture does not represent an official release. The pinned binary always dispatches `doc.get` in `api.rs`, and the audited Core tags from `v0.1.10` through `v0.1.23` all include it. The fixture supplies only the peer response. The official local Core performs the routing and error translation, and the SDK receives the translated error through `DocGetRpc`.
+
+The audit covers the public `doc.get` outcomes, not every transport schedule. Initial dial expiry, in-flight line loss, and request timeout can also produce `unavailable`. The tests do not isolate those paths or establish when they fire. The pinned schema does not distinguish them as separate `doc.get` errors.

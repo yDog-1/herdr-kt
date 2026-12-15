@@ -112,6 +112,7 @@ class PinnedCoreMachineRpcContractTest {
             assertProfile(added, needsLogin)
             assertTrue(assertIs<OptionalNullable.Value<ULong>>(needsLogin.sinceMs).value > 0u)
             assertEquals(OptionalNullable.Omitted, needsLogin.why)
+            assertRpcError("unavailable") { DocGetRpc.get(local, "notes", present(added.name)) }
             assertEquals(ALIAS, MachineRmRpc.rm(local, ALIAS).removed)
             assertEquals(emptyList(), MachineListRpc.list(local).machines)
         }
@@ -142,6 +143,50 @@ class PinnedCoreMachineRpcContractTest {
             Files.delete(pair.offline)
             awaitMachineState(local, "connected")
             assertEquals(DocGetResult(replacement, 2u), DocGetRpc.get(local, "notes", on))
+        }
+
+    @Test
+    fun documentReadRejectsRegisteredDisconnectedReversePeer() =
+        withPair { pair, local, remote ->
+            val incoming = HelloRpc.result(local).core.id
+            val machine = pair.addVia(local)
+            assertEquals("connected", MachineConnectRpc.connect(local, machine.name).state)
+            pair.core.stopServer()
+
+            assertTrue(MachineListRpc.list(remote).machines.isEmpty())
+            awaitCondition {
+                val failure = assertFailsWith<RpcException> { TerminalGetRpc.get(remote, "$incoming/t1") }
+                failure.code == -32000 && failure.message.endsWith(" is not connected")
+            }
+            assertRpcError("machine_unknown") { DocGetRpc.get(remote, "notes", present(incoming)) }
+        }
+
+    @Test
+    fun documentReadReportsNeedsUpdateWhenConnectedMachineLacksMethod() =
+        PinnedCoreFixture.start().use { core ->
+            val route = core.scratch.resolve("doc-get-missing-peer.py")
+            checkNotNull(javaClass.getResourceAsStream("/doc-get-missing-peer.py")).use { Files.copy(it, route) }
+            runBlocking {
+                withTimeout(20_000) {
+                    core.withSession { local ->
+                        val path = shellQuote(core.transportConfig().environment.getValue("PATH"))
+                        val machine =
+                            MachineAddRpc.add(
+                                local,
+                                name = present(ALIAS),
+                                temporary = Optional.Value(true),
+                                via = present("env -i PATH=$path python3 -I ${shellQuote(route.toString())}"),
+                            )
+                        assertEquals("connected", MachineConnectRpc.connect(local, machine.name).state)
+                        val error =
+                            assertRpcError("needs_update") { DocGetRpc.get(local, "notes", present(machine.name)) }
+                        assertEquals("$ALIAS's hc is older and has no doc.get", error.message)
+                        assertEquals(JsonPrimitive("hc machine update $ALIAS"), error.data?.jsonObject?.get("hint"))
+                        val connected = MachineListRpc.list(local).machines.single()
+                        assertEquals("connected", connected.state)
+                    }
+                }
+            }
         }
 
     @Test
@@ -341,10 +386,11 @@ class PinnedCoreMachineRpcContractTest {
             kind: String,
             code: Int = -32000,
             call: suspend () -> Unit,
-        ) {
+        ): RpcException {
             val error = assertFailsWith<RpcException> { call() }
             assertEquals(code, error.code)
             assertEquals(JsonPrimitive(kind), assertNotNull(error.data).jsonObject["kind"])
+            return error
         }
 
         fun assertProfile(

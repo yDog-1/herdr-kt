@@ -3,43 +3,64 @@
     "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest",
     "test": "localValuesAndErrorsSurviveAReconnect",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed reads preserve JSON values and versions across a server restart, accept explicit local selectors by name and ID, and report invalid names."
   },
   {
     "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest",
     "test": "remoteDocumentDoesNotRewriteJsonOrChangeLocalState",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed peer reads preserve address-shaped JSON strings without changing local documents."
   },
   {
     "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "docGetKeepsTombstoneAndChecksNameLength",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed get returns initial and tombstone versions and rejects an oversized name."
   },
   {
     "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "docSetEnforcesSerializedSizeAndEmitsSuccessfulVersions",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed get returns the value and tombstone after typed updates."
   },
   {
     "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "storageRoutesToPeerAndReportsUnknownMachine",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed calls route to the peer and report an unknown machine."
   },
   {
     "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
     "test": "documentReadReportsUnavailableAndIncompatibleMachineThenRecovers",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed get reads by machine ID, preserves remote invalid_params, reports unavailable and needs_update, then reads the value and version written during the outage."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineListShowsProfilesAndLineState",
+    "scope": "full",
+    "assertion": "Typed get reports unavailable for an added machine that now requires login."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadRejectsRegisteredDisconnectedReversePeer",
+    "scope": "full",
+    "assertion": "Typed get reports machine_unknown for a registered, disconnected reverse peer that was never added as a machine."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadReportsNeedsUpdateWhenConnectedMachineLacksMethod",
+    "scope": "full",
+    "assertion": "Pinned Core translates a connected generation-1 fixture peer's unknown_method reply to needs_update on a typed get."
   },
   {
     "method": "doc.set",
