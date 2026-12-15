@@ -18,10 +18,11 @@ version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
 
 providers.gradleProperty("releaseBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
 val releaseDocs = providers.gradleProperty("releaseDocs").map(String::toBoolean).getOrElse(false)
-val releaseJavadoc = tasks.register<Jar>("releaseJavadocJar") {
-    archiveClassifier.set("javadoc")
-    from(tasks.named("dokkaGeneratePublicationHtml"))
-}
+val releaseJavadoc =
+    tasks.register<Jar>("releaseJavadocJar") {
+        archiveClassifier.set("javadoc")
+        from(tasks.named("dokkaGeneratePublicationHtml"))
+    }
 
 publishing {
     publications.withType<MavenPublication>().configureEach {
