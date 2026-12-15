@@ -2,6 +2,23 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::filters_pick_terminals_by_address_or_label",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed subscriptions snapshot the selected terminals and receive working status for B by address and A by label; an unknown address reports not_found. Ordered gated status reports establish that each filter excludes the other terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM3TerminalFiltersTest",
+              "test": "typedFiltersSelectTerminalByAddressOrLabel"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::framed_subscribers_get_events_on_their_own_channel",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
