@@ -39,6 +39,25 @@
       ]
     },
     {
+      "id": "stream.events.framed-lifecycle-and-status",
+      "category": "streams",
+      "description": "On pinned Core, a framed subscription delivers typed created and finished events around a status call. On the wire, the events use a dedicated DATA channel and the status reply matches its request on channel 0.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFramedEventDeliveryTest",
+          "test": "deliversTypedLifecycleEventsAroundAStatusCall",
+          "scope": "full",
+          "assertion": "A framed SDK session reads a snapshot and a typed CreatedEvent for a new terminal, gets the live and finished counts from server.status on the same session, then reads the typed FinishedEvent for that terminal with a later sequence."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+          "test": "framedSubscriberGetsEventsOnItsOwnChannel",
+          "scope": "full",
+          "assertion": "The raw subscribe reply names a nonzero channel; created and finished notifications arrive as DATA on it. The server.status reply carries the matching request ID on channel 0."
+        }
+      ]
+    },
+    {
       "id": "stream.close.detach-reply",
       "category": "streams",
       "description": "A viewer detach exposes Core’s empty CLOSE as a closed event without a reason.",
