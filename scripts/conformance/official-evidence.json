@@ -332,6 +332,72 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::runs_a_program_and_keeps_its_result_after_exit",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A background run in a fresh session returns address t1 (tests/m1.rs:177-179).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "finishedRunKeepsItsResult"
+            }
+          ]
+        },
+        {
+          "assertion": "The retained record has state finished, exit code 3, reason exited, and the original argv (tests/m1.rs:180-182,193).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "finishedRunKeepsItsResult"
+            }
+          ]
+        },
+        {
+          "assertion": "Reading the finished terminal with 100 lines of history still returns hello (tests/m1.rs:183, tests/common/mod.rs:280-283).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "finishedRunKeepsItsResult"
+            }
+          ]
+        },
+        {
+          "assertion": "The default list is empty with hidden_finished equal to 1. Listing all includes t1 with its exit code (tests/m1.rs:185-192).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "finishedRunKeepsItsResult"
+            }
+          ]
+        },
+        {
+          "assertion": "A subsequent background run of true returns an address (tests/m1.rs:194-195).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "finishedRunKeepsItsResult"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The piped ls --all row omits seen_ms (tests/m1.rs:192).",
+          "reason": "The hc CLI projects short rows. The typed list receives the RPC record, not the short row."
+        },
+        {
+          "assertion": "The piped ls --all row omits argv (tests/m1.rs:192).",
+          "reason": "The hc CLI drops argv from its short rows, not from the terminal.list RPC response."
+        },
+        {
+          "assertion": "The piped run --bg true reply omits created_ms (tests/m1.rs:195).",
+          "reason": "The hc CLI prints a short record. RunResult contains the RPC's required created_ms field."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::rm_removes_only_finished_terminals",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
