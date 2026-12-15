@@ -284,26 +284,26 @@ class ChannelCreditTest {
                         else -> error("unexpected RPC $method")
                     }
                 }
-            val session =
-                HerdrSession.connect(
-                    transport,
-                    framed = true,
-                    limits = SessionLimits(requestTimeoutMillis = CREDIT_WRITE_TIMEOUT_MILLIS),
-                )
-            // A failing read must not cancel this test's own scope, only itself.
+            val session = HerdrSession.connect(transport, framed = true)
             val reads = CoroutineScope(SupervisorJob())
             try {
                 session.call("terminal.attach", attachParams())
                 val stream = assertNotNull(session.stream(1u))
+                val deadline = ManualRpcDeadline()
                 transport.holdNextWrite()
-                val read = reads.async { stream.receive() }
+                val read = reads.async(deadline) { stream.receive() }
                 withTimeout(1_000) { transport.awaitWriteHeld() }
                 read.cancel()
-                withTimeout(2_000) { runCatching { read.await() } }
+                withTimeout(2_000) {
+                    deadline.expire()
+                    read.join()
+                    transport.awaitClosed()
+                }
 
                 assertFailsWith<SessionException> { session.call("server.status") }
             } finally {
                 reads.cancel()
+                transport.releaseHeldWrite()
                 session.close()
             }
         }
@@ -348,7 +348,6 @@ class ChannelCreditTest {
 }
 
 private const val CREDIT_PAYLOAD_BYTES = 4
-private const val CREDIT_WRITE_TIMEOUT_MILLIS = 100L
 
 private val CREDIT_KIND: UByte = CREDIT_FRAME.toUByte()
 
