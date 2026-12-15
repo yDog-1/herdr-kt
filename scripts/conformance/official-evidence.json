@@ -18,6 +18,21 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::terminals_on_another_machine_work_like_local_ones",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A remote named echo terminal has address rohan/t1; the peer lists t1 and the local list contains both local and remote addresses. Its output contains the peer working directory; sending hello by rohan/echo yields got-hello, and get reports its name. Waiting on a second remote terminal returns its address and exit code 3. After restart and route redial, retained output contains got-hello; kill returns finished, and reading nope/t1 reports machine_unknown. The witness also checks the removed address returned by rm.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest", "test": "remoteTerminalsBehaveLikeLocalTerminals"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "A call immediately after peer restart waits for redial without an unreachable result.", "reason": "The witness waits for a replacement route invocation before reading retained output; it does not test the upstream immediate call."},
+        {"assertion": "CLI behavior, real SSH, and a slow login.", "reason": "The witness uses typed RPC and a local process bridge, not the upstream CLI and delayed SSH fixture or real SSH."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m7.rs::templates_are_read_fresh_and_programs_still_run_by_name",
       "file_sha256": "a75466ed9e4097024295abee2ca3ca31e81490fe3c77f7fd9ce8a7a580a5e2d0",
       "scope": "partial",
