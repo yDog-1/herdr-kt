@@ -15,12 +15,12 @@
     {
       "id": "stream.reconnect.live-terminal-snapshot",
       "category": "streams",
-      "description": "A new local framed SDK session resynchronizes a live terminal after loss of its previous connection to the same pinned Core.",
+      "description": "A new framed SDK session resynchronizes a persistent live terminal after disconnection.",
       "evidence": [
         {
           "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStreamReconnectTest",
           "test": "reconnectsToFreshSnapshotAndPaintOfLiveTerminal",
-          "scope": "full",
+          "scope": "partial",
           "assertion": "Drop the transport after exhausting the first attach's credit window. The old subscription ends with SessionEnded and the old stream rejects reads and writes. The new session negotiates again, sees the offline label in its fresh snapshot, receives the offline output in the first paint, and receives live I/O and a later typed label event. Wire DATA reaches the new attach's 256 KiB starting window without client CREDIT. Consuming DATA credits the exact bytes on the new attach's channel and lets delivery pass that window. Channel numbers are not compared across connections."
         }
       ]
