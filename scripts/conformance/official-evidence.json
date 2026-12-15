@@ -2,6 +2,30 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::interrupt_reports_what_it_observed",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "An interrupt of a working status-reporting program that returns to idle reports stopped and key esc.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest", "test": "interruptReportsStoppedWhenTheProgramReturnsToIdle"}]
+        },
+        {
+          "assertion": "An interrupt of a status-reporting program that remains working reports still_working.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest", "test": "interruptReportsStillWorkingWhenItsWatchExpires"}]
+        },
+        {
+          "assertion": "An interrupt of a live program without status reports unknown.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest", "test": "interruptReportsUnknownForALiveProgramWithoutStatus"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "An interrupt reports exited when the program exits, and a later send reports finished.", "reason": "The cited witnesses keep their programs live and do not send to a finished terminal."},
+        {"assertion": "An interactive shell returning to its prompt reports stopped with ctrl+c.", "reason": "The cited stopped witness uses a status-reporting raw program and esc, not an interactive shell."},
+        {"assertion": "CLI exit codes, OS signal behavior, and official timeout timing.", "reason": "The cited typed RPC witnesses do not exercise the CLI or establish those behaviors."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::a_bad_timeout_is_refused_before_anything_is_typed",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
       "scope": "partial",
