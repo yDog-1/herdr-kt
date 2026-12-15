@@ -2,6 +2,21 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/files.rs::edits_each_match_once_in_the_original_and_never_overlap",
+      "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "For the original text a b c\\nd b e\\n, the two exact disjoint edit pairs a to A and e\\n to E\\n produce A b c\\nd b E\\n, and a to b and b c to x produce b x\\nd b e\\n.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileContractTest", "test": "editRulesMatchOnceInTheOriginalAndNeverOverlap"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Ambiguous overlapping finds, absent text, a repeated match, overlapping edits, and an empty old string, including their error kinds and messages.", "reason": "The cited test does not exercise the official inputs for these refusals; its different original-match refusal is not a substitute."},
+        {"assertion": "CLI behavior, typed SDK parity, and rendering.", "reason": "The witness uses raw RPC and checks file contents, not a CLI, typed client, or renderer."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/files.rs::files_are_written_read_and_edited_here_and_on_a_machine",
       "file_sha256": "ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222",
       "scope": "partial",
