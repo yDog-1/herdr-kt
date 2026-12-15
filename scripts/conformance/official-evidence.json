@@ -34,6 +34,22 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::send_refuses_a_blocked_program_and_checks_status_atomically",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed send to a blocked program returns the blocked error; a forced send reaches the program. A forced send with a mismatched idle condition returns status_mismatch. At the screen read that observes the forced text, no refused or mismatched received line is present.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest", "test": "blockedAndMismatchedSendsDoNotTypeButForceDoes"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The CLI reports exit codes 9 and 10 and the blocked message mentions permission.", "reason": "The witness uses typed RPC, reports a plain blocked state, and checks RPC error code and kind, not CLI output."},
+        {"assertion": "An idle program rejects an if-working send without displaying its text.", "reason": "The witness checks an if-idle mismatch while blocked and observes received lines only until the forced text appears."},
+        {"assertion": "Status checking is atomic under races, or refused input can never arrive later.", "reason": "The sequential witness does not exercise a race and ends its observation at the first screen containing the forced text."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_whose_caller_goes_leaves_nothing_there_and_the_next_one_goes_on",
       "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
       "scope": "partial",
