@@ -1,4 +1,4 @@
-"""Local stdio fixture: a generation-1 peer without the document methods."""
+"""Local stdio fixture: a generation-1 peer without selected methods."""
 
 import json
 import os
@@ -42,6 +42,7 @@ while framed and (header := IN.read(FRAME.size)):
         expected = {
             'doc.get': {'name': 'notes'},
             'doc.set': {'name': 'notes', 'value': None, 'version': 0},
+            'terminal.rm': {'terminal': 't1'},
         }
         assert request['params'] == expected[method]
         response = reply(request, error={
