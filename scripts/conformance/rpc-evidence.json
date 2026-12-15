@@ -1064,6 +1064,13 @@
     "assertion": "Typed put writes bytes and collision-named files in plain and framed modes and rejects invalid base64."
   },
   {
+    "method": "terminal.put",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "wholePutRejectsMissingTerminal",
+    "scope": "partial",
+    "assertion": "Typed put returns code -32000 and kind not_found for a missing terminal in plain and framed modes."
+  },
+  {
     "method": "terminal.run",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
     "test": "waitedRunReturnsOutputAndExitCode",
