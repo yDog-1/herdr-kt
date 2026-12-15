@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -318,6 +319,41 @@ class PinnedCoreAttachContractTest {
             aConn.sendClose(a.channel)
             a.awaitClose()
             assertEquals(200 to 120, awaitSize(control, 8, address, 200, 120), "no viewer leaves the headless size")
+        }
+    }
+
+    /** `tests/m2.rs::display_changes_notify_an_idle_subscribed_program`, light and dark notifications. */
+    @Test
+    fun displayChangesNotifyIdleSubscribedProgram() {
+        PinnedCoreFixture.start().use { core ->
+            val control = core.connect()
+            val program =
+                "echo START; while [ ! -e '${core.scratch}/go' ]; do sleep 0.02; done; stty raw -echo; " +
+                    "printf '\\033[?2031h'; echo READY; cat > '${core.scratch}/replies'"
+            val params = """{"argv":["sh","-c",${kotlinx.serialization.json.JsonPrimitive(program)}]}"""
+            val address = run(control, 1, params)
+            awaitReadText(control, 2, address, "START")
+            val conn = framedConnection(core)
+            val stream =
+                Stream(conn, attachChannel(conn, 2, attachParams(address, 80, 24, ""","display":{"bg":"#000000"}""")))
+            stream.awaitKind(PinnedCoreFixture.DATA)
+            core.touch("go")
+            stream.awaitData("READY")
+            val replies = core.scratch.resolve("replies")
+
+            fun awaitReplies(expected: ByteArray) {
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                while (System.nanoTime() < deadline) {
+                    if (Files.exists(replies) && Files.readAllBytes(replies).contentEquals(expected)) return
+                    Thread.sleep(20)
+                }
+                val actual = if (Files.exists(replies)) Files.readAllBytes(replies).toList() else emptyList()
+                assertEquals(expected.toList(), actual)
+            }
+            conn.sendFacts(stream.channel, """{"bg":"#ffffff"}""")
+            awaitReplies("\u001b[?997;2n".toByteArray())
+            conn.sendFacts(stream.channel, """{"bg":"#000000"}""")
+            awaitReplies("\u001b[?997;2n\u001b[?997;1n".toByteArray())
         }
     }
 
