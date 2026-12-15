@@ -2,6 +2,37 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::viewers_learn_when_the_program_ends",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed framed attach receives a CLOSE carrying exit code 7 after input lets the program exit.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+              "test": "exposesNormalExitMetadataOnThePinnedCore"
+            }
+          ]
+        },
+        {
+          "assertion": "After the viewer receives CLOSE, typed attach to the finished terminal returns finished in framed mode and needs_framed in plain mode.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM2ViewerCloseTest",
+              "test": "finishedAttachIsRefusedInBothModes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The official Viewer consumes framed events and maintains a Ghostty grid.",
+          "reason": "Terminal rendering is outside SDK scope. The official test uses the framed Viewer directly, not CLI attach output; no CLI rendering or complete lifecycle is claimed."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::first_paint_then_live_bytes_and_typing",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "full",
@@ -507,6 +538,32 @@
         {
           "assertion": "The hc commands write parseable --json output to stdout (tests/common/mod.rs:118–122).",
           "reason": "The SDK decodes RPC replies, not CLI stdout. The text and complete fields remain covered through the typed result."
+        }
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::planned_restart_restores_the_exact_screen",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After typed server.restart and reconnect, server.status reports a different Core PID; terminal.get reports live, exact, and the original terminal PID; terminal.read contains one, two, three in order with one occurrence of one (tests/m1.rs:339-352). A typed attach receives paint containing those markers, not an independently rendered screen.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1PlannedRestartTest",
+              "test": "typedRestartAttachAndReadPreserveLiveTerminal"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The old Core process exits, and SIGTERM with an unwritable restart environment still hands over before a subsequent get reports screen exact (tests/m1.rs:343-344,354-360).",
+          "reason": "OS process liveness, service-manager signaling, and the Core's restart-environment persistence are Core-only; this witness does not exercise the subsequent get after SIGTERM."
+        },
+        {
+          "assertion": "One-shot CLI commands exit successfully and their JSON output parses (tests/common/mod.rs:118-124).",
+          "reason": "The SDK uses typed RPC over hc connect rather than one-shot CLI stdout and exit status."
         }
       ]
     },
