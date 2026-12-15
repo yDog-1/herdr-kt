@@ -2,6 +2,28 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::size_follows_the_last_active_typing_viewer",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A raw framed fixture observes the terminal record grid after two active attaches, focus, observer attach, resize, alternating DATA, and both active detaches. The last active viewer controls the grid and the headless grid returns after detaches.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreActiveGridTest",
+              "test": "gridFollowsActiveViewersAndReturnsHeadless"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The program receives WINCH and the official Viewer renders its stty size output.",
+          "reason": "The raw fixture observes terminal.get, not program output or a rendered Ghostty grid; it does not exercise the SDK or App renderer."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::display_changes_notify_an_idle_subscribed_program",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "partial",
