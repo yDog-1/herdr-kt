@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::remote_addresses_are_rejected_for_now",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.get reports machine_unknown for an unknown qualifier and not_found for the same missing terminal qualified with the local Core name.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest", "test": "getResolvesNamesAndReportsMissingTargets"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Other remote address operations and CLI behavior.", "reason": "The witness covers only these typed terminal.get errors, not remote routing or CLI behavior."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/status.rs::the_status_time_moves_only_when_the_word_changes",
       "file_sha256": "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
       "scope": "partial",

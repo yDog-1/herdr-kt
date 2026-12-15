@@ -1,6 +1,7 @@
 package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.Children
+import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
@@ -44,6 +45,8 @@ class PinnedCoreTerminalQueryTest {
 
             assertRpcError(-32000, "not_found") { TerminalGetRpc.get(session, "no-such-terminal") }
             assertRpcError(-32000, "machine_unknown") { TerminalGetRpc.get(session, "no-such-machine/t7") }
+            val self = HelloRpc.result(session).core.name
+            assertRpcError(-32000, "not_found") { TerminalGetRpc.get(session, "$self/t7") }
             session
                 .assertInvalidParams(
                     "terminal.get",
