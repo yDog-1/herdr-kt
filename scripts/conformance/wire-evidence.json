@@ -26,6 +26,19 @@
       ]
     },
     {
+      "id": "frame.resize.typed-observer-order",
+      "category": "frames",
+      "description": "The SDK exposes each negotiated observer grid before its corresponding paint on pinned Core.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreObserverResizeContractTest",
+          "test": "negotiatedObserverReceivesGridBeforeEachPaint",
+          "scope": "full",
+          "assertion": "Checks confirmation and typed Resize before the first Data and before the repaint after one viewer resize."
+        }
+      ]
+    },
+    {
       "id": "stream.close.detach-reply",
       "category": "streams",
       "description": "A viewer detach exposes Core’s empty CLOSE as a closed event without a reason.",
