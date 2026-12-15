@@ -385,6 +385,63 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::finished_terminals_and_ids_survive_server_stop",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed server.stop acknowledges the stop before the next connection (tests/m1.rs:428).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "stopAcknowledgesCallerAndClosesBothConnections"
+            }
+          ]
+        },
+        {
+          "assertion": "After stop and reconnect, terminal.read with 100 lines still contains bye from the terminal that finished before the stop (tests/m1.rs:424-425,431; tests/common/mod.rs:280-283).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "readsFinishedOutputAndGetsNextTerminalIdAfterStop"
+            }
+          ]
+        },
+        {
+          "assertion": "On the replacement Core, terminal.get returns finished with reason server_stop for the previously live terminal (tests/m1.rs:426,432-434).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "stopAcknowledgesCallerAndClosesBothConnections"
+            }
+          ]
+        },
+        {
+          "assertion": "After two runs and a stop, the next typed terminal.run returns address t3 on the replacement Core (tests/m1.rs:424-426,435).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "readsFinishedOutputAndGetsNextTerminalIdAfterStop"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The CLI commands invoked through Session::json exit successfully (tests/common/mod.rs:118-124).",
+          "reason": "The exit status of each one-shot hc invocation is a CLI contract. The typed bindings receive RPC results over one open SDK session."
+        },
+        {
+          "assertion": "Session::json parses the one-shot commands' stdout under --json, including the otherwise unused server stop payload (tests/m1.rs:428; tests/common/mod.rs:118-124).",
+          "reason": "CLI stdout formatting is separate from RPC result decoding. The SDK test checks the typed stop acknowledgment instead."
+        },
+        {
+          "assertion": "The live program's PID is no longer alive immediately after the CLI stop returns (tests/m1.rs:427-429; tests/common/mod.rs:330-332).",
+          "reason": "The PID extraction feeds an OS process-liveness check, not a requirement on the SDK. The separate raw witness checks that the process disappears. The typed witness checks the stopped terminal's public record."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::runs_a_program_and_keeps_its_result_after_exit",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",

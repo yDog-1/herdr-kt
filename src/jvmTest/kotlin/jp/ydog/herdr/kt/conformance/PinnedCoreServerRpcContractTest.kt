@@ -11,6 +11,7 @@ import jp.ydog.herdr.kt.rpc.generated.ServerStopRpc
 import jp.ydog.herdr.kt.rpc.generated.TemplateInfo
 import jp.ydog.herdr.kt.rpc.generated.TemplatesRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalWaitRpc
 import jp.ydog.herdr.kt.session.HerdrSession
@@ -75,6 +76,27 @@ class PinnedCoreServerRpcContractTest {
                 assertEquals("finished", stopped.state)
                 assertEquals(OptionalNullable.Value("server_stop"), stopped.reason)
                 assertTrue(acknowledged, "stop must acknowledge on the caller connection")
+            }
+        }
+
+    @Test
+    fun readsFinishedOutputAndGetsNextTerminalIdAfterStop() =
+        withCore { core ->
+            val caller = core.transport()
+            val finished =
+                HerdrSession.connect(caller).using { session ->
+                    val terminal =
+                        TerminalRunRpc.run(session, argv = Optional.Value(listOf("sh", "-c", "echo bye"))).address
+                    assertTrue(TerminalWaitRpc.wait(session, terminal = OptionalNullable.Value(terminal)).ended)
+                    runTerminal(session)
+                    assertTrue(ServerStopRpc.stop(session).stopped)
+                    assertEquals(0, caller.awaitExit())
+                    terminal
+                }
+            core.open().using { replacement ->
+                val read = TerminalReadRpc.read(replacement, finished, lines = Optional.Value(100uL))
+                assertTrue(read.text.contains("bye"), "finished output after stop: ${read.text}")
+                assertEquals("t3", TerminalRunRpc.run(replacement, argv = Optional.Value(listOf("true"))).address)
             }
         }
 
