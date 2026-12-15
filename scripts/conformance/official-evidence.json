@@ -2,6 +2,22 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::a_bad_timeout_is_refused_before_anything_is_typed",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed terminal.send with wait and a negative timeout returns invalid_params; a subsequent accepted send appears as the only received line in the first read that observes it.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest", "test": "negativeTimeoutIsRejectedBeforeTyping"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "CLI send and interrupt reject negative, infinity, and NaN timeout arguments with usage exit code 2.", "reason": "The typed witness does not invoke the CLI or test malformed timeout parsing."},
+        {"assertion": "API terminal.interrupt rejects a negative timeout.", "reason": "The witness only tests terminal.send."},
+        {"assertion": "No refused text can appear after the observed read.", "reason": "The witness checks received lines only until the first read containing the accepted text, within the enclosing 20-second timeout."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::send_pastes_submits_and_reports_whether_work_started",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
       "scope": "partial",
