@@ -3,13 +3,16 @@ package jp.ydog.herdr.kt.conformance
 import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.rpc.generated.RpcDiscoverRpc
 import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
 import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
@@ -29,6 +32,79 @@ import kotlin.test.assertTrue
  * uncovered assertions per row.
  */
 class PinnedCoreSessionContractTest {
+    @Test
+    fun plainHelloDiscoveryAndErrors() {
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(25_000) {
+                    val session = HelloRpc.connect(LocalProcessTransport.start(core.transportConfig()))
+                    try {
+                        val hello = HelloRpc.result(session)
+                        assertEquals(1u, hello.generation)
+                        assertEquals(32, hello.core.id.length)
+                        assertFalse(hello.framed)
+                        val methods =
+                            RpcDiscoverRpc
+                                .discover(session)
+                                .jsonObject
+                                .getValue("methods")
+                                .jsonArray
+                        assertEquals(
+                            methods.map {
+                                it.jsonObject
+                                    .getValue("name")
+                                    .jsonPrimitive.content
+                            },
+                            hello.methods,
+                        )
+                        assertTrue(hello.methods.containsAll(listOf("hello", "server.status", "server.stop", "rpc.discover")))
+                        methods.forEach {
+                            val method = it.jsonObject
+                            assertTrue(
+                                method
+                                    .getValue("description")
+                                    .jsonPrimitive.content
+                                    .isNotEmpty(),
+                            )
+                            method.getValue("params").jsonArray
+                            method
+                                .getValue("result")
+                                .jsonObject
+                                .getValue("schema")
+                                .jsonObject
+                        }
+                        for ((method, params, code, kind) in listOf(
+                            ErrorCase("no.such", "{}", -32601, "unknown_method"),
+                            ErrorCase("terminal.list", "{\"all\":\"yes\"}", -32602, "invalid_params"),
+                        )) {
+                            val error =
+                                assertFailsWith<RpcException> {
+                                    session.call(method, Json.parseToJsonElement(params).jsonObject)
+                                }
+                            assertEquals(code, error.code)
+                            assertEquals(
+                                kind,
+                                error.data!!
+                                    .jsonObject
+                                    .getValue("kind")
+                                    .jsonPrimitive.content,
+                            )
+                        }
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
+        }
+    }
+
+    private data class ErrorCase(
+        val method: String,
+        val params: String,
+        val code: Int,
+        val kind: String,
+    )
+
     /** `tests/m0.rs::hello_switches_to_framed_mode`: the reply precedes framed channel-0 DATA. */
     @Test
     fun framedHelloSwitchesChannelZeroToDataFrames() {
