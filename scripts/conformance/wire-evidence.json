@@ -24,6 +24,45 @@
           "assertion": "Checks hello advertisement, attach confirmation, and exact bytes read by the child."
         }
       ]
+    },
+    {
+      "id": "stream.close.detach-reply",
+      "category": "streams",
+      "description": "A viewer detach exposes Core’s empty CLOSE as a closed event without a reason.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "attachesReadsTheFirstPaintAndDetachesOnThePinnedCore",
+          "scope": "full",
+          "assertion": "The SDK closes the attached stream and receives Closed with a null reason."
+        }
+      ]
+    },
+    {
+      "id": "stream.close.killed-reason",
+      "category": "streams",
+      "description": "A terminal killed through Core closes its attached stream with reason killed.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
+          "scope": "full",
+          "assertion": "The SDK kills the attached terminal and receives Closed with reason killed and a nonempty payload."
+        }
+      ]
+    },
+    {
+      "id": "stream.close.lifecycle",
+      "category": "streams",
+      "description": "Attached streams expose Core close reasons across the terminal lifecycle.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
+          "scope": "partial",
+          "assertion": "Only the killed reason is checked; exit metadata and other termination reasons are not checked."
+        }
+      ]
     }
   ]
 }
