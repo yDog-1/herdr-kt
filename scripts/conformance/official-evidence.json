@@ -17,6 +17,22 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/src/wire.rs::a_stalled_stream_never_blocks_control_or_other_streams",
+      "file_sha256": "25a63ee22a5797fcc46c4383a2b148e0e0c897a6b6426716db8145a60e731810",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Two typed attached streams share a framed session. While one remains unread and reaches its 256 KiB window, the other consumes bounded output bursts and typed server.status returns a positive pid before the stalled stream resumes.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRepaintOverflowTest", "test": "stalledViewerRepaintsOnlyAfterCrossingThePendingLimit"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Control precedes other stream DATA, and credited streams take turns.", "reason": "The witness does not assert Outbox scheduling, frame ordering, or fairness."},
+        {"assertion": "Outbox drops an excessive backlog and requests repaint.", "reason": "The witness observes one terminal repaint boundary, not the general Outbox contract or its internal return values."},
+        {"assertion": "Progress for every stream and schedule.", "reason": "The witness covers bounded bursts on one local session; it does not establish universal liveness."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::interrupt_reports_what_it_observed",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
       "scope": "partial",
