@@ -672,6 +672,62 @@
     "assertion": "Typed keep returns true, false, and true for the same live address without closing its attached channel."
   },
   {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepDeniesReverseOnlyPeerEvenAfterDisconnect",
+    "scope": "partial",
+    "assertion": "Typed keep denies a registered reverse-only peer before and after disconnect and leaves the live record unchanged."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepOffFinishesParkedRecordAndHonorsAutoRemoval",
+    "scope": "partial",
+    "assertion": "An acknowledged keep survives a Core stop. Re-enabling it on the parked record leaves it live without a PID. Disabling it returns a finished record with the original server_stop reason, or not_found if the record auto-removes. Both outcomes survive another Core stop."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepReportsLocalAndForwardedSaveFailuresAfterChangingTheFlag",
+    "scope": "partial",
+    "assertion": "Typed keep returns unavailable with the save warning and retry hint on both cores. Typed get sees the changed flag despite the error."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepReportsNeedsUpdateWhenConnectedPeerLacksMethod",
+    "scope": "partial",
+    "assertion": "An official routing Core translates unknown_method from a generation-1 stdio fixture into typed needs_update with the update hint."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepReportsUnavailableAndIncompatibleAddedMachine",
+    "scope": "partial",
+    "assertion": "Typed keep reports unavailable for an unreachable machine and needs_update for an incompatible handshake. Neither refusal cancels keep. After reconnect, disabling keep finishes the parked peer record."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepResolvesLocalNamesAndRejectsMalformedTargets",
+    "scope": "partial",
+    "assertion": "Typed keep accepts self-qualified names and IDs without changing the live terminal's address or PID. It rejects malformed addresses and unknown machines without changing keep."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "routedKeepOffReturnsFinishedRecordAfterHolderLoss",
+    "scope": "partial",
+    "assertion": "Disabling keep on a holderless peer terminal returns a finished record with its qualified address, holder_lost reason, null PID and exit status, and a finish timestamp. Direct peer readback agrees."
+  },
+  {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "routedKeepTargetsThePeerAndRewritesAddressLikeLabelsInItsReply",
+    "scope": "partial",
+    "assertion": "Typed keep separates bare and peer targets, preserves forwarded request errors, and returns the live peer record with qualified address and parent. The routed reply rewrites address and parent label values, while direct peer readback preserves the stored labels."
+  },
+  {
     "method": "terminal.keys",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "keysDoNotTypePartialInvalidSequences",

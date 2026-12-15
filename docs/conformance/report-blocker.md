@@ -43,6 +43,10 @@ The required `stopAcknowledgesCallerAndClosesBothConnections` test checks the fr
 
 This closes the SDK-visible `server.stop` RPC outcomes only. The tests do not force a registry flush timeout or verify signal escalation, restart-note deletion, a caller inside the terminal being stopped, agent-specific resume, or attach and event stream termination. `server.restart` remains partial; the handoff is setup for the stop refusal, not a restart audit.
 
+### Terminal keep
+
+The [terminal keep audit](../decisions/terminal-keep-outcomes.md) maps the live and holderless replies, auto-removal, and local and routed errors to required typed tests. A failed save can return `unavailable` after changing the flag. `terminal.keep` remains partial because a routed reply can rewrite free-form label values, as in label and get replies.
+
 ### Terminal labels
 
 The [terminal label audit](../decisions/terminal-label-outcomes.md) maps the returned terminal, the four OpenRPC errors, and two additional routing errors to required typed tests. An `unavailable` save error does not mean that the labels stayed unchanged. `terminal.label` remains partial. Pinned Core rewrites `address` and `parent` label values in routed label and get replies, while the peer stores the original values.
