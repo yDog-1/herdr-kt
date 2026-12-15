@@ -2,6 +2,37 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::viewers_learn_when_the_program_ends",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed framed attach receives a CLOSE carrying exit code 7 after input lets the program exit.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+              "test": "exposesNormalExitMetadataOnThePinnedCore"
+            }
+          ]
+        },
+        {
+          "assertion": "After the viewer receives CLOSE, typed attach to the finished terminal returns finished in framed mode and needs_framed in plain mode.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM2ViewerCloseTest",
+              "test": "finishedAttachIsRefusedInBothModes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The official Viewer consumes framed events and maintains a Ghostty grid.",
+          "reason": "Terminal rendering is outside SDK scope. The official test uses the framed Viewer directly, not CLI attach output; no CLI rendering or complete lifecycle is claimed."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::first_paint_then_live_bytes_and_typing",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "full",
