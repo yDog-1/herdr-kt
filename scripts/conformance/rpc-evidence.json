@@ -371,6 +371,13 @@
     "assertion": "Typed rename changes the peer alias and route, persists it and rejects invalid names."
   },
   {
+    "method": "machine.rename",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineRenameErrorsAndNoChangePreserveBothPeers",
+    "scope": "partial",
+    "assertion": "Unknown source and another registered alias return machine_unknown and name_taken; same-name rename returns the unchanged profile. Both peers remain listed and connectable across restart. Pinned Core d21484342a1431b018f41e753b328ad049983649 api.rs:715-733 checks source, validation, collisions, and save. Untested: local ID collision, source-versus-invalid-destination precedence, individual name-validation boundaries, mirror events and save failure."
+  },
+  {
     "method": "machine.rm",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
     "test": "machineRmForgetsRoutesButKeepsPeerTerminal",
