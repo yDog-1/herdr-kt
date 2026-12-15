@@ -51,6 +51,20 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::display_facts_do_not_take_size_leadership_from_an_active_viewer",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Raw framed viewers have different grids. After focus gives A leadership, B types and takes leadership; A sends background facts, and both A's ordered terminal.get and an independent control connection observe B's grid unchanged.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "displayFactsNeverTakeSizeLeadership"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "SDK, renderer, and App behavior.", "reason": "The witness uses raw frames and observes Core terminal records; it does not exercise an SDK session or renderer."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::display_changes_notify_an_idle_subscribed_program",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "partial",
