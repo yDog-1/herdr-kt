@@ -24,6 +24,23 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::events_arrive_in_order_after_a_snapshot",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The typed plain subscription snapshots exactly the pre-existing live terminal, then delivers created, labels, working status, done status, turn, exit status reset, finished, and removed for the target with strictly increasing sequence numbers above the snapshot.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3SnapshotOrderTest",
+              "test": "typedEventsFollowTheExistingTerminalSnapshotInOrder"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::status_words_and_turns_are_kept_exactly_and_reset_on_exit",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
