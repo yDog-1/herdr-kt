@@ -54,26 +54,24 @@ class PinnedCoreRepaintOverflowTest {
                 active.readTextUntil("READY")
                 val stalled = attach(session, terminal)
                 assertNotEquals(active.channel, stalled.channel)
-                assertContains(stalled.readPaint(), "READY")
+                assertContains(stalled.readAndCreditPaint(), "READY")
 
-                // Credit the initial paint, then leave the stalled stream unread until recovery.
-                // The active stream must receive each burst intact before the program emits the next.
                 var remaining = WINDOW + PENDING_LIMIT - GRID.length
                 while (remaining > 0) {
                     val count = minOf(remaining, BURST)
-                    active.emit(count.toString(), ByteArray(count) { FLOOD_BYTE })
+                    active.sendCommandAndExpectOutput(count.toString(), ByteArray(count) { FLOOD_BYTE })
                     remaining -= count
                 }
-                active.emit("grid", GRID.encodeToByteArray())
-                if (crossLimit) active.emit("cross", "Z".encodeToByteArray())
+                active.sendCommandAndExpectOutput("grid", GRID.encodeToByteArray())
+                if (crossLimit) active.sendCommandAndExpectOutput("cross", "Z".encodeToByteArray())
 
                 assertEquals(WINDOW, stalled.bufferedByteCount, "unread stream must stop at its credit window")
                 assertTrue(ServerStatusRpc.status(session).pid > 0u)
                 stalled.expectOutput(ByteArray(WINDOW) { FLOOD_BYTE })
 
                 if (crossLimit) {
-                    assertContains(stalled.readPaint(), "LATEST-GRIDZ")
-                    active.emit("live", LIVE.encodeToByteArray())
+                    assertContains(stalled.readAndCreditPaint(), "LATEST-GRIDZ")
+                    active.sendCommandAndExpectOutput("live", LIVE.encodeToByteArray())
                     stalled.expectOutput(LIVE.encodeToByteArray())
                 } else {
                     assertTrue(stalled.nextData().all { it == FLOOD_BYTE }, "4 MiB pending must still replay as DATA")
@@ -92,7 +90,7 @@ class PinnedCoreRepaintOverflowTest {
         return assertNotNull(session.stream(channel))
     }
 
-    private suspend fun ChannelStream.emit(
+    private suspend fun ChannelStream.sendCommandAndExpectOutput(
         command: String,
         bytes: ByteArray,
     ) {
@@ -110,7 +108,7 @@ class PinnedCoreRepaintOverflowTest {
         }
     }
 
-    private suspend fun ChannelStream.readPaint(): String {
+    private suspend fun ChannelStream.readAndCreditPaint(): String {
         val first = nextData().decodeToString()
         assertEquals('\u0018', first.first(), "expected a repaint (CAN), not queued live DATA")
         val paint = StringBuilder(first)

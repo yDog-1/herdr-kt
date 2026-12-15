@@ -1,6 +1,9 @@
 package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.protocol.JsonLineLimits
+import jp.ydog.herdr.kt.rpc.generated.DocGetResult
+import jp.ydog.herdr.kt.rpc.generated.DocGetRpc
+import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
 import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.Machine
 import jp.ydog.herdr.kt.rpc.generated.MachineAddRpc
@@ -111,6 +114,34 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(OptionalNullable.Omitted, needsLogin.why)
             assertEquals(ALIAS, MachineRmRpc.rm(local, ALIAS).removed)
             assertEquals(emptyList(), MachineListRpc.list(local).machines)
+        }
+
+    @Test
+    fun documentReadReportsUnavailableAndIncompatibleMachineThenRecovers() =
+        withPair { pair, local, remote ->
+            val machine = pair.addVia(local)
+            val on = present(machine.name)
+            val value = JsonPrimitive("saved on peer")
+            DocSetRpc.set(remote, "notes", value, 0u)
+            MachineConnectRpc.connect(local, machine.name)
+            assertEquals(DocGetResult(value, 1u), DocGetRpc.get(local, "notes", present(machine.id)))
+            assertRpcError("invalid_params", -32602) { DocGetRpc.get(local, "bad/name", on) }
+
+            Files.writeString(pair.offline, "offline")
+            pair.peer.stopServer()
+            awaitMachineState(local, "unreachable")
+            assertRpcError("unavailable") { DocGetRpc.get(local, "notes", on) }
+
+            val replacement = JsonPrimitive("edited while disconnected")
+            pair.peer.startDaemon()
+            pair.peer.withSession { DocSetRpc.set(it, "notes", replacement, 1u) }
+            Files.writeString(pair.offline, "generation")
+            awaitMachineState(local, "needs_update")
+            assertRpcError("needs_update") { DocGetRpc.get(local, "notes", on) }
+
+            Files.delete(pair.offline)
+            awaitMachineState(local, "connected")
+            assertEquals(DocGetResult(replacement, 2u), DocGetRpc.get(local, "notes", on))
         }
 
     @Test
@@ -297,6 +328,14 @@ class PinnedCoreMachineRpcContractTest {
             withTimeout(10_000) {
                 while (!condition()) delay(25)
             }
+
+        suspend fun awaitMachineState(
+            session: HerdrSession,
+            state: String,
+        ) = awaitCondition {
+            val machines = MachineListRpc.list(session).machines
+            machines.single().state == state
+        }
 
         suspend fun assertRpcError(
             kind: String,
