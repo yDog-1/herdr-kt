@@ -9,7 +9,6 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalKeepRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKeysRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
-import jp.ydog.herdr.kt.rpc.generated.TerminalWaitRpc
 import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.session.RpcException
 import kotlinx.coroutines.delay
@@ -50,7 +49,7 @@ class PinnedCoreTerminalKeysOutcomesTest {
                 val self = HelloRpc.result(session).core
                 assertEquals(expected, TerminalKeysRpc.keys(session, listOf("up", "alt+x"), "${self.id}/key-probe"))
 
-                assertEquals(OptionalNullable.Value(0), session.waitForKeysExit(address).exitCode)
+                assertEquals(OptionalNullable.Value(0), session.awaitFinishedTerminal(address).exitCode)
                 val output = TerminalReadRpc.read(session, address).text
                 assertTrue("received:1b4f411b78" in output.lines(), output)
             }
@@ -61,7 +60,7 @@ class PinnedCoreTerminalKeysOutcomesTest {
         withKeysCore {
             withKeysSession { session ->
                 val address = TerminalRunRpc.run(session, argv = Optional.Value(listOf("true"))).address
-                assertTrue(session.waitForKeysExit(address).ended)
+                session.awaitFinishedTerminal(address)
                 val self = HelloRpc.result(session).core
                 for (target in listOf("", "${self.id}/", "${self.name}/nested/$address")) {
                     session.assertKeysError(target, -32602, "invalid_params")
@@ -108,8 +107,15 @@ private suspend fun <T> PinnedCoreFixture.withKeysSession(test: suspend (HerdrSe
     }
 }
 
-private suspend fun HerdrSession.waitForKeysExit(address: String) =
-    TerminalWaitRpc.wait(this, terminal = OptionalNullable.Value(address), timeout = OptionalNullable.Value(5.0))
+private suspend fun HerdrSession.awaitFinishedTerminal(address: String) =
+    withTimeout(5_000) {
+        var record = TerminalGetRpc.get(this@awaitFinishedTerminal, address)
+        while (record.state != "finished") {
+            delay(25)
+            record = TerminalGetRpc.get(this@awaitFinishedTerminal, address)
+        }
+        record
+    }
 
 private suspend fun HerdrSession.assertKeysError(
     target: String,
