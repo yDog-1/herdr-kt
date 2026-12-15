@@ -1,0 +1,11 @@
+# Routed document JSON
+
+At Core commit `d21484342a1431b018f41e753b328ad049983649`, `crates/herdr-core/tests/docs.rs::documents_work_through_another_core_without_rewriting_json` (file SHA-256 `af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0`) sets a nested JSON object on a connected peer at version 0. The set returns version 1, a routed get returns the same value and version, and the local get returns version 0.
+
+The [partial mapping](../../scripts/conformance/official-evidence.json) cites the mandatory `PinnedCoreStorageContractTest.storageRoutesToPeerAndReportsUnknownMachine`. It sets `{"nested":["peer/t3",null]}` on a connected peer, checks version 1 and the same parsed value on routed get, and checks local `null` at version 0. The official value has a different shape and the official local assertion checks only version. Neither test establishes byte-exact JSON encoding. The mapping does not claim the official machine rename or event attribution, CLI behavior, or real SSH. The witness uses a local process bridge.
+
+## Verification
+
+With default SIGHUP and Nix JDK 17, `python3 scripts/build-03/with_pinned_core.py -- ./gradlew check jvmCoreTest --no-daemon --rerun-tasks` passed using the checksum-pinned Core archive. The tracked strict gate `python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest` passed on the fresh XML. Removing the exact testcase from a physical copy made the gate exit 1 and name `('jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest', 'storageRoutesToPeerAndReportsUnknownMachine')`. The original XML remained intact. `python3 scripts/conformance/test_report.py` passed.
+
+The unchanged `official_report.py` and `junit.py` from `07f6910a82fdcc70339d5f147a33f33d94d52cb3` exit 2 in stock mode with `inventory SHA-256 mismatch`. Calling the unchanged reporter with the explicit current inventory digest `2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e` compares all 702 inventory cases. Only the mapped Core case changes from `unmapped` to `partial`, with its witness passed. With the witness physically omitted it becomes `missing`. The intact XML has zero missing cases. This diagnostic is not a canonical release pass, and no final zero-absent claim is made.

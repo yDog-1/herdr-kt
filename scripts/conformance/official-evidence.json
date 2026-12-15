@@ -2,6 +2,21 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::documents_work_through_another_core_without_rewriting_json",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A nested JSON value is set through a connected peer at version 0, returning version 1; a routed get returns the same JSON value at version 1, while the local document remains at version 0.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest", "test": "storageRoutesToPeerAndReportsUnknownMachine"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Byte-exact JSON encoding, machine rename, and doc event attribution.", "reason": "The witness compares parsed JSON values and does not rename the machine or assert the event."},
+        {"assertion": "CLI behavior and real SSH transport.", "reason": "The witness uses RPC and a local process bridge."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/files.rs::a_write_swaps_the_file_in_whole_and_keeps_what_it_was",
       "file_sha256": "ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222",
       "scope": "partial",
