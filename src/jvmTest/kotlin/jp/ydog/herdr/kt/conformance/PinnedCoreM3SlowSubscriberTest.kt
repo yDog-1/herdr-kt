@@ -5,6 +5,8 @@ import jp.ydog.herdr.kt.events.Events
 import jp.ydog.herdr.kt.events.HeartbeatNotification
 import jp.ydog.herdr.kt.events.MissedNotification
 import jp.ydog.herdr.kt.events.StatusEvent
+import jp.ydog.herdr.kt.rpc.generated.DocGetRpc
+import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.Terminal
@@ -18,6 +20,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonPrimitive
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,13 +34,16 @@ class PinnedCoreM3SlowSubscriberTest {
             PinnedCoreFixture.start(mapOf("HC_HEARTBEAT_MS" to "100", "HC_FOREGROUND_MS" to "60000")).use { core ->
                 val config = core.transportConfig()
                 LocalProcessTransport.start(config).withPlainSession { control ->
+                    val initial = DocSetRpc.set(control, "gap-doc", JsonPrimitive("before"), 0uL)
+                    assertEquals(JsonPrimitive("before"), DocGetRpc.get(control, "gap-doc").value)
                     val limits = SessionLimits(maxQueuedNotifications = 8192)
                     val unfiltered = ReadGate(LocalProcessTransport.start(config))
                     unfiltered.withPlainSession(limits) { allSession ->
                         val filtered = ReadGate(LocalProcessTransport.start(config))
                         filtered.withPlainSession(limits) { filteredSession ->
                             val allEvents = Events.subscribe(allSession)
-                            val filteredEvents = Events.subscribe(filteredSession, labels = FILTER)
+                            val filteredEvents =
+                                Events.subscribe(filteredSession, labels = FILTER, docs = listOf("gap-doc"))
                             assertTrue(allEvents.snapshot.terminals.isEmpty())
                             assertTrue(filteredEvents.snapshot.terminals.isEmpty())
                             val (other, terminal) =
@@ -50,11 +56,15 @@ class PinnedCoreM3SlowSubscriberTest {
                                             .address
                                     other to control.floodAndAwaitDone(core.scratch)
                                 }
+                            val final = DocSetRpc.set(control, "gap-doc", JsonPrimitive("after"), initial.version)
                             unfiltered.resume()
                             filtered.resume()
                             withTimeout(10_000) {
                                 allEvents.assertRecovery(terminal, setOf(terminal, other))
                                 filteredEvents.assertRecovery(terminal, setOf(terminal))
+                                val refetched = DocGetRpc.get(control, "gap-doc")
+                                assertEquals(JsonPrimitive("after"), refetched.value)
+                                assertEquals(final.version, refetched.version)
                             }
                         }
                     }
