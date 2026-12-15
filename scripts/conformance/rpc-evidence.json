@@ -168,6 +168,13 @@
     "assertion": "Typed subscriptions return filtered snapshots and deliver document and label events in order."
   },
   {
+    "method": "events.subscribe",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSubscribeOutcomesTest",
+    "test": "unknownSelectorsReturnErrorsWithoutEndingTheSession",
+    "scope": "partial",
+    "assertion": "Typed subscriptions report not_found for unknown terminal and children_of selectors; after each error the framed session answers server.status and accepts a successful subscription."
+  },
+  {
     "method": "file.edit",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileEditSdkInteropTest",
     "test": "editsReturnPathAndByteCount",
