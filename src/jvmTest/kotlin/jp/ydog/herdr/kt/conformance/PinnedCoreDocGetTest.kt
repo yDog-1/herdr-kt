@@ -3,6 +3,7 @@ package jp.ydog.herdr.kt.conformance
 import jp.ydog.herdr.kt.rpc.generated.DocGetResult
 import jp.ydog.herdr.kt.rpc.generated.DocGetRpc
 import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
+import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.MachineAddRpc
 import jp.ydog.herdr.kt.rpc.generated.MachineConnectRpc
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
@@ -92,7 +93,7 @@ class PinnedCoreDocGetTest {
                             DocSetRpc.set(session, name, value, 0u)
                             assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, name, OptionalNullable.Null))
                         }
-                        for (name in listOf("", "bad/name", "t1")) {
+                        for (name in listOf("", "bad/name", "t1", "Upper", ".leading", "café")) {
                             val error = assertFailsWith<RpcException> { DocGetRpc.get(session, name) }
                             assertEquals(-32602, error.code)
                             assertEquals(
@@ -104,6 +105,13 @@ class PinnedCoreDocGetTest {
                             )
                         }
                         assertEquals(DocGetResult(values.last(), 1u), DocGetRpc.get(session, "doc.5"))
+                        val local = HelloRpc.result(session).core
+                        for (selector in listOf(local.name, local.id)) {
+                            assertEquals(
+                                DocGetResult(values.last(), 1u),
+                                DocGetRpc.get(session, "doc.5", OptionalNullable.Value(selector)),
+                            )
+                        }
                     } finally {
                         session.close()
                     }

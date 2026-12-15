@@ -4,7 +4,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest",
     "test": "localValuesAndErrorsSurviveAReconnect",
     "scope": "partial",
-    "assertion": "Typed reads preserve JSON values and versions across a server restart and report invalid names."
+    "assertion": "Typed reads preserve JSON values and versions across a server restart, accept explicit local selectors by name and ID, and report invalid names."
   },
   {
     "method": "doc.get",
@@ -33,6 +33,13 @@
     "test": "storageRoutesToPeerAndReportsUnknownMachine",
     "scope": "partial",
     "assertion": "Typed calls route to the peer and report an unknown machine."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "documentReadReportsUnavailableAndIncompatibleMachineThenRecovers",
+    "scope": "partial",
+    "assertion": "Typed get reads by machine ID, preserves remote invalid_params, reports unavailable and needs_update, then reads the value and version written during the outage."
   },
   {
     "method": "doc.set",
