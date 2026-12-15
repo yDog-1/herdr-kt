@@ -338,25 +338,26 @@ class PinnedCoreStorageContractTest {
                 val path = "notes.txt"
                 val edits = listOf(Edit("one", "two"))
                 val value = Json.parseToJsonElement("""{"nested":["peer/t3",null]}""")
-                assertRpcError(-32000, "machine_unknown") { DocGetRpc.get(session, "notes", missing) }
-                assertRpcError(-32000, "machine_unknown") { DocSetRpc.set(session, "notes", value, 0u, missing) }
-                assertRpcError(-32000, "machine_unknown") { FileReadRpc.read(session, path, on = missing) }
-                assertRpcError(-32000, "machine_unknown") { FileWriteRpc.write(session, "", path, on = missing) }
-                assertRpcError(-32000, "machine_unknown") { FileEditRpc.edit(session, edits, path, on = missing) }
+                assertRpcError(-32000, "machine_unknown", "missing doc get") { DocGetRpc.get(session, "notes", missing) }
+                assertRpcError(-32000, "machine_unknown", "missing doc set") { DocSetRpc.set(session, "notes", value, 0u, missing) }
+                assertRpcError(-32000, "machine_unknown", "missing file read") { FileReadRpc.read(session, path, on = missing) }
+                assertRpcError(-32000, "machine_unknown", "missing file write") { FileWriteRpc.write(session, "", path, on = missing) }
+                assertRpcError(-32000, "machine_unknown", "missing file edit") { FileEditRpc.edit(session, edits, path, on = missing) }
 
-                assertEquals(DocSetResult(1u), DocSetRpc.set(session, "notes", value, 0u, remote))
-                assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, "notes", remote))
-                assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "notes"))
+                assertEquals(DocSetResult(1u), DocSetRpc.set(session, "notes", value, 0u, remote), "remote doc set")
+                assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, "notes", remote), "remote doc get")
+                assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(session, "notes"), "local doc get")
                 val remotePath = peer.scratch.resolve("home").resolve(path)
                 assertEquals(
                     FileResult(remotePath.toString(), 4u),
                     FileWriteRpc.write(session, "b25lCg==", path, on = remote),
+                    "remote file write result",
                 )
-                assertEquals("one\n", Files.readString(remotePath))
-                assertEquals(FileResult(remotePath.toString(), 4u), FileEditRpc.edit(session, edits, path, on = remote))
-                assertEquals("two\n", Files.readString(remotePath))
-                assertEquals(FileReadResult("two\n", 1u, 1u, 1u), FileReadRpc.read(session, path, on = remote))
-                assertTrue(Files.notExists(core.scratch.resolve(path)))
+                assertEquals("one\n", Files.readString(remotePath), "remote file contents after write")
+                assertEquals(FileResult(remotePath.toString(), 4u), FileEditRpc.edit(session, edits, path, on = remote), "remote file edit")
+                assertEquals("two\n", Files.readString(remotePath), "remote file contents after edit")
+                assertEquals(FileReadResult("two\n", 1u, 1u, 1u), FileReadRpc.read(session, path, on = remote), "remote file read")
+                assertTrue(Files.notExists(core.scratch.resolve(path)), "local file: expected absent, observed present or indeterminate")
             }
         }
 
@@ -396,11 +397,12 @@ class PinnedCoreStorageContractTest {
     private suspend fun assertRpcError(
         code: Int,
         kind: String,
+        step: String? = null,
         block: suspend () -> Unit,
     ) {
-        val error = assertFailsWith<RpcException> { block() }
-        assertEquals(code, error.code)
-        assertEquals(JsonPrimitive(kind), assertNotNull(error.data).jsonObject["kind"])
+        val error = assertFailsWith<RpcException>(step) { block() }
+        assertEquals(code, error.code, step)
+        assertEquals(JsonPrimitive(kind), assertNotNull(error.data, step).jsonObject["kind"], step)
     }
 
     private fun base64(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
