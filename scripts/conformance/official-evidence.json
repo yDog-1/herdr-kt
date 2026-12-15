@@ -2,6 +2,21 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/files.rs::a_write_swaps_the_file_in_whole_and_keeps_what_it_was",
+      "file_sha256": "ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Writing #!/bin/sh\\n through a symlink replaces old content at the target, retains the link and mode 0750, and leaves only the link and target in the directory. Writing x through a dangling link creates its target and retains the link.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileContractTest", "test": "writeSwapsTheFileInWholeAndKeepsWhatItWas"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "An old file descriptor retains the old bytes, or readers observe concurrent publication.", "reason": "The pinned test and this witness do not observe either behavior."},
+        {"assertion": "Typed SDK coverage and remaining read and error assertions.", "reason": "This entry cites only the raw RPC witness and the listed write assertions."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/files.rs::edits_each_match_once_in_the_original_and_never_overlap",
       "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
       "scope": "partial",
