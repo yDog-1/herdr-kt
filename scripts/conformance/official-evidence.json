@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/status.rs::clear_removes_a_record_and_its_children",
+      "file_sha256": "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.get observes working records build, build/test, buildx and deploy before the program clears build, and only buildx and deploy afterward while the terminal remains live.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3StatusProofTest", "test": "clearNamedStatusRemovesOnlyItsRecordAndChildren"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Direct Core status apply behavior in isolation.", "reason": "The witness observes the SDK-facing terminal record through a live process rather than calling Core internals."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/machines.rs::a_machine_is_added_renamed_kept_and_forgotten",
       "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
       "scope": "partial",

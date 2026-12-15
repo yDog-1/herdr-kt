@@ -74,6 +74,29 @@ class PinnedCoreOfficialM3StatusProofTest {
         }
 
     @Test
+    fun clearNamedStatusRemovesOnlyItsRecordAndChildren(): Unit =
+        runBlocking {
+            withCore { core, session ->
+                val before = listOf("build", "build/test", "buildx", "deploy").associateWith { Status("working") }
+                val after = mapOf("buildx" to Status("working"), "deploy" to Status("working"))
+                val terminal =
+                    core.runShell(
+                        session,
+                        STATUS_SCRIPT +
+                            "r state=working:id=build; r state=working:id=build/test; " +
+                            "r state=working:id=buildx; r state=working:id=deploy; " +
+                            "w clear; r state=clear:id=build; w finish",
+                    )
+                val initial = session.awaitTerminal(terminal) { it.records == Optional.Value(before) }
+                assertEquals("live", initial.state)
+                core.touch("clear")
+                val cleared = session.awaitTerminal(terminal) { it.records == Optional.Value(after) }
+                assertEquals("live", cleared.state)
+                assertEquals(Optional.Value(after), cleared.records)
+            }
+        }
+
+    @Test
     fun newViewerReceivesExistingRootAndNamedStatus(): Unit =
         runBlocking {
             withCore { core, session ->
