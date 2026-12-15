@@ -12,17 +12,23 @@ Like lines 107–118, the test sets `HC_HEARTBEAT_MS=100`, waits for `done` thro
 
 This evidence covers the local plain path. The deadlines bound the test, not the time at which Core must report `missed` or issue a heartbeat. The upstream assertion compares sequences, not wall-clock latency.
 
+## Label-filtered recovery
+
+The same test now pauses two plain SDK subscriptions during one flood. One subscription selects the flood terminal by label. The other is unfiltered and also sees a second live terminal without that label. Each subscription must receive an actual `MissedNotification` and expose its decoded snapshot as `EventSubscription.snapshot`. Every recovery snapshot read through `done` must name both terminals on the unfiltered path and only the flood terminal on the filtered path. Removing the subscription label filter made the filtered assertion fail with `[t1, t2]` instead of `[t2]`.
+
+The pinned [`Core::missed_line`](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/events.rs#L276-L278) takes the subscriber's filter. [`Core::snapshot`](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/events.rs#L117-L130) uses that filter to select terminal records. The [wire evidence](../../scripts/conformance/wire-evidence.json) registers only this local plain label scope. It does not cover framed gaps, document refetch, or remote invalidation. The SDK replaces terminal snapshots on `missed` but does not refetch documents. The pinned [document contract](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md#L209-L219) requires the caller to use `doc.get`. A caller with a plain subscription needs another connection for that RPC.
+
 ## Verification
 
 ```sh
-nix develop --command bash -c 'set -e
+env --default-signal=HUP nix develop --command bash -c 'set -e
   java -version
   python3 scripts/build-03/with_pinned_core.py -- ./gradlew check jvmCoreTest --no-daemon --rerun-tasks
   python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest'
 ```
 
-The checksum-pinned run passed Gradle `check`, `jvmCoreTest`, and the strict XML gate under Nix JDK 17. The strict gate rejected the report set when this test's XML was removed.
+The fresh checksum-pinned run passed Gradle `check`, `jvmCoreTest`, and the strict XML gate under Nix JDK 17. The typed witness and `PinnedCoreEventsContractTest.slowSubscriberGetsMissedAndAFreshSnapshot` each passed once in the fresh Core XML. The stock PR #28 `wire_report.py` and `junit.py` at `07f6910a82fdcc70339d5f147a33f33d94d52cb3` read that same XML. Only `event.gap.plain-label-filtered-snapshot` was added and passed. Both manifests still report the same incomplete inventories and exit `1`.
 
-A targeted negative run temporarily removed the SDK's assignment of the recovery snapshot. The test failed because Core sent a decoded terminal in `done`, but the SDK still exposed its initial empty snapshot. The assignment is unchanged.
+For the original unfiltered witness, the strict gate rejected the report set when the test's XML was removed. A targeted negative run temporarily removed the SDK's assignment of the recovery snapshot. The test failed because Core sent a decoded terminal in `done`, but the SDK still exposed its initial empty snapshot. The assignment is unchanged.
 
-The stock PR #28 reporter at `07f6910a82fdcc70339d5f147a33f33d94d52cb3` exited `2` with `inventory SHA-256 mismatch`. Calling its unchanged `report` function with digest `2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e` and only `build/test-results/jvmCoreTest` changed this case from `unmapped` on the base mapping to `passed` on the new mapping. No other case changed. The canonical inventory and pins are unchanged.
+For the original official mapping, the stock PR #28 `official_report.py` at `07f6910a82fdcc70339d5f147a33f33d94d52cb3` exited `2` with `inventory SHA-256 mismatch`. Calling its unchanged `report` function with digest `2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e` and only `build/test-results/jvmCoreTest` changed this case from `unmapped` on the base mapping to `passed` on the new mapping. No other case changed. The canonical inventory and pins are unchanged.
