@@ -52,4 +52,5 @@ fi
     "$@" -Pandroid="$android" -PreleaseVersion="$version" -PreleaseRepository="$repo" "${tasks[@]}"
 if [[ "$android" == true && ${ANDROID_RELEASE_DEVICE:-true} == true ]]; then
     "$root/scripts/release/android-consumer-device.sh" "$tmp/consumer/build/outputs/apk/androidTest/output-metadata.json"
+    "$root/scripts/android-device-e2e.sh" "$tmp/consumer/build/outputs/apk/androidTest/output-metadata.json"
 fi

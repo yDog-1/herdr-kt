@@ -25,6 +25,11 @@ kotlin {
     sourceSets.jvmMain.dependencies {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     }
+    if (androidEnabled) {
+        sourceSets.getByName("androidDeviceTest").dependencies {
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+        }
+    }
 }
 
 if (androidEnabled) {
