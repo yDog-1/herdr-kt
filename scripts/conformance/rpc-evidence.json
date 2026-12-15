@@ -371,6 +371,13 @@
     "assertion": "Typed status reports live and finished counts before and after stop, and distinguishes the replacement Core PID."
   },
   {
+    "method": "server.status",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerStatusOutcomesTest",
+    "test": "homebrewInstallOriginIsReportedInBothModes",
+    "scope": "partial",
+    "assertion": "Typed status reports the homebrew install origin in plain and framed modes for a copied executable under Cellar."
+  },
+  {
     "method": "server.stop",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "stopAcknowledgesCallerAndClosesBothConnections",
