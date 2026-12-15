@@ -40,6 +40,33 @@ class PinnedCoreTerminalWaitOutcomesTest {
         }
 
     @Test
+    fun waitReturnsStatusWhileIdleTerminalRemainsLive() =
+        withWaitSession { session ->
+            val command = """printf '\033]7501;state=idle\033\\'; exec sleep 60"""
+            val address = TerminalRunRpc.run(session, argv = Optional.Value(listOf("sh", "-c", command))).address
+            withTimeout(10_000) {
+                while (true) {
+                    val terminal = TerminalGetRpc.get(session, address)
+                    val status = terminal.status
+                    if (terminal.state == "live" &&
+                        status is OptionalNullable.Value && status.value.state == "idle"
+                    ) {
+                        break
+                    }
+                    delay(25)
+                }
+            }
+
+            val result = TerminalWaitRpc.wait(session, terminal = OptionalNullable.Value(address))
+            assertEquals(address, result.terminal)
+            assertTrue(result.ended)
+            assertEquals("status", result.reason)
+            assertEquals(OptionalNullable.Value("idle"), result.status)
+            assertEquals(OptionalNullable.Null, result.exitCode)
+            assertEquals("live", TerminalGetRpc.get(session, address).state)
+        }
+
+    @Test
     fun waitReturnsTimeoutWithCurrentWorkingStatus() =
         withWaitSession { session ->
             val command = """printf '\033]7501;state=working\033\\'; exec sleep 60"""
