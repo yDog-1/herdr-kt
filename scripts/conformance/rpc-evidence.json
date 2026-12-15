@@ -978,5 +978,26 @@
     "test": "keysDoNotTypePartialInvalidSequences",
     "scope": "partial",
     "assertion": "Typed wait returns exit code zero after keys submit the terminal input."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalWaitOutcomesTest",
+    "test": "waitRejectsUnknownTerminalWithStructuredError",
+    "scope": "partial",
+    "assertion": "Typed wait for an unknown terminal throws RpcException with code -32000 and data.kind not_found."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalWaitOutcomesTest",
+    "test": "waitReturnsFinishedTerminalExitCode",
+    "scope": "partial",
+    "assertion": "Typed wait for a finished terminal returns its address, ended true, reason exit, and exit code 4."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalWaitOutcomesTest",
+    "test": "waitReturnsTimeoutWithCurrentWorkingStatus",
+    "scope": "partial",
+    "assertion": "Typed wait for a live working terminal returns its address, ended false, reason timeout, current working status, and a null exit code."
   }
 ]
