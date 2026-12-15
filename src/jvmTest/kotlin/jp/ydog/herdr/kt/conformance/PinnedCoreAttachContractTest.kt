@@ -203,6 +203,36 @@ class PinnedCoreAttachContractTest {
         }
     }
 
+    /** `tests/m2.rs::legacy_observers_do_not_receive_unsolicited_resize_paints`. */
+    @Test
+    fun legacyObserversDoNotReceiveUnsolicitedResizePaints() {
+        PinnedCoreFixture.start().use { core ->
+            val control = core.connect()
+            val program = "stty -echo; printf READY; while read x; do printf LIVE; done"
+            val address = run(control, 1, """{"argv":["sh","-c","$program"]}""")
+            awaitReadText(control, 2, address, "READY")
+
+            val observerConn = framedConnection(core)
+            val observerResult =
+                observerConn
+                    .callFramed(2, "terminal.attach", attachParams(address, 80, 24, ""","observe":true"""))
+                    .objectValue("result")!!
+            assertFalse(observerResult["resize_notifications"]!!.jsonPrimitive.boolean)
+            val observer = Stream(observerConn, observerResult.intValue("channel")!!)
+            observer.awaitData("READY")
+            observer.awaitQuiet()
+
+            val activeConn = framedConnection(core)
+            val active = Stream(activeConn, attachChannel(activeConn, 2, attachParams(address, 60, 20)))
+            active.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals(60 to 20, awaitSize(control, 3, address, 60, 20))
+            assertNull(observer.readWithin(200), "legacy observer received a frame after resize")
+
+            activeConn.sendData(active.channel, "go\r".toByteArray())
+            observer.awaitData("LIVE")
+        }
+    }
+
     /** `tests/m2.rs::a_stalled_viewer_blocks_nobody_and_catches_up_with_a_repaint`. */
     @Test
     fun stalledViewerStaysWithinItsCreditWindow() {
