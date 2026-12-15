@@ -1072,6 +1072,41 @@
   },
   {
     "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRunExecSdkInteropTest",
+    "test": "waitedRunTimeoutLeavesProgramLive",
+    "scope": "partial",
+    "assertion": "A typed waited run times out with ended false and reason timeout while its terminal remains live."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "spawnFailureLeavesNoTerminalBehind",
+    "scope": "partial",
+    "assertion": "A typed run of a missing program returns spawn_failed and leaves no terminal record."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "runAppliesInitialSizeAndDisplayTogether",
+    "scope": "partial",
+    "assertion": "A typed run supplies initial size and display together, visible to the program before attachment."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+    "test": "namesAndLabelsFollowTheRpcContract",
+    "scope": "partial",
+    "assertion": "Typed named runs reject a duplicate live name and invalid names, and reuse a finished name."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+    "test": "finishedRunKeepsItsResult",
+    "scope": "partial",
+    "assertion": "A typed background run returns its address, live state and argv; the finished record retains its result."
+  },
+  {
+    "method": "terminal.run",
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
     "test": "keptProgramExitFinishesItsRecordAndClosesItsChannel",
     "scope": "partial",
