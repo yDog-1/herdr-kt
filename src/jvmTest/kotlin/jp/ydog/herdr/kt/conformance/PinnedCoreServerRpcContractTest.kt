@@ -44,6 +44,26 @@ import kotlin.time.TimeSource
 
 class PinnedCoreServerRpcContractTest {
     @Test
+    fun coreIdentitySurvivesStopAndFixtureManagedRestart() =
+        withCore { core ->
+            val caller = core.transport()
+            val first =
+                HerdrSession.connect(caller).using { session ->
+                    val status = ServerStatusRpc.status(session)
+                    assertEquals(32, status.core.id.length)
+                    assertTrue(status.core.name.isNotEmpty())
+                    assertTrue(ServerStopRpc.stop(session).stopped)
+                    assertEquals(0, caller.awaitExit())
+                    status
+                }
+            core.open().using { replacement ->
+                val second = ServerStatusRpc.status(replacement)
+                assertEquals(first.core.id, second.core.id)
+                assertNotEquals(first.pid, second.pid)
+            }
+        }
+
+    @Test
     fun stopAcknowledgesCallerAndClosesBothConnections() =
         withCore { core ->
             val caller = core.transport()
