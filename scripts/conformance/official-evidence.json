@@ -270,7 +270,7 @@
       "scope": "partial",
       "assertions": [
         {
-          "assertion": "Raw framed connections with the eight-million-byte flood started before either attach: observer DATA contains DONE; the stalled viewer receives more than zero and at most 256 KiB without DONE before credit replenishment. Its connection returns a positive server.status pid in under one second. After 64 MiB credit, its DATA contains DONE with more than 256 KiB and less than 6 MiB received in total.",
+          "assertion": "Raw framed connections with the eight-million-byte flood released after both attach replies and after stalled credit is disabled: observer DATA contains DONE; the stalled viewer receives more than zero and at most 256 KiB without DONE before credit replenishment. Its connection returns a positive server.status pid in under one second. After 64 MiB credit, its DATA contains DONE with more than 256 KiB and less than 6 MiB received in total.",
           "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "stalledViewerStaysWithinItsCreditWindow"}]
         },
         {
@@ -284,7 +284,7 @@
       ],
       "exclusions": [
         {"assertion": "The upstream Viewer renders DATA to a Ghostty grid and checks DONE on screen.", "reason": "Terminal rendering is outside SDK scope; the witnesses check raw or typed stream bytes, not rendered screen content. The official case does not use the attach CLI."},
-        {"assertion": "The flood starts only after both viewers attach, and the observer progresses to DONE while the other viewer is stalled.", "reason": "The raw framed witness starts the flood before either attach. It checks credit, status timing, and received bytes, but cannot establish the official gated sequence. The typed overflow witness uses bounded bursts and an active stream rather than the official observer flood, and does not assert a one-second latency or rendered DONE."}
+        {"assertion": "The exact gated observer flood scenario exercises the SDK's typed streams and establishes the official rendered-pane results.", "reason": "The gated flood witness uses raw framed connections and checks DATA bytes rather than a rendered pane. The typed overflow witness uses bounded bursts and an active stream rather than the official observer flood, and does not assert a one-second latency or rendered DONE."}
       ]
     },
     {
