@@ -34,8 +34,14 @@ class PinnedCoreServerRpcContractTest {
             val (acknowledged, old) =
                 HerdrSession.connect(caller, framed = true).using { session ->
                     HerdrSession.connect(observer).using { watching ->
+                        val initial = ServerStatusRpc.status(session)
+                        assertEquals(0uL, initial.live)
+                        assertEquals(0uL, initial.finished)
                         val terminal = runTerminal(session)
-                        val pid = ServerStatusRpc.status(session).pid
+                        val running = ServerStatusRpc.status(session)
+                        val pid = running.pid
+                        assertEquals(1uL, running.live)
+                        assertEquals(0uL, running.finished)
                         assertEquals(pid, ServerStatusRpc.status(watching).pid)
                         assertEquals("live", TerminalGetRpc.get(watching, terminal).state)
                         val stopped = ServerStopRpc.stop(session).stopped
@@ -45,7 +51,10 @@ class PinnedCoreServerRpcContractTest {
                     }
                 }
             core.open().using { replacement ->
-                assertNotEquals(old.first, ServerStatusRpc.status(replacement).pid)
+                val status = ServerStatusRpc.status(replacement)
+                assertNotEquals(old.first, status.pid)
+                assertEquals(0uL, status.live)
+                assertEquals(1uL, status.finished)
                 val stopped = TerminalGetRpc.get(replacement, old.second)
                 assertEquals("finished", stopped.state)
                 assertEquals(OptionalNullable.Value("server_stop"), stopped.reason)
