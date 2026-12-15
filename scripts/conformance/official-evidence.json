@@ -29,6 +29,28 @@
       "exclusions": []
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::observers_receive_the_terminal_grid_and_a_repaint_when_it_changes",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A raw opted-in observer attaching at 40 by 10 receives the actual 73 by 19 terminal grid before initial paint.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "observerKeepsTheSizeTheTerminalStartedWith"}]
+        },
+        {
+          "assertion": "A raw opted-in observer receives the new grid before DATA after active attach, active RESIZE, and active close returning the grid to 200 by 120. terminal.get confirms each grid.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "activeViewerTakesSizeAndObserverSeesTheResize"}]
+        },
+        {
+          "assertion": "A typed opted-in observer receives the actual grid before initial DATA and the changed grid before subsequent DATA after a viewer resize.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreObserverResizeContractTest", "test": "negotiatedObserverReceivesGridBeforeEachPaint"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The official observer renders retained text after every grid change.", "reason": "The witnesses observe DATA after each grid notice but do not render it or establish that retained text is present. Terminal rendering is outside SDK scope."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::size_follows_the_last_active_typing_viewer",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "partial",
