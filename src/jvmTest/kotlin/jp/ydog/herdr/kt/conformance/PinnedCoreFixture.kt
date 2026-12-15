@@ -35,6 +35,8 @@ class PinnedCoreFixture private constructor(
     /** The isolated tree, so a scripted program can wait on a file this fixture creates. */
     val scratch: Path get() = root
 
+    internal val documentStore: Path get() = root.resolve("state/herdr-core").resolve(session).resolve("docs.json")
+
     /** Creates a file in [scratch], releasing a program scripted to wait for that name. */
     fun touch(name: String) {
         Files.write(root.resolve(name), ByteArray(0))

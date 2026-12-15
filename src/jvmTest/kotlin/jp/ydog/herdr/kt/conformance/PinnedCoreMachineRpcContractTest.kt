@@ -33,6 +33,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -168,6 +169,7 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(DocSetResult(2u), DocSetRpc.set(remote, "notes", winner, stale.version))
 
             val conflict = assertRpcError("conflict") { DocSetRpc.set(local, "notes", JsonNull, stale.version, on) }
+            assertEquals("document \"notes\" is at version 2, not 1", conflict.message)
             val hint = conflict.data?.jsonObject?.get("hint")
             assertEquals(JsonPrimitive("read doc.get and retry with its version"), hint)
             assertRpcError("invalid_params", -32602) { DocSetRpc.set(local, "bad/name", winner, 0u, on) }
@@ -176,6 +178,38 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals(DocGetResult(winner, 2u), current)
             assertEquals(DocSetResult(3u), DocSetRpc.set(local, "notes", JsonNull, current.version, on))
             assertEquals(DocGetResult(JsonNull, 3u), DocGetRpc.get(remote, "notes"))
+            assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(local, "notes"))
+        }
+
+    @Test
+    fun documentWritePreservesPeerSaveErrorAndRollback() =
+        withPair { pair, local, remote ->
+            val machine = pair.addVia(local)
+            assertEquals("connected", MachineConnectRpc.connect(local, machine.name).state)
+            val on = present(machine.name)
+            val original = JsonPrimitive("peer value")
+            val replacement = JsonPrimitive("replacement")
+            assertEquals(DocSetResult(1u), DocSetRpc.set(local, "notes", original, 0u, on))
+
+            val docs = pair.peer.documentStore
+            val persisted = Files.readAllBytes(docs)
+            val obstacle = Files.createDirectory(docs.resolveSibling("docs.tmp"))
+            try {
+                val direct = assertRpcError("internal", -32603) { DocSetRpc.set(remote, "notes", replacement, 1u) }
+                val routed = assertRpcError("internal", -32603) { DocSetRpc.set(local, "notes", replacement, 1u, on) }
+                assertTrue(direct.message.startsWith("cannot save document: "), direct.message)
+                assertEquals(JsonPrimitive(""), direct.data?.jsonObject?.get("hint"))
+                assertEquals(direct.message, routed.message)
+                assertEquals(direct.data, routed.data)
+                assertEquals(DocGetResult(original, 1u), DocGetRpc.get(local, "notes", on))
+                assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(local, "notes"))
+                assertContentEquals(persisted, Files.readAllBytes(docs))
+            } finally {
+                Files.delete(obstacle)
+            }
+
+            assertEquals(DocSetResult(2u), DocSetRpc.set(local, "notes", replacement, 1u, on))
+            assertEquals(DocGetResult(replacement, 2u), DocGetRpc.get(remote, "notes"))
             assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(local, "notes"))
         }
 
