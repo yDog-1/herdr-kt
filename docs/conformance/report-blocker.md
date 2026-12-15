@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core run passed 100 tests with no failures, errors, or skips. The strict gate passed. The ledger links all 36 schema methods through 52 passing assertions: 35 partial, one full, zero unmapped, and zero incomplete. The full method is `rpc.discover`. Every linked test identity is required by the strict gate. The ledger exits 1 because partial evidence is not full coverage. Reproduce these counts with the commands above.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `rpc.discover` has full evidence, and 35 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
