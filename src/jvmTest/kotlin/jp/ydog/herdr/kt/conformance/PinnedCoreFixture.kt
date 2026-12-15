@@ -1,5 +1,7 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.transport.LocalProcessConfig
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -42,22 +44,34 @@ class PinnedCoreFixture private constructor(
         Files.write(root.resolve(name), ByteArray(0))
     }
 
-    fun transportConfig(): jp.ydog.herdr.kt.transport.LocalProcessConfig =
-        jp.ydog.herdr.kt.transport.LocalProcessConfig(
+    fun transportConfig(): LocalProcessConfig =
+        LocalProcessConfig(
             executable = binary.toString(),
             arguments = listOf("connect"),
             environment = environment,
         )
 
+    // Reset an inherited ignored SIGHUP so Core can hang up a terminal without escalating to TERM.
+    private val connectCommand = listOf("env", "--default-signal=HUP", binary.toString(), "connect")
+
+    /** Opens an SDK transport. The caller closes it; the fixture stops any Core it starts. */
+    fun connectTransport(): LocalProcessTransport {
+        serverStopped = false
+        return LocalProcessTransport.start(
+            LocalProcessConfig(
+                executable = connectCommand.first(),
+                arguments = connectCommand.drop(1),
+                environment = environment,
+                workingDirectory = root,
+            ),
+        )
+    }
+
     fun connect(): Connection {
-        // A connection starts a core when none runs, so a session stopped earlier can run again
-        // and [close] must stop that second one too.
         serverStopped = false
         val stderr = root.resolve("connect-stderr-${connections.size}.log")
         val builder =
-            // A JVM launcher can inherit SIGHUP as SIG_IGN, which survives fork and exec, so a
-            // polite kill would escalate to TERM. Reset it so terminal signal results match Core's.
-            ProcessBuilder("env", "--default-signal=HUP", binary.toString(), "connect")
+            ProcessBuilder(connectCommand)
                 .directory(root.toFile())
                 .redirectError(stderr.toFile())
         builder.environment().clear()
