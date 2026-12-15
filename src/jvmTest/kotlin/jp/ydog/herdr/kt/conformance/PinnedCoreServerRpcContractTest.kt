@@ -1,5 +1,6 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullableString
@@ -11,19 +12,23 @@ import jp.ydog.herdr.kt.rpc.generated.TemplatesRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 
 class PinnedCoreServerRpcContractTest {
     @Test
@@ -61,6 +66,66 @@ class PinnedCoreServerRpcContractTest {
                 assertTrue(acknowledged, "stop must acknowledge on the caller connection")
             }
         }
+
+    @Test
+    fun statusReportsIdentityUptimeHolderAndInstallMetadata() {
+        val installs =
+            listOf(
+                "plain/bin" to OptionalNullable.Null,
+                "mise/installs/herdr-core/0.1.23/bin" to OptionalNullable.Value("mise"),
+            )
+        val environment = mapOf("PATH" to "/run/current-system/sw/bin:/usr/bin:/bin", "LANG" to "C")
+        for ((directory, origin) in installs) {
+            PinnedCoreFixture.start(baseEnvironment = environment).use { core ->
+                runBlocking {
+                    withTimeout(25_000) { assertStatus(core, directory, origin) }
+                }
+            }
+        }
+    }
+
+    private suspend fun assertStatus(
+        core: PinnedCoreFixture,
+        directory: String,
+        origin: OptionalNullable<String>,
+    ) {
+        val config = core.transportConfig()
+        val bin = Files.createDirectories(core.scratch.resolve(directory))
+        val executable = Files.copy(Path.of(config.executable).toRealPath(), bin.resolve("hc"), COPY_ATTRIBUTES)
+        val installedConfig = LocalProcessConfig(executable.toString(), config.arguments, config.environment)
+        val started = TimeSource.Monotonic.markNow()
+        val transport = LocalProcessTransport.start(installedConfig)
+        HerdrSession.connect(transport, framed = true).using { session ->
+            val hello = HelloRpc.result(session)
+            val initial = ServerStatusRpc.status(session)
+            assertEquals(1u, hello.generation)
+            assertEquals("0.1.23", initial.version)
+            assertEquals(hello.version, initial.version)
+            assertEquals(hello.core, initial.core)
+            assertTrue(initial.core.id.isNotBlank())
+            assertTrue(initial.core.name.isNotBlank())
+            assertTrue(initial.pid > 0u)
+            assertEquals(origin, initial.installedBy)
+            assertEquals(OptionalNullable.Null, initial.keepsRunningAfterLogout)
+            assertEquals(OptionalNullable.Null, initial.logoutLingerUser)
+            assertEquals(OptionalNullable.Null, initial.holder)
+            assertEquals(emptyList(), initial.holders)
+
+            runTerminal(session)
+            delay(20) // Advance Core's millisecond uptime clock before the second sample.
+            val running = ServerStatusRpc.status(session)
+            assertEquals(initial.pid, running.pid)
+            assertTrue(running.uptimeMs > initial.uptimeMs)
+            assertTrue(running.uptimeMs <= started.elapsedNow().inWholeMilliseconds.toULong())
+            val current = running.holders.single()
+            assertEquals(OptionalNullable.Value(current), running.holder)
+            assertTrue(current.current)
+            assertTrue(current.pid > 0u)
+            assertNotEquals(running.pid, current.pid)
+            assertTrue(current.instance.isNotBlank())
+            assertEquals(1uL, current.terminals)
+        }
+    }
 
     @Test
     fun templatesListsInNameOrderWithoutRunningCommands() =
