@@ -94,6 +94,20 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/put.rs::an_abort_with_a_bad_handle_is_refused",
+      "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A framed typed terminal.put_abort with the non-hex transfer handle not-hex returns invalid_params (put.rs:488-490).",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest", "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "A 100,000-character hexadecimal handle returns invalid_params (put.rs:488-490).", "reason": "The cited witness does not test an oversized handle."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/put.rs::pieces_must_come_in_order_and_whole_and_go_with_their_connection",
       "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
       "scope": "partial",
