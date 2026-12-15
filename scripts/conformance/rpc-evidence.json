@@ -756,6 +756,27 @@
     "assertion": "Typed keys reject invalid sequences without partial typing and submit valid keys."
   },
   {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeysOutcomesTest",
+    "test": "keysReturnReportedStatusAndDeliverModeAwareBytes",
+    "scope": "partial",
+    "assertion": "Typed keys return turn 1 and idle status for an empty list sent by local name and for up and alt+x sent by self-qualified name. The raw probe exits after reading the exact bytes for application cursor up followed by alt+x."
+  },
+  {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeysOutcomesTest",
+    "test": "keysDistinguishMalformedMissingAndFinishedTargets",
+    "scope": "partial",
+    "assertion": "Typed keys preserve JSON-RPC code -32602 and invalid_params for malformed selectors, and code -32000 with distinct not_found, machine_unknown, and finished kinds."
+  },
+  {
+    "method": "terminal.keys",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeysOutcomesTest",
+    "test": "keysReportUnavailableForParkedLocalTerminal",
+    "scope": "partial",
+    "assertion": "Typed keys return code -32000 and kind unavailable for a kept local terminal that remains live in the registry but has no program after restart."
+  },
+  {
     "method": "terminal.kill",
     "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
     "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
