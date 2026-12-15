@@ -31,10 +31,13 @@ import kotlin.test.assertTrue
 
 class PinnedCoreRemoteReleaseTest {
     @Test
+    @Suppress("LongMethod")
     fun remoteTerminalsBehaveLikeLocalTerminals() =
         withPeers { local, peer, remote, remoteTransport ->
             val here =
-                diagnoseRpc("TerminalRunRpc.run") { TerminalRunRpc.run(local, argv = Optional.Value(listOf("sleep", "100"))) }
+                diagnoseRpc("TerminalRunRpc.run") {
+                    TerminalRunRpc.run(local, argv = Optional.Value(listOf("sleep", "100")))
+                }
             val there =
                 diagnoseRpc("TerminalRunRpc.run") {
                     TerminalRunRpc.run(
@@ -82,7 +85,9 @@ class PinnedCoreRemoteReleaseTest {
             assertTrue(diagnoseRpc("ServerRestartRpc.restart") { ServerRestartRpc.restart(remote) }.stopped)
             withTimeout(10_000) { remoteTransport.awaitExit() }
             assertTrue(
-                diagnoseRpc("TerminalReadRpc.read") { TerminalReadRpc.read(local, there.address) }.text.contains("got-hello"),
+                diagnoseRpc("TerminalReadRpc.read") {
+                    TerminalReadRpc.read(local, there.address)
+                }.text.contains("got-hello"),
             )
             assertEquals(
                 OptionalNullable.Value("echo"),
@@ -188,7 +193,10 @@ class PinnedCoreRemoteReleaseTest {
         expected: String,
     ) {
         withTimeout(15_000) {
-            while (!diagnoseRpc("TerminalReadRpc.read") { TerminalReadRpc.read(session, address) }.text.contains(expected)) {
+            while (!diagnoseRpc("TerminalReadRpc.read") {
+                    TerminalReadRpc.read(session, address)
+                }.text.contains(expected)
+            ) {
                 delay(20)
             }
         }
