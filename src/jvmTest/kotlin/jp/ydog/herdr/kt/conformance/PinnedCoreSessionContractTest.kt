@@ -5,6 +5,7 @@ import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.RpcDiscoverRpc
 import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
+import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
@@ -57,7 +58,9 @@ class PinnedCoreSessionContractTest {
                             },
                             hello.methods,
                         )
-                        assertTrue(hello.methods.containsAll(listOf("hello", "server.status", "server.stop", "rpc.discover")))
+                        assertTrue(
+                            hello.methods.containsAll(listOf("hello", "server.status", "server.stop", "rpc.discover")),
+                        )
                         methods.forEach {
                             val method = it.jsonObject
                             assertTrue(
@@ -73,28 +76,32 @@ class PinnedCoreSessionContractTest {
                                 .getValue("schema")
                                 .jsonObject
                         }
-                        for ((method, params, code, kind) in listOf(
-                            ErrorCase("no.such", "{}", -32601, "unknown_method"),
-                            ErrorCase("terminal.list", "{\"all\":\"yes\"}", -32602, "invalid_params"),
-                        )) {
-                            val error =
-                                assertFailsWith<RpcException> {
-                                    session.call(method, Json.parseToJsonElement(params).jsonObject)
-                                }
-                            assertEquals(code, error.code)
-                            assertEquals(
-                                kind,
-                                error.data!!
-                                    .jsonObject
-                                    .getValue("kind")
-                                    .jsonPrimitive.content,
-                            )
-                        }
+                        assertPlainProtocolErrors(session)
                     } finally {
                         session.close()
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun assertPlainProtocolErrors(session: HerdrSession) {
+        for ((method, params, code, kind) in listOf(
+            ErrorCase("no.such", "{}", -32601, "unknown_method"),
+            ErrorCase("terminal.list", """{"all":"yes"}""", -32602, "invalid_params"),
+        )) {
+            val error =
+                assertFailsWith<RpcException> {
+                    session.call(method, Json.parseToJsonElement(params).jsonObject)
+                }
+            assertEquals(code, error.code)
+            assertEquals(
+                kind,
+                error.data!!
+                    .jsonObject
+                    .getValue("kind")
+                    .jsonPrimitive.content,
+            )
         }
     }
 
