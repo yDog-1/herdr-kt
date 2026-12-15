@@ -1,5 +1,16 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -12,32 +23,54 @@ import kotlin.test.assertTrue
 class PinnedCoreTerminalRpcContractTest {
     /** `tests/m1.rs::runs_a_program_and_keeps_its_result_after_exit`. */
     @Test
-    fun finishedRunKeepsItsResult() {
+    fun finishedRunKeepsItsResult() =
         PinnedCoreFixture.start().use { core ->
-            val conn = core.connect()
-            val request = listOf("sh", "-c", "echo hello; exit 3")
-            val run =
-                call(conn, 1, "terminal.run", """{"argv":["sh","-c","echo hello; exit 3"]}""").objectValue("result")!!
-            assertEquals("t1", run.textValue("address"), "the first terminal in a fresh fixture is t1")
-            assertEquals("live", run.textValue("state"), "a run replies with the live record: $run")
-            assertEquals(request, argvOf(run))
+            runBlocking {
+                withTimeout(20_000) {
+                    val transport = LocalProcessTransport.start(core.transportConfig())
+                    val session = HerdrSession.connect(transport, framed = false)
+                    try {
+                        val argv = listOf("sh", "-c", "echo hello; exit 3")
+                        val run = TerminalRunRpc.run(session, argv = Optional.Value(argv), wait = Optional.Value(false))
+                        assertEquals("t1", run.address)
+                        assertEquals("live", run.state)
+                        assertEquals(argv, run.argv)
 
-            val record = awaitRecord(conn, 2, "t1") { it.textValue("state") == "finished" }
-            assertEquals(3, record.intValue("exit_code"))
-            assertEquals("exited", record.textValue("reason"))
-            assertEquals(request, argvOf(record))
-            awaitReadText(conn, 3, "t1", "hello")
+                        var record = TerminalGetRpc.get(session, run.address)
+                        while (record.state != "finished") {
+                            delay(25)
+                            record = TerminalGetRpc.get(session, run.address)
+                        }
+                        assertEquals(run.address, record.address)
+                        assertEquals(OptionalNullable.Value(3), record.exitCode)
+                        assertEquals(OptionalNullable.Value("exited"), record.reason)
+                        assertEquals(argv, record.argv)
 
-            val hidden = call(conn, 4, "terminal.list", "{}").objectValue("result")!!
-            assertEquals(0, hidden.arrayValue("terminals")!!.size, "a finished run is hidden: $hidden")
-            assertEquals(1, hidden.intValue("hidden_finished"))
+                        val read = TerminalReadRpc.read(session, run.address, lines = Optional.Value(100uL))
+                        assertTrue(read.text.contains("hello"), read.text)
 
-            val all = call(conn, 5, "terminal.list", """{"all":true}""").objectValue("result")!!
-            val listed = all.arrayValue("terminals")!!.map { it.jsonObject }.first { it.textValue("address") == "t1" }
-            assertEquals(3, listed.intValue("exit_code"))
-            assertEquals("exited", listed.textValue("reason"))
+                        val hidden = TerminalListRpc.list(session)
+                        assertTrue(hidden.terminals.isEmpty())
+                        assertEquals(1uL, hidden.hiddenFinished)
+
+                        val listed = TerminalListRpc.list(session, all = Optional.Value(true)).terminals.single()
+                        assertEquals(run.address, listed.address)
+                        assertEquals(record.exitCode, listed.exitCode)
+                        assertEquals(record.reason, listed.reason)
+
+                        val started =
+                            TerminalRunRpc.run(
+                                session,
+                                argv = Optional.Value(listOf("true")),
+                                wait = Optional.Value(false),
+                            )
+                        assertTrue(started.address.isNotBlank())
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
         }
-    }
 
     /** `tests/m1.rs::kill_hangs_up_then_escalates`. */
     @Test
@@ -183,11 +216,6 @@ class PinnedCoreTerminalRpcContractTest {
     ): JsonObject = conn.callJson(id, method, params)
 
     private fun terminalParams(address: String): String = """{"terminal":"$address"}"""
-
-    private fun argvOf(record: JsonObject): List<String> {
-        val argv = record.arrayValue("argv") ?: return emptyList()
-        return argv.map { it.jsonPrimitive.content }
-    }
 
     private fun labelsOf(record: JsonObject): Map<String, String> {
         val labels = record.objectValue("labels") ?: return emptyMap()
