@@ -36,7 +36,10 @@ class PinnedCoreOfficialM1PlannedRestartTest {
                                 "do sleep 0.02; done; echo three; sleep 100"
                         address = TerminalRunRpc.run(before, argv = Optional.Value(listOf("sh", "-c", script))).address
                         while (!TerminalReadRpc.read(before, address).text.contains("one\ntwo")) delay(25)
-                        pid = TerminalGetRpc.get(before, address).pid
+                        val original = TerminalGetRpc.get(before, address)
+                        assertEquals(address, original.address)
+                        assertEquals("live", original.state)
+                        pid = original.pid
                         assertTrue(pid is OptionalNullable.Value)
                         oldCore = ServerStatusRpc.status(before).pid
                         assertTrue(ServerRestartRpc.restart(before).stopped)
@@ -49,6 +52,7 @@ class PinnedCoreOfficialM1PlannedRestartTest {
                     try {
                         assertNotEquals(oldCore, ServerStatusRpc.status(after).pid)
                         val record = TerminalGetRpc.get(after, address)
+                        assertEquals(address, record.address)
                         assertEquals("live", record.state)
                         assertEquals("exact", record.screen)
                         assertEquals(pid, record.pid)
