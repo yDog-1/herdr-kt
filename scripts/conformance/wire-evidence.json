@@ -60,7 +60,20 @@
           "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
           "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
           "scope": "full",
-          "assertion": "The SDK kills the attached terminal and receives Closed with reason killed and a nonempty payload."
+          "assertion": "The SDK kills the attached terminal and receives Closed with reason killed, null exit code, signal 1, positive finish time, and a nonempty payload."
+        }
+      ]
+    },
+    {
+      "id": "stream.close.normal-exit-metadata",
+      "category": "streams",
+      "description": "A normal terminal exit exposes its close metadata through the typed SDK.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "exposesNormalExitMetadataOnThePinnedCore",
+          "scope": "full",
+          "assertion": "An attached program exits 7; Closed exposes reason exited, exit code 7, null signal, positive finish time, and the corresponding JSON payload fields."
         }
       ]
     },
@@ -73,7 +86,13 @@
           "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
           "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
           "scope": "partial",
-          "assertion": "Only the killed reason is checked; exit metadata and other termination reasons are not checked."
+          "assertion": "The killed reason and its exit metadata are checked; other termination reasons remain outside this witness."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "exposesNormalExitMetadataOnThePinnedCore",
+          "scope": "partial",
+          "assertion": "Normal exit reason and metadata are checked; other lifecycle reasons remain unverified through the typed stream."
         }
       ]
     },
