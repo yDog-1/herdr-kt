@@ -7,11 +7,15 @@ on:
       - 'scripts/rpc_codegen.py'
       - '.github/workflows/upstream-detection.yml'
   schedule:
-    - cron: '17 6 * * 1'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: upstream-detection-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'monitor' }}
+  cancel-in-progress: false
 
 jobs:
   fixtures:
@@ -29,9 +33,12 @@ jobs:
         run: PATH="$PWD/.venv/bin:$PATH" .venv/bin/python -m unittest discover -s scripts/upstream -p 'test_*.py' -v
 
   detect:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-22.04
     timeout-minutes: 10
+    outputs:
+      report: ${{ steps.detect.outputs.report }}
+      eligible: ${{ steps.detect.outputs.eligible }}
     steps:
       - uses: actions/checkout@v4.4.0
         with:
@@ -41,18 +48,84 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
       - name: Detect upstream changes
+        id: detect
+        env:
+          ACTUAL_REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ACTUAL_REPOSITORY: ${{ github.repository }}
         run: |
           set +e
-          .venv/bin/python scripts/upstream/detect.py > report.json
+          .venv/bin/python scripts/upstream/detect.py --lock upstream.lock > report.json 2> detector-error.log
           status=$?
           set -e
-          cat report.json
-          case "$status" in
-            0) echo 'No upstream change detected.' >> "$GITHUB_STEP_SUMMARY" ;;
-            1)
-              echo 'Upstream change detected. Review the detection log and upstream sources manually.' >> "$GITHUB_STEP_SUMMARY"
-              echo '::warning::Upstream change detected; manual review required.' ;;
-            *)
-              echo 'Upstream detection failed. Inspect the detection log.' >> "$GITHUB_STEP_SUMMARY"
-              exit "$status" ;;
-          esac
+          diagnostics() {
+            .venv/bin/python - <<'PY'
+          import base64
+          from pathlib import Path
+          for name in ('report.json', 'detector-error.log'):
+              data = Path(name).read_bytes()
+              print(f'{name} base64 (first 65536 bytes, total {len(data)} bytes):')
+              print(base64.b64encode(data[:65536]).decode('ascii'))
+          PY
+          }
+          if ! .venv/bin/python scripts/upstream/notify.py --project < report.json > projected.json 2> /dev/null; then
+            echo 'Detection failed or returned an invalid report. Acquisition or comparison may have failed.' >&2
+            diagnostics
+            exit 1
+          fi
+          trusted_ref=false
+          if [ "$ACTUAL_REF" = "refs/heads/$DEFAULT_BRANCH" ] && [ "$ACTUAL_REPOSITORY" = 'yDog-1/herdr-kt' ]; then
+            trusted_ref=true
+          fi
+          if ! STATUS="$status" TRUSTED_REF="$trusted_ref" .venv/bin/python - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+
+          data = Path('projected.json').read_bytes()
+          report = json.loads(data)
+          expected = {'0': 'unchanged', '1': 'changed'}
+          if os.environ['STATUS'] not in expected or not isinstance(report, dict) or report.get('status') != expected[os.environ['STATUS']]:
+              raise SystemExit('Detector exit status and JSON status disagree or detection failed')
+          encoded = base64.b64encode(data).decode('ascii')
+          if len(encoded) > 500000:
+              raise SystemExit('Detector projection exceeds the workflow output limit')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              if report['status'] == 'changed' and os.environ['TRUSTED_REF'] == 'true':
+                  output.write('eligible=true\nreport=' + encoded + '\n')
+          PY
+          then
+            diagnostics
+            exit 1
+          fi
+          if [ "$status" = 1 ]; then
+            diagnostics
+            echo 'Upstream change detected. Decode the base64 report in the log and review upstream sources manually. The logged report is limited to its first 65536 bytes. Core changes produce issues.' >> "$GITHUB_STEP_SUMMARY"
+            echo '::warning::Upstream change detected; manual review required.'
+          else
+            echo 'No upstream change detected.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  notify:
+    needs: detect
+    if: needs.detect.outputs.eligible == 'true' && github.repository == 'yDog-1/herdr-kt' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - name: Notify about Core changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT: ${{ needs.detect.outputs.report }}
+        run: |
+          set -e
+          test -n "$REPORT"
+          printf '%s' "$REPORT" | base64 --decode > projected.json
+          python3 scripts/upstream/notify.py --repo "$GH_REPO" < projected.json

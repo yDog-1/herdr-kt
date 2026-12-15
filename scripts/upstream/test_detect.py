@@ -1,5 +1,6 @@
 import json
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -84,6 +85,62 @@ herdr_app:
         self.assertEqual(result['core']['candidate_sha'], expected)
         self.assertIn('Wire document changed:', result['contract_diff'])
         self.assertIn('crates/herdr-core/tests/m0.rs', result['core']['review_paths'])
+
+    def test_untagged_head_and_stable_have_separate_deltas(self):
+        self.commit(self.core, {'schema/README.md': 'stable wire\n'})
+        stable = git(self.core, 'rev-parse', 'HEAD')
+        git(self.core, 'tag', 'v1.2.4')
+        self.commit(self.core, {'schema/README.md': 'head wire\n', 'head-only': 'new\n'})
+        head = git(self.core, 'rev-parse', 'HEAD')
+        p, result = self.run_detection()
+        self.assertEqual(p.returncode, 1, result)
+        core = result['core']
+        self.assertEqual(core['pin'], {'tag': 'v1.2.3', 'sha': self.core_pin})
+        self.assertEqual(core['stable'], {'tag': 'v1.2.4', 'sha': stable})
+        self.assertEqual(core['head'], {'sha': head})
+        self.assertIn('head-only', core['head_delta']['review_paths'])
+        self.assertNotIn('head-only', core['stable_delta']['review_paths'])
+        self.assertIn('stable wire', core['stable_delta']['contract_diff'])
+
+    def test_untagged_head_preserves_non_utf8_path(self):
+        name = b'head-\xff'
+        with open(os.path.join(os.fsencode(self.core), name), 'wb') as fixture:
+            fixture.write(b'new\n')
+        git(self.core, 'add', '.')
+        git(self.core, 'commit', '-qm', 'add non-UTF-8 path')
+        p, result = self.run_detection()
+        self.assertEqual(p.returncode, 1, result)
+        delta = result['core']['head_delta']
+        self.assertEqual(delta['status'], 'changed')
+        self.assertEqual([path.encode('utf-8', 'surrogateescape') for path in delta['review_paths']], [name])
+
+    def test_untagged_head_can_remove_schema(self):
+        git(self.core, 'mv', 'schema/hc.openrpc.json', 'schema/renamed.json')
+        git(self.core, 'commit', '-qm', 'move schema')
+        head = git(self.core, 'rev-parse', 'HEAD')
+        p, result = self.run_detection()
+        self.assertEqual(p.returncode, 1, result)
+        self.assertEqual(result['core']['head']['sha'], head)
+        self.assertEqual(result['core']['head_delta']['status'], 'changed')
+        self.assertIn('schema/hc.openrpc.json', result['core']['head_delta']['review_paths'])
+        self.assertEqual(result['core']['stable_delta']['status'], 'unchanged')
+
+    def test_stable_release_can_change_while_head_stays_pinned(self):
+        self.commit(self.core, {'release-only': 'new\n'})
+        git(self.core, 'tag', 'v1.2.4')
+        git(self.core, 'reset', '--hard', self.core_pin)
+        p, result = self.run_detection()
+        self.assertEqual(p.returncode, 1, result)
+        self.assertEqual(result['core']['head_delta']['status'], 'unchanged')
+        self.assertEqual(result['core']['stable_delta']['status'], 'changed')
+        self.assertEqual(result['core']['stable_delta']['review_paths'], ['release-only'])
+
+    def test_untagged_head_is_detected_without_new_release(self):
+        self.commit(self.core, {'head-only': 'new\n'})
+        p, result = self.run_detection()
+        self.assertEqual(p.returncode, 1, result)
+        self.assertEqual(result['core']['stable_delta']['status'], 'unchanged')
+        self.assertEqual(result['core']['head_delta']['status'], 'changed')
 
     def test_app_only_change(self):
         self.commit(self.app, {'src/hc.rs': 'new client\n'})

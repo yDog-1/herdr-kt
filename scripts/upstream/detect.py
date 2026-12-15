@@ -69,7 +69,7 @@ def clone(url, target):
 
 
 def paths(repo, old, new):
-    return sorted(p.decode('utf-8') for p in git(repo, 'diff', '--no-ext-diff', '--name-only', '-z', '--no-renames', old, new).split(b'\0') if p)
+    return sorted(p.decode('utf-8', 'surrogateescape') for p in git(repo, 'diff', '--no-ext-diff', '--name-only', '-z', '--no-renames', old, new).split(b'\0') if p)
 
 
 def run(lock, tmp):
@@ -107,31 +107,44 @@ def run(lock, tmp):
     verify_blob(app, app_pin, 'Cargo.toml', lock_value(text, 'herdr_app', 'cargo_toml_sha256'), 'App Cargo.toml')
     tag = max(tags)[1]
     candidate = sha(core, 'refs/tags/' + tag)
+    core_head = sha(core, 'HEAD')
     app_head = sha(app, 'HEAD')
-    materialized = []
+    documents = {}
     for name, nested in [('schema', 'schema'), ('wire', 'wire_spec')]:
         path = lock_value(text, 'core', 'path', nested)
         if path.startswith('/') or any(part in ('', '.', '..') for part in path.split('/')):
             raise ValueError(f'invalid Core {name} path')
-        for label, ref in [('pinned', core_pin), ('candidate', candidate)]:
-            if label == 'pinned':
-                blob = verify_blob(core, ref, path, lock_value(text, 'core', 'sha256', nested), name)
-            else:
-                blob = git(core, 'show', ref + ':' + path)
+        for label, ref in [('pinned', core_pin), ('stable', candidate)]:
+            blob = (verify_blob(core, ref, path, lock_value(text, 'core', 'sha256', nested), name)
+                    if label == 'pinned' else git(core, 'show', ref + ':' + path))
             dest = tmp / (label + '-' + name)
             dest.write_bytes(blob)
-            materialized.append(dest)
-    old_schema, new_schema, old_wire, new_wire = materialized
-    comparison = subprocess.run([sys.executable, str(COMPARATOR), *map(str, (old_schema, new_schema, old_wire, new_wire))], capture_output=True, text=True, timeout=120)
-    if comparison.returncode not in (0, 1):
-        raise ValueError('contract comparator failed: ' + comparison.stderr.strip())
-    core_paths = paths(core, core_pin, candidate)
+            documents[label, name] = dest
+
+    def delta(label, ref, tag_changed=False):
+        comparison = subprocess.run(
+            [sys.executable, str(COMPARATOR), *map(str, (documents['pinned', 'schema'], documents[label, 'schema'],
+                                                          documents['pinned', 'wire'], documents[label, 'wire']))],
+            capture_output=True, text=True, timeout=120)
+        if comparison.returncode not in (0, 1):
+            raise ValueError('contract comparator failed: ' + comparison.stderr.strip())
+        return {'status': 'changed' if ref != core_pin or tag_changed or comparison.returncode else 'unchanged',
+                'review_paths': paths(core, core_pin, ref),
+                'contract_status': 'changed' if comparison.returncode else 'unchanged',
+                'contract_diff': comparison.stdout}
+
+    stable_delta = delta('stable', candidate, tag != pin_tag)
+    head_delta = {'status': 'changed' if core_head != core_pin else 'unchanged',
+                  'review_paths': paths(core, core_pin, core_head)}
     app_paths = paths(app, app_pin, app_head)
-    changed = tag != pin_tag or candidate != core_pin or app_head != app_pin or comparison.returncode == 1
+    changed = stable_delta['status'] == 'changed' or head_delta['status'] == 'changed' or app_head != app_pin
     return {'status': 'changed' if changed else 'unchanged',
-            'core': {'pinned_tag': pin_tag, 'pinned_sha': core_pin, 'candidate_tag': tag, 'candidate_sha': candidate, 'review_paths': core_paths},
+            'core': {'pin': {'tag': pin_tag, 'sha': core_pin}, 'head': {'sha': core_head},
+                     'stable': {'tag': tag, 'sha': candidate}, 'head_delta': head_delta, 'stable_delta': stable_delta,
+                     'pinned_tag': pin_tag, 'pinned_sha': core_pin, 'candidate_tag': tag, 'candidate_sha': candidate,
+                     'review_paths': stable_delta['review_paths']},
             'app': {'pinned_sha': app_pin, 'candidate_sha': app_head, 'review_paths': app_paths},
-            'contract_status': 'changed' if comparison.returncode else 'unchanged', 'contract_diff': comparison.stdout}
+            'contract_status': stable_delta['contract_status'], 'contract_diff': stable_delta['contract_diff']}
 
 
 def main():
