@@ -72,6 +72,28 @@
       "exclusions": []
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::connect_carries_the_protocol_over_stdio",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "The SDK negotiates framed mode over hc connect stdio and typed server.status returns the same Core identity as hello (tests/m0.rs:190-200).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
+              "test": "sdkConnectKeepsTheCoreIdentityOverStdio"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Closing stdin makes the hc connect child exit successfully (tests/m0.rs:202-203).",
+          "reason": "The child process exit status is a Core CLI lifecycle assertion, not exposed by the SDK session. The raw connectKeepsTheProtocolOverStdio test separately checks it."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::discoverable_errors_use_their_wire_codes",
       "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
       "scope": "full",
