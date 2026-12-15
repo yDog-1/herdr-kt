@@ -1,5 +1,13 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.events.Events
+import jp.ydog.herdr.kt.events.TitleEvent
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
+import jp.ydog.herdr.kt.session.HerdrSession
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -255,30 +263,44 @@ class PinnedCoreLifecycleEventsContractTest {
         }
     }
 
-    /**
-     * `tests/m1.rs::title_changes_are_saved_shortly_after_not_right_away`, the delivered half.
-     * `schema/README.md` promises the `title` event (`{title}`). The save delay is Core's own
-     * bookkeeping and stays open.
-     */
+    /** The public title assertion in `tests/m1.rs::title_changes_are_saved_shortly_after_not_right_away`. */
     @Test
     fun titleEventsFollowTheProgramTitle() {
         PinnedCoreFixture.start(FOREGROUND_OFF).use { core ->
-            val control = core.connect()
-            val subscriber = core.connect()
-            subscriber.subscribe("{}")
-            val program =
-                "for i in 1 2 3 4 5 6 7 8 9; do printf '\\033]2;spin %s\\007' \$i; done; sleep 100"
-            val run = control.run("""{"argv":["sh","-c",${jsonQuoted(program)}]}""")
-            val address = run.textValue("address")!!
+            runBlocking {
+                val control = HerdrSession.connect(core.connectTransport())
+                val address =
+                    try {
+                        val subscriber = HerdrSession.connect(core.connectTransport())
+                        try {
+                            val events = Events.subscribe(subscriber)
+                            val program =
+                                "for i in 1 2 3 4 5 6 7 8 9; do printf '\\033]2;spin %s\\007' \$i; done; sleep 100"
+                            val terminal =
+                                TerminalRunRpc.run(control, argv = Optional.Value(listOf("sh", "-c", program))).address
+                            withTimeout(20_000) {
+                                do {
+                                    val event = events.receive()
+                                } while (event !is TitleEvent || event.terminal != terminal || event.title != "spin 9")
+                            }
+                            assertEquals(Optional.Value("spin 9"), TerminalGetRpc.get(control, terminal).title)
+                            terminal
+                        } finally {
+                            subscriber.close()
+                        }
+                    } finally {
+                        control.close()
+                    }
 
-            var title: String? = null
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
-            while (title != "spin 9") {
-                assertTrue(System.nanoTime() < deadline, "no 'spin 9' title event within 20 s")
-                val seen = subscriber.nextEventFor(address)
-                if (seen.textValue("type") == "title") title = seen.objectValue("data")!!.textValue("title")
+                core.stopServer()
+                val replacement = HerdrSession.connect(core.connectTransport())
+                try {
+                    val savedTitle = TerminalGetRpc.get(replacement, address).title
+                    assertEquals(Optional.Value("spin 9"), savedTitle, "title after stop")
+                } finally {
+                    replacement.close()
+                }
             }
-            assertEquals("spin 9", getRecord(control, address).textValue("title"), "the record says the same")
         }
     }
 

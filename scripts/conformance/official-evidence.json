@@ -660,6 +660,36 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::title_changes_are_saved_shortly_after_not_right_away",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After the program emits OSC 2 titles from spin 1 through spin 9, terminal.get returns title spin 9 (tests/m1.rs:808-809; tests/common/mod.rs:271-278).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreLifecycleEventsContractTest",
+              "test": "titleEventsFollowTheProgramTitle"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The private terminals.json record for terminal 1 still has title equal to the empty string after terminal.get observes spin 9 (tests/m1.rs:810-814).",
+          "reason": "An SDK client cannot read the daemon's private registry through terminal.get. The title event and RPC record show the live value, not the state of the file."
+        },
+        {
+          "assertion": "The private terminals.json record for terminal 1 later has title spin 9 within the upstream wait_until deadline (tests/m1.rs:810-812,815; tests/common/mod.rs:318-327).",
+          "reason": "This checks Core's background registry writer. A graceful stop saves and flushes the registry independently (src/runtime.rs:1073-1080), so the title after reconnect does not establish when the writer ran."
+        },
+        {
+          "assertion": "The hc run and get commands exit successfully and their --json stdout parses (tests/common/mod.rs:118-122,271-278).",
+          "reason": "The SDK receives typed RPC results rather than parsing one-shot CLI stdout or observing the CLI exit status."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::a_subscriber_that_falls_behind_gets_missed_and_a_snapshot",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
