@@ -283,6 +283,28 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::a_new_viewer_sees_the_status_and_7501_questions_are_answered_once",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The public viewer stream contains the blocked question root report and the named job report with app fake and message hi. After attach, the program sends an OSC 7501 query, reads PTY input for one second and reports one response prefix. The viewer stream through the program's completion marker does not contain the raw query.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3StatusProofTest",
+              "test": "newViewerReceivesExistingRootAndNamedStatus"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Answers or forwarded queries after the bounded PTY read and viewer completion marker.",
+          "reason": "The test observes one second of PTY input and viewer DATA through the marker, not all future traffic. It checks raw status bytes and a response prefix, not rendering, decoded screen contents, or the exact complete answer. It does not exercise App viewers or response tagging."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::status_words_and_turns_are_kept_exactly_and_reset_on_exit",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
