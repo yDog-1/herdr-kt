@@ -36,20 +36,24 @@ The ZIP contains only the three version directories under `jp/ydog/herdr-kt/`. I
 
 ## Assemble with the release signer only after explicit approval
 
-The authorized operator runs this step locally. Do not rebuild the candidate or run the command with a release key for a rehearsal. Use the approved primary signing key's full 40-hex-digit fingerprint and the path to an existing local GnuPG home. The tool ignores `gpg.conf`, disables key retrieval, and delegates private-key access and any passphrase prompt to GnuPG and its local agent. Do not put a secret key or passphrase on the command line.
+The authorized operator runs this step locally. Do not rebuild the candidate or run the command with a release key for a rehearsal. Use an approved primary key that can sign. A signing subkey is not accepted. Use the primary key's full 40-hex-digit fingerprint and the path to an existing local GnuPG home. The tool ignores `gpg.conf`, disables key retrieval, and delegates private-key access and any passphrase prompt to GnuPG and its local agent. Do not put a secret key or passphrase on the command line.
 
-Set `candidate` as above. Set `gnupg_home` and `fingerprint` locally. Choose a new `.zip` path in a private directory outside the candidate and the GnuPG home. The output filesystem must support hard links so the tool can install the checked ZIP without replacing an existing file.
+Set `candidate` as above. Copy the recorded manifest SHA-256 from the candidate review into `reviewed_manifest_sha256`. Before signing, compare that value with the SHA-256 of the retained `manifest.json`. Stop if they differ or the review record is missing. Do not use a freshly computed digest as the expected value.
+
+Set `gnupg_home` and `fingerprint` locally. Choose a new `.zip` path in a private directory outside the candidate and the GnuPG home. The output filesystem must support hard links so the tool can install the checked ZIP without replacing an existing file.
 
 ```sh
 zip=/absolute/path/to/herdr-kt-0.1.0-alpha.1-central.zip
-python3 scripts/release/central-bundle.py assemble "$candidate" "$zip" \
-  --gnupg-home "$gnupg_home" --fingerprint "$fingerprint"
-python3 scripts/release/central-bundle.py check "$candidate" "$zip" \
-  --gnupg-home "$gnupg_home" --fingerprint "$fingerprint"
-sha256sum "$zip"
+printf '%s  %s\n' "${reviewed_manifest_sha256:?Set this from the candidate review}" "$candidate/manifest.json" |
+  sha256sum --check --strict &&
+  python3 scripts/release/central-bundle.py assemble "$candidate" "$zip" \
+    --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
+  python3 scripts/release/central-bundle.py check "$candidate" "$zip" \
+    --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
+  sha256sum "$zip"
 ```
 
-`check` only needs the signer's public key in the supplied local GnuPG home. Record the ZIP SHA-256, candidate manifest SHA-256, and signer fingerprint. A successful check verifies the entry list, payload bytes, required checksums, and signatures against the chosen fingerprint. It does not verify namespace ownership, public key discoverability, Central's validation, or the full preview acceptance criteria.
+`check` only needs the signer's public key in the supplied local GnuPG home. Record the ZIP SHA-256, candidate manifest SHA-256, and signer fingerprint. A successful check verifies the entry list, payload bytes, required checksums, and binary-document signatures from the chosen primary key. It does not verify namespace ownership, public key discoverability, Central's validation, or the full preview acceptance criteria.
 
 ## Stage and publish under separate authorization
 

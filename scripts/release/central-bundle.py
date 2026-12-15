@@ -86,11 +86,14 @@ def check_signature(home, fingerprint, name, data, signature, scratch):
     signature_file.write_bytes(signature)
     result = gpg(home, '--batch', '--status-fd', '1', '--verify', signature_file, payload_file)
     statuses = [line.split()[1:] for line in result.stdout.splitlines() if line.startswith('[GNUPG:] ')]
-    valid = [(fields[1], fields[-1]) for fields in statuses if fields[0] == 'VALIDSIG']
-    good = sum(fields[0] == 'GOODSIG' for fields in statuses)
-    if result.returncode or good != 1 or len(valid) != 1:
+    valid = [fields for fields in statuses if fields[:1] == ['VALIDSIG']]
+    good = sum(fields[:1] == ['GOODSIG'] for fields in statuses)
+    if result.returncode or good != 1 or len(valid) != 1 or len(valid[0]) < 11:
         raise ValueError(f'invalid signature: {name}')
-    if valid[0] != (fingerprint, fingerprint):
+    fields = valid[0]
+    if fields[9] != '00':
+        raise ValueError(f'expected a binary-document signature: {name}')
+    if (fields[1], fields[10]) != (fingerprint, fingerprint):
         raise ValueError(f'signature does not match the requested primary fingerprint: {name}')
 
 
@@ -99,7 +102,10 @@ def check_zip(path, payload, home, fingerprint, scratch):
         raise ValueError('ZIP exceeds the 1 GB Portal limit')
     expected = {name + suffix for name in payload for suffix in ('', *SIDECARS)}
     with ZipFile(path) as archive:
-        names = archive.namelist()
+        entries = archive.infolist()
+        if any(info.orig_filename != info.filename for info in entries):
+            raise ValueError('normalized ZIP entry name is not allowed')
+        names = [info.filename for info in entries]
         missing = expected.difference(names)
         extra = set(names).difference(expected)
         if missing or extra:
@@ -107,7 +113,7 @@ def check_zip(path, payload, home, fingerprint, scratch):
         if len(names) != len(expected):
             raise ValueError('ZIP contains duplicate entries')
         if any(stat.S_IFMT(info.external_attr >> 16) not in (0, stat.S_IFREG)
-               for info in archive.infolist()):
+               for info in entries):
             raise ValueError('ZIP contains a non-regular entry')
         for name, data in payload.items():
             if archive.getinfo(name).file_size != len(data) or archive.read(name) != data:

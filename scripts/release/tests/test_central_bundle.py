@@ -163,6 +163,50 @@ class CentralBundleTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(error, result.stderr)
 
+    def test_rejects_zip_name_truncated_at_nul(self):
+        archive = self.root / 'central.zip'
+        self.assemble(archive)
+        altered = self.root / 'altered.zip'
+        with ZipFile(archive) as original, ZipFile(altered, 'w') as zipped:
+            for name in original.namelist():
+                zipped.writestr(name + '_extra' if name == ANDROID_MODULE else name, original.read(name))
+        contents = altered.read_bytes()
+        longer_name = (ANDROID_MODULE + '_extra').encode()
+        self.assertEqual(contents.count(longer_name), 2)  # Local header and central directory.
+        altered.write_bytes(contents.replace(longer_name, (ANDROID_MODULE + '\0extra').encode()))
+        with ZipFile(altered) as zipped:
+            self.assertIn(ANDROID_MODULE, zipped.namelist())
+            self.assertEqual(zipped.read(ANDROID_MODULE),
+                             (self.candidate / 'repository' / ANDROID_MODULE).read_bytes())
+
+        result = self.central('check', altered)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('normalized ZIP entry name', result.stderr)
+
+    def test_rejects_valid_text_signature_from_expected_primary(self):
+        archive = self.root / 'central.zip'
+        self.assemble(archive)
+        payload = self.candidate / 'repository' / ANDROID_MODULE
+        signature = self.root / 'text.asc'
+        command('gpg', '--no-options', '--homedir', self.home, '--batch', '--disable-dirmngr',
+                '--local-user', self.fingerprint + '!', '--armor', '--textmode', '--output', signature,
+                '--detach-sign', payload).check_returncode()
+        verification = command('gpg', '--no-options', '--homedir', self.public_home, '--batch',
+                               '--disable-dirmngr', '--status-fd', '1', '--verify', signature, payload)
+        self.assertEqual(verification.returncode, 0, verification.stderr)
+        valid = next(line.split() for line in verification.stdout.splitlines()
+                     if line.startswith('[GNUPG:] VALIDSIG '))
+        self.assertEqual((valid[2], valid[10], valid[11]), (self.fingerprint, '01', self.fingerprint))
+        altered = self.root / 'altered.zip'
+        with ZipFile(archive) as original, ZipFile(altered, 'w') as zipped:
+            for name in original.namelist():
+                data = signature.read_bytes() if name == ANDROID_MODULE + '.asc' else original.read(name)
+                zipped.writestr(name, data)
+
+        result = self.central('check', altered)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('binary-document signature', result.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()
