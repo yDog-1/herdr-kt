@@ -311,7 +311,22 @@ class PinnedCoreStorageContractTest {
         }
 
     @Test
-    fun storageRoutesToPeerAndReportsUnknownMachine() =
+    fun storageRoutesToPeerAndReportsUnknownMachine() {
+        try {
+            checkStorageRoutesToPeerAndReportsUnknownMachine()
+        } catch (failure: AssertionError) {
+            try {
+                val diagnostic = "Storage assertion: ${failure.message}\n"
+                java.io.FileOutputStream(java.io.FileDescriptor.err).write(diagnostic.toByteArray())
+            } catch (_: Throwable) {
+                // Diagnostics must not replace the assertion failure.
+            }
+            throw failure
+        }
+    }
+
+    @Suppress("LongMethod")
+    private fun checkStorageRoutesToPeerAndReportsUnknownMachine() =
         PinnedCoreFixture.start().use { peer ->
             peer.connect().close()
             withCore { core, session ->
@@ -338,11 +353,21 @@ class PinnedCoreStorageContractTest {
                 val path = "notes.txt"
                 val edits = listOf(Edit("one", "two"))
                 val value = Json.parseToJsonElement("""{"nested":["peer/t3",null]}""")
-                assertRpcError(-32000, "machine_unknown", "missing doc get") { DocGetRpc.get(session, "notes", missing) }
-                assertRpcError(-32000, "machine_unknown", "missing doc set") { DocSetRpc.set(session, "notes", value, 0u, missing) }
-                assertRpcError(-32000, "machine_unknown", "missing file read") { FileReadRpc.read(session, path, on = missing) }
-                assertRpcError(-32000, "machine_unknown", "missing file write") { FileWriteRpc.write(session, "", path, on = missing) }
-                assertRpcError(-32000, "machine_unknown", "missing file edit") { FileEditRpc.edit(session, edits, path, on = missing) }
+                assertRpcError(-32000, "machine_unknown", "missing doc get") {
+                    DocGetRpc.get(session, "notes", missing)
+                }
+                assertRpcError(-32000, "machine_unknown", "missing doc set") {
+                    DocSetRpc.set(session, "notes", value, 0u, missing)
+                }
+                assertRpcError(-32000, "machine_unknown", "missing file read") {
+                    FileReadRpc.read(session, path, on = missing)
+                }
+                assertRpcError(-32000, "machine_unknown", "missing file write") {
+                    FileWriteRpc.write(session, "", path, on = missing)
+                }
+                assertRpcError(-32000, "machine_unknown", "missing file edit") {
+                    FileEditRpc.edit(session, edits, path, on = missing)
+                }
 
                 assertEquals(DocSetResult(1u), DocSetRpc.set(session, "notes", value, 0u, remote), "remote doc set")
                 assertEquals(DocGetResult(value, 1u), DocGetRpc.get(session, "notes", remote), "remote doc get")
@@ -354,10 +379,21 @@ class PinnedCoreStorageContractTest {
                     "remote file write result",
                 )
                 assertEquals("one\n", Files.readString(remotePath), "remote file contents after write")
-                assertEquals(FileResult(remotePath.toString(), 4u), FileEditRpc.edit(session, edits, path, on = remote), "remote file edit")
+                assertEquals(
+                    FileResult(remotePath.toString(), 4u),
+                    FileEditRpc.edit(session, edits, path, on = remote),
+                    "remote file edit",
+                )
                 assertEquals("two\n", Files.readString(remotePath), "remote file contents after edit")
-                assertEquals(FileReadResult("two\n", 1u, 1u, 1u), FileReadRpc.read(session, path, on = remote), "remote file read")
-                assertTrue(Files.notExists(core.scratch.resolve(path)), "local file: expected absent, observed present or indeterminate")
+                assertEquals(
+                    FileReadResult("two\n", 1u, 1u, 1u),
+                    FileReadRpc.read(session, path, on = remote),
+                    "remote file read",
+                )
+                assertTrue(
+                    Files.notExists(core.scratch.resolve(path)),
+                    "local file: expected absent, observed present or indeterminate",
+                )
             }
         }
 
