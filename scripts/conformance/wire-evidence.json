@@ -129,6 +129,19 @@
       ]
     },
     {
+      "id": "stream.slow-consumer.pending-limit-repaint",
+      "category": "streams",
+      "description": "Pinned Core replaces pending viewer output with a repaint when it exceeds 4 MiB.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRepaintOverflowTest",
+          "test": "stalledViewerRepaintsOnlyAfterCrossingThePendingLimit",
+          "scope": "full",
+          "assertion": "On one framed SDK session, the stalled stream stops at its 256 KiB credit window while a distinct stream receives every burst and server.status answers. At 4 MiB pending, credit resumes queued DATA. At 4 MiB plus one byte, it delivers a CAN-prefixed repaint with the updated grid and then receives live DATA again."
+        }
+      ]
+    },
+    {
       "id": "stream.credit.typed-channel-accounting",
       "category": "streams",
       "description": "On a negotiated framed connection, consuming terminal output sends byte-matched CREDIT only on that stream and lets it continue beyond the initial window.",
