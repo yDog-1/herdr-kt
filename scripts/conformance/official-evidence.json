@@ -2,6 +2,21 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::autostarts_and_keeps_its_identity_across_restarts",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed server.status returns a 32-character Core ID and nonempty name. After typed server.stop and connection exit, a fixture-managed replacement has a different PID and the same Core ID.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest", "test": "coreIdentitySurvivesStopAndFixtureManagedRestart"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "CLI status implicitly starts Core and restarts it after stop.", "reason": "The fixture owns the isolated session and the SDK uses connect, not CLI status."},
+        {"assertion": "The old Core PID is no longer alive and its socket no longer exists.", "reason": "The witness observes connection exit and a different replacement PID, not OS liveness or socket removal."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::an_observer_keeps_the_size_a_terminal_started_with",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "full",
