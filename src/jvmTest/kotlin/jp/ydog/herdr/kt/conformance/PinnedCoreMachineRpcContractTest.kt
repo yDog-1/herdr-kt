@@ -89,6 +89,18 @@ class PinnedCoreMachineRpcContractTest {
         }
 
     @Test
+    fun machineAddRejectsInvalidNamesWithoutChangingExistingProfile() =
+        withPair { pair, local, _ ->
+            val added = pair.addVia(local)
+            for (name in listOf("", "-bad")) {
+                assertRpcError("invalid_params", -32602) {
+                    MachineAddRpc.add(local, name = present(name), via = present(shellQuote(pair.route.toString())))
+                }
+                assertProfile(added, MachineListRpc.list(local).machines.single())
+            }
+        }
+
+    @Test
     fun machineListShowsProfilesAndLineState() =
         withPair { pair, local, remote ->
             assertEquals(emptyList(), MachineListRpc.list(local).machines)

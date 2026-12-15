@@ -301,6 +301,13 @@
     "assertion": "Typed add probes a peer, returns its profile and reports duplicate names and peers."
   },
   {
+    "method": "machine.add",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "machineAddRejectsInvalidNamesWithoutChangingExistingProfile",
+    "scope": "partial",
+    "assertion": "Typed add rejects empty and option-shaped names without changing an existing profile."
+  },
+  {
     "method": "machine.connect",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
     "test": "machineAddProbesAndPersistsPeer",
@@ -383,6 +390,13 @@
     "test": "machineRmForgetsRoutesButKeepsPeerTerminal",
     "scope": "partial",
     "assertion": "Typed removal forgets routes while the peer terminal remains live and rejects unknown machines."
+  },
+  {
+    "method": "machine.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRemovePersistenceTest",
+    "test": "removingKeptMachineSurvivesDaemonRestart",
+    "scope": "partial",
+    "assertion": "A kept profile survives a daemon restart, then typed removal remains effective after another daemon restart."
   },
   {
     "method": "rpc.discover",
