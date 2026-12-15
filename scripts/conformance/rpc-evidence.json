@@ -99,6 +99,13 @@
   },
   {
     "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest",
+    "test": "escapedControlLineAfterShortLineIsCutAtTheRealCap",
+    "scope": "partial",
+    "assertion": "Typed read cuts escaped control text at the response cap and returns the complete next line at its offset. Typed coverage still lacks explicit null/default and zero-limit cases, cwd resolution, and missing, non-text and non-regular-file errors."
+  },
+  {
+    "method": "file.read",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "fileReadAndEditRejectOversizedSource",
     "scope": "partial",
