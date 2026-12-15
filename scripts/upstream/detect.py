@@ -69,7 +69,7 @@ def clone(url, target):
 
 
 def paths(repo, old, new):
-    return sorted(p.decode('utf-8') for p in git(repo, 'diff', '--no-ext-diff', '--name-only', '-z', '--no-renames', old, new).split(b'\0') if p)
+    return sorted(p.decode('utf-8', 'surrogateescape') for p in git(repo, 'diff', '--no-ext-diff', '--name-only', '-z', '--no-renames', old, new).split(b'\0') if p)
 
 
 def run(lock, tmp):

@@ -71,6 +71,8 @@ def existing_markers(repo, markers):
             if body is not None and not isinstance(body, str):
                 raise ValueError('invalid issue body')
             if 'pull_request' not in issue and user.get('login') == BOT and user.get('type') == 'Bot':
+                if 'body' not in issue:
+                    raise ValueError('missing issue body')
                 found.update(markers.intersection((body or '').splitlines()))
         if len(issues) < 100:
             return found

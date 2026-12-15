@@ -157,6 +157,19 @@ else:
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(posts, [])
 
+    def test_missing_bot_issue_body_fails_without_posting(self):
+        item = issue(None)
+        del item['body']
+        result, calls, posts = self.invoke(report(), {'1': [item, issue(STABLE_MARK)]})
+        self.assertIn('GET', calls[0])
+        self.assertEqual(posts, [])
+        self.assertEqual(result.returncode, 1, result.stderr)
+
+    def test_null_bot_issue_body_is_accepted(self):
+        result, _, posts = self.invoke(report(), {'1': [issue(None), issue(HEAD_MARK), issue(STABLE_MARK)]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(posts, [])
+
     def test_deleted_author_does_not_hide_later_bot_issue(self):
         filler = [issue('', login='someone', kind='User')] * 99 + [{'user': None, 'body': HEAD_MARK}]
         result, calls, posts = self.invoke(report(), {'1': filler, '2': [issue(HEAD_MARK), issue(STABLE_MARK)]})
