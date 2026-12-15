@@ -56,6 +56,26 @@ class PinnedCoreUploadRpcProofTest {
     }
 
     @Test
+    fun wholePutRejectsMissingTerminal() {
+        for (framed in listOf(false, true)) {
+            withSession(framed) { _, session, _ ->
+                val error =
+                    assertFailsWith<RpcException> {
+                        TerminalPutRpc.put(session, encode(byteArrayOf(1)), "missing.bin", "t999999999")
+                    }
+                assertEquals(-32000, error.code)
+                assertEquals(
+                    "not_found",
+                    error.data!!
+                        .jsonObject
+                        .getValue("kind")
+                        .jsonPrimitive.content,
+                )
+            }
+        }
+    }
+
+    @Test
     fun chunkedFailuresPreserveAcceptedBytesAndFinishOnce() {
         withSession(true) { core, session, terminal ->
             val handle = "aaaaaaaaaaaaaaaa"
