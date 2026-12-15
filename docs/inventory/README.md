@@ -53,7 +53,7 @@ Check `build/test-results/jvmTest/TEST-jp.ydog.herdr.kt.session.HerdrSessionCore
 
 ### Document-only subscription
 
-The mapping for `Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone` covers only a named document delivered to a document-only subscription. The SDK test also sees an empty snapshot, but does not create a terminal before subscribing. It therefore does not prove terminal exclusion. The combined, terminal-only, and default filter cases remain open. The upstream Rust test was not run.
+`PinnedCoreEventsContractTest.namingDocumentsAsksForDocumentsAlone` uses typed subscriptions against a live terminal to check document-only, combined, terminal-only, and default filters. Ordered document and label events provide positive controls for exclusions. `typedDocumentSubscriberHearsExactNamesAndPrefixes` checks the pinned exact-name and prefix cases. These SDK tests do not run the upstream Rust tests.
 
 Run the existing SDK test against the official pinned binary through the isolated lifecycle runner. The runner downloads and verifies the archive specified in `upstream.lock`, creates private Core state, and stops Core after the workload. On Linux x86-64 with Python 3.10 or later, set `JAVA_HOME` to JDK 17 and run from the repository root. Gradle downloads its dependencies into the isolated Gradle home.
 
