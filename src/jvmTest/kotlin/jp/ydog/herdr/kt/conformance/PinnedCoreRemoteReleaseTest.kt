@@ -33,7 +33,8 @@ class PinnedCoreRemoteReleaseTest {
     @Test
     fun remoteTerminalsBehaveLikeLocalTerminals() =
         withPeers { local, peer, remote, remoteTransport ->
-            val here = diagnoseRpc("TerminalRunRpc.run") { TerminalRunRpc.run(local, argv = Optional.Value(listOf("sleep", "100"))) }
+            val here =
+                diagnoseRpc("TerminalRunRpc.run") { TerminalRunRpc.run(local, argv = Optional.Value(listOf("sleep", "100"))) }
             val there =
                 diagnoseRpc("TerminalRunRpc.run") {
                     TerminalRunRpc.run(
@@ -44,7 +45,10 @@ class PinnedCoreRemoteReleaseTest {
                     )
                 }
             assertEquals("rohan/t1", there.address)
-            assertEquals(listOf("t1"), diagnoseRpc("TerminalListRpc.list") { TerminalListRpc.list(remote) }.terminals.map { it.address })
+            assertEquals(
+                listOf("t1"),
+                diagnoseRpc("TerminalListRpc.list") { TerminalListRpc.list(remote) }.terminals.map { it.address },
+            )
             assertEquals(
                 setOf(here.address, there.address),
                 diagnoseRpc("TerminalListRpc.list") {
@@ -70,18 +74,28 @@ class PinnedCoreRemoteReleaseTest {
                     )
                 }
             val waited =
-                diagnoseRpc("TerminalWaitRpc.wait") { TerminalWaitRpc.wait(local, terminal = OptionalNullable.Value(done.address)) }
+                diagnoseRpc("TerminalWaitRpc.wait") {
+                    TerminalWaitRpc.wait(local, terminal = OptionalNullable.Value(done.address))
+                }
             assertEquals(done.address, waited.terminal)
             assertEquals(OptionalNullable.Value(3), waited.exitCode)
             assertTrue(diagnoseRpc("ServerRestartRpc.restart") { ServerRestartRpc.restart(remote) }.stopped)
             withTimeout(10_000) { remoteTransport.awaitExit() }
-            assertTrue(diagnoseRpc("TerminalReadRpc.read") { TerminalReadRpc.read(local, there.address) }.text.contains("got-hello"))
+            assertTrue(
+                diagnoseRpc("TerminalReadRpc.read") { TerminalReadRpc.read(local, there.address) }.text.contains("got-hello"),
+            )
             assertEquals(
                 OptionalNullable.Value("echo"),
                 diagnoseRpc("TerminalGetRpc.get") { TerminalGetRpc.get(local, there.address) }.name,
             )
-            assertEquals("finished", diagnoseRpc("TerminalKillRpc.kill") { TerminalKillRpc.kill(local, there.address) }.state)
-            assertEquals(there.address, diagnoseRpc("TerminalRmRpc.rm") { TerminalRmRpc.rm(local, there.address) }.removed)
+            assertEquals(
+                "finished",
+                diagnoseRpc("TerminalKillRpc.kill") { TerminalKillRpc.kill(local, there.address) }.state,
+            )
+            assertEquals(
+                there.address,
+                diagnoseRpc("TerminalRmRpc.rm") { TerminalRmRpc.rm(local, there.address) }.removed,
+            )
             val failure = assertFailsWith<RpcException> { TerminalReadRpc.read(local, "nope/t1") }
             assertEquals(
                 "machine_unknown",
@@ -174,7 +188,9 @@ class PinnedCoreRemoteReleaseTest {
         expected: String,
     ) {
         withTimeout(15_000) {
-            while (!diagnoseRpc("TerminalReadRpc.read") { TerminalReadRpc.read(session, address) }.text.contains(expected)) delay(20)
+            while (!diagnoseRpc("TerminalReadRpc.read") { TerminalReadRpc.read(session, address) }.text.contains(expected)) {
+                delay(20)
+            }
         }
     }
 
