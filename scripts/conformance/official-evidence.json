@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/wait.rs::output_is_matched_without_escape_sequences",
+      "file_sha256": "b393cd26fd8b0107e80ca6de223e2278a692e0d3521038d8f651e478f3021e13",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A typed output wait matches READY! emitted repeatedly with a color escape splitting the visible text, while the terminal remains live.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalWaitOutcomesTest", "test": "waitMatchesOutputSplitByEscapeSequences"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Private escape stripping, parser and byte-level parity, and all other escape forms.", "reason": "The public RPC witness covers only the observed output match, not Core's internal implementation."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/status.rs::the_turn_counts_every_way_of_leaving_working",
       "file_sha256": "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
       "scope": "partial",

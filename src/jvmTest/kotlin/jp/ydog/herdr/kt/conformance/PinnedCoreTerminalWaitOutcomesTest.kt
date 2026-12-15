@@ -93,6 +93,24 @@ class PinnedCoreTerminalWaitOutcomesTest {
         }
 
     @Test
+    fun waitMatchesOutputSplitByEscapeSequences() =
+        withWaitSession { session ->
+            val command = """while :; do printf 'REA\033[31mDY!\033[0m\n'; sleep 0.1; done"""
+            val address = TerminalRunRpc.run(session, argv = Optional.Value(listOf("sh", "-c", command))).address
+            val result =
+                TerminalWaitRpc.wait(
+                    session,
+                    terminal = OptionalNullable.Value(address),
+                    output = OptionalNullable.Value("READY!"),
+                    timeout = OptionalNullable.Value(3.0),
+                )
+            assertEquals(address, result.terminal)
+            assertTrue(result.ended)
+            assertEquals("output", result.reason)
+            assertEquals("live", TerminalGetRpc.get(session, address).state)
+        }
+
+    @Test
     fun waitRejectsUnknownTerminalWithStructuredError() =
         withWaitSession { session ->
             val failure =
