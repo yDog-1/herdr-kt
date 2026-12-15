@@ -966,6 +966,20 @@
     "assertion": "Typed list reports the unreachable machine, omits its terminal and includes it after reconnection."
   },
   {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalListOutcomesTest",
+    "test": "listPreservesLocalLiveAndFinishedRecords",
+    "scope": "partial",
+    "assertion": "Typed list preserves a live terminal's name, argv, working directory, initial size, creation time, and explicit nulls. Its finished child retains its parent, argv, labels, exit reason and code, and finish time."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalListOutcomesTest",
+    "test": "listAggregatesFilteredCountsAndQualifiesPeerRecords",
+    "scope": "partial",
+    "assertion": "Typed list sums only matching hidden finishes across local and connected peer terminals and returns the connected machine profile. With all enabled, the local match precedes the peer match. The peer record retains its fields except for Core's qualification of its address, parent, and address label. The direct peer list keeps bare values."
+  },
+  {
     "method": "terminal.put",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
     "test": "wholePutWorksInPlainAndFramedModes",
