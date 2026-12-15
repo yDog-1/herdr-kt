@@ -214,7 +214,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
     "test": "readsLinesAndRejectsInvalidRanges",
     "scope": "partial",
-    "assertion": "Typed reads return line ranges, empty files and capped UTF-8 content; invalid ranges and oversized escaped lines return invalid_params."
+    "assertion": "Typed reads return line ranges and the final unterminated line with start_line 4, end_line 4, total_lines 4; a zero-limit page there has start_line 4, end_line 3, total_lines 4. Empty files and capped UTF-8 content are covered; invalid ranges and oversized escaped lines return invalid_params."
   },
   {
     "method": "file.read",

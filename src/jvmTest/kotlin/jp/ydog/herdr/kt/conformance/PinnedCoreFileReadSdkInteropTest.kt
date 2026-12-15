@@ -39,6 +39,7 @@ class PinnedCoreFileReadSdkInteropTest {
                                 limit = OptionalNullable.Value(2u),
                             )
                         assertEquals(FileReadResult("2\n3\n", 2u, 3u, 4u), part)
+                        assertFinalLineAndEmptyPage(session, four.toString())
                         val empty = core.scratch.resolve("empty.txt")
                         Files.writeString(empty, "")
                         assertEquals(FileReadResult("", 1u, 0u, 0u), FileReadRpc.read(session, empty.toString()))
@@ -77,5 +78,24 @@ class PinnedCoreFileReadSdkInteropTest {
                 }
             }
         }
+    }
+
+    private suspend fun assertFinalLineAndEmptyPage(
+        session: HerdrSession,
+        path: String,
+    ) {
+        assertEquals(
+            FileReadResult("4", 4u, 4u, 4u),
+            FileReadRpc.read(session, path, offset = OptionalNullable.Value(4u)),
+        )
+        assertEquals(
+            FileReadResult("", 4u, 3u, 4u),
+            FileReadRpc.read(
+                session,
+                path,
+                offset = OptionalNullable.Value(4u),
+                limit = OptionalNullable.Value(0u),
+            ),
+        )
     }
 }
