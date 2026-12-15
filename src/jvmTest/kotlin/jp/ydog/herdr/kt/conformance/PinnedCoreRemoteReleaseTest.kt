@@ -31,45 +31,76 @@ import kotlin.test.assertTrue
 
 class PinnedCoreRemoteReleaseTest {
     @Test
+    @Suppress("LongMethod")
     fun remoteTerminalsBehaveLikeLocalTerminals() =
         withPeers { local, peer, remote, remoteTransport ->
-            val here = TerminalRunRpc.run(local, argv = Optional.Value(listOf("sleep", "100")))
+            val here =
+                diagnoseRpc("TerminalRunRpc.run") {
+                    TerminalRunRpc.run(local, argv = Optional.Value(listOf("sleep", "100")))
+                }
             val there =
-                TerminalRunRpc.run(
-                    local,
-                    argv = Optional.Value(listOf("sh", "-c", "pwd; while read l; do echo got-\$l; done")),
-                    name = OptionalNullable.Value("echo"),
-                    on = OptionalNullable.Value("rohan"),
-                )
+                diagnoseRpc("TerminalRunRpc.run") {
+                    TerminalRunRpc.run(
+                        local,
+                        argv = Optional.Value(listOf("sh", "-c", "pwd; while read l; do echo got-\$l; done")),
+                        name = OptionalNullable.Value("echo"),
+                        on = OptionalNullable.Value("rohan"),
+                    )
+                }
             assertEquals("rohan/t1", there.address)
-            assertEquals(listOf("t1"), TerminalListRpc.list(remote).terminals.map { it.address })
+            assertEquals(
+                listOf("t1"),
+                diagnoseRpc("TerminalListRpc.list") { TerminalListRpc.list(remote) }.terminals.map { it.address },
+            )
             assertEquals(
                 setOf(here.address, there.address),
-                TerminalListRpc
-                    .list(local)
-                    .terminals
+                diagnoseRpc("TerminalListRpc.list") {
+                    TerminalListRpc
+                        .list(local)
+                }.terminals
                     .map { it.address }
                     .toSet(),
             )
-            assertEquals(OptionalNullable.Value("echo"), TerminalGetRpc.get(local, there.address).name)
+            assertEquals(
+                OptionalNullable.Value("echo"),
+                diagnoseRpc("TerminalGetRpc.get") { TerminalGetRpc.get(local, there.address) }.name,
+            )
             awaitText(local, there.address, peer.scratch.toString())
-            TerminalSendRpc.send(local, "rohan/echo", "hello")
+            diagnoseRpc("TerminalSendRpc.send") { TerminalSendRpc.send(local, "rohan/echo", "hello") }
             awaitText(local, "rohan/echo", "got-hello")
             val done =
-                TerminalRunRpc.run(
-                    local,
-                    argv = Optional.Value(listOf("sh", "-c", "sleep 0.3; exit 3")),
-                    on = OptionalNullable.Value("rohan"),
-                )
-            val waited = TerminalWaitRpc.wait(local, terminal = OptionalNullable.Value(done.address))
+                diagnoseRpc("TerminalRunRpc.run") {
+                    TerminalRunRpc.run(
+                        local,
+                        argv = Optional.Value(listOf("sh", "-c", "sleep 0.3; exit 3")),
+                        on = OptionalNullable.Value("rohan"),
+                    )
+                }
+            val waited =
+                diagnoseRpc("TerminalWaitRpc.wait") {
+                    TerminalWaitRpc.wait(local, terminal = OptionalNullable.Value(done.address))
+                }
             assertEquals(done.address, waited.terminal)
             assertEquals(OptionalNullable.Value(3), waited.exitCode)
-            assertTrue(ServerRestartRpc.restart(remote).stopped)
+            assertTrue(diagnoseRpc("ServerRestartRpc.restart") { ServerRestartRpc.restart(remote) }.stopped)
             withTimeout(10_000) { remoteTransport.awaitExit() }
-            assertTrue(TerminalReadRpc.read(local, there.address).text.contains("got-hello"))
-            assertEquals(OptionalNullable.Value("echo"), TerminalGetRpc.get(local, there.address).name)
-            assertEquals("finished", TerminalKillRpc.kill(local, there.address).state)
-            assertEquals(there.address, TerminalRmRpc.rm(local, there.address).removed)
+            assertTrue(
+                diagnoseRpc("TerminalReadRpc.read") {
+                    TerminalReadRpc.read(local, there.address)
+                }.text.contains("got-hello"),
+            )
+            assertEquals(
+                OptionalNullable.Value("echo"),
+                diagnoseRpc("TerminalGetRpc.get") { TerminalGetRpc.get(local, there.address) }.name,
+            )
+            assertEquals(
+                "finished",
+                diagnoseRpc("TerminalKillRpc.kill") { TerminalKillRpc.kill(local, there.address) }.state,
+            )
+            assertEquals(
+                there.address,
+                diagnoseRpc("TerminalRmRpc.rm") { TerminalRmRpc.rm(local, there.address) }.removed,
+            )
             val failure = assertFailsWith<RpcException> { TerminalReadRpc.read(local, "nope/t1") }
             assertEquals(
                 "machine_unknown",
@@ -84,11 +115,13 @@ class PinnedCoreRemoteReleaseTest {
     fun unreachableMachineIsOmittedAndRejoins() =
         withPeers { local, peer, remote, remoteTransport ->
             val terminal =
-                TerminalRunRpc.run(
-                    local,
-                    argv = Optional.Value(listOf("sleep", "100")),
-                    on = OptionalNullable.Value("rohan"),
-                )
+                diagnoseRpc("TerminalRunRpc.run") {
+                    TerminalRunRpc.run(
+                        local,
+                        argv = Optional.Value(listOf("sleep", "100")),
+                        on = OptionalNullable.Value("rohan"),
+                    )
+                }
             assertEquals(
                 "connected",
                 MachineListRpc
@@ -98,7 +131,7 @@ class PinnedCoreRemoteReleaseTest {
                     .state,
             )
             peer.touch("down")
-            assertTrue(ServerRestartRpc.restart(remote).stopped)
+            assertTrue(diagnoseRpc("ServerRestartRpc.restart") { ServerRestartRpc.restart(remote) }.stopped)
             withTimeout(10_000) { remoteTransport.awaitExit() }
             withTimeout(15_000) {
                 while (MachineListRpc
@@ -110,7 +143,7 @@ class PinnedCoreRemoteReleaseTest {
                     delay(20)
                 }
             }
-            val list = TerminalListRpc.list(local)
+            val list = diagnoseRpc("TerminalListRpc.list") { TerminalListRpc.list(local) }
             assertEquals("unreachable", list.machines.single().state)
             assertTrue(list.terminals.isEmpty())
             val failure = assertFailsWith<RpcException> { TerminalGetRpc.get(local, terminal.address) }
@@ -132,7 +165,26 @@ class PinnedCoreRemoteReleaseTest {
                     delay(20)
                 }
             }
-            assertEquals(listOf(terminal.address), TerminalListRpc.list(local).terminals.map { it.address })
+            assertEquals(
+                listOf(terminal.address),
+                diagnoseRpc("TerminalListRpc.list") { TerminalListRpc.list(local) }.terminals.map { it.address },
+            )
+        }
+
+    private suspend inline fun <T> diagnoseRpc(
+        name: String,
+        call: () -> T,
+    ): T =
+        try {
+            call()
+        } catch (failure: RpcException) {
+            try {
+                val diagnostic = "RPC $name code=${failure.code}\n"
+                java.io.FileOutputStream(java.io.FileDescriptor.err).write(diagnostic.toByteArray())
+            } catch (_: Throwable) {
+                // Diagnostics must not replace the RPC failure.
+            }
+            throw failure
         }
 
     private suspend fun awaitText(
@@ -141,7 +193,12 @@ class PinnedCoreRemoteReleaseTest {
         expected: String,
     ) {
         withTimeout(15_000) {
-            while (!TerminalReadRpc.read(session, address).text.contains(expected)) delay(20)
+            while (!diagnoseRpc("TerminalReadRpc.read") {
+                    TerminalReadRpc.read(session, address)
+                }.text.contains(expected)
+            ) {
+                delay(20)
+            }
         }
     }
 
@@ -173,12 +230,14 @@ class PinnedCoreRemoteReleaseTest {
                         val remoteTransport = LocalProcessTransport.start(peer.transportConfig())
                         val remote = HerdrSession.connect(remoteTransport)
                         try {
-                            MachineAddRpc.add(
-                                local,
-                                name = OptionalNullable.Value("rohan"),
-                                via = OptionalNullable.Value(script.toString()),
-                            )
-                            MachineConnectRpc.connect(local, "rohan")
+                            diagnoseRpc("MachineAddRpc.add") {
+                                MachineAddRpc.add(
+                                    local,
+                                    name = OptionalNullable.Value("rohan"),
+                                    via = OptionalNullable.Value(script.toString()),
+                                )
+                            }
+                            diagnoseRpc("MachineConnectRpc.connect") { MachineConnectRpc.connect(local, "rohan") }
                             run(local, peer, remote, remoteTransport)
                         } finally {
                             local.close()

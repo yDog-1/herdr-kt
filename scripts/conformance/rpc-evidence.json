@@ -777,6 +777,76 @@
     "assertion": "Typed kill returns the matching address, finished state, killed reason, and signal 1 for a local terminal with default HUP behavior or signal 9 for one ignoring HUP and TERM."
   },
   {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killDeniesReverseOnlyPeerBeforeAndAfterDisconnect",
+    "scope": "partial",
+    "assertion": "Typed kill returns denied for a registered reverse-only peer before and after its line disconnects. The target stays live."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killOfAutoRemovingTerminalReturnsNotFoundAfterRemovingIt",
+    "scope": "partial",
+    "assertion": "Typed kill of a live auto-removing terminal returns not_found after removing the record."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killReportsLocalAndForwardedSaveFailuresAfterFinishing",
+    "scope": "partial",
+    "assertion": "Local and routed typed kill return unavailable with the save warning and retry hint, but direct readback shows the programs already finished with reason killed."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killReportsNeedsUpdateWhenConnectedPeerLacksMethod",
+    "scope": "partial",
+    "assertion": "Pinned routing Core converts a connected generation-1 stdio fixture's unknown_method into typed needs_update with an update hint."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killReportsTermAndHandledHangupExitCode",
+    "scope": "partial",
+    "assertion": "Typed kill reports signal 15 after ignored HUP, or exit code 23 with no signal when a HUP handler exits normally. Both records finish with reason killed."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killReportsUnavailableAndIncompatiblePeerThenFinishesItsParkedRecord",
+    "scope": "partial",
+    "assertion": "Typed kill reports unavailable offline and needs_update for an incompatible generation. After reconnection it finishes the parked kept record without an exit code or signal."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest",
+    "test": "killReportsUnavailableWhenAddedPeerNeedsLogin",
+    "scope": "partial",
+    "assertion": "Typed kill returns unavailable with a login hint when an added peer needs login."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "killResolvesLocalSelectorsAndReturnsAlreadyFinishedRecord",
+    "scope": "partial",
+    "assertion": "Typed kill resolves local names and self selectors, rejects malformed, missing, and unknown targets, and returns retained exited or killed records unchanged."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "onlyTheParentCallerAcknowledgesTheExitCausedByKill",
+    "scope": "partial",
+    "assertion": "A typed child wait returns only the child whose kill did not name its parent as caller."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKillOutcomesTest",
+    "test": "routedKillTargetsThePeerAndRewritesAddressLikeLabelsInItsReply",
+    "scope": "partial",
+    "assertion": "Typed routed kill resolves peer ID and alias, preserves peer not_found and invalid_params, and leaves the same-named local target live. Core qualifies the address and parent, but also rewrites address and parent label values in the reply."
+  },
+  {
     "method": "terminal.label",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
     "test": "namingDocumentsAsksForDocumentsAlone",
