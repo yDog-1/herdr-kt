@@ -2,6 +2,37 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap",
+      "file_sha256": "7039f759a5a27e7560c4ebea2a0c97e8b1808457603773e4e88852af80d7d638",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed file.read checks the offset and limit result, whole-line cutoff, oversized escaped line error, empty file metadata, and past-end offset error (files.rs:208-217).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+              "test": "readsLinesAndRejectsInvalidRanges"
+            }
+          ]
+        },
+        {
+          "assertion": "Typed file.read cuts before a JSON-escaped control line following a short line, then reads that control line at offset 2 (files.rs:212-213).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTypedFileReadParityTest",
+              "test": "escapedControlLineAfterShortLineIsCutAtTheRealCap"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The unit test passes 9- and 15-byte caps directly to the private lines helper (files.rs:210-214).",
+          "reason": "The RPC fixes the cap at 8 MiB and does not expose the helper's injected cap; the typed tests exercise equivalent cutoffs at the real cap."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::filters_pick_terminals_by_address_or_label",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",

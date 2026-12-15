@@ -68,7 +68,20 @@ Check the Gradle test report to confirm that the selected test ran and was not s
 
 ### Typed file read
 
-For `Core:crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap` at Core `d21484342a1431b018f41e753b328ad049983649`, `PinnedCoreFileReadSdkInteropTest.readsLinesAndRejectsInvalidRanges` exercises the generated `FileReadRpc` against the pinned binary. It checks offset 2 and limit 2 with all result metadata, the empty-file result, invalid zero and past-end offsets, a whole-line cutoff using multibyte UTF-8, and an oversized line of control characters rejected as `invalid_params`. The public RPC uses Core's fixed 8 MiB cap; the upstream unit test's injected 9- and 15-byte caps cannot be passed through the RPC. Its specific mixed short-line/control-character cutoff remains unverified through the SDK. The test configures a 9 MiB JSONL limit because the SDK default is 1 MiB. Other file RPC cases remain open. Run the full pinned suite and XML gate using the commands below.
+For `Core:crates/herdr-core/src/files.rs::reads_give_whole_lines_from_an_offset_within_a_byte_cap` at Core `d21484342a1431b018f41e753b328ad049983649`, the following required tests use generated `FileReadRpc` against the pinned binary. Both are required by `scripts/build-03/jvm_core_required.tsv`.
+
+| Pinned assertion in `files.rs` | Typed witness |
+| --- | --- |
+| Lines 208–209: offset 2, limit 2 returns `2\n3\n`, first 2, last 3, and 4 total lines. | `PinnedCoreFileReadSdkInteropTest.readsLinesAndRejectsInvalidRanges` checks the same result. |
+| Lines 210–211: the cap cuts before the next whole line. | The same test checks a cutoff between multibyte UTF-8 lines and all metadata. |
+| Lines 212–213: JSON-escaped control bytes make the next line exceed the cap. | `PinnedCoreTypedFileReadParityTest.escapedControlLineAfterShortLineIsCutAtTheRealCap` checks that the short line is returned alone, then reads the control line at offset 2. |
+| Line 214: an oversized control-character line returns `invalid_params`. | `readsLinesAndRejectsInvalidRanges` checks the RPC error code and kind. |
+| Lines 215–216: an empty file returns empty text, first 1, last 0, and 0 lines. | `readsLinesAndRejectsInvalidRanges` checks the same result. |
+| Line 217: a past-end offset returns `invalid_params`. | `readsLinesAndRejectsInvalidRanges` checks a past-end offset, its RPC error code, and kind. |
+
+The RPC uses Core's fixed 8 MiB cap. The unit test's injected 9- and 15-byte caps are not RPC parameters, so the typed witnesses use larger inputs rather than identical byte counts. Both tests configure a 9 MiB JSONL limit because the SDK default is 1 MiB. This audit covers the listed official case, not every `file.read` behavior. Broader RPC coverage remains partial. Run the full pinned suite and XML gate using the commands below.
+
+This case is mapped in `scripts/conformance/official-evidence.json`; the mapping does not promote broader `file.read` coverage. The PR #28 release reporter at `07f6910a82fdcc70339d5f147a33f33d94d52cb3` rejects the unchanged inventory with `inventory SHA-256 mismatch`: it expects `0473c26cb5b04a0ad120f7734b9b69160161b5d49a93ff99639dcdc67077ebe3`, not the current `2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e`. A diagnostic call to its `report` function with the current digest and only `build/test-results/jvmCoreTest` reports the mapped case as passed when both required witnesses pass. This diagnostic does not replace the stock reporter's pin check.
 
 ### Local run and exec results
 
