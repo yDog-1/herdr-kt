@@ -428,6 +428,32 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::finished_terminals_expire_even_when_nothing_else_happens",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After a typed finished event, terminal.list with all=true first includes the finished terminal and, after the configured retention interval without intervening requests, excludes it. A typed removed event is also received (tests/m1.rs:109-121).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalIdleExpiryTest",
+              "test": "finishedTerminalDisappearsFromTypedListAfterRetention"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "Autonomous removal while the Core is idle.",
+          "reason": "The final terminal.list can trigger pruning. The test does not prove removal before that request. The pinned official test likewise polls ls, which invokes pruning."
+        },
+        {
+          "assertion": "One-shot CLI status and JSON output.",
+          "reason": "The SDK test uses typed RPC results over a session rather than CLI output."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::the_public_record_shows_facts_not_bookkeeping",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "partial",

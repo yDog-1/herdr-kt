@@ -20,6 +20,8 @@ import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
@@ -65,9 +67,9 @@ class PinnedCoreRemoteReleaseTest {
                 OptionalNullable.Value("echo"),
                 diagnoseRpc("TerminalGetRpc.get") { TerminalGetRpc.get(local, there.address) }.name,
             )
-            awaitText(local, there.address, peer.scratch.toString())
+            awaitText(local, there.address, peer.scratch.toString(), phase = "pre-restart-pwd")
             diagnoseRpc("TerminalSendRpc.send") { TerminalSendRpc.send(local, "rohan/echo", "hello") }
-            awaitText(local, "rohan/echo", "got-hello")
+            awaitText(local, "rohan/echo", "got-hello", phase = "pre-restart-echo")
             val done =
                 diagnoseRpc("TerminalRunRpc.run") {
                     TerminalRunRpc.run(
@@ -85,7 +87,7 @@ class PinnedCoreRemoteReleaseTest {
             assertTrue(diagnoseRpc("ServerRestartRpc.restart") { ServerRestartRpc.restart(remote) }.stopped)
             withTimeout(10_000) { remoteTransport.awaitExit() }
             assertTrue(
-                diagnoseRpc("TerminalReadRpc.read") {
+                diagnoseRpc("TerminalReadRpc.read", phase = "post-restart-retained-echo") {
                     TerminalReadRpc.read(local, there.address)
                 }.text.contains("got-hello"),
             )
@@ -173,13 +175,15 @@ class PinnedCoreRemoteReleaseTest {
 
     private suspend inline fun <T> diagnoseRpc(
         name: String,
+        phase: String? = null,
         call: () -> T,
     ): T =
         try {
             call()
         } catch (failure: RpcException) {
             try {
-                val diagnostic = "RPC $name code=${failure.code}\n"
+                val detail = if (phase == null) "" else " phase=$phase kind=${readErrorKind(failure)}"
+                val diagnostic = "RPC $name code=${failure.code}$detail\n"
                 java.io.FileOutputStream(java.io.FileDescriptor.err).write(diagnostic.toByteArray())
             } catch (_: Throwable) {
                 // Diagnostics must not replace the RPC failure.
@@ -187,13 +191,26 @@ class PinnedCoreRemoteReleaseTest {
             throw failure
         }
 
+    private fun readErrorKind(failure: RpcException): String {
+        val kind = ((failure.data as? JsonObject)?.get("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return when (kind) {
+            "not_found", "machine_unknown", "unavailable", "needs_update", "denied", "invalid_params", "internal",
+            -> kind
+
+            null -> "missing"
+
+            else -> "other"
+        }
+    }
+
     private suspend fun awaitText(
         session: HerdrSession,
         address: String,
         expected: String,
+        phase: String,
     ) {
         withTimeout(15_000) {
-            while (!diagnoseRpc("TerminalReadRpc.read") {
+            while (!diagnoseRpc("TerminalReadRpc.read", phase) {
                     TerminalReadRpc.read(session, address)
                 }.text.contains(expected)
             ) {
