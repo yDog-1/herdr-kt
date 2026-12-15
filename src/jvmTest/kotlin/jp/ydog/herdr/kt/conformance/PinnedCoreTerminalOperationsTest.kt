@@ -1,6 +1,7 @@
 package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.Display
+import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.IdleOrWorking
 import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
@@ -140,6 +141,35 @@ class PinnedCoreTerminalOperationsTest {
         }
 
     @Test
+    fun rmResolvesSelfQualifiedAddressesAndRejectsMalformedTargets() =
+        terminalCore { session ->
+            val self = HelloRpc.result(session).core
+            val address = session.shell("exit 0", name = "worker")
+            assertTrue(session.waitFor(address).ended)
+
+            terminalError("invalid_params") { TerminalRmRpc.rm(session, "") }
+            terminalError("invalid_params") { TerminalRmRpc.rm(session, "${self.id}/") }
+            terminalError("invalid_params") { TerminalRmRpc.rm(session, "${self.name}/nested/$address") }
+            terminalError("machine_unknown") { TerminalRmRpc.rm(session, "no-such-machine/$address") }
+            assertEquals(address, TerminalGetRpc.get(session, "worker").address)
+            assertEquals(address, TerminalRmRpc.rm(session, "${self.name}/worker", opt("unused-caller")).removed)
+            terminalError("not_found") { TerminalRmRpc.rm(session, "${self.id}/$address") }
+        }
+
+    @Test
+    fun rmReportsFailedPersistenceAfterRemovingRecord() =
+        terminalCore { session ->
+            val address = session.shell("read -r line")
+            assertEquals("finished", TerminalKillRpc.kill(session, address).state)
+            withBlockedTerminalSave {
+                val failure = terminalError("unavailable") { TerminalRmRpc.rm(session, address) }
+                assertTrue(failure.message.startsWith("cannot save terminals:"), failure.message)
+                assertTrue(failure.message.endsWith("the operation may already have completed"), failure.message)
+                terminalError("not_found") { TerminalGetRpc.get(session, address) }
+            }
+        }
+
+    @Test
     fun interruptReportsEscapeExit() =
         terminalCore { session ->
             val probe =
@@ -266,7 +296,7 @@ private fun <T> opt(value: T): OptionalNullable<T> = OptionalNullable.Value(valu
 
 private fun terminalCore(
     wrapTransport: (ByteStreamTransport) -> ByteStreamTransport = { it },
-    test: suspend (HerdrSession) -> Unit,
+    test: suspend PinnedCoreFixture.(HerdrSession) -> Unit,
 ) {
     PinnedCoreFixture.start(mapOf("HC_QUIET_MS" to "0", "HC_SETTLE_MS" to "0")).use { core ->
         runBlocking {
@@ -274,7 +304,7 @@ private fun terminalCore(
                 val transport = wrapTransport(LocalProcessTransport.start(core.transportConfig()))
                 val session = HerdrSession.connect(transport, framed = false)
                 try {
-                    test(session)
+                    core.test(session)
                 } finally {
                     session.close()
                 }
@@ -302,7 +332,7 @@ private suspend fun HerdrSession.waitFor(
 private suspend fun terminalError(
     kind: String,
     test: suspend () -> Unit,
-) {
+): RpcException {
     val failure = assertFailsWith<RpcException>("expected $kind") { test() }
     assertEquals(if (kind == "invalid_params") -32602 else -32000, failure.code, failure.message)
     assertEquals(
@@ -314,12 +344,15 @@ private suspend fun terminalError(
             ?.content,
         failure.message,
     )
+    return failure
 }
 
 private suspend fun HerdrSession.invalidTerminalParams(
     operation: String,
     value: String,
-) = terminalError("invalid_params") { call("terminal.$operation", Json.parseToJsonElement(value).jsonObject) }
+) {
+    terminalError("invalid_params") { call("terminal.$operation", Json.parseToJsonElement(value).jsonObject) }
+}
 
 private suspend fun HerdrSession.screenContains(
     address: String,

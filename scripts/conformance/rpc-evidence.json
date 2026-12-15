@@ -507,8 +507,57 @@
     "method": "terminal.rm",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "rmRejectsLiveThenRemovesFinishedRecord",
-    "scope": "partial",
+    "scope": "full",
     "assertion": "Typed rm refuses a live terminal, removes a finished record, and reports the removed terminal as missing."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "rmReportsFailedPersistenceAfterRemovingRecord",
+    "scope": "full",
+    "assertion": "Typed rm reports unavailable on a local registry save failure and readback shows the record is already absent."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+    "test": "rmResolvesSelfQualifiedAddressesAndRejectsMalformedTargets",
+    "scope": "full",
+    "assertion": "Typed rm removes a self-qualified record with a bare result, rejects malformed local addresses, and reports an unknown machine prefix."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRmRoutingTest",
+    "test": "rmDeniesReverseOnlyPeerEvenAfterDisconnect",
+    "scope": "full",
+    "assertion": "Typed rm denies a registered reverse-only peer before and after disconnect and leaves its finished record intact on connected refusal."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRmRoutingTest",
+    "test": "rmPreservesPeerPersistenceErrorAfterRemovingRecord",
+    "scope": "full",
+    "assertion": "Typed rm receives a peer's unavailable save error and routed readback shows the record is already absent."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRmRoutingTest",
+    "test": "rmReportsNeedsUpdateWhenConnectedMachineLacksMethod",
+    "scope": "full",
+    "assertion": "Typed rm receives Core's needs_update translation and update hint when a connected fixture peer replies unknown_method."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRmRoutingTest",
+    "test": "rmReportsUnavailableAndIncompatibleAddedMachine",
+    "scope": "full",
+    "assertion": "Typed rm reports unavailable for an unreachable added machine and needs_update for an incompatible handshake. The finished record remains removable after reconnection."
+  },
+  {
+    "method": "terminal.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRmRoutingTest",
+    "test": "rmUsesBareLocalAndQualifiedPeerAddresses",
+    "scope": "full",
+    "assertion": "Typed rm resolves bare names locally and qualified names at an added machine. It preserves routed live, invalid_params, and not_found errors and returns the peer alias and removed ID on success."
   },
   {
     "method": "terminal.keep",

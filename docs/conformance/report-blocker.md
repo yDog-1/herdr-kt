@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, `server.stop`, and `templates.list` have full evidence, and 31 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, `server.stop`, `templates.list`, and `terminal.rm` have full evidence, and 30 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
@@ -38,6 +38,10 @@ At Core `d21484342a1431b018f41e753b328ad049983649`, `schema/hc.openrpc.json` dec
 The required `stopAcknowledgesCallerAndClosesBothConnections` test checks the framed reply, both stdio exits, replacement Core status, and the unkept terminal's `finished` state and `server_stop` reason. `plainStopParksKeptTerminalForANewShellAndPreservesFinishedTerminal` checks the plain reply and exit, a kept terminal parked at its original address with no PID and reason `server_stop`, and recovery at that address with a new shell and PID. An already-finished kept terminal still reports its original exit. `stopWhileCoreIsRestartingReturnsUnavailable` holds open an isolated registry write during handoff, verifies the error code, kind, and retry hint, then checks that the existing program survives at the same PID. For the pinned lifecycle evidence, see `crates/herdr-core/src/{server.rs,rpc.rs,runtime.rs,runtime/tests.rs,terminals.rs,kept.rs,restart.rs,cli/server.rs}` and `crates/herdr-core/tests/keep.rs`.
 
 This closes the SDK-visible `server.stop` RPC outcomes only. The tests do not force a registry flush timeout or verify signal escalation, restart-note deletion, a caller inside the terminal being stopped, agent-specific resume, or attach and event stream termination. `server.restart` remains partial; the handoff is setup for the stop refusal, not a restart audit.
+
+### Terminal removal
+
+The [terminal removal audit](../decisions/terminal-rm-outcomes.md) maps the success result, the four OpenRPC errors, and three additional router and address errors to required typed tests.
 
 ### Document reads
 
