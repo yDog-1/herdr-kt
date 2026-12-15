@@ -439,6 +439,21 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/src/keys.rs::names_encode_like_a_real_terminal_in_the_programs_modes",
+      "file_sha256": "a8b778e4b203efc00a212b01eec4902c2913f94f96e7d2dc8c5b57cb6eb1d25b",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The shared byte outcomes are application cursor up as 1b 4f 41 and alt+x as 1b 78. The official test checks alt+x in default mode; the typed RPC witness sends both keys after enabling application cursor mode and observes the concatenated bytes.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeysOutcomesTest", "test": "keysReturnReportedStatusAndDeliverModeAwareBytes"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Other modes, keys, invalid names, and the internal encoder match the official unit test.", "reason": "The witness checks only the two shared byte outcomes through typed RPC, not the internal encoder or the remaining unit cases."},
+        {"assertion": "CLI or App behavior matches the official unit test.", "reason": "The witness does not exercise the CLI or App."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m4.rs::keys_follow_the_programs_keyboard_modes",
       "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
       "scope": "partial",
