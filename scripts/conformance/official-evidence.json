@@ -2,6 +2,29 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::a_stalled_viewer_blocks_nobody_and_catches_up_with_a_repaint",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Raw framed connections with the eight-million-byte flood started before either attach: observer DATA contains DONE; the stalled viewer receives more than zero and at most 256 KiB without DONE before credit replenishment. Its connection returns a positive server.status pid in under one second. After 64 MiB credit, its DATA contains DONE with more than 256 KiB and less than 6 MiB received in total.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "stalledViewerStaysWithinItsCreditWindow"}]
+        },
+        {
+          "assertion": "Typed streams on one session: a distinct active stream consumes every bounded burst while the stalled stream reaches its 256 KiB window; typed status responds, and after crossing 4 MiB pending, consumption delivers a CAN-prefixed paint containing the updated grid and then live DATA.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRepaintOverflowTest", "test": "stalledViewerRepaintsOnlyAfterCrossingThePendingLimit"}]
+        },
+        {
+          "assertion": "A typed observer on a separate session receives a charged window followed by only the latest resize and repaint rather than queued data, then receives live DATA; this is resize-driven replacement, not overflow.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreObserverResizeBacklogTest", "test": "stalledObserverReceivesOnlyLatestGridAndRepaintInsteadOfBacklog"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The upstream Viewer renders DATA to a Ghostty grid and checks DONE on screen.", "reason": "Terminal rendering is outside SDK scope; the witnesses check raw or typed stream bytes, not rendered screen content. The official case does not use the attach CLI."},
+        {"assertion": "The flood starts only after both viewers attach, and the observer progresses to DONE while the other viewer is stalled.", "reason": "The raw framed witness starts the flood before either attach. It checks credit, status timing, and received bytes, but cannot establish the official gated sequence. The typed overflow witness uses bounded bursts and an active stream rather than the official observer flood, and does not assert a one-second latency or rendered DONE."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::viewers_learn_when_the_program_ends",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "full",
