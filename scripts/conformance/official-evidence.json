@@ -2,6 +2,18 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::an_observer_keeps_the_size_a_terminal_started_with",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A raw framed observer attaches at 40 by 10 to a terminal started at 73 by 19. Core confirms the attachment and sends the initial grid and paint; terminal.get remains 73 by 19 both after attach and after the observer closes.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "observerKeepsTheSizeTheTerminalStartedWith"}]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::display_changes_notify_an_idle_subscribed_program",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "partial",
