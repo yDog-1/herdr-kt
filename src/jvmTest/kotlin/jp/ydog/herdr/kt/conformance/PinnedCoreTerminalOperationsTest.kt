@@ -1,5 +1,6 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.rpc.generated.Display
 import jp.ydog.herdr.kt.rpc.generated.IdleOrWorking
 import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
@@ -19,6 +20,7 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalWaitRpc
 import jp.ydog.herdr.kt.rpc.generated.WaitResult
 import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.session.RpcException
+import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -26,6 +28,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -159,6 +162,77 @@ class PinnedCoreTerminalOperationsTest {
         }
 
     @Test
+    fun runAppliesInitialSizeAndDisplayTogether() {
+        val written = ByteArrayOutputStream()
+        terminalCore(
+            wrapTransport = { transport ->
+                object : ByteStreamTransport by transport {
+                    override suspend fun write(
+                        source: ByteArray,
+                        offset: Int,
+                        length: Int,
+                    ): Int {
+                        val count = transport.write(source, offset, length)
+                        written.write(source, offset, count)
+                        return count
+                    }
+                }
+            },
+        ) { session ->
+            val probe =
+                """
+                set -e
+                stty size
+                stty raw -echo min 0 time 10
+                printf '\033]11;?\033\\'
+                reply=${'$'}(dd bs=256 count=1 2>/dev/null)
+                stty sane
+                printf '%s' "${'$'}reply" | od -An -c | tr -d ' \n'
+                """.trimIndent()
+            val run =
+                TerminalRunRpc.run(
+                    session,
+                    argv = Optional.Value(listOf("sh", "-c", probe)),
+                    display =
+                        opt(
+                            Display(
+                                fg = opt("#25272c"),
+                                bg = opt("#ffffff"),
+                                cursor = opt("#25272c"),
+                                cell = opt(listOf(9u, 18u)),
+                            ),
+                        ),
+                    size = opt(InitialSize(cols = 80u, rows = 24u)),
+                    wait = Optional.Value(true),
+                    timeout = opt(5.0),
+                )
+            val requests =
+                written
+                    .toByteArray()
+                    .decodeToString()
+                    .lineSequence()
+                    .filter { it.isNotEmpty() }
+                    .map { Json.parseToJsonElement(it).jsonObject }
+                    .filter { it["method"]?.jsonPrimitive?.content == "terminal.run" }
+                    .toList()
+            assertEquals(1, requests.size, "outbound terminal.run requests")
+            val params = requests.single().getValue("params").jsonObject
+            assertEquals(Json.parseToJsonElement("""{"cols":80,"rows":24}"""), params["size"])
+            assertEquals(
+                Json.parseToJsonElement("""{"fg":"#25272c","bg":"#ffffff","cursor":"#25272c","cell":[9,18]}"""),
+                params["display"],
+            )
+            assertEquals("t1", run.address, "the first terminal in a fresh fixture is t1")
+
+            val output = assertIs<OptionalNullable.Value<String>>(run.output).value
+            assertEquals("24 80", output.lineSequence().first().trim())
+            assertTrue("11;rgb:ffff/ffff/ffff" in output, "unexpected terminal output: $output")
+            val waited = assertIs<OptionalNullable.Value<WaitResult>>(run.wait).value
+            assertEquals(OptionalNullable.Value(0), waited.exitCode)
+        }
+    }
+
+    @Test
     fun readReturnsScreenAndHistory() =
         terminalCore { session ->
             val address =
@@ -190,11 +264,15 @@ class PinnedCoreTerminalOperationsTest {
 
 private fun <T> opt(value: T): OptionalNullable<T> = OptionalNullable.Value(value)
 
-private fun terminalCore(test: suspend (HerdrSession) -> Unit) {
+private fun terminalCore(
+    wrapTransport: (ByteStreamTransport) -> ByteStreamTransport = { it },
+    test: suspend (HerdrSession) -> Unit,
+) {
     PinnedCoreFixture.start(mapOf("HC_QUIET_MS" to "0", "HC_SETTLE_MS" to "0")).use { core ->
         runBlocking {
             withTimeout(40_000) {
-                val session = HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = false)
+                val transport = wrapTransport(LocalProcessTransport.start(core.transportConfig()))
+                val session = HerdrSession.connect(transport, framed = false)
                 try {
                     test(session)
                 } finally {

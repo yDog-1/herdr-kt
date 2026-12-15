@@ -304,6 +304,32 @@
           "reason": "The SDK exposes the RPC error kind, not the hc CLI exit status."
         }
       ]
+    },
+    {
+      "test_id": "App:src/hc.rs::run_sends_initial_size_and_display_together",
+      "file_sha256": "fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "One public typed terminal.run call sends size.cols and size.rows together with display.fg, display.bg, display.cursor, and display.cell in the same JSON-RPC request and decodes the returned address (src/hc.rs:845–856).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+              "test": "runAppliesInitialSizeAndDisplayTogether"
+            }
+          ]
+        },
+        {
+          "assertion": "Before any viewer attaches, the program started by one typed terminal.run call observes the supplied 80-by-24 grid and receives the supplied background color in its first display query. The typed wait result reports exit code 0.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+              "test": "runAppliesInitialSizeAndDisplayTogether"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
     }
   ]
 }
