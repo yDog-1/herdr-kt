@@ -227,8 +227,8 @@
     "method": "templates.list",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "templatesListsInNameOrderWithoutRunningCommands",
-    "scope": "partial",
-    "assertion": "Typed list returns ordered templates and malformed-template errors without executing commands, and reflects updates and removals."
+    "scope": "full",
+    "assertion": "Typed list returns empty results for absent and empty directories, ordered valid entries, malformed and unreadable entry errors without executing commands, and reflects updates and removals. Independent payload tests cover the request and result contract."
   },
   {
     "method": "terminal.attach",
