@@ -267,7 +267,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Typed rpc.discover returns the pinned OpenRPC document in plain and framed modes. The pinned document declares cancelled/-32000 for terminal.send, invalid_params/-32602 for server.restart, and internal/-32603 for terminal.put_begin, terminal.put_chunk and terminal.put_finish (tests/m0.rs:11\u201325).",
+          "assertion": "Typed rpc.discover returns the pinned OpenRPC document in plain and framed modes. The pinned document declares cancelled/-32000 for terminal.send, invalid_params/-32602 for server.restart, and internal/-32603 for terminal.put_begin, terminal.put_chunk and terminal.put_finish (tests/m0.rs:11–25).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
@@ -284,7 +284,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Typed terminal.list returns an empty machines list when no machines exist; its decoder requires the machines field (tests/m0.rs:121\u2013126).",
+          "assertion": "Typed terminal.list returns an empty machines list when no machines exist; its decoder requires the machines field (tests/m0.rs:121–126).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
@@ -296,7 +296,7 @@
       "exclusions": [
         {
           "assertion": "CLI presentation",
-          "reason": "The hc ls command omits the empty machines key (tests/m0.rs:127\u2013128). CLI output is outside the SDK RPC contract."
+          "reason": "The hc ls command omits the empty machines key (tests/m0.rs:127–128). CLI output is outside the SDK RPC contract."
         }
       ]
     },
@@ -306,7 +306,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Removing a live terminal returns the live error; after killing and removing it, get returns not_found (tests/m1.rs:289\u2013298).",
+          "assertion": "Removing a live terminal returns the live error; after killing and removing it, get returns not_found (tests/m1.rs:289–298).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
@@ -317,7 +317,7 @@
       ],
       "exclusions": [
         {
-          "assertion": "The get command exits with status 3 (tests/m1.rs:297\u2013298).",
+          "assertion": "The get command exits with status 3 (tests/m1.rs:297–298).",
           "reason": "The SDK exposes the RPC error kind, not the hc CLI exit status."
         }
       ]
@@ -328,7 +328,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "One public typed terminal.run call sends size.cols and size.rows together with display.fg, display.bg, display.cursor, and display.cell in the same JSON-RPC request and decodes the returned address (src/hc.rs:845\u2013856).",
+          "assertion": "One public typed terminal.run call sends size.cols and size.rows together with display.fg, display.bg, display.cursor, and display.cell in the same JSON-RPC request and decodes the returned address (src/hc.rs:845–856).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
