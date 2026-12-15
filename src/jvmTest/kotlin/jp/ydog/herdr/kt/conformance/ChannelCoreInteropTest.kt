@@ -14,6 +14,8 @@ import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,6 +70,35 @@ class ChannelCoreInteropTest {
         }
 
     @Test
+    fun exposesNormalExitMetadataOnThePinnedCore(): Unit =
+        withCoreSession { session ->
+            var address: String? = null
+            try {
+                val run =
+                    TerminalRunRpc.run(
+                        session,
+                        argv = Optional.Value(listOf("sh", "-c", "read line; exit 7")),
+                        size = OptionalNullable.Value(InitialSize(cols = 80u.toUShort(), rows = 24u.toUShort())),
+                    )
+                address = run.address
+                val attached = TerminalAttachRpc.attach(session, 80u, 24u, run.address)
+                val stream = assertNotNull(session.stream(attached.channel))
+                stream.write("\r".encodeToByteArray())
+                val reason = assertNotNull(readChannelToEnd(stream).reason)
+                assertEquals("exited", reason.reason)
+                assertEquals(7, reason.exitCode)
+                assertNull(reason.signal)
+                assertTrue(assertNotNull(reason.finishedMs) > 0uL)
+                assertEquals(JsonPrimitive("exited"), reason.payload["reason"])
+                assertEquals(JsonPrimitive(7), reason.payload["exit_code"])
+                assertEquals(JsonNull, reason.payload["signal"])
+                assertEquals(JsonPrimitive(reason.finishedMs.toLong()), reason.payload["finished_ms"])
+            } finally {
+                address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
+            }
+        }
+
+    @Test
     fun endsTheChannelWithCoresCloseReasonOnThePinnedCore(): Unit =
         withCoreSession { session ->
             var address: String? = null
@@ -93,6 +124,9 @@ class ChannelCoreInteropTest {
                 val end = readChannelToEnd(stream)
                 val reason = assertNotNull(end.reason, "Core's close carries a reason")
                 assertEquals("killed", reason.reason)
+                assertNull(reason.exitCode)
+                assertEquals(1, reason.signal)
+                assertTrue(assertNotNull(reason.finishedMs) > 0uL)
                 assertFalse(reason.payload.isEmpty())
             } finally {
                 address?.let { terminal -> runCatching { TerminalKillRpc.kill(session, terminal) } }
