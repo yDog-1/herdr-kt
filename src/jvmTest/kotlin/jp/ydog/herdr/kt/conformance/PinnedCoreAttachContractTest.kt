@@ -215,10 +215,19 @@ class PinnedCoreAttachContractTest {
                 "the RESIZE precedes the repaint: ${stream.kinds}",
             )
             stream.awaitKind(PinnedCoreFixture.DATA)
+            mark = stream.kinds.size
 
             activeConn.sendClose(activeStream.channel)
             assertTrue(activeStream.awaitClose().payload.isEmpty())
-            assertEquals("live", get(control, 4, address).textValue("state"))
+            assertEquals(200 to 120, awaitSize(control, 4, address, 200, 120))
+            val headless = stream.awaitKind(PinnedCoreFixture.RESIZE)
+            assertEquals(200 to 120, frameSize(headless))
+            assertTrue(
+                stream.kinds.subList(mark, stream.kinds.lastIndex).none { it == PinnedCoreFixture.DATA },
+                "the headless RESIZE precedes the repaint: ${stream.kinds}",
+            )
+            stream.awaitKind(PinnedCoreFixture.DATA)
+            assertEquals("live", get(control, 5, address).textValue("state"))
         }
     }
 

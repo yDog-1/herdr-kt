@@ -1,0 +1,9 @@
+# Observer grid and repaint evidence
+
+At Core `d21484342a1431b018f41e753b328ad049983649`, `crates/herdr-core/tests/m2.rs::observers_receive_the_terminal_grid_and_a_repaint_when_it_changes` checks the initial headless grid, then grid announcements and rendered retained text after an active attach, an active resize, and the active viewer's departure. The pinned file SHA-256 is `8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4`.
+
+The [official evidence ledger](../../scripts/conformance/official-evidence.json) uses three mandatory witnesses. The raw initial-attach witness checks the actual terminal grid before initial DATA. The raw active-viewer witness checks the grid before DATA for active attach, resize, and return to headless. The typed observer witness checks the initial grid and resize before DATA. None renders the DATA or proves retained text appears on a screen. Rendering is outside SDK scope, and this case remains partial.
+
+The separate zero-credit observer witness checks coalescing and repaint after two resizes while stalled. It is not evidence for the official test's active-attach and departure sequence. The non-opt-in observer case is separate, as is display FACTS behavior. These witnesses do not establish either behavior.
+
+A fresh Nix JDK 17 run with default SIGHUP passed `check`, `jvmCoreTest`, and the strict XML gate against the checksum-verified pinned Core. The unchanged PR #28 official reporter rejects the current inventory digest. A diagnostic call to its unchanged `report` function with the current digest enumerated 702 cases and reported this case partial with all three identities passed. Removing each identity in turn made the strict gate fail and changed this case to missing in the diagnostic. The single-test class report became empty for the typed witness. This diagnostic does not replace the stock reporter or establish release conformance.
