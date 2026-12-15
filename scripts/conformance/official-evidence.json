@@ -17,6 +17,21 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/remote.rs::a_machine_that_drops_off_is_shown_not_waited_on_and_comes_back",
+      "file_sha256": "c87d4522434705ef61bf142d69bd3a04d66493e1e33794b405aa91cc4ac54027",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A peer machine is connected, becomes unreachable with its terminal omitted from terminal.list, and reconnects with the same terminal address listed again.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest", "test": "unreachableMachineIsOmittedAndRejoins"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The unavailable error from terminal.read during the outage.", "reason": "The witness asserts unavailable for terminal.get, not terminal.read."},
+        {"assertion": "CLI output, exit statuses, elapsed time, reconnect scheduling, and routing or environment behavior.", "reason": "The witness does not observe those outcomes. It uses a fixture-owned local process bridge blocked by a marker and restarts the peer; it does not use real SSH."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/files.rs::files_are_written_read_and_edited_here_and_on_a_machine",
       "file_sha256": "ec52c9da60cc8d2b920a79573b611aafd2cbd271f6f6884489c9ab279937e222",
       "scope": "partial",
