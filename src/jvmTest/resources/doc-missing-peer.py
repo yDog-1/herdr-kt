@@ -42,6 +42,7 @@ while framed and (header := IN.read(FRAME.size)):
         expected = {
             'doc.get': {'name': 'notes'},
             'doc.set': {'name': 'notes', 'value': None, 'version': 0},
+            'terminal.label': {'terminal': 't1', 'labels': {'team': 'ops'}},
             'terminal.rm': {'terminal': 't1'},
         }
         assert request['params'] == expected[method]
