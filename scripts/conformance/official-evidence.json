@@ -2,6 +2,22 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/settings.rs::a_label_filtered_subscriber_hears_a_terminal_leave_its_filter",
+      "file_sha256": "df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A newly matching terminal produces a labels event with a record whose address identifies it. When that terminal subsequently leaves the filter, the next event identifies it and has no record. The witness checks these events at sequence offsets two and three after an empty snapshot.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest", "test": "childrenOfFiltersTerminalsAndNewlyMatchingRecordsArrive"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The initial snapshot includes a matching terminal and the departure labels event contains team=blue and has type labels.", "reason": "The witness starts with an empty label-filtered snapshot and does not assert the departure event type or label value."},
+        {"assertion": "A different terminal enters the filter with record name newcomer and its event terminal field identifies it.", "reason": "The witness checks the arriving record address for the same terminal that later departs, not the event terminal field or record name."},
+        {"assertion": "CLI behavior.", "reason": "The witness uses SDK RPC and event notifications, not the CLI."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/put.rs::a_file_lands_beside_the_terminal_keeps_its_name_and_goes_with_it",
       "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
       "scope": "partial",
