@@ -245,11 +245,39 @@
     "assertion": "Typed abort discards a pending upload, removes its temporary file, makes finish report not_found, and permits reuse of the transfer handle."
   },
   {
+    "method": "terminal.put_abort",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce",
+    "scope": "partial",
+    "assertion": "Typed abort returns an empty result for an absent handle and rejects a malformed handle."
+  },
+  {
+    "method": "terminal.put_abort",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedMethodsRequireFramedMode",
+    "scope": "partial",
+    "assertion": "Typed upload methods report needs_framed in a plain session."
+  },
+  {
     "method": "terminal.put_begin",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
     "test": "chunksFinishAsAFile",
     "scope": "partial",
     "assertion": "Typed begin returns the requested transfer handle for a three-byte upload."
+  },
+  {
+    "method": "terminal.put_begin",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce",
+    "scope": "partial",
+    "assertion": "Typed begin returns the requested handle and rejects a duplicate."
+  },
+  {
+    "method": "terminal.put_begin",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedMethodsRequireFramedMode",
+    "scope": "partial",
+    "assertion": "Typed upload methods report needs_framed in a plain session."
   },
   {
     "method": "terminal.put_chunk",
@@ -259,11 +287,39 @@
     "assertion": "Typed chunk returns cumulative byte counts for two chunks at consecutive offsets."
   },
   {
+    "method": "terminal.put_chunk",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce",
+    "scope": "partial",
+    "assertion": "Typed chunk rejects invalid offsets, base64 and excess bytes, then preserves accepted bytes for finish."
+  },
+  {
+    "method": "terminal.put_chunk",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedMethodsRequireFramedMode",
+    "scope": "partial",
+    "assertion": "Typed upload methods report needs_framed in a plain session."
+  },
+  {
     "method": "terminal.put_finish",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
     "test": "chunksFinishAsAFile",
     "scope": "partial",
     "assertion": "Typed finish returns the byte count and destination path of the file containing both chunks."
+  },
+  {
+    "method": "terminal.put_finish",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedFailuresPreserveAcceptedBytesAndFinishOnce",
+    "scope": "partial",
+    "assertion": "Typed finish publishes the accepted bytes once and rejects incomplete and already-finished transfers."
+  },
+  {
+    "method": "terminal.put_finish",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "chunkedMethodsRequireFramedMode",
+    "scope": "partial",
+    "assertion": "Typed upload methods report needs_framed in a plain session."
   },
   {
     "method": "terminal.get",
