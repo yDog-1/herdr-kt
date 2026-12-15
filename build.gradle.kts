@@ -14,7 +14,7 @@ val androidEnabled = providers.gradleProperty("android").map(String::toBoolean).
 if (androidEnabled) apply(plugin = "com.android.kotlin.multiplatform.library")
 
 group = "jp.ydog.herdr-kt"
-version = "0.1.0-SNAPSHOT"
+version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
 
 providers.gradleProperty("releaseBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
 publishing {

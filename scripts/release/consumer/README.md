@@ -1,5 +1,27 @@
 # Published SDK usage sample
 
+## Local preview bundle
+
+Build once into a new directory, then consume the retained repository in a separate invocation. This is local-only and does not choose public coordinates or upload artifacts. Use a non-SNAPSHOT version. The existing SDK group is for this local test only.
+
+```sh
+bundle=/tmp/herdr-preview-candidate
+nix develop --offline -c bash scripts/release/verify-maven.sh build "$bundle" 0.1.0-alpha.1 --offline
+nix develop --offline -c bash scripts/release/verify-maven.sh consume "$bundle" --offline
+scripts/release/tests/bundle.sh
+```
+
+The destination must not exist. Remove or choose a different destination after a failed build. The bundle contains the Maven repository and `manifest.json` with the version, Android setting, and SHA-256 for each repository file. Consumption rejects missing, changed, and extra files before Gradle runs. The manifest is not signed; protect it separately if authenticity matters. Gradle uses a temporary consumer and project cache, with the SDK group resolved exclusively from the bundle. Other dependencies still require Gradle's cache or configured repositories. The default `scripts/release/verify-maven.sh` still builds and consumes a temporary SNAPSHOT repository.
+
+For Android artifact resolution and compilation without starting a device, build a separate Android-enabled candidate and consume that same bundle:
+
+```sh
+ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_SMOKE=true nix develop --offline -c bash scripts/release/verify-maven.sh build /tmp/herdr-android-candidate 0.1.0-alpha.1 --offline
+ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_DEVICE=false nix develop --offline -c bash scripts/release/verify-maven.sh consume /tmp/herdr-android-candidate --offline
+```
+
+Omit `ANDROID_RELEASE_DEVICE=false` to also assemble and run the existing Android device smoke. Compilation alone does not verify Android runtime or SSH behavior.
+
 `src/jvmMain/kotlin/UsageSample.kt` uses the published JVM artifact, not project dependencies. It opens a framed session, reads a typed hello, subscribes to events, starts and attaches to a scripted terminal, sends input, checks output, handles a rejected RPC, and disconnects. The fixture owns the Core daemon and the terminal. The sample does not use your terminal or your Core session.
 
 Run these commands from the repository root on Linux x86-64 with JDK 17, Python 3, user and PID namespaces, and network access for the pinned Core download. The lifecycle fixture checks the archive checksum in `upstream.lock`, uses a private home and session, bounds the workload, and verifies daemon shutdown. See `scripts/build-03/lifecycle.py` for its isolation requirements.
