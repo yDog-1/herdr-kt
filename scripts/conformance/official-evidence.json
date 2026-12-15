@@ -92,6 +92,21 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/stitch.rs::after_a_full_screen_agent_exits_its_history_is_never_called_complete",
+      "file_sha256": "99ccf50cc42cbf4e4af9b36ecea826e105664dc33f0e815b0940040f9fe305db",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After q exits a full-screen terminal and its finished state is observed, typed terminal.read with a history request reports complete false.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalReadOutcomesTest", "test": "liveFullScreenReadStitchesTextButFinishedHistoryIsIncomplete"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Exact output and live stitching behavior.", "reason": "The fixtures differ and the witness requests 40 lines rather than the upstream 200; this mapping claims only finished-read completeness."},
+        {"assertion": "Internal screen history reconstruction and renderer, CLI, or App behavior.", "reason": "The witness observes typed RPC results, not Core internals or presentation layers."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/exec.rs::a_relative_folder_there_starts_in_its_home_never_where_its_core_runs",
       "file_sha256": "6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7",
       "scope": "partial",
