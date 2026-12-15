@@ -388,9 +388,14 @@ class PinnedCoreAttachContractTest {
             val bConn = framedConnection(core)
             val b = Stream(bConn, attachChannel(bConn, 2, attachParams(address, 80, 24)))
             b.awaitKind(PinnedCoreFixture.DATA)
-            assertEquals(80 to 24, awaitSize(control, 2, address, 80, 24), "b leads after it attaches")
+            aConn.sendFocus(a.channel, true)
+            assertEquals(100 to 30, awaitSize(control, 2, address, 100, 30), "a leads after focus")
+            bConn.sendData(b.channel, "typing".toByteArray())
+            assertEquals(80 to 24, awaitSize(control, 2, address, 80, 24), "b leads after typing")
 
             aConn.sendFacts(a.channel, """{"bg":"#ffffff"}""")
+            val record = aConn.callFramed(3, "terminal.get", terminalParams(address)).objectValue("result")!!
+            assertEquals(80 to 24, record.intValue("cols") to record.intValue("rows"), "facts sender sees b's grid")
             assertSizeStays(control, 3, address, 80, 24, "display facts never take leadership")
 
             aConn.sendFacts(a.channel, """{"fg":"#010203","bg":"#000000","cell":[9,18]}""")
