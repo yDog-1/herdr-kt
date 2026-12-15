@@ -354,6 +354,23 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::a_subscriber_that_falls_behind_gets_missed_and_a_snapshot",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After the plain subscriber's transport stops reading during the bounded local status flood, the typed subscription receives and applies Core's missed snapshot. The first missed sequence exceeds the pinned Core plain queue bound; the terminal converges to done in a status event or a missed snapshot, and the next heartbeat sequence is at least that of the done notification (m3.rs:120-133).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM3SlowSubscriberTest",
+              "test": "plainSubscriberRecoversFromCoreMissedAndReceivesHeartbeat"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "App:src/hc.rs::run_sends_initial_size_and_display_together",
       "file_sha256": "fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d",
       "scope": "full",
