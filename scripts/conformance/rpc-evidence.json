@@ -973,6 +973,41 @@
     "assertion": "Typed send submits text, returns a waited exit result and rejects invalid targets and states."
   },
   {
+    "method": "terminal.send",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest",
+    "test": "waitedSendStartsAndCompletesReportedTurn",
+    "scope": "partial",
+    "assertion": "A matching idle condition sends literal text to the program. The typed result reports started and a completed turn with status done."
+  },
+  {
+    "method": "terminal.send",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest",
+    "test": "waitedSendTimesOutWhileReportedTurnIsWorking",
+    "scope": "partial",
+    "assertion": "A send delivers text and starts work. Its typed wait result reports timeout and working without marking the turn ended."
+  },
+  {
+    "method": "terminal.send",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest",
+    "test": "waitedSendCanDeliverTextWithoutStartingWork",
+    "scope": "partial",
+    "assertion": "A send delivers text while the program stays idle. The typed result reports started false and an unended not_started wait."
+  },
+  {
+    "method": "terminal.send",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest",
+    "test": "blockedAndMismatchedSendsDoNotTypeButForceDoes",
+    "scope": "partial",
+    "assertion": "Blocked and status_mismatch errors preserve their RPC code and kind. Only the forced send reaches the program. Its result omits wait."
+  },
+  {
+    "method": "terminal.send",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalSendOutcomesTest",
+    "test": "negativeTimeoutIsRejectedBeforeTyping",
+    "scope": "partial",
+    "assertion": "A negative timeout returns invalid_params with code -32602. Only the subsequent valid send reaches the program."
+  },
+  {
     "method": "terminal.wait",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "keysDoNotTypePartialInvalidSequences",
