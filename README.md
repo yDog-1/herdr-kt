@@ -34,9 +34,9 @@ kotlin {
 
 For a locally built preview bundle, point the repository URL to the bundle's `repository` directory and replace `0.1.0-SNAPSHOT` with the version used to build it. The [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle) explain how to build and check one. The bundle manifest checks integrity, not authenticity. Obtain the bundle from a trusted source.
 
-The recorded temporary-repository test ran a JVM consumer and an Android AAR codec assertion on an emulator. See the [compatibility table](docs/compatibility.md) for tested environments and limits. This unofficial SDK has not established API stability or full conformance.
+A local preview candidate was consumed on Linux x86-64 and an Android API 36 x86-64 emulator. The JVM sample exercised a pinned Core session; the packaged Android AAR exercised a codec and SSH `server.status`. See the [compatibility table](docs/compatibility.md) for the candidate and limits. This unofficial SDK has not established API stability or full conformance.
 
-See the [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
+See the [local preview candidate review](docs/preview-candidate-review.md), [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
 
 ## Set up the development environment
 
@@ -213,9 +213,9 @@ closes the transport.
 Host keys are always checked. A key the `SshHostKeyStore` already holds is accepted. An unknown key is rejected
 by default with `SshTransportException.HostKeyRejected` (`reason = UNKNOWN`, plus the presented fingerprint);
 use `UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE` or record the key yourself to approve it. Recording a key in a
-`KnownHostsFile` replaces the line for that endpoint and algorithm, so a rotated key stops being trusted; delete
-any extra hand-written line yourself. A stored key that changes for the same algorithm is rejected
-(`reason = CHANGED`) under every policy. `InMemorySshHostKeyStore`
+`KnownHostsFile` replaces matching single-endpoint or hashed lines for that endpoint and algorithm. Wildcard and
+other shared lines remain, so review and remove any entries that still trust the old key yourself. A stored key
+that changes for the same algorithm is rejected (`reason = CHANGED`) under every policy. `InMemorySshHostKeyStore`
 keeps trust for one process, and `KnownHostsFile` reads and appends OpenSSH `known_hosts` entries; it reads
 `[host]:port`, wildcard, negated, and `|1|` hashed lines, and ignores `@cert-authority` and `@revoked` lines.
 

@@ -160,7 +160,7 @@ public class KnownHostsFile private constructor(
         /**
          * Reads [path], or starts empty when the file does not exist.
          *
-         * Throws [java.io.IOException] when the file exists and cannot be read.
+         * Throws `java.io.IOException` when the file exists and cannot be read.
          */
         public fun load(path: Path): KnownHostsFile =
             KnownHostsFile(path).apply {

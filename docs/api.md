@@ -6,7 +6,7 @@ Generate the local API reference from the repository root with JDK 17 or later:
 ./gradlew dokkaGeneratePublicationHtml
 ```
 
-Open [the generated API reference](../build/dokka/html/index.html). Dokka 2.1.0 is pinned in the version catalog. The reference includes declarations without KDoc; source KDoc coverage is incomplete. No API reference is published externally.
+Open [the generated API reference](../build/dokka/html/index.html). Dokka 2.1.0 is pinned in the version catalog. The reference includes declarations without KDoc; source KDoc coverage is incomplete. No API reference is published externally. A prior local preview build reported an unresolved `KnownHostsFile.load` link. The source now uses a literal exception name; confirmation in generated documentation is deferred to a fresh candidate build.
 
 The [Maven consumer sample](../scripts/release/consumer/README.md) demonstrates an end-to-end session. This index identifies entry points in the source.
 
