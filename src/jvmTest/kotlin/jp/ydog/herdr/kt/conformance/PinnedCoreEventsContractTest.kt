@@ -96,7 +96,7 @@ class PinnedCoreEventsContractTest {
             awaitRecord(control, 2, address) { it.report()?.textValue("state") == "done" }
 
             var lastSeq = snapshotSeq
-            var missed: JsonObject? = null
+            var firstMissedSeq: Long? = null
             var doneSeq: Long? = null
             val caughtUpDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
             while (doneSeq == null) {
@@ -105,30 +105,29 @@ class PinnedCoreEventsContractTest {
                 val params = notice.objectValue("params")!!
                 when (notice.textValue("method")) {
                     "event" -> {
-                        lastSeq = params.longValue("seq")!!
-                        if (params.textValue("terminal") == address &&
-                            params.objectValue("data")?.textValue("state") == "done"
-                        ) {
-                            doneSeq = lastSeq
-                        }
+                        val seq = params.longValue("seq")!!
+                        if (seq <= lastSeq) continue
+                        lastSeq = seq
+                        if (params.isDoneStatusOf(address)) doneSeq = seq
                     }
 
                     "missed" -> {
                         assertFalse("id" in notice, "notifications carry no ID: $notice")
-                        missed = params
-                        lastSeq = maxOf(lastSeq, params.longValue("seq")!!)
+                        val seq = params.longValue("seq")!!
+                        assertTrue(seq >= lastSeq, "the snapshot cannot lag preceding events: $seq < $lastSeq")
+                        if (firstMissedSeq == null) firstMissedSeq = seq
+                        lastSeq = seq
                         val done =
                             params.arrayValue("terminals")!!.map { it.jsonObject }.any {
                                 it.textValue("address") == address && it.report()?.textValue("state") == "done"
                             }
-                        if (done) doneSeq = lastSeq
+                        if (done) doneSeq = seq
                     }
                 }
             }
 
-            val missedSeq = assertNotNull(missed, "the fixture must not fall behind silently").longValue("seq")!!
+            val missedSeq = assertNotNull(firstMissedSeq, "the fixture must not fall behind silently")
             assertTrue(missedSeq > PLAIN_QUEUE, "only $PLAIN_QUEUE events fit before it is behind: $missedSeq")
-            assertTrue(missedSeq >= lastSeq, "the snapshot cannot lag the events sent: $missedSeq < $lastSeq")
 
             val started = System.nanoTime()
             val beatDeadline = started + TimeUnit.SECONDS.toNanos(5)
@@ -138,7 +137,7 @@ class PinnedCoreEventsContractTest {
                 val notice = slow.readJsonLine()
                 if (notice.textValue("method") == "heartbeat") beat = notice.objectValue("params")!!
             }
-            assertTrue(beat.longValue("seq")!! >= doneSeq!!, "the beat carries what the subscriber now knows")
+            assertTrue(beat.longValue("seq")!! >= doneSeq, "the beat carries what the subscriber now knows")
             val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
             assertTrue(elapsedMs < 2_000, "HC_HEARTBEAT_MS=100 must beat within 2 s, took $elapsedMs ms")
         }
@@ -444,6 +443,11 @@ class PinnedCoreEventsContractTest {
             assertNull(left.objectValue("data")!!["record"], "a terminal that leaves the view carries no record: $left")
         }
     }
+
+    private fun JsonObject.isDoneStatusOf(address: String): Boolean =
+        textValue("type") == "status" &&
+            textValue("terminal") == address &&
+            objectValue("data")?.report()?.textValue("state") == "done"
 
     /** A record's `status` object, absent while it never reported and after its exit. */
     private fun JsonObject.report(): JsonObject? = this["status"] as? JsonObject
