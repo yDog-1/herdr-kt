@@ -2,6 +2,25 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/addr.rs::names_need_no_quoting_anywhere",
+      "file_sha256": "76e30ebe26b6da08080efcdaf6759820a4a55f3f881122930f3d2408132b301d",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed doc.get accepts 32 lowercase a characters and rejects 33, matching the upstream length examples.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest", "test": "docGetKeepsTombstoneAndChecksNameLength"}]
+        },
+        {
+          "assertion": "Typed doc.get rejects the empty name and examples containing uppercase, a slash, a leading dot, an ID-shaped name, and a non-ASCII character. The upstream test rejects the same categories, though most example literals differ.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest", "test": "localValuesAndErrorsSurviveAReconnect"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Other upstream acceptance and rejection examples and clean_name assertions.", "reason": "These witnesses do not establish those examples or name cleaning."},
+        {"assertion": "Direct check_name parity and validation through other APIs.", "reason": "The witnesses observe typed doc.get only."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::remote_addresses_are_rejected_for_now",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "partial",
