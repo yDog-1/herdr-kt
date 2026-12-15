@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/status.rs::the_status_time_moves_only_when_the_word_changes",
+      "file_sha256": "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.get initially reports null status_ms; the first root working report sets a timestamp, and a later working report with changed app and a separate named child report both preserve that exact timestamp. Each phase is released only after the wall clock reads later than the timestamp, with a bounded timeout.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM3StatusProofTest", "test": "unchangedRootWordKeepsStatusTimestampAcrossReports"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The changed root word and reset assertions in the upstream test.", "reason": "This witness covers only initial status and preservation across same-word and child reports; it does not manipulate timestamps or assert reset behavior."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/status.rs::clear_removes_a_record_and_its_children",
       "file_sha256": "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
       "scope": "partial",
