@@ -927,6 +927,28 @@
           "reason": "This witness asserts the typed acknowledgment only; it does not independently verify both process exits."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::server_stop_typed_inside_a_terminal_still_stops_the_core",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A fixture-isolated terminal launches the pinned hc server stop; the old SDK connection closes and a replacement Core executes a typed terminal.run whose output is read through typed terminal.read (m1.rs:472-479).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalStopSdkInteropTest",
+              "test": "terminalInitiatedStopAllowsFreshTypedRun"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The upstream test polls the operating system until the original Core PID exits and drives the post-stop commands using the hc CLI.",
+          "reason": "The SDK test observes connection closure and replacement identity, not OS process death or CLI command behavior."
+        }
+      ]
     }
   ]
 }
