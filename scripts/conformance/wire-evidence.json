@@ -76,6 +76,19 @@
           "assertion": "Only the killed reason is checked; exit metadata and other termination reasons are not checked."
         }
       ]
+    },
+    {
+      "id": "stream.credit.typed-channel-accounting",
+      "category": "streams",
+      "description": "On a negotiated framed connection, consuming terminal output sends byte-matched CREDIT only on that stream and lets it continue beyond the initial window.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreCreditAccountingProofTest",
+          "test": "consumedBytesCreditOnlyTheirChannelAndUnblockCore",
+          "scope": "full",
+          "assertion": "Two attached streams are flooded; only one is consumed. Recorded outgoing CREDIT frames match consumed bytes on that channel, which receives beyond the initial window, while the other remains at its starting window."
+        }
+      ]
     }
   ]
 }
