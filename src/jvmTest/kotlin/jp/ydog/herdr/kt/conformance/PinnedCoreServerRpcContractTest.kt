@@ -72,18 +72,21 @@ class PinnedCoreServerRpcContractTest {
                 val command = "touch ${shellQuote(marker.toString())}"
                 writeTemplate(dir.resolve("zebra.md"), "Zebra role", command)
                 Files.writeString(dir.resolve("broken.md"), "Missing frontmatter\n")
+                writeTemplate(dir.resolve(".hidden.md"), "Hidden role", "echo hidden")
                 writeTemplate(dir.resolve("alpha.md"), "Alpha role", "echo alpha")
                 Files.writeString(dir.resolve("ignored.txt"), "Not a template\n")
                 val templates = TemplatesRpc.list(session).templates
-                assertEquals(listOf("alpha", "broken", "zebra"), templates.map { it.name })
-                assertEquals(TemplateInfo("alpha", "Alpha role", "echo alpha"), templates.first())
-                val broken = templates[1]
+                assertEquals(listOf(".hidden", "alpha", "broken", "zebra"), templates.map { it.name })
+                assertEquals(TemplateInfo(".hidden", "", "", OptionalNullableString.Value("unreadable")), templates[0])
+                assertEquals(TemplateInfo("alpha", "Alpha role", "echo alpha"), templates[1])
+                val broken = templates[2]
                 assertEquals("", broken.command)
                 assertEquals("", broken.description)
                 assertTrue(assertIs<OptionalNullableString.Value>(broken.error).value.contains("frontmatter"))
                 assertEquals(TemplateInfo("zebra", "Zebra role", command), templates.last())
                 assertFalse(Files.exists(marker), "listing reports the command without executing it")
                 Files.delete(dir.resolve("broken.md"))
+                Files.delete(dir.resolve(".hidden.md"))
                 writeTemplate(dir.resolve("alpha.md"), "Changed role", "echo changed")
                 val changed = TemplatesRpc.list(session).templates
                 assertEquals(TemplateInfo("alpha", "Changed role", "echo changed"), changed.first())
