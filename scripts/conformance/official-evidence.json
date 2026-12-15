@@ -332,6 +332,41 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::the_public_record_shows_facts_not_bookkeeping",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.get returns the address assigned by terminal.run after labeling (tests/m1.rs:135). Typed terminal.label returns that same address and the requested label.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalPublicRecordTest",
+              "test": "getAndLabelReturnPublicTerminalRecords"
+            }
+          ]
+        },
+        {
+          "assertion": "Neither raw terminal.get nor raw terminal.label has a top-level news, seen, scope, holder, or printed field in its result (the RPC member check corresponding to tests/m1.rs:130-134). Both results contain the matching address, live state, program arguments, and expected labels.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalPublicRecordTest",
+              "test": "getAndLabelReturnPublicTerminalRecords"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The one-shot hc commands exit successfully and their --json stdout parses (tests/common/mod.rs:118-123).",
+          "reason": "The SDK observes RPC results over hc connect, not one-shot process exit status or CLI stdout."
+        },
+        {
+          "assertion": "None of the five quoted tokens occurs anywhere in the serialized CLI records (tests/m1.rs:130-134).",
+          "reason": "The SDK test checks top-level member absence in raw RPC results. It does not scan the CLI's JSON text or restrict nested data such as free-form labels."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::a_read_missing_history_says_so",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
