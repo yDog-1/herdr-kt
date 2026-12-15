@@ -3,9 +3,9 @@
 herdr-kt is an unofficial Kotlin SDK project for Herdr-core on JVM and Android.
 See the [project roadmap](docs/progress/README.md) for implementation status.
 
-## Use an unpublished snapshot
+## Use an unpublished build
 
-The coordinates are `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. No artifact is published externally. This example requires a private file-based Maven repository that already contains the snapshot and its metadata. The project does not promise that a repository or artifact is available.
+No artifact is published externally. The snapshot coordinates are `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. This example requires a trusted private file-based Maven repository that already contains the build and its metadata. The project does not promise that a repository or artifact is available.
 
 In `settings.gradle.kts`, restrict the SDK group to that repository. Replace the path with your private repository path.
 
@@ -32,9 +32,11 @@ kotlin {
 }
 ```
 
-The recorded temporary-repository test ran a JVM consumer and an Android AAR codec assertion on an emulator. See the [compatibility table](docs/compatibility.md) for tested environments and limits.
+For a locally built preview bundle, point the repository URL to the bundle's `repository` directory and replace `0.1.0-SNAPSHOT` with the version used to build it. The [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle) explain how to build and check one. The bundle manifest checks integrity, not authenticity. Obtain the bundle from a trusted source.
 
-See the [API entry points](docs/api.md), [published SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
+A local preview candidate was consumed on Linux x86-64 and an Android API 36 x86-64 emulator. The JVM sample exercised a pinned Core session; the packaged Android AAR exercised a codec and SSH `server.status`. See the [compatibility table](docs/compatibility.md) for the candidate and limits. This unofficial SDK has not established API stability or full conformance.
+
+See the [local preview candidate review](docs/preview-candidate-review.md), [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
 
 ## Set up the development environment
 
@@ -208,14 +210,16 @@ session name becomes `listOf("hc", "connect", "--session", "scratch")`. The tran
 one exec channel; `close()` releases both and is safe to repeat, and cancelling `read`, `write`, or `awaitExit`
 closes the transport.
 
-Host keys are always checked. A key the `SshHostKeyStore` already holds is accepted. An unknown key is rejected
-by default with `SshTransportException.HostKeyRejected` (`reason = UNKNOWN`, plus the presented fingerprint);
-use `UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE` or record the key yourself to approve it. Recording a key in a
-`KnownHostsFile` replaces the line for that endpoint and algorithm, so a rotated key stops being trusted; delete
-any extra hand-written line yourself. A stored key that changes for the same algorithm is rejected
-(`reason = CHANGED`) under every policy. `InMemorySshHostKeyStore`
-keeps trust for one process, and `KnownHostsFile` reads and appends OpenSSH `known_hosts` entries; it reads
-`[host]:port`, wildcard, negated, and `|1|` hashed lines, and ignores `@cert-authority` and `@revoked` lines.
+Host keys are always checked. If any matching entry trusts the presented key, the transport accepts it. If the
+store has keys for the endpoint and algorithm but none matches, the transport rejects the key under every policy
+(`SshTransportException.HostKeyRejected`, `reason = CHANGED`). If the store has no key for the endpoint and
+algorithm, the default policy rejects it (`reason = UNKNOWN`). To approve a new key, record it yourself or use
+`UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE`.
+
+Recording a key in `KnownHostsFile` replaces matching single-endpoint or hashed lines for that endpoint and
+algorithm. Wildcard and other shared lines remain. To revoke an old key during rotation, remove every entry that
+still trusts it for that endpoint. `InMemorySshHostKeyStore` keeps trust for one process. `KnownHostsFile` reads
+OpenSSH `[host]:port`, wildcard, negated, and `|1|` hashed entries, and ignores `@cert-authority` and `@revoked` markers.
 
 Credentials are `SshCredentials.KeyFiles` (OpenSSH or PKCS#8 PEM, optional passphrase supplier) or
 `SshCredentials.Password`. Supplied functions run during connection setup and must not block on user input. The

@@ -18,11 +18,10 @@ import javax.crypto.spec.SecretKeySpec
  * negated `!` patterns, and `|1|` hashed host names. Lines with `@cert-authority` or `@revoked` markers are ignored
  * because certificate and revocation policy is outside this SDK.
  *
- * [record] writes an entry for the endpoint and removes a plain or `|1|` hashed line for the same endpoint and key
- * algorithm, so a replaced key stops being trusted after a reload. A replaced hashed line is written back hashed with
- * a new salt, so hashed host names stay private. Wildcard lines and marker lines are copied through unchanged,
- * because one wildcard line may cover endpoints this record does not own. The file is replaced through a temporary
- * file in the same directory.
+ * [record] writes an entry for the endpoint and replaces matching single-endpoint literal or `|1|` hashed lines
+ * for the same key algorithm. A replaced hashed line uses a new salt. Wildcard, multi-pattern, and marker lines
+ * remain unchanged. A key can remain trusted for the endpoint if another matching entry still lists it.
+ * The file is replaced through a temporary file in the same directory.
  *
  * Instances synchronize their own reads and writes. Two instances or two processes editing the same file at once
  * are not synchronized; callers that share a file must serialize their own writes.
@@ -160,7 +159,7 @@ public class KnownHostsFile private constructor(
         /**
          * Reads [path], or starts empty when the file does not exist.
          *
-         * Throws [java.io.IOException] when the file exists and cannot be read.
+         * Throws `java.io.IOException` when the file exists and cannot be read.
          */
         public fun load(path: Path): KnownHostsFile =
             KnownHostsFile(path).apply {
