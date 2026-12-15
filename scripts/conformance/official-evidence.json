@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::discoverable_errors_use_their_wire_codes",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed rpc.discover returns the pinned OpenRPC document in plain and framed modes. The pinned document declares cancelled/-32000 for terminal.send, invalid_params/-32602 for server.restart, and internal/-32603 for terminal.put_begin, terminal.put_chunk and terminal.put_finish (tests/m0.rs:11–25).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "discoverReturnsPinnedOpenRpcInBothModes"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::a_list_without_machines_still_has_them",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.list returns an empty machines list when no machines exist; its decoder requires the machines field (tests/m0.rs:121–126).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
+              "test": "listRejectsMalformedFiltersWithoutClosingTheSession"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "CLI presentation",
+          "reason": "The hc ls command omits the empty machines key (tests/m0.rs:127–128). CLI output is outside the SDK RPC contract."
+        }
+      ]
+    }
+  ]
+}
