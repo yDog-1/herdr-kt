@@ -40,6 +40,14 @@ Verified against pinned Core: the subscription snapshot shape, notification-with
 
 Unknown event behavior must be determined from pinned server and client implementation before SDK implementation; do not silently claim support.
 
+The framed lifecycle and status checks use S05, [`schema/README.md`][s05-events], and the dedicated
+stream case [`crates/herdr-core/tests/m3.rs::framed_subscribers_get_events_on_their_own_channel`][m3-framed]
+at the same pin. The case's file SHA-256 is `688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2`.
+Neither witness covers every event type or concurrent RPC schedule.
+
+[s05-events]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md#events
+[m3-framed]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/tests/m3.rs#L155
+
 ## Capabilities and negotiation
 
 | Flag | Advertised / confirmed at | Client rule | Verification mapping |
@@ -66,5 +74,6 @@ the non-negotiated fallback remains unverified against Core.
 | Active → terminal ended | Core sends CLOSE JSON reason (`exited`, `killed`, `server_stop`, etc.). | Raw Core evidence covers `exited`, `killed`, and `server_stop` as listed in the CLOSE frame row. The typed SDK exposes `killed`, null exit code, signal 1, and a positive finish time after a terminal kill (`ChannelCoreInteropTest.endsTheChannelWithCoresCloseReasonOnThePinnedCore`). A program exiting 7 yields `exited`, exit code 7, null signal, a positive finish time, and the corresponding JSON payload fields (`ChannelCoreInteropTest.exposesNormalExitMetadataOnThePinnedCore`). Other typed lifecycle reasons remain unverified. |
 | Capable path → capability lost | Close stream after reconnect; reattach and negotiate fallback. | Pending |
 | Observer resize | With confirmed opt-in, RESIZE precedes authoritative repaint; pending output superseded and intermediate grids coalesced. | Partial: RESIZE precedes the repaint for an active attach and a viewer resize (`PinnedCoreAttachContractTest.activeViewerTakesSizeAndObserverSeesTheResize`). The typed SDK receives the initial grid before first paint and the new grid before repaint after a viewer resize, with observer opt-in confirmed (`PinnedCoreObserverResizeContractTest.negotiatedObserverReceivesGridBeforeEachPaint`). Superseding and coalescing pending. |
+| Framed subscription → active | `events.subscribe` returns a snapshot and a dedicated channel. Notifications arrive as DATA on that channel while channel 0 remains available for RPCs. | `PinnedCoreFramedEventDeliveryTest.deliversTypedLifecycleEventsAroundAStatusCall` receives typed `CreatedEvent` and `FinishedEvent` for one terminal in sequence, with a typed `server.status` result between them on the same session. The SDK does not expose the event channel ID. `PinnedCoreSessionContractTest.framedSubscriberGetsEventsOnItsOwnChannel` separately checks the nonzero channel allocation, lifecycle notifications on that channel, and matching reply ID on channel 0. |
 | Events connected → gap | `missed` replaces terminal snapshot; ignore stale/equal sequence events and refetch documents as applicable. | Partial: heartbeat sequence and strictly rising event sequence verified; `missed` recovery pending. |
 | Disconnect → reconnect | New session, fresh channel/capabilities/credits; snapshot required; do not replay state blindly. | Pending |
