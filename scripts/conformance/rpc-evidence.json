@@ -196,6 +196,13 @@
     "assertion": "Typed status returns a positive pid after framed hello."
   },
   {
+    "method": "server.status",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+    "test": "stopAcknowledgesCallerAndClosesBothConnections",
+    "scope": "partial",
+    "assertion": "Typed status reports live and finished counts before and after stop, and distinguishes the replacement Core PID."
+  },
+  {
     "method": "server.stop",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "stopAcknowledgesCallerAndClosesBothConnections",
