@@ -110,6 +110,19 @@
       ]
     },
     {
+      "id": "event.gap.plain-manual-doc-refetch",
+      "category": "events",
+      "description": "A caller manually refetches a local document after an observed missed notification on a plain filtered subscription.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM3SlowSubscriberTest",
+          "test": "plainSubscriberRecoversFromCoreMissedAndReceivesHeartbeat",
+          "scope": "full",
+          "assertion": "The caller reads an initial typed document, commits a new value while the subscriber is paused, observes typed missed recovery, and fetches the final value and version over a separate control connection."
+        }
+      ]
+    },
+    {
       "id": "event.gap.framed-label-filtered-snapshot",
       "category": "events",
       "description": "After local framed subscriptions fall behind, their typed missed snapshots honor the label filter.",
