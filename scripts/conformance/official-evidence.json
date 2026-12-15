@@ -1141,6 +1141,28 @@
           "reason": "The SDK test observes connection closure and replacement identity, not OS process death or CLI command behavior."
         }
       ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::read_prints_plain_text_even_when_piped",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "The live terminal read contains ordered plain text lines (tests/m1.rs:156–159). The typed witness checks lines 17 through 20 of a different transcript, not the literal quoted fixture.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+              "test": "readReturnsScreenAndHistory"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc read command writes a plain-text prefix rather than JSON to piped stdout, including its trailing newline (tests/m1.rs:158–159).",
+          "reason": "CLI stdout selection and rendering are outside the SDK; a typed RPC result does not exercise a pipe or CLI formatting."
+        }
+      ]
     }
   ]
 }
