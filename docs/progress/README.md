@@ -17,7 +17,7 @@ Before closing phase 4, verify every entry in the [wire contract inventory](../s
 | 4. Streams and events | [Channels](04-channels.md), [terminals](04-terminals.md), [events](04-events.md), [file transfer](04-file-transfer.md) |
 | 5. SSH and Android | [SSH](05-ssh.md), [Android](05-android.md) |
 | 6. Conformance | [Full verification](06-conformance.md) |
-| 7. Distribution | [Release](07-release.md) |
+| 7. Distribution | [Release](07-release.md), [proposed 0.x and 1.0 release roadmap](07-release-roadmap.md) |
 
 To list checklist items in the current checkout, run these commands from the repository root:
 
