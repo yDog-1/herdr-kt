@@ -505,6 +505,13 @@
   },
   {
     "method": "terminal.put_begin",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreUploadRpcProofTest",
+    "test": "closingOwnerRemovesUnfinishedUploadWithoutPublication",
+    "scope": "partial",
+    "assertion": "A typed partial upload disappears without publication after its owning connection closes, while another connection completes a tiny upload."
+  },
+  {
+    "method": "terminal.put_begin",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
     "test": "chunksFinishAsAFile",
     "scope": "partial",
