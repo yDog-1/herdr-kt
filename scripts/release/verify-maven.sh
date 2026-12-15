@@ -7,7 +7,8 @@ trap 'rm -rf "$tmp"' EXIT
 mode=smoke
 if [[ ${1:-} == build || ${1:-} == consume ]]; then
     mode=$1
-    bundle=$(realpath -m "${2:?bundle path required}")
+    bundle=${2:?bundle path required}
+    [[ $bundle = /* ]] || bundle="$PWD/$bundle"
     shift 2
 fi
 android=${ANDROID_RELEASE_SMOKE:-false}
@@ -15,9 +16,6 @@ version=0.1.0-SNAPSHOT
 if [[ $mode == build ]]; then
     version=${1:?non-SNAPSHOT version required}
     shift
-    if [[ ! $version =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ || ${version^^} == *SNAPSHOT* ]]; then
-        echo 'A non-SNAPSHOT version is required' >&2; exit 1
-    fi
     mkdir "$bundle"
     repo="$bundle/repository"
 elif [[ $mode == consume ]]; then

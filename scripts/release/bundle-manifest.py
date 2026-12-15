@@ -2,6 +2,7 @@
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 bundle = pathlib.Path(sys.argv[2])
@@ -18,13 +19,38 @@ def files():
     return result
 
 
+def validate(version, android, entries):
+    semver = r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?'
+    if not isinstance(version, str) or not re.fullmatch(semver, version) or 'snapshot' in version.lower():
+        raise ValueError('a concrete non-SNAPSHOT SemVer is required')
+    if android not in ('true', 'false'):
+        raise ValueError('android must be true or false')
+    artifacts = {'herdr-kt': ('pom', 'module', 'jar'), 'herdr-kt-jvm': ('pom', 'module', 'jar')}
+    if android == 'true':
+        artifacts['herdr-kt-android'] = ('pom', 'module', 'aar')
+    required = {
+        f'repository/jp/ydog/herdr-kt/{artifact}/{version}/{artifact}-{version}.{ext}'
+        for artifact, extensions in artifacts.items() for ext in extensions
+    }
+    if not required.issubset(entries):
+        raise ValueError('required publication files are missing')
+    android_prefix = 'repository/jp/ydog/herdr-kt/herdr-kt-android/'
+    if android == 'false' and any(path.startswith(android_prefix) for path in entries):
+        raise ValueError('android publication contradicts manifest')
+
+
 try:
     if sys.argv[1] == 'write':
-        manifest.write_text(json.dumps({'version': sys.argv[3], 'android': sys.argv[4], 'files': files()}, indent=2) + '\n')
+        version, android = sys.argv[3:5]
+        entries = files()
+        validate(version, android, entries)
+        manifest.write_text(json.dumps({'version': version, 'android': android, 'files': entries}, indent=2) + '\n')
     else:
         data = json.loads(manifest.read_text())
-        if data['files'] != files() or not any(p.startswith('repository/') for p in data['files']):
+        entries = files()
+        if data['files'] != entries:
             raise ValueError('bundle files do not match manifest')
+        validate(data['version'], data['android'], entries)
         print(data['version'])
         print(data['android'])
 except (OSError, ValueError, KeyError, TypeError) as error:

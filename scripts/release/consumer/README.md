@@ -11,7 +11,7 @@ nix develop --offline -c bash scripts/release/verify-maven.sh consume "$bundle" 
 scripts/release/tests/bundle.sh
 ```
 
-The destination must not exist. Remove or choose a different destination after a failed build. The bundle contains the Maven repository and `manifest.json` with the version, Android setting, and SHA-256 for each repository file. Consumption rejects missing, changed, and extra files before Gradle runs. The manifest is not signed; protect it separately if authenticity matters. Gradle uses a temporary consumer and project cache, with the SDK group resolved exclusively from the bundle. Other dependencies still require Gradle's cache or configured repositories. The default `scripts/release/verify-maven.sh` still builds and consumes a temporary SNAPSHOT repository.
+The destination must not exist. Remove or choose a different destination after a failed build. The bundle contains the Maven repository and `manifest.json` with the version, Android setting, and SHA-256 for each repository file. Consumption rejects missing, changed, and extra files before Gradle runs. The unsigned manifest provides integrity checks only, not authenticity: anyone who can change the bundle can rewrite its manifest. Keep the bundle trusted and do not mutate it during consumption. Gradle uses a temporary consumer and project cache, with the SDK group resolved exclusively from the bundle. Other dependencies still require Gradle's cache or configured repositories. The default `scripts/release/verify-maven.sh` still builds and consumes a temporary SNAPSHOT repository.
 
 For Android artifact resolution and compilation without starting a device, build a separate Android-enabled candidate and consume that same bundle:
 

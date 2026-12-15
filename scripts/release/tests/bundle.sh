@@ -17,10 +17,13 @@ for arg in "$@"; do
     esac
 done
 if [[ ${publish:-false} == true ]]; then
-    mkdir -p "$repo/sdk"
-    printf '%s' "$version" > "$repo/sdk/artifact.jar"
+    for artifact in herdr-kt herdr-kt-jvm; do
+        dir="$repo/jp/ydog/herdr-kt/$artifact/$version"
+        mkdir -p "$dir"
+        for ext in pom module jar; do printf '%s' "$version" > "$dir/$artifact-$version.$ext"; done
+    done
 else
-    [[ $(cat "$repo/sdk/artifact.jar") == "$version" ]]
+    [[ -d "$repo/jp/ydog/herdr-kt/herdr-kt-jvm/$version" ]]
     touch "$MARKER"
 fi
 GRADLE
@@ -32,11 +35,38 @@ script="$tmp/project/scripts/release/verify-maven.sh"
 [[ -f "$MARKER" ]]
 rm "$MARKER"
 if "$script" build "$tmp/bundle" 0.1.0-alpha.1; then exit 1; fi
-printf tampered >> "$tmp/bundle/repository/sdk/artifact.jar"
+printf tampered >> "$tmp/bundle/repository/jp/ydog/herdr-kt/herdr-kt-jvm/0.1.0-alpha.1/herdr-kt-jvm-0.1.0-alpha.1.jar"
 if "$script" consume "$tmp/bundle" || [[ -e "$MARKER" ]]; then exit 1; fi
-printf '0.1.0-alpha.1' > "$tmp/bundle/repository/sdk/artifact.jar"
+printf '0.1.0-alpha.1' > "$tmp/bundle/repository/jp/ydog/herdr-kt/herdr-kt-jvm/0.1.0-alpha.1/herdr-kt-jvm-0.1.0-alpha.1.jar"
 touch "$tmp/bundle/repository/extra"
 if "$script" consume "$tmp/bundle" || [[ -e "$MARKER" ]]; then exit 1; fi
-rm "$tmp/bundle/repository/extra" "$tmp/bundle/repository/sdk/artifact.jar"
+rm "$tmp/bundle/repository/extra" "$tmp/bundle/repository/jp/ydog/herdr-kt/herdr-kt-jvm/0.1.0-alpha.1/herdr-kt-jvm-0.1.0-alpha.1.jar"
 if "$script" consume "$tmp/bundle" || [[ -e "$MARKER" ]]; then exit 1; fi
 if "$script" build "$tmp/snapshot" 0.1.0-SNAPSHOT; then exit 1; fi
+"$script"
+rm "$MARKER"
+
+"$script" build "$tmp/clean" 0.1.0-alpha.1
+for field_value in 'version 0.2.0' 'version 1.+' 'android true' 'android invalid'; do
+    read -r field value <<< "$field_value"
+    cp "$tmp/clean/manifest.json" "$tmp/original"
+    python3 - "$tmp/clean/manifest.json" "$field" "$value" <<'PYTEST'
+import json, sys
+p, field, value = sys.argv[1:]
+d = json.load(open(p)); d[field] = value
+open(p, 'w').write(json.dumps(d))
+PYTEST
+    if "$script" consume "$tmp/clean" || [[ -e "$MARKER" ]]; then exit 1; fi
+    mv "$tmp/original" "$tmp/clean/manifest.json"
+done
+rm "$tmp/clean/repository/jp/ydog/herdr-kt/herdr-kt/0.1.0-alpha.1/herdr-kt-0.1.0-alpha.1.module"
+if python3 "$tmp/project/scripts/release/bundle-manifest.py" write "$tmp/clean" 0.1.0-alpha.1 false; then exit 1; fi
+python3 - "$tmp/clean/manifest.json" <<'PYTEST'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d['files'] = {k: v for k, v in d['files'].items() if not k.endswith('herdr-kt-0.1.0-alpha.1.module')}
+open(p, 'w').write(json.dumps(d))
+PYTEST
+if "$script" consume "$tmp/clean" || [[ -e "$MARKER" ]]; then exit 1; fi
+ln -s "$tmp/referent" "$tmp/dangling"
+if "$script" build "$tmp/dangling" 0.1.0-alpha.1 || [[ -e "$tmp/referent" ]]; then exit 1; fi
