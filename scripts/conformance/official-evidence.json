@@ -16,6 +16,21 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/machines.rs::a_machine_is_added_renamed_kept_and_forgotten",
+      "file_sha256": "6adb3c77d795da8c49b0447297ce84e96bddb6a4be70829a5bb1c37c08e54ca3",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A connected machine is renamed, and the new alias remains usable after a Core restart. The witness reconnects by the new alias and rejects the old alias; the upstream test checks the new name in the machine list after restart.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRpcContractTest", "test": "machineRenameMovesRoutingAndPersistsAlias"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The added machine's SSH target, peer ID, via and temporary fields, the machine list and removal results.", "reason": "This mapping claims only the rename and persisted alias. The witness uses a via route and does not check the upstream SSH add, list or removal sequence."},
+        {"assertion": "CLI invocation, fake SSH and real SSH behavior.", "reason": "The witness uses typed RPC and a local process route; it does not establish CLI or SSH transport behavior."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/exec.rs::a_relative_folder_there_starts_in_its_home_never_where_its_core_runs",
       "file_sha256": "6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7",
       "scope": "partial",
