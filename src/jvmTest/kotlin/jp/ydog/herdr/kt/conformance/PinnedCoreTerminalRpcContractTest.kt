@@ -4,6 +4,7 @@ import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalLabelRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
@@ -220,6 +221,49 @@ class PinnedCoreTerminalRpcContractTest {
         val cleared = call(conn, 8, "terminal.get", terminalParams(first)).objectValue("result")!!
         assertEquals(emptyMap(), labelsOf(cleared), "an empty value removes the label: $cleared")
     }
+
+    /** `tests/m1.rs::labels_are_stored_filtered_and_removed`. */
+    @Test
+    fun typedLabelsAreStoredFilteredAndRemoved() =
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(20_000) {
+                    val transport = LocalProcessTransport.start(core.transportConfig())
+                    val session = HerdrSession.connect(transport, framed = false)
+                    try {
+                        val role = "rex.role" to "reviewer"
+                        val pane = "herdr.pane" to "3"
+                        val argv = Optional.Value(listOf("sleep", "60"))
+                        val started =
+                            TerminalRunRpc.run(
+                                session,
+                                argv = argv,
+                                labels = Optional.Value(mapOf(role, "empty" to "")),
+                                wait = Optional.Value(false),
+                            )
+                        val first = started.address
+                        assertEquals(mapOf(role), TerminalGetRpc.get(session, first).labels)
+
+                        for (label in listOf(role, pane)) {
+                            TerminalRunRpc.run(
+                                session,
+                                argv = argv,
+                                labels = Optional.Value(mapOf(label)),
+                                wait = Optional.Value(false),
+                            )
+                        }
+                        TerminalLabelRpc.label(session, labels = mapOf(pane), terminal = first)
+                        val filtered = TerminalListRpc.list(session, labels = Optional.Value(mapOf(role, pane)))
+                        assertEquals(listOf(first), filtered.terminals.map { it.address })
+
+                        TerminalLabelRpc.label(session, labels = mapOf("rex.role" to ""), terminal = first)
+                        assertEquals(mapOf(pane), TerminalGetRpc.get(session, first).labels)
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
+        }
 
     /** `tests/m1.rs::a_read_missing_history_says_so`. */
     @Test

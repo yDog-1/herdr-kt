@@ -459,6 +459,32 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::labels_are_stored_filtered_and_removed",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed get returns the label set by run and omits the key passed with an empty value (tests/m1.rs:260-261). After adding a second label, typed list with both labels returns exactly the original address. Terminals with only one matching label do not appear (tests/m1.rs:262-267). Setting the first label to an empty value removes it from the typed get result and leaves the second label in place (tests/m1.rs:268-269).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "typedLabelsAreStoredFilteredAndRemoved"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The CLI commands exit successfully (tests/common/mod.rs:118-120).",
+          "reason": "The SDK observes successful JSON-RPC calls, not hc process exit statuses."
+        },
+        {
+          "assertion": "The CLI writes parseable JSON to stdout, including the short run and list records (tests/common/mod.rs:118-122,272-277; src/cli.rs:428-440).",
+          "reason": "The SDK decodes typed RPC results rather than CLI stdout. The list count and returned address are still checked through the typed SDK."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::rm_removes_only_finished_terminals",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
