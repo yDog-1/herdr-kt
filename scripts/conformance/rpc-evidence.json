@@ -1192,6 +1192,13 @@
   {
     "method": "terminal.wait",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalWaitOutcomesTest",
+    "test": "waitReturnsStatusWhileIdleTerminalRemainsLive",
+    "scope": "partial",
+    "assertion": "Typed wait on a live idle terminal returns ended true, reason status, idle status, and null exit code; terminal.get still reports it live."
+  },
+  {
+    "method": "terminal.wait",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalWaitOutcomesTest",
     "test": "waitReturnsTimeoutWithCurrentWorkingStatus",
     "scope": "partial",
     "assertion": "Typed wait for a live working terminal returns its address, ended false, reason timeout, current working status, and a null exit code."
