@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -78,29 +79,36 @@ class PinnedCoreTerminalRpcContractTest {
 
     /** `tests/m1.rs::kill_hangs_up_then_escalates`. */
     @Test
-    fun killHangsUpThenEscalates() {
+    fun killHangsUpThenEscalates() =
         PinnedCoreFixture.start().use { core ->
-            val conn = core.connect()
-            val launched = call(conn, 1, "terminal.run", """{"argv":["sleep","60"]}""")
-            val polite = launched.objectValue("result")!!.textValue("address")!!
-            val hungUp = call(conn, 2, "terminal.kill", terminalParams(polite)).objectValue("result")!!
-            assertEquals("finished", hungUp.textValue("state"))
-            assertEquals("killed", hungUp.textValue("reason"))
-            assertEquals(1, hungUp.intValue("signal"), "a polite kill hangs up first: $hungUp")
+            runBlocking {
+                withTimeout(20_000) {
+                    val session = HerdrSession.connect(core.connectTransport(), framed = false)
+                    try {
+                        for ((signal, setup) in listOf(1 to "trap - HUP", 9 to "trap '' HUP TERM")) {
+                            val ready = "ready-for-kill-$signal"
+                            val argv = listOf("sh", "-c", "$setup && mkdir $ready && exec sleep 60")
+                            val run =
+                                TerminalRunRpc.run(
+                                    session,
+                                    argv = Optional.Value(argv),
+                                    cwd = OptionalNullable.Value(core.scratch.toString()),
+                                    wait = Optional.Value(false),
+                                )
+                            while (!Files.isDirectory(core.scratch.resolve(ready))) delay(25)
 
-            val stubborn =
-                call(
-                    conn,
-                    3,
-                    "terminal.run",
-                    """{"argv":["sh","-c","trap '' HUP TERM; echo ready; while :; do sleep 1; done"]}""",
-                ).objectValue("result")!!.textValue("address")!!
-            awaitReadText(conn, 4, stubborn, "ready")
-            val escalated = call(conn, 5, "terminal.kill", terminalParams(stubborn)).objectValue("result")!!
-            assertEquals(9, escalated.intValue("signal"), "TERM is ignored, so the kill escalates: $escalated")
-            assertEquals("killed", escalated.textValue("reason"))
+                            val killed = TerminalKillRpc.kill(session, run.address)
+                            assertEquals(run.address, killed.address)
+                            assertEquals("finished", killed.state)
+                            assertEquals(OptionalNullable.Value("killed"), killed.reason)
+                            assertEquals(OptionalNullable.Value(signal), killed.signal, setup)
+                        }
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
         }
-    }
 
     /** `tests/m1.rs::rm_removes_only_finished_terminals`. */
     @Test
