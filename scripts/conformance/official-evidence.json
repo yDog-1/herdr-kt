@@ -17,6 +17,21 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/exec.rs::a_relative_folder_there_starts_in_its_home_never_where_its_core_runs",
+      "file_sha256": "6e1f7acd8cc1af46aceac914c06042f7da0c83a938934deb9bd6669fd80eb3f7",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A caller-conditioned typed terminal.run routed to rohan with relative cwd app executes in peer HOME/app, returns its marker and exit code, and reports the resolved cwd.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRoutedRelativeCwdTest", "test": "routedRelativeCwdUsesPeerHomeWithCaller"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "machine.exec and file.read with relative cwd.", "reason": "This witness covers only caller-conditioned terminal.run."},
+        {"assertion": "CLI option parsing and real SSH.", "reason": "The witness uses typed RPC and a local process route."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/settings.rs::a_label_filtered_subscriber_hears_a_terminal_leave_its_filter",
       "file_sha256": "df70ec82e0df3357a658d6355d2e33ead661d0e98282f986123f883e2b8d6703",
       "scope": "partial",
