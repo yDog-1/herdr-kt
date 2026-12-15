@@ -610,6 +610,20 @@
   },
   {
     "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "keepOffFinishesParkedRecordAndHonorsAutoRemoval",
+    "scope": "partial",
+    "assertion": "Typed get returns a finished server_stop record after disabling keep, including null pid, exit code and signal and a finished timestamp."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeepOutcomesTest",
+    "test": "routedKeepOffReturnsFinishedRecordAfterHolderLoss",
+    "scope": "partial",
+    "assertion": "Typed get returns a finished holder_lost record after disabling keep, including null pid, exit code and signal and a finished timestamp."
+  },
+  {
+    "method": "terminal.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalLabelOutcomesTest",
     "test": "routedLabelAndGetRewriteValuesForAddressAndParentLabels",
     "scope": "partial",
