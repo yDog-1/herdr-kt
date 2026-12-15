@@ -1,0 +1,62 @@
+# Prepare the `0.1.0-alpha.1` Central Portal bundle
+
+Use this runbook for the one-off manual preview. The local commands do not contact Central Portal, publish a key, or upload anything. The `jp.ydog` namespace is **not yet verified**. Local checks do not authorize staging or publishing.
+
+## Keep the project coordinates
+
+The owner chose the Central namespace `jp.ydog`. Keep the full Maven group `jp.ydog.herdr-kt` under that namespace:
+
+| Coordinate | Main artifact |
+| --- | --- |
+| `jp.ydog.herdr-kt:herdr-kt:0.1.0-alpha.1` | Kotlin Multiplatform root JAR |
+| `jp.ydog.herdr-kt:herdr-kt-jvm:0.1.0-alpha.1` | JVM JAR |
+| `jp.ydog.herdr-kt:herdr-kt-android:0.1.0-alpha.1` | Android AAR |
+
+When authorized to set up the namespace, the owner requests `jp.ydog` in Central Portal. Add a TXT record at the **exact DNS name `ydog.jp`** with the verification value supplied by the Portal. Confirm the record is visible before asking the Portal to verify it. Do not use `jp.ydog`, `herdr-kt.ydog.jp`, or a prefixed hostname as the TXT record name. See [Central's namespace verification instructions](https://central.sonatype.org/register/namespace/#by-dns).
+
+Keep account access, tokens, private keys, and passphrases with the authorized operator. Do not share them in chat, issues, logs, the repository, or the ZIP. The local tool needs no Portal account or token.
+
+## Rehearse with the retained candidate
+
+Start with the trusted, reviewed [retained publication bundle](../scripts/release/consumer/README.md#local-preview-bundle) for this version. Build it once with Android enabled and `-PreleaseDocs=true`, then run the independent consumer checks against that same bundle. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-the-upload-separately) for the candidate review. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
+
+Run from the repository root with Python 3.10 or later, `gpg`, and `gpgconf` on `PATH`. Set `candidate` to the retained bundle directory, not its `repository` subdirectory:
+
+```sh
+candidate=/absolute/path/to/retained-candidate
+python3 scripts/release/bundle-manifest.py verify "$candidate"
+python3 scripts/release/tests/publication-metadata.py "$candidate/repository"
+CENTRAL_TEST_CANDIDATE="$candidate" \
+  python3 -m unittest discover -s scripts/release/tests -p 'test_central_bundle.py' -v
+```
+
+The manifest check must print `0.1.0-alpha.1` and `true` on separate lines. The test generates a disposable key in a private temporary GnuPG home and removes the home and ZIP when it finishes. It checks the archive against the actual candidate bytes. Do not upload an archive signed with a rehearsal key or publish that key.
+
+The ZIP contains only the three version directories under `jp/ydog/herdr-kt/`. It includes each POM, `.module` file, main archive, sources JAR, and javadoc JAR, plus the root publication's Kotlin tooling metadata. The Android variant depends on the Gradle module metadata, so keep the `.module` files unchanged. Every component file has a detached ASCII-armored `.asc` signature and hex `.md5` and `.sha1` sidecars. The ZIP excludes the retained manifest, repository indexes such as `maven-metadata.xml`, Gradle's local checksum files, and other unlisted files. See the [Portal bundle layout](https://central.sonatype.org/publish/publish-portal-upload/) and [Central's signature and checksum requirements](https://central.sonatype.org/publish/requirements/#provide-file-checksums).
+
+## Assemble with the release signer only after explicit approval
+
+The authorized operator runs this step locally. Do not rebuild the candidate or run the command with a release key for a rehearsal. Use an approved primary key that can sign. A signing subkey is not accepted. Use the primary key's full 40-hex-digit fingerprint and the path to an existing local GnuPG home. The tool ignores `gpg.conf`, disables key retrieval, and delegates private-key access and any passphrase prompt to GnuPG and its local agent. Do not put a secret key or passphrase on the command line.
+
+Set `candidate` as above. Copy the recorded manifest SHA-256 from the candidate review into `reviewed_manifest_sha256`. Before signing, compare that value with the SHA-256 of the retained `manifest.json`. Stop if they differ or the review record is missing. Do not use a freshly computed digest as the expected value.
+
+Set `gnupg_home` and `fingerprint` locally. Choose a new `.zip` path in a private directory outside the candidate and the GnuPG home. The output filesystem must support hard links so the tool can install the checked ZIP without replacing an existing file.
+
+```sh
+zip=/absolute/path/to/herdr-kt-0.1.0-alpha.1-central.zip
+printf '%s  %s\n' "${reviewed_manifest_sha256:?Set this from the candidate review}" "$candidate/manifest.json" |
+  sha256sum --check --strict &&
+  python3 scripts/release/central-bundle.py assemble "$candidate" "$zip" \
+    --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
+  python3 scripts/release/central-bundle.py check "$candidate" "$zip" \
+    --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
+  sha256sum "$zip"
+```
+
+`check` only needs the signer's public key in the supplied local GnuPG home. Record the ZIP SHA-256, candidate manifest SHA-256, and signer fingerprint. A successful check verifies the entry list, payload bytes, required checksums, and binary-document signatures from the chosen primary key. It does not verify namespace ownership, public key discoverability, Central's validation, or the full preview acceptance criteria.
+
+## Stage and publish under separate authorization
+
+1. **Stage only after upload approval.** Confirm `jp.ydog` is **Verified**, the candidate gates passed, and the ZIP matches its reviewed SHA-256. Ensure Central can retrieve the release signer's **public** key using a [supported key server](https://central.sonatype.org/publish/requirements/gpg/#distributing-your-public-key). Any public-key distribution is a separately authorized operator action. Never distribute the private key.
+2. In the [Portal bundle upload form](https://central.sonatype.org/publish/publish-portal-upload/), submit the reviewed ZIP as a user-managed deployment. The upload form calls the submission button **Publish Component**. This starts validation, not public release. Record the deployment ID, review **Validation Results**, and stop. If validation fails, do not proceed to publication.
+3. **Publish only after separate publication approval.** After the owner reviews the validated deployment and authorizes public release, use **Publish** on that deployment. After sync, resolve the exact coordinates in a fresh consumer and compare the published component bytes with the retained candidate. Do not replace a published version. Fix any defect in a new version.
