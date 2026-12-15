@@ -65,6 +65,19 @@
       ]
     },
     {
+      "id": "stream.resize.local-observer-backlog",
+      "category": "streams",
+      "description": "On pinned local Core, multiple active resizes supersede unsent DATA and coalesce unsent grids for a confirmed observer with no stream credit.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreObserverResizeBacklogTest",
+          "test": "stalledObserverReceivesOnlyLatestGridAndRepaintInsteadOfBacklog",
+          "scope": "full",
+          "assertion": "Without resize, the queued marker replays after the charged window. Across two confirmed leader grid changes with no observer credit, the observer receives the same charged window, only the final wire and typed RESIZE, a CAN-prefixed paint of the updated screen instead of the queued marker, then new live DATA."
+        }
+      ]
+    },
+    {
       "id": "stream.events.framed-lifecycle-and-status",
       "category": "streams",
       "description": "On pinned Core, a framed subscription delivers typed created and finished events around a status call. On the wire, the events use a dedicated DATA channel and the status reply matches its request on channel 0.",
