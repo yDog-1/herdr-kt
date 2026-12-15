@@ -822,6 +822,28 @@
         }
       ],
       "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::a_terminal_cannot_attach_to_itself",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A framed typed terminal.attach whose caller equals the target returns refused and an error message containing itself. An external caller can attach to the same live terminal (tests/m2.rs:478-481; src/api.rs:449-466).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSelfAttachTest",
+              "test": "selfCallerIsRefusedButExternalViewerCanAttach"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc attach process writes the error into the PTY and exits nonzero (tests/m2.rs:478-481).",
+          "reason": "CLI display and process exit status are not SDK RPC behavior. The SDK test checks the structured refusal and message directly."
+        }
+      ]
     }
   ]
 }
