@@ -1,8 +1,8 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.android.kmp.library) apply false
@@ -22,21 +22,25 @@ version = providers.gradleProperty("releaseVersion").getOrElse("0.1.0-SNAPSHOT")
 providers.gradleProperty("releaseBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
 val releaseDocs = providers.gradleProperty("releaseDocs").map(String::toBoolean).getOrElse(false)
 
-tasks.withType<Zip>().matching {
-    it is Jar || it.name.endsWith("sourcesJar", ignoreCase = true)
-}.configureEach {
-    from(rootProject.files("LICENSE", "NOTICE")) {
-        into("META-INF")
+tasks
+    .withType<Zip>()
+    .matching {
+        it is Jar || it.name.endsWith("sourcesJar", ignoreCase = true)
+    }.configureEach {
+        from(rootProject.files("LICENSE", "NOTICE")) {
+            into("META-INF")
+        }
     }
-}
 
 if (androidEnabled) {
     extensions.configure<com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension> {
         onVariants { variant ->
-            val notices = tasks.register<AarNotices>("add${variant.name.replaceFirstChar { it.uppercase() }}AarNotices") {
-                licenseFiles.from(rootProject.files("LICENSE", "NOTICE"))
-            }
-            variant.artifacts.use(notices)
+            val notices =
+                tasks.register<AarNotices>("add${variant.name.replaceFirstChar { it.uppercase() }}AarNotices") {
+                    licenseFiles.from(rootProject.files("LICENSE", "NOTICE"))
+                }
+            variant.artifacts
+                .use(notices)
                 .wiredWithFiles(AarNotices::inputArchive, AarNotices::outputArchive)
                 .toTransform(com.android.build.api.artifact.SingleArtifact.AAR)
         }
