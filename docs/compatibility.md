@@ -28,6 +28,6 @@ See the [local transport](progress/01-local-transport.md), [SSH](progress/05-ssh
 
 - The SDK does not reconnect or resynchronize event subscriptions. After a disconnect, establish a new session, subscribe again, and reread watched documents. Core does not replay changes made while disconnected.
 - A plain-mode event subscription owns its connection. Use a separate session for other calls. Chunked terminal uploads require framed mode.
-- SSH host keys are checked. Unknown keys are rejected by default, and changed keys are rejected under every policy. The `known_hosts` certificate authority and revocation markers are ignored.
+- SSH host keys are checked. The default policy rejects unknown keys. If the store has keys for the endpoint and algorithm but none matches the presented key, every policy rejects it. A key trusted by another matching entry is still accepted. The `known_hosts` certificate authority and revocation markers are ignored.
 - SSH agent, keyboard-interactive, proxy, and jump-host authentication are not implemented.
 - Typed bindings exist for the pinned schema, but full RPC and wire conformance verification remains open. See [full verification](progress/06-conformance.md).

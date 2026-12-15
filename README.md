@@ -210,14 +210,16 @@ session name becomes `listOf("hc", "connect", "--session", "scratch")`. The tran
 one exec channel; `close()` releases both and is safe to repeat, and cancelling `read`, `write`, or `awaitExit`
 closes the transport.
 
-Host keys are always checked. A key the `SshHostKeyStore` already holds is accepted. An unknown key is rejected
-by default with `SshTransportException.HostKeyRejected` (`reason = UNKNOWN`, plus the presented fingerprint);
-use `UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE` or record the key yourself to approve it. Recording a key in a
-`KnownHostsFile` replaces matching single-endpoint or hashed lines for that endpoint and algorithm. Wildcard and
-other shared lines remain, so review and remove any entries that still trust the old key yourself. A stored key
-that changes for the same algorithm is rejected (`reason = CHANGED`) under every policy. `InMemorySshHostKeyStore`
-keeps trust for one process, and `KnownHostsFile` reads and appends OpenSSH `known_hosts` entries; it reads
-`[host]:port`, wildcard, negated, and `|1|` hashed lines, and ignores `@cert-authority` and `@revoked` lines.
+Host keys are always checked. If any matching entry trusts the presented key, the transport accepts it. If the
+store has keys for the endpoint and algorithm but none matches, the transport rejects the key under every policy
+(`SshTransportException.HostKeyRejected`, `reason = CHANGED`). If the store has no key for the endpoint and
+algorithm, the default policy rejects it (`reason = UNKNOWN`). To approve a new key, record it yourself or use
+`UnknownHostKeyPolicy.REGISTER_ON_FIRST_USE`.
+
+Recording a key in `KnownHostsFile` replaces matching single-endpoint or hashed lines for that endpoint and
+algorithm. Wildcard and other shared lines remain. To revoke an old key during rotation, remove every entry that
+still trusts it for that endpoint. `InMemorySshHostKeyStore` keeps trust for one process. `KnownHostsFile` reads
+OpenSSH `[host]:port`, wildcard, negated, and `|1|` hashed entries, and ignores `@cert-authority` and `@revoked` markers.
 
 Credentials are `SshCredentials.KeyFiles` (OpenSSH or PKCS#8 PEM, optional passphrase supplier) or
 `SshCredentials.Password`. Supplied functions run during connection setup and must not block on user input. The
