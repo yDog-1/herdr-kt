@@ -2,6 +2,21 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::display_changes_notify_an_idle_subscribed_program",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A fixture-owned program enables DEC 2031, signals readiness, and stays idle while a raw attached viewer sends light then dark background facts. The program receives exactly the corresponding light and dark notifications.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "displayChangesNotifyIdleSubscribedProgram"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "Repeated and empty updates, foreground preservation after leadership changes, and later color and mode query replies.", "reason": "This witness exercises only the first idle light and dark notifications; it does not establish the remaining upstream assertions."},
+        {"assertion": "The upstream Viewer renders READY on its Ghostty grid.", "reason": "Terminal rendering is outside SDK scope. The raw witness observes READY in stream bytes; App capability behavior is not exercised."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::a_stalled_viewer_blocks_nobody_and_catches_up_with_a_repaint",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "partial",
