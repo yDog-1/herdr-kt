@@ -26,7 +26,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.READ
 import java.nio.file.StandardOpenOption.WRITE
 import java.util.concurrent.TimeUnit.SECONDS
@@ -118,7 +120,9 @@ class PinnedCoreServerRpcContractTest {
                 assertEquals(OptionalNullable.Value("exited"), exited.reason)
                 assertEquals(OptionalNullable.Value(7), exited.exitCode)
 
-                Files.writeString(config, """shell = ["sh", "-i"]""")
+                val pendingConfig = Files.createTempFile(config.parent, "config-", ".tmp")
+                Files.writeString(pendingConfig, """shell = ["sh", "-i"]""")
+                Files.move(pendingConfig, config, ATOMIC_MOVE, REPLACE_EXISTING)
                 withTimeout(10_000) {
                     var recovered = TerminalGetRpc.get(replacement, kept)
                     while (recovered.pid !is OptionalNullable.Value) {
