@@ -392,6 +392,13 @@
     "assertion": "Typed removal forgets routes while the peer terminal remains live and rejects unknown machines."
   },
   {
+    "method": "machine.rm",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreMachineRemovePersistenceTest",
+    "test": "removingKeptMachineSurvivesDaemonRestart",
+    "scope": "partial",
+    "assertion": "A kept profile survives a daemon restart, then typed removal remains effective after another daemon restart."
+  },
+  {
     "method": "rpc.discover",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "discoverReturnsPinnedOpenRpcInBothModes",
