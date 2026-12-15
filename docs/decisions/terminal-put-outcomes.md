@@ -29,4 +29,4 @@ env --default-signal=HUP nix develop --command bash -c 'set -e
   python3 scripts/conformance/report.py --results build/test-results/jvmCoreTest > rpc-report.json'
 ```
 
-The wrapper verified archive SHA-256 `c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d`. Gradle `check` and `jvmCoreTest`, both Python self-tests, and the strict XML gate passed. The Core-only RPC report exited 1 and listed `terminal.put` as partial with both mapped test identities passed. The new identity is mapped in the ledger but is not added to the strict required-test list; that gate was outside this task's permitted changes.
+The wrapper verified archive SHA-256 `c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d`. Gradle `check` and `jvmCoreTest`, both Python self-tests, and the strict XML gate passed. The Core-only RPC report exited 1 and listed `terminal.put` as partial with both mapped test identities passed. The new identity is in `scripts/build-03/jvm_core_required.tsv`. Removing only its result from a copy of the Core XML made the strict gate reject the missing identity. The gate logic is unchanged.
