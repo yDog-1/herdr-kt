@@ -3,10 +3,12 @@ package jp.ydog.herdr.kt.conformance
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalKillRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalReadRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -17,6 +19,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -127,59 +130,95 @@ class PinnedCoreTerminalRpcContractTest {
      * `tests/m1.rs::labels_are_stored_filtered_and_removed`.
      */
     @Test
-    fun namesAndLabelsFollowTheRpcContract() {
+    fun namesAndLabelsFollowTheRpcContract() =
         PinnedCoreFixture.start().use { core ->
-            val conn = core.connect()
-            val worker =
-                call(conn, 1, "terminal.run", """{"argv":["sleep","60"],"name":"worker"}""").objectValue("result")!!
-            val first = worker.textValue("address")!!
-            assertEquals("worker", worker.textValue("name"))
+            runBlocking {
+                withTimeout(20_000) {
+                    val transport = LocalProcessTransport.start(core.transportConfig())
+                    val session = HerdrSession.connect(transport, framed = false)
+                    try {
+                        val name = "worker"
+                        val argv = listOf("sleep", "60")
+                        val worker = runNamed(session, name, argv)
+                        val first = worker.address
+                        assertEquals(OptionalNullable.Value(name), worker.name)
 
-            val taken = call(conn, 2, "terminal.run", """{"argv":["sleep","60"],"name":"worker"}""")
-            assertEquals(-32000, taken.errorCode())
-            assertEquals("name_taken", taken.errorKind(), "a live name cannot repeat: $taken")
+                        val taken = assertFailsWith<RpcException> { runNamed(session, name, argv) }
+                        assertEquals(-32000, taken.code)
+                        assertEquals("name_taken", taken.kind())
 
-            listOf("a/b", "t9", "").forEach { name ->
-                val bad = call(conn, 3, "terminal.run", """{"argv":["true"],"name":"$name"}""")
-                assertEquals(-32602, bad.errorCode(), "a bad name is invalid params: $name")
-                assertEquals("invalid_params", bad.errorKind(), "a bad name is invalid params: $name")
+                        for (bad in listOf("a/b", "t9", "")) {
+                            val invalid =
+                                assertFailsWith<RpcException>("name: '$bad'") {
+                                    runNamed(session, bad, listOf("true"))
+                                }
+                            assertEquals(-32602, invalid.code, "name: '$bad'")
+                            assertEquals("invalid_params", invalid.kind(), "name: '$bad'")
+                        }
+                        assertEquals(first, TerminalGetRpc.get(session, name).address)
+
+                        assertLabels(core.connect(), first)
+
+                        assertEquals("finished", TerminalKillRpc.kill(session, name).state)
+                        val reused = runNamed(session, name, argv).address
+                        assertNotEquals(first, reused, "a finished name can be reused")
+                        assertEquals(reused, TerminalGetRpc.get(session, name).address)
+                        assertEquals(OptionalNullable.Value(name), TerminalGetRpc.get(session, first).name)
+                    } finally {
+                        session.close()
+                    }
+                }
             }
-
-            val labelled =
-                call(
-                    conn,
-                    4,
-                    "terminal.label",
-                    """{"terminal":"$first","labels":{"rex.role":"reviewer","empty":""}}""",
-                ).objectValue("result")!!
-            assertEquals(mapOf("rex.role" to "reviewer"), labelsOf(labelled), "an empty label is dropped")
-
-            val second =
-                call(
-                    conn,
-                    5,
-                    "terminal.run",
-                    """{"argv":["sleep","60"],"labels":{"herdr.pane":"3"}}""",
-                ).objectValue("result")!!
-            assertEquals(mapOf("herdr.pane" to "3"), labelsOf(second))
-
-            val filtered = call(conn, 6, "terminal.list", """{"labels":{"herdr.pane":"3"}}""").objectValue("result")!!
-            val matches = filtered.arrayValue("terminals")!!.map { it.jsonObject }
-            assertEquals(1, matches.size, "a label filter picks exactly one terminal: $filtered")
-            assertEquals(second.textValue("address"), matches.first().textValue("address"))
-
-            call(conn, 7, "terminal.label", """{"terminal":"$first","labels":{"rex.role":""}}""")
-            val cleared = call(conn, 8, "terminal.get", terminalParams(first)).objectValue("result")!!
-            assertEquals(emptyMap(), labelsOf(cleared), "an empty value removes the label: $cleared")
-
-            call(conn, 9, "terminal.kill", terminalParams(first))
-            awaitRecord(conn, 10, first) { it.textValue("state") == "finished" }
-            val reused =
-                call(conn, 11, "terminal.run", """{"argv":["sleep","60"],"name":"worker"}""").objectValue("result")!!
-            assertNotEquals(first, reused.textValue("address"), "a finished name can be reused")
-            val old = call(conn, 12, "terminal.get", terminalParams(first)).objectValue("result")!!
-            assertEquals("worker", old.textValue("name"), "the finished terminal keeps its name: $old")
         }
+
+    private suspend fun runNamed(
+        session: HerdrSession,
+        name: String,
+        argv: List<String>,
+    ) = TerminalRunRpc.run(
+        session,
+        argv = Optional.Value(argv),
+        name = OptionalNullable.Value(name),
+        wait = Optional.Value(false),
+    )
+
+    private fun RpcException.kind(): String? =
+        data
+            ?.jsonObject
+            ?.get("kind")
+            ?.jsonPrimitive
+            ?.content
+
+    private fun assertLabels(
+        conn: PinnedCoreFixture.Connection,
+        first: String,
+    ) {
+        val labelled =
+            call(
+                conn,
+                4,
+                "terminal.label",
+                """{"terminal":"$first","labels":{"rex.role":"reviewer","empty":""}}""",
+            ).objectValue("result")!!
+        assertEquals(mapOf("rex.role" to "reviewer"), labelsOf(labelled), "an empty label is dropped")
+
+        val second =
+            call(
+                conn,
+                5,
+                "terminal.run",
+                """{"argv":["sleep","60"],"labels":{"herdr.pane":"3"}}""",
+            ).objectValue("result")!!
+        assertEquals(mapOf("herdr.pane" to "3"), labelsOf(second))
+
+        val filtered = call(conn, 6, "terminal.list", """{"labels":{"herdr.pane":"3"}}""").objectValue("result")!!
+        val matches = filtered.arrayValue("terminals")!!.map { it.jsonObject }
+        assertEquals(1, matches.size, "a label filter picks exactly one terminal: $filtered")
+        assertEquals(second.textValue("address"), matches.first().textValue("address"))
+
+        call(conn, 7, "terminal.label", """{"terminal":"$first","labels":{"rex.role":""}}""")
+        val cleared = call(conn, 8, "terminal.get", terminalParams(first)).objectValue("result")!!
+        assertEquals(emptyMap(), labelsOf(cleared), "an empty value removes the label: $cleared")
     }
 
     /** `tests/m1.rs::a_read_missing_history_says_so`. */

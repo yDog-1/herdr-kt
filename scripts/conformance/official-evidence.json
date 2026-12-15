@@ -398,6 +398,67 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::names_are_unique_among_live_terminals",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A second background run with the same live name returns name_taken (tests/m1.rs:241-243).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "namesAndLabelsFollowTheRpcContract"
+            }
+          ]
+        },
+        {
+          "assertion": "The names a/b, t9, and the empty string return invalid_params (tests/m1.rs:244-247).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "namesAndLabelsFollowTheRpcContract"
+            }
+          ]
+        },
+        {
+          "assertion": "Looking up worker by name returns the original live terminal's address after the rejected runs (tests/m1.rs:248).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "namesAndLabelsFollowTheRpcContract"
+            }
+          ]
+        },
+        {
+          "assertion": "After killing worker by name, the name can be reused at a different address. Lookup by name returns the new address, and lookup by the old address still returns the name worker (tests/m1.rs:250-254).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "namesAndLabelsFollowTheRpcContract"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The duplicate-name command exits unsuccessfully (tests/m1.rs:242, tests/common/mod.rs:126-128).",
+          "reason": "The SDK exposes the name_taken RPC error, not the hc process exit status."
+        },
+        {
+          "assertion": "The commands for a/b, t9, and the empty name exit with status 6 (tests/m1.rs:244-246).",
+          "reason": "The SDK exposes invalid_params with JSON-RPC code -32602, not the hc process exit status."
+        },
+        {
+          "assertion": "The CLI writes the JSON error to stderr (tests/common/mod.rs:126-131).",
+          "reason": "The SDK decodes the error from the JSON-RPC reply, not CLI stderr."
+        },
+        {
+          "assertion": "Successful CLI commands exit with status 0 and print JSON to stdout (tests/common/mod.rs:117-123,272-277).",
+          "reason": "The SDK consumes typed RPC results, not CLI exit statuses or the JSON printed by command output."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::rm_removes_only_finished_terminals",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
