@@ -2,6 +2,29 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::a_stalled_viewer_blocks_nobody_and_catches_up_with_a_repaint",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Raw framed connections: an observer sees DONE while another viewer receives at most its initial credit; server.status on the stalled connection returns a numeric pid in under one second; after 64 MiB credit it sees DONE with less than 6 MiB received.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreAttachContractTest", "test": "stalledViewerStaysWithinItsCreditWindow"}]
+        },
+        {
+          "assertion": "Typed streams on one session: a distinct active stream consumes every bounded burst while the stalled stream reaches its 256 KiB window; typed status responds, and after crossing 4 MiB pending, consumption delivers a CAN-prefixed paint containing the updated grid and then live DATA.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreRepaintOverflowTest", "test": "stalledViewerRepaintsOnlyAfterCrossingThePendingLimit"}]
+        },
+        {
+          "assertion": "A typed observer on a separate session receives a charged window followed by only the latest resize and repaint rather than queued data, then receives live DATA; this is resize-driven replacement, not overflow.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreObserverResizeBacklogTest", "test": "stalledObserverReceivesOnlyLatestGridAndRepaintInsteadOfBacklog"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The upstream Viewer renders DATA to a Ghostty grid and checks DONE on screen.", "reason": "Terminal rendering is outside SDK scope; the witnesses check raw or typed stream bytes, not rendered screen content. The official case does not use the attach CLI."},
+        {"assertion": "The official viewer receives DONE after the eight-megabyte flood and less than 6 MiB total, while its own connection answers status in under one second.", "reason": "That exact combination and timing are checked only by the raw framed witness, not through the typed SDK. The typed overflow witness uses bounded bursts and an active stream, and does not assert a one-second latency or the official observer's DONE screen."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::viewers_learn_when_the_program_ends",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "full",
