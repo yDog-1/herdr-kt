@@ -65,6 +65,29 @@ class PinnedCoreTerminalLabelOutcomesTest {
         }
 
     @Test
+    fun routedLabelAndGetRewriteValuesForAddressAndParentLabels() =
+        withTerminalPeers {
+            val address = remote.startWorker()
+            val qualified = "$TERMINAL_PEER/$address"
+            val storedLabels = mapOf("address" to "literal", "parent" to "non-address", "team" to "control")
+            val routedLabels =
+                mapOf(
+                    "address" to "$TERMINAL_PEER/literal",
+                    "parent" to "$TERMINAL_PEER/non-address",
+                    "team" to "control",
+                )
+
+            assertEquals(routedLabels, TerminalLabelRpc.label(local, storedLabels, qualified).labels)
+            assertEquals(routedLabels, TerminalGetRpc.get(local, qualified).labels)
+            assertEquals(storedLabels, TerminalGetRpc.get(remote, address).labels)
+
+            peer.stopServer()
+            peer.withTerminalPeerSession { replacement ->
+                assertEquals(storedLabels, TerminalGetRpc.get(replacement, address).labels)
+            }
+        }
+
+    @Test
     fun labelReportsLocalAndForwardedPersistenceErrorsAfterChangingLabels() =
         withTerminalPeers {
             val here = local.startWorker()

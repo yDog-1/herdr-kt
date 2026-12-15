@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, `server.stop`, `templates.list`, `terminal.label`, and `terminal.rm` have full evidence. The other 29 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, `server.stop`, `templates.list`, and `terminal.rm` have full evidence. The other 30 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
@@ -41,7 +41,7 @@ This closes the SDK-visible `server.stop` RPC outcomes only. The tests do not fo
 
 ### Terminal labels
 
-The [terminal label audit](../decisions/terminal-label-outcomes.md) maps the returned terminal, the four OpenRPC errors, and two additional routing errors to required typed tests. An `unavailable` save error does not mean that the labels stayed unchanged.
+The [terminal label audit](../decisions/terminal-label-outcomes.md) maps the returned terminal, the four OpenRPC errors, and two additional routing errors to required typed tests. An `unavailable` save error does not mean that the labels stayed unchanged. `terminal.label` remains partial. Pinned Core rewrites `address` and `parent` label values in routed label and get replies, while the peer stores the original values.
 
 ### Terminal removal
 

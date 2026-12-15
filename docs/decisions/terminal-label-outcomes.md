@@ -15,4 +15,18 @@ The pinned schema lists four errors. The routing code also returns `denied` and 
 
 The tests cover public results, not Core's registry writer, timing, or retry mechanisms. Dial expiry, login required, line loss, and save timeout also use `unavailable`. A dropped connection does not prove whether a request reached the peer. The official `crates/herdr-core/tests/m1.rs::labels_are_stored_filtered_and_removed` mapping and event-stream conformance are separate from this RPC audit.
 
-Run the [pinned Core RPC evidence checks](../conformance/report-blocker.md#run). The Core-only report should list `terminal.label` as `passed`. The report still exits 1 while other methods remain partial.
+## Routed replies rewrite two free-form label values
+
+The pinned OpenRPC description says labels are free-form and never interpreted. In Core 0.1.23, `remote.rs::map_addresses` descends into the returned `labels` object and treats keys such as `address` and `parent` as record address fields.
+
+The required test `PinnedCoreTerminalLabelOutcomesTest.routedLabelAndGetRewriteValuesForAddressAndParentLabels` records the difference with two official Core instances:
+
+| Label key | Value sent and read directly on the peer, including after restart | Value in routed `terminal.label` and `terminal.get` replies |
+| --- | --- | --- |
+| `address` | `literal` | `terminal-peer/literal` |
+| `parent` | `non-address` | `terminal-peer/non-address` |
+| `team` | `control` | `control` |
+
+The rewrite is in Core's reply routing, not peer storage or the SDK. An independent typed probe reproduced it at SDK commit `51a5056a` and its parent `56db9a10`. The SDK decodes the replies without normalizing their contents.
+
+Run the [pinned Core RPC evidence checks](../conformance/report-blocker.md#run). The required tests cover the returned terminal and each distinct error listed above. The Core-only report still lists `terminal.label` as `partial` because routed replies do not preserve all free-form label values as described by the schema. A passing test for the discrepancy is not evidence of label-value fidelity.
