@@ -169,6 +169,20 @@
   },
   {
     "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileEditSdkInteropTest",
+    "test": "editsReturnPathAndByteCount",
+    "scope": "partial",
+    "assertion": "Typed edits replace two distinct matches, return the absolute path and UTF-8 byte count, and persist the expected bytes."
+  },
+  {
+    "method": "file.edit",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileEditSdkInteropTest",
+    "test": "invalidEditsLeaveOriginalBytesUntouched",
+    "scope": "partial",
+    "assertion": "Typed edits reject missing, repeated and overlapping matches and a match introduced by an earlier edit; each refusal leaves the original fixture bytes unchanged."
+  },
+  {
+    "method": "file.edit",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "fileEditPreservesLinkAndRejectsWrongKinds",
     "scope": "partial",
