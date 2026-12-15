@@ -3,9 +3,9 @@
 herdr-kt is an unofficial Kotlin SDK project for Herdr-core on JVM and Android.
 See the [project roadmap](docs/progress/README.md) for implementation status.
 
-## Use an unpublished snapshot
+## Use an unpublished build
 
-The coordinates are `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. No artifact is published externally. This example requires a private file-based Maven repository that already contains the snapshot and its metadata. The project does not promise that a repository or artifact is available.
+No artifact is published externally. The snapshot coordinates are `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. This example requires a trusted private file-based Maven repository that already contains the build and its metadata. The project does not promise that a repository or artifact is available.
 
 In `settings.gradle.kts`, restrict the SDK group to that repository. Replace the path with your private repository path.
 
@@ -32,9 +32,11 @@ kotlin {
 }
 ```
 
-The recorded temporary-repository test ran a JVM consumer and an Android AAR codec assertion on an emulator. See the [compatibility table](docs/compatibility.md) for tested environments and limits.
+For a locally built preview bundle, point the repository URL to the bundle's `repository` directory and replace `0.1.0-SNAPSHOT` with the version used to build it. The [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle) explain how to build and check one. The bundle manifest checks integrity, not authenticity. Obtain the bundle from a trusted source.
 
-See the [API entry points](docs/api.md), [published SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
+The recorded temporary-repository test ran a JVM consumer and an Android AAR codec assertion on an emulator. See the [compatibility table](docs/compatibility.md) for tested environments and limits. This unofficial SDK has not established API stability or full conformance.
+
+See the [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
 
 ## Set up the development environment
 

@@ -18,7 +18,9 @@ The App does not pin an exact Core release. See [upstream.lock](../upstream.lock
 | JVM, Linux x86-64, local process | `hc connect` and `hello` passed against the official Core 0.1.23 binary. | Local process transport is JVM-only. Other operating systems have not been verified. |
 | JVM, Linux x86-64, SSH | A dedicated OpenSSH server connected to the pinned Core. Tests covered plain and framed hello, RPC, host keys, cancellation, and disconnection. | The real-Core SSH fixture is Linux-only. |
 | Android, Linux x86-64 host | The library built with compileSdk 36 and minSdk 26. An API 36 x86-64 emulator connected over SSH and ran framed `server.status` against the pinned Core. | The emulator test used RSA-SHA2 keys and strict host-key verification. It does not establish behavior on other Android versions or with other key algorithms. |
-| Maven consumer | The separate JVM consumer resolved and ran from a temporary file repository. The Android consumer resolved the Android AAR and ran a codec assertion on an API 36 x86-64 emulator. | This consumer test did not exercise SSH or RPC. No artifact was published externally. |
+| Maven consumer | The separate JVM consumer resolved and ran from a temporary file repository. The Android consumer resolved the Android AAR and ran a codec assertion on an API 36 x86-64 emulator. | The recorded consumer run did not exercise SSH or RPC. No artifact was published externally. |
+
+The Android Maven consumer now also contains a packaged-artifact SSH test for a framed hello, typed `server.status`, and rejection of a changed host key. Its presence is not evidence that the test passed for a particular candidate. See the [consumer instructions](../scripts/release/consumer/README.md#local-preview-bundle) for its prerequisites and invocation.
 
 See the [local transport](progress/01-local-transport.md), [SSH](progress/05-ssh.md), [Android](progress/05-android.md), and [release](progress/07-release.md) checklists for the recorded commands and results.
 
