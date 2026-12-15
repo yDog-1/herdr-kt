@@ -20,7 +20,7 @@ ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_SMOKE=true nix develop --offlin
 ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_DEVICE=false nix develop --offline -c bash scripts/release/verify-maven.sh consume /tmp/herdr-android-candidate --offline
 ```
 
-Omit `ANDROID_RELEASE_DEVICE=false` to also assemble and run the existing Android device smoke. Compilation alone does not verify Android runtime or SSH behavior.
+Omit `ANDROID_RELEASE_DEVICE=false` to run the packaged AAR on a private Android emulator. The smoke verifies codec behavior, rejects a changed SSH host key, and uses strict SSH to call `server.status` on checksum-verified Core 0.1.23. The SSH fixture downloads the pinned Core binary and requires OpenSSH tools. Compilation alone does not verify Android runtime or SSH behavior.
 
 `src/jvmMain/kotlin/UsageSample.kt` uses the published JVM artifact, not project dependencies. It opens a framed session, reads a typed hello, subscribes to events, starts and attaches to a scripted terminal, sends input, checks output, handles a rejected RPC, and disconnects. The fixture owns the Core daemon and the terminal. The sample does not use your terminal or your Core session.
 

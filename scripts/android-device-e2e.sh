@@ -50,15 +50,26 @@ mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME" "$root/home" "$root/run" "$roo
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/android-emulator-lock.sh"
 
-# Rebuild in this invocation; select the one APK named by AGP's output metadata.
-timeout -k 10 600 ./gradlew -Pandroid=true --rerun-tasks assembleAndroidDeviceTest 9>&-
+# A release consumer supplies its own APK metadata; otherwise build the source test.
+if (( $# )); then
+  metadata=$1
+  package=example.consumer.test
+  runner=example.consumer.ReleaseInstrumentation
+  marker=MAVEN_ANDROID_SSH_CORE_PASS
+else
+  timeout -k 10 600 ./gradlew -Pandroid=true --rerun-tasks assembleAndroidDeviceTest 9>&-
+  metadata=build/outputs/apk/androidTest/output-metadata.json
+  package=jp.ydog.herdr.kt.test
+  runner=jp.ydog.herdr.kt.AndroidSshInstrumentation
+  marker=ANDROID_SSH_CORE_PASS
+fi
 apk=$(python3 -c 'import json,os,sys
-p="build/outputs/apk/androidTest/output-metadata.json"
+p=sys.argv[1]
 d=json.load(open(p)); files=[x["outputFile"] for x in d["elements"]]
 if len(files)!=1 or os.path.basename(files[0])!=files[0] or not files[0].endswith(".apk"): sys.exit("expected one APK in Android output metadata")
 p=os.path.abspath(os.path.join(os.path.dirname(p),files[0]));
 if not os.path.isfile(p): sys.exit("assembled APK is missing")
-print(p)')
+print(p)' "$metadata")
 
 curl --max-time 45 -fsSL https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz -o "$root/core.tar.gz"
 printf '%s  %s\n' c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d "$root/core.tar.gz" | sha256sum -c -
@@ -122,8 +133,15 @@ verify_avd() {
 verify_avd
 timeout -k 5 60 adb "${adb_endpoint[@]}" -s "$serial" install -r "$apk"
 verify_avd
-timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as jp.ydog.herdr.kt.test sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
+timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
 hostkey=$(awk '{print $2}' "$root/host.pub")
-timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture jp.ydog.herdr.kt.test/jp.ydog.herdr.kt.AndroidSshInstrumentation | tee "$root/result"
-grep -Fx 'INSTRUMENTATION_RESULT: result=ANDROID_SSH_CORE_PASS' "$root/result" >/dev/null
+if [[ "$marker" == MAVEN_ANDROID_SSH_CORE_PASS ]]; then
+  wrongkey=$(awk '{print $2}' "$root/client.pub")
+  timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e wrongHostKey true -e port "$sshport" -e hostKey "$wrongkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" | tee "$root/wrong-host-result"
+  grep -Fx 'INSTRUMENTATION_RESULT: result=MAVEN_ANDROID_SSH_HOST_KEY_REJECTED' "$root/wrong-host-result" >/dev/null
+  grep -Fx 'INSTRUMENTATION_CODE: -1' "$root/wrong-host-result" >/dev/null
+  timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
+fi
+timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" | tee "$root/result"
+grep -Fx "INSTRUMENTATION_RESULT: result=$marker" "$root/result" >/dev/null
 grep -Fx 'INSTRUMENTATION_CODE: -1' "$root/result" >/dev/null
