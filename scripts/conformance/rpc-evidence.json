@@ -476,6 +476,13 @@
     "assertion": "Typed attach returns the terminal and a nonzero channel, advertises automatic input, delivers the expected paint marker and closes on detach."
   },
   {
+    "method": "terminal.attach",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalAttachOutcomesTest",
+    "test": "ordinaryRefusalsLeaveFramedSessionUsable",
+    "scope": "partial",
+    "assertion": "Typed attach reports needs_framed in plain mode and not_found for an unknown local terminal in framed mode; the same framed session then attaches an owned terminal and receives its first paint."
+  },
+  {
     "method": "terminal.put_abort",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChunkedUploadSdkInteropTest",
     "test": "abortDiscardsPendingUpload",
