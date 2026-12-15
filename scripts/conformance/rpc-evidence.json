@@ -560,6 +560,41 @@
     "assertion": "Typed interrupt rejects an invalid timeout, sends escape, reports exit, and refuses a finished terminal."
   },
   {
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest",
+    "test": "interruptReportsStoppedWhenTheProgramReturnsToIdle",
+    "scope": "partial",
+    "assertion": "Typed interrupt resolves a self-qualified name and returns esc and stopped as the live program receives escape and reports idle."
+  },
+  {
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest",
+    "test": "interruptReportsStillWorkingWhenItsWatchExpires",
+    "scope": "partial",
+    "assertion": "Typed interrupt returns esc and still_working after a finite watch; the live program receives escape and remains working."
+  },
+  {
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest",
+    "test": "interruptReportsUnknownForALiveProgramWithoutStatus",
+    "scope": "partial",
+    "assertion": "Typed interrupt returns ctrl+c and unknown; the live raw-mode program receives byte 03 without reporting status."
+  },
+  {
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest",
+    "test": "interruptDistinguishesMalformedMissingAndUnknownMachineTargets",
+    "scope": "partial",
+    "assertion": "Typed interrupt preserves the RPC codes and kinds for malformed selectors, missing local terminals, and unknown machines."
+  },
+  {
+    "method": "terminal.interrupt",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalInterruptOutcomesTest",
+    "test": "interruptReportsUnavailableForAParkedTerminal",
+    "scope": "partial",
+    "assertion": "Typed interrupt returns code -32000 and kind unavailable for a retained local record parked after server stop."
+  },
+  {
     "method": "terminal.read",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "readReturnsScreenAndHistory",
