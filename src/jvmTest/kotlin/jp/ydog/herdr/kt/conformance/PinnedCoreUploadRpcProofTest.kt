@@ -1,7 +1,7 @@
 package jp.ydog.herdr.kt.conformance
 
-import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.Empty
+import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.TerminalPutAbortRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalPutBeginRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalPutChunkRpc
@@ -60,7 +60,9 @@ class PinnedCoreUploadRpcProofTest {
         withSession(true) { core, session, terminal ->
             val handle = "aaaaaaaaaaaaaaaa"
             assertEquals(handle, TerminalPutBeginRpc.putBegin(session, 6u, "piece.bin", terminal, handle).transfer)
-            assertKind("invalid_params") { TerminalPutBeginRpc.putBegin(session, 6u, "duplicate.bin", terminal, handle) }
+            assertKind("invalid_params") {
+                TerminalPutBeginRpc.putBegin(session, 6u, "duplicate.bin", terminal, handle)
+            }
             assertKind("invalid_params") { TerminalPutChunkRpc.putChunk(session, "YWJj", 1u, handle) }
             assertKind("invalid_params") { TerminalPutChunkRpc.putChunk(session, "%%%", 0u, handle) }
             assertEquals(3uL, TerminalPutChunkRpc.putChunk(session, "YWJj", 0u, handle).bytes)
