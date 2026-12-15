@@ -25,9 +25,33 @@ The generator discovers named synchronous or asynchronous test functions decorat
 - **B** means add a black-box SDK test for the public contract; Core server tests do not themselves exercise the Kotlin SDK.
 - **C** means server internals, OS/process/CLI/distribution behavior, or App/UI implementation outside SDK responsibility. `exclusion_or_action_reason` is recorded per test, never inferred as a group-level exemption.
 
-Read current row and class counts from the generated `official-tests.tsv`; do not duplicate them here. Counts describe this syntax-based extraction, not a proof of complete Rust test discovery. `C-unreviewed` is explicitly not an approved exclusion; each row needs assertion-level review. Individually audited Core decisions are exact test-ID overrides in `generate.py`, each bound to the full containing-file SHA-256; the 13 App decisions for `src/hc.rs` are bound to that file's pinned SHA-256. Regeneration preserves a decision only while its source hash matches; any source change falls back to `C-unreviewed` and requires another assertion-level review. Fixture regression tests verify that stale Core and App decisions are dropped after source changes. For the reviewed Ghostty tests, B means only that a specific result has a public SDK equivalent; private replay bytes, replay-specific colors and title resets, VT modes, grapheme/parser implementation details, and the 64 KiB continuation threshold are not themselves public contracts. The App/CI source audit is in [`app-ci-audit.md`](app-ci-audit.md). Seven tests in pinned Core `crates/herdr-core/src/picker.rs` are individually SHA-bound `C-reviewed` exclusions because they assert Core CLI picker formatting, key parsing, filtering, and search behavior, outside SDK responsibility. All A/B cases remain unverified until a Kotlin test ID and a passing SDK result are recorded. Ignored Rust tests remain listed with their exact ignore reason; they are not treated as passing. The intentionally ignored App integration test requires an isolated `HC_SESSION=test-*`, `XDG_STATE_HOME`, and running `hc`; that environment is not invoked by extraction.
+Read current row and class counts from the generated `official-tests.tsv`; do not duplicate them here. Counts describe this syntax-based extraction, not a proof of complete Rust test discovery. `C-unreviewed` is explicitly not an approved exclusion; each row needs assertion-level review. Individually audited Core decisions are exact test-ID overrides in `generate.py`, each bound to the full containing-file SHA-256; the 13 App decisions for `src/hc.rs` are bound to that file's pinned SHA-256. Regeneration preserves a decision only while its source hash matches; any source change falls back to `C-unreviewed` and requires another assertion-level review. Fixture regression tests verify that stale Core and App decisions are dropped after source changes. For the reviewed Ghostty tests, B means only that a specific result has a public SDK equivalent; private replay bytes, replay-specific colors and title resets, VT modes, grapheme/parser implementation details, and the 64 KiB continuation threshold are not themselves public contracts. The App/CI source audit is in [`app-ci-audit.md`](app-ci-audit.md). Seven tests in pinned Core `crates/herdr-core/src/picker.rs` are individually SHA-bound `C-reviewed` exclusions because they assert Core CLI picker formatting, key parsing, filtering, and search behavior, outside SDK responsibility. A/B assertions remain unverified until a Kotlin test ID and a passing SDK result are recorded. Ignored Rust tests remain listed with their exact ignore reason; they are not treated as passing. The intentionally ignored App integration test requires an isolated `HC_SESSION=test-*`, `XDG_STATE_HOME`, and running `hc`; that environment is not invoked by extraction.
 
 ## Partial SDK evidence
+
+### Plain and framed sessions
+
+At Core `d21484342a1431b018f41e753b328ad049983649`, `crates/herdr-core/tests/m0.rs` has SHA-256 `823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86`. The following mappings are partial. They do not claim that the upstream Rust tests ran.
+
+| Pinned Core test | Passing Kotlin SDK test | Assertion coverage and limits |
+| --- | --- | --- |
+| `plain_mode_speaks_json_rpc_lines` | `HerdrSessionCoreInteropTest.discoversThePinnedCoreOverPlainMode` | `HerdrSession` connects in plain mode, observes `framed: false`, and receives `rpc.discover` equal to the pinned schema. The advertised method list equals the discovered list. Generation, ID length, individual error codes and kinds, and malformed JSON remain unverified by this test. It does not assert the raw reply ID. |
+| `hello_switches_to_framed_mode` | `HerdrSessionCoreInteropTest.negotiatesAndCallsThePinnedCoreOverFramedMode` | `HerdrSession` connects with framed mode requested, then obtains `terminal.list` arrays and the pinned `rpc.discover` schema. This exercises the SDK switch and framed RPC. It does not independently assert the hello `framed` value, raw frame channel and kind, reply ID, or the upstream `server.status` PID assertion. |
+
+On Linux x86-64, run the selected tests against the checksum-verified pinned binary with JDK 17. The lifecycle runner isolates and stops Core.
+
+```sh
+python3 scripts/build-03/lifecycle.py --command-timeout 240 --workload-command "$(command -v bash)" -c '
+  export JAVA_HOME="$1"
+  ./gradlew --no-daemon jvmTest \
+    --tests jp.ydog.herdr.kt.session.HerdrSessionCoreInteropTest.discoversThePinnedCoreOverPlainMode \
+    --tests jp.ydog.herdr.kt.session.HerdrSessionCoreInteropTest.negotiatesAndCallsThePinnedCoreOverFramedMode
+' bash "$JAVA_HOME"
+```
+
+Check `build/test-results/jvmTest/TEST-jp.ydog.herdr.kt.session.HerdrSessionCoreInteropTest.xml` for both test names and zero failures, errors, and skips.
+
+### Document-only subscription
 
 The mapping for `Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone` covers only a named document delivered to a document-only subscription. The SDK test also sees an empty snapshot, but does not create a terminal before subscribing. It therefore does not prove terminal exclusion. The combined, terminal-only, and default filter cases remain open. The upstream Rust test was not run.
 
