@@ -38,6 +38,19 @@ import kotlin.test.assertTrue
 
 class PinnedCoreTerminalOperationsTest {
     @Test
+    fun spawnFailureLeavesNoTerminalBehind() =
+        terminalCore { session ->
+            terminalError("spawn_failed") {
+                TerminalRunRpc.run(
+                    session,
+                    argv = Optional.Value(listOf("/no/such/program")),
+                    wait = Optional.Value(false),
+                )
+            }
+            assertTrue(TerminalListRpc.list(session, all = Optional.Value(true)).terminals.isEmpty())
+        }
+
+    @Test
     fun labelMergesRemovesAndRejectsInvalidChangesAtomically() =
         terminalCore { session ->
             val address = session.shell("read -r line", name = "worker")

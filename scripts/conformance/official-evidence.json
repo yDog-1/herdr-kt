@@ -442,6 +442,49 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::spawn_failure_is_reported_and_leaves_nothing_running",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed background terminal.run of /no/such/program throws RpcException with data.kind spawn_failed (tests/m1.rs:232-233) and the OpenRPC error code -32000.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+              "test": "spawnFailureLeavesNoTerminalBehind"
+            }
+          ]
+        },
+        {
+          "assertion": "After the failure, typed terminal.list with all: true returns zero terminals in the fresh session (tests/m1.rs:235).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
+              "test": "spawnFailureLeavesNoTerminalBehind"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc run --bg command exits with code 1 (tests/m1.rs:234; tests/common/mod.rs:125-132).",
+          "reason": "The CLI translates the RPC error kind to a process exit status. The SDK receives the RPC code and kind instead."
+        },
+        {
+          "assertion": "Session::err parses the one-shot run command's stderr as JSON (tests/common/mod.rs:125-132).",
+          "reason": "The SDK decodes the RPC error, not CLI stderr. The error kind remains covered."
+        },
+        {
+          "assertion": "The hc ls --all command exits successfully (tests/m1.rs:235; tests/common/mod.rs:118-124).",
+          "reason": "The typed list call observes RPC success, not a CLI exit status."
+        },
+        {
+          "assertion": "Session::json parses the ls --all command's stdout under --json (tests/common/mod.rs:118-124).",
+          "reason": "The SDK decodes the RPC result, not CLI stdout. The typed list covers the empty terminals array."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::runs_a_program_and_keeps_its_result_after_exit",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
