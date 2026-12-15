@@ -20,6 +20,7 @@ import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -30,6 +31,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+
+private const val ROUTE_GENERATION_FILE = "peer-route-generation"
 
 class PinnedCoreRemoteReleaseTest {
     @Test
@@ -84,8 +87,17 @@ class PinnedCoreRemoteReleaseTest {
                 }
             assertEquals(done.address, waited.terminal)
             assertEquals(OptionalNullable.Value(3), waited.exitCode)
+            val routeGeneration = peer.scratch.resolve(ROUTE_GENERATION_FILE)
+            val previousRoute = Files.readString(routeGeneration).trim()
             assertTrue(diagnoseRpc("ServerRestartRpc.restart") { ServerRestartRpc.restart(remote) }.stopped)
             withTimeout(10_000) { remoteTransport.awaitExit() }
+            // Direct exit does not retire the outgoing line. Once Core redials, it waits for the new hello.
+            val redialed =
+                withTimeoutOrNull(10_000) {
+                    while (Files.readString(routeGeneration).trim() == previousRoute) delay(20)
+                    true
+                } ?: false
+            assertTrue(redialed, "No replacement outgoing route invocation after $previousRoute")
             assertTrue(
                 diagnoseRpc("TerminalReadRpc.read", phase = "post-restart-retained-echo") {
                     TerminalReadRpc.read(local, there.address)
@@ -225,6 +237,7 @@ class PinnedCoreRemoteReleaseTest {
             PinnedCoreFixture.start(mapOf("HC_QUIET_MS" to "0", "HC_RECONNECT_MS" to "200")).use { core ->
                 val config = peer.transportConfig()
                 val script = core.scratch.resolve("peer-route")
+                val routeGeneration = peer.scratch.resolve(ROUTE_GENERATION_FILE)
                 val exports =
                     listOf("HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "HC_SESSION")
                         .joinToString("\n") { "export $it='${config.environment.getValue(it)}'" }
@@ -234,7 +247,9 @@ class PinnedCoreRemoteReleaseTest {
                         """#!/bin/sh
                             |$exports
                             |[ ! -e '${peer.scratch}/down' ] || exit 1
-                            |cd '${config.environment.getValue("HOME")}'
+                            |cd '${config.environment.getValue("HOME")}' || exit 1
+                            |next='$routeGeneration'.$$
+                            |printf '%s\n' "$$" > "${'$'}next" && mv -f "${'$'}next" '$routeGeneration' || exit 1
                             |exec '${config.executable}' connect
                             |
                         """.trimMargin(),
@@ -244,21 +259,24 @@ class PinnedCoreRemoteReleaseTest {
                     withTimeout(60_000) {
                         val local =
                             HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = true)
-                        val remoteTransport = LocalProcessTransport.start(peer.transportConfig())
-                        val remote = HerdrSession.connect(remoteTransport)
                         try {
-                            diagnoseRpc("MachineAddRpc.add") {
-                                MachineAddRpc.add(
-                                    local,
-                                    name = OptionalNullable.Value("rohan"),
-                                    via = OptionalNullable.Value(script.toString()),
-                                )
+                            val remoteTransport = LocalProcessTransport.start(peer.transportConfig())
+                            val remote = HerdrSession.connect(remoteTransport)
+                            try {
+                                diagnoseRpc("MachineAddRpc.add") {
+                                    MachineAddRpc.add(
+                                        local,
+                                        name = OptionalNullable.Value("rohan"),
+                                        via = OptionalNullable.Value(script.toString()),
+                                    )
+                                }
+                                diagnoseRpc("MachineConnectRpc.connect") { MachineConnectRpc.connect(local, "rohan") }
+                                run(local, peer, remote, remoteTransport)
+                            } finally {
+                                remote.close()
                             }
-                            diagnoseRpc("MachineConnectRpc.connect") { MachineConnectRpc.connect(local, "rohan") }
-                            run(local, peer, remote, remoteTransport)
                         } finally {
                             local.close()
-                            remote.close()
                         }
                     }
                 }
