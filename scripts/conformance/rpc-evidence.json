@@ -343,6 +343,20 @@
     "assertion": "Typed get resolves names and addresses and reports missing targets."
   },
   {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "remoteTerminalsBehaveLikeLocalTerminals",
+    "scope": "partial",
+    "assertion": "Typed get resolves a remote terminal before and after its Core restarts."
+  },
+  {
+    "method": "terminal.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "unreachableMachineIsOmittedAndRejoins",
+    "scope": "partial",
+    "assertion": "Typed get reports unavailable when the terminal's machine is unreachable."
+  },
+  {
     "method": "terminal.interrupt",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "interruptReportsEscapeExit",
@@ -404,6 +418,20 @@
     "test": "listFiltersLiveAndFinishedAndCountsOnlyHiddenMatches",
     "scope": "partial",
     "assertion": "Typed list filters by labels and state and reports hidden finished matches."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "remoteTerminalsBehaveLikeLocalTerminals",
+    "scope": "partial",
+    "assertion": "Typed list combines local and remote terminals and the peer lists its own terminal."
+  },
+  {
+    "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
+    "test": "unreachableMachineIsOmittedAndRejoins",
+    "scope": "partial",
+    "assertion": "Typed list reports the unreachable machine, omits its terminal and includes it after reconnection."
   },
   {
     "method": "terminal.put",
