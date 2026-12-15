@@ -485,6 +485,32 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::planned_restart_restores_the_exact_screen",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After typed server.restart and reconnect, server.status reports a different Core PID; terminal.get reports live, exact, and the original terminal PID; terminal.read contains one, two, three in order with one occurrence of one (tests/m1.rs:339-352). A typed attach receives paint containing those markers, not an independently rendered screen.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1PlannedRestartTest",
+              "test": "typedRestartAttachAndReadPreserveLiveTerminal"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The old Core process exits, and SIGTERM with an unwritable restart environment still hands over before a subsequent get reports screen exact (tests/m1.rs:343-344,354-360).",
+          "reason": "OS process liveness, service-manager signaling, and the Core's restart-environment persistence are Core-only; this witness does not exercise the subsequent get after SIGTERM."
+        },
+        {
+          "assertion": "One-shot CLI commands exit successfully and their JSON output parses (tests/common/mod.rs:118-124).",
+          "reason": "The SDK uses typed RPC over hc connect rather than one-shot CLI stdout and exit status."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::finished_terminals_and_ids_survive_server_stop",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
