@@ -2,6 +2,75 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/events.rs::naming_documents_alone_asks_for_documents_alone",
+      "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Document-only receives app and excludes terminal labels; combined receives both; terminal-only receives labels and excludes app; default receives both. Ordered broadcasts and subscriber controls expose exclusions.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/events.rs::no_names_means_every_document_unless_a_terminal_is_selected",
+      "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "With no document names or terminal selection, a document is received.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        },
+        {
+          "assertion": "With a terminal selection and no document names, the preceding document is filtered before the terminal label event.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        },
+        {
+          "assertion": "A named document is received alongside a selected terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "namingDocumentsAsksForDocumentsAlone"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
+      "test_id": "Core:crates/herdr-core/src/events.rs::a_document_subscriber_hears_the_names_it_named",
+      "file_sha256": "585fa7d4cb2429da55f4f9cd0e7db17b9a80383d96365d21924994fe105b9abc",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "A typed document subscription accepts app, job.7, and job. while filtering app2 and jobs before the next accepted event.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
+              "test": "typedDocumentSubscriberHearsExactNamesAndPrefixes"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::the_schema_is_openrpc_and_the_committed_file_matches_the_code",
       "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
       "scope": "full",
