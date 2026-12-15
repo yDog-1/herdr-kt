@@ -182,6 +182,28 @@ class PinnedCoreSessionContractTest {
         }
     }
 
+    @Test
+    fun sdkConnectKeepsTheCoreIdentityOverStdio() {
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(25_000) {
+                    val session =
+                        HelloRpc.connect(
+                            LocalProcessTransport.start(core.transportConfig()),
+                            framed = Optional.Value(true),
+                        )
+                    try {
+                        val hello = HelloRpc.result(session)
+                        assertTrue(hello.framed)
+                        assertEquals(hello.core, ServerStatusRpc.status(session).core)
+                    } finally {
+                        session.close()
+                    }
+                }
+            }
+        }
+    }
+
     /** Plan unit 3: pipelined requests keep their own replies on framed channel 0. */
     @Test
     fun pipelinedRequestIdsKeepTheirOwnReplies() {
