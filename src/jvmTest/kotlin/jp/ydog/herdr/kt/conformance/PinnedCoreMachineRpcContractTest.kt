@@ -3,6 +3,7 @@ package jp.ydog.herdr.kt.conformance
 import jp.ydog.herdr.kt.protocol.JsonLineLimits
 import jp.ydog.herdr.kt.rpc.generated.DocGetResult
 import jp.ydog.herdr.kt.rpc.generated.DocGetRpc
+import jp.ydog.herdr.kt.rpc.generated.DocSetResult
 import jp.ydog.herdr.kt.rpc.generated.DocSetRpc
 import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.Machine
@@ -25,6 +26,7 @@ import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
@@ -113,6 +115,7 @@ class PinnedCoreMachineRpcContractTest {
             assertTrue(assertIs<OptionalNullable.Value<ULong>>(needsLogin.sinceMs).value > 0u)
             assertEquals(OptionalNullable.Omitted, needsLogin.why)
             assertRpcError("unavailable") { DocGetRpc.get(local, "notes", present(added.name)) }
+            assertRpcError("unavailable") { DocSetRpc.set(local, "notes", JsonNull, 0u, present(added.name)) }
             assertEquals(ALIAS, MachineRmRpc.rm(local, ALIAS).removed)
             assertEquals(emptyList(), MachineListRpc.list(local).machines)
         }
@@ -132,17 +135,48 @@ class PinnedCoreMachineRpcContractTest {
             pair.peer.stopServer()
             awaitMachineState(local, "unreachable")
             assertRpcError("unavailable") { DocGetRpc.get(local, "notes", on) }
+            assertRpcError("unavailable") { DocSetRpc.set(local, "notes", JsonNull, 1u, on) }
 
             val replacement = JsonPrimitive("edited while disconnected")
             pair.peer.startDaemon()
-            pair.peer.withSession { DocSetRpc.set(it, "notes", replacement, 1u) }
+            pair.peer.withSession {
+                assertEquals(DocGetResult(value, 1u), DocGetRpc.get(it, "notes"))
+                assertEquals(DocSetResult(2u), DocSetRpc.set(it, "notes", replacement, 1u))
+            }
             Files.writeString(pair.offline, "generation")
             awaitMachineState(local, "needs_update")
             assertRpcError("needs_update") { DocGetRpc.get(local, "notes", on) }
+            assertRpcError("needs_update") { DocSetRpc.set(local, "notes", JsonNull, 2u, on) }
 
             Files.delete(pair.offline)
             awaitMachineState(local, "connected")
             assertEquals(DocGetResult(replacement, 2u), DocGetRpc.get(local, "notes", on))
+            assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(local, "notes"))
+        }
+
+    @Test
+    fun documentWritePreservesPeerConflictAndWinningValue() =
+        withPair { pair, local, remote ->
+            val machine = pair.addVia(local)
+            MachineConnectRpc.connect(local, machine.name)
+            val on = present(machine.name)
+            val initial = JsonPrimitive("initial")
+            val winner = JsonPrimitive("competing peer update")
+            assertEquals(DocSetResult(1u), DocSetRpc.set(local, "notes", initial, 0u, on))
+            val stale = DocGetRpc.get(local, "notes", on)
+            assertEquals(DocGetResult(initial, 1u), stale)
+            assertEquals(DocSetResult(2u), DocSetRpc.set(remote, "notes", winner, stale.version))
+
+            val conflict = assertRpcError("conflict") { DocSetRpc.set(local, "notes", JsonNull, stale.version, on) }
+            val hint = conflict.data?.jsonObject?.get("hint")
+            assertEquals(JsonPrimitive("read doc.get and retry with its version"), hint)
+            assertRpcError("invalid_params", -32602) { DocSetRpc.set(local, "bad/name", winner, 0u, on) }
+            assertEquals(DocGetResult(winner, 2u), DocGetRpc.get(remote, "notes"))
+            val current = DocGetRpc.get(local, "notes", on)
+            assertEquals(DocGetResult(winner, 2u), current)
+            assertEquals(DocSetResult(3u), DocSetRpc.set(local, "notes", JsonNull, current.version, on))
+            assertEquals(DocGetResult(JsonNull, 3u), DocGetRpc.get(remote, "notes"))
+            assertEquals(DocGetResult(JsonNull, 0u), DocGetRpc.get(local, "notes"))
         }
 
     @Test
@@ -159,13 +193,14 @@ class PinnedCoreMachineRpcContractTest {
                 failure.code == -32000 && failure.message.endsWith(" is not connected")
             }
             assertRpcError("machine_unknown") { DocGetRpc.get(remote, "notes", present(incoming)) }
+            assertRpcError("machine_unknown") { DocSetRpc.set(remote, "notes", JsonNull, 0u, present(incoming)) }
         }
 
     @Test
     fun documentReadReportsNeedsUpdateWhenConnectedMachineLacksMethod() =
         PinnedCoreFixture.start().use { core ->
-            val route = core.scratch.resolve("doc-get-missing-peer.py")
-            checkNotNull(javaClass.getResourceAsStream("/doc-get-missing-peer.py")).use { Files.copy(it, route) }
+            val route = core.scratch.resolve("doc-missing-peer.py")
+            checkNotNull(javaClass.getResourceAsStream("/doc-missing-peer.py")).use { Files.copy(it, route) }
             runBlocking {
                 withTimeout(20_000) {
                     core.withSession { local ->
@@ -178,10 +213,14 @@ class PinnedCoreMachineRpcContractTest {
                                 via = present("env -i PATH=$path python3 -I ${shellQuote(route.toString())}"),
                             )
                         assertEquals("connected", MachineConnectRpc.connect(local, machine.name).state)
-                        val error =
-                            assertRpcError("needs_update") { DocGetRpc.get(local, "notes", present(machine.name)) }
-                        assertEquals("$ALIAS's hc is older and has no doc.get", error.message)
-                        assertEquals(JsonPrimitive("hc machine update $ALIAS"), error.data?.jsonObject?.get("hint"))
+                        val on = present(machine.name)
+                        val read = assertRpcError("needs_update") { DocGetRpc.get(local, "notes", on) }
+                        val write = assertRpcError("needs_update") { DocSetRpc.set(local, "notes", JsonNull, 0u, on) }
+                        assertEquals("$ALIAS's hc is older and has no doc.get", read.message)
+                        assertEquals("$ALIAS's hc is older and has no doc.set", write.message)
+                        val update = JsonPrimitive("hc machine update $ALIAS")
+                        assertEquals(update, read.data?.jsonObject?.get("hint"))
+                        assertEquals(update, write.data?.jsonObject?.get("hint"))
                         val connected = MachineListRpc.list(local).machines.single()
                         assertEquals("connected", connected.state)
                     }

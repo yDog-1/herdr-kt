@@ -1,4 +1,4 @@
-"""Local stdio fixture: a generation-1 peer that does not implement doc.get."""
+"""Local stdio fixture: a generation-1 peer without the document methods."""
 
 import json
 import os
@@ -6,7 +6,7 @@ import struct
 import sys
 
 FRAME = struct.Struct('<IBI')
-CORE = {'id': 'fixture-no-doc-get', 'name': 'fixture-no-doc-get'}
+CORE = {'id': 'fixture-no-doc', 'name': 'fixture-no-doc'}
 VERSION = '0.1.23-fixture'
 IN, OUT = sys.stdin.buffer, sys.stdout.buffer
 
@@ -39,9 +39,13 @@ while framed and (header := IN.read(FRAME.size)):
             'holders': 0, 'live': 0, 'finished': 0,
         })
     else:
-        assert method == 'doc.get' and request['params'] == {'name': 'notes'}
+        expected = {
+            'doc.get': {'name': 'notes'},
+            'doc.set': {'name': 'notes', 'value': None, 'version': 0},
+        }
+        assert request['params'] == expected[method]
         response = reply(request, error={
-            'code': -32601, 'message': 'unknown method "doc.get"',
+            'code': -32601, 'message': f'unknown method "{method}"',
             'data': {'kind': 'unknown_method', 'hint': 'see `hc schema`'},
         })
     OUT.write(FRAME.pack(0, 0, len(response)) + response)
