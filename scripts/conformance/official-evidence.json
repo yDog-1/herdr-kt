@@ -757,7 +757,7 @@
       "scope": "partial",
       "assertions": [
         {
-          "assertion": "After typed server.restart and reconnect, server.status reports a different Core PID; terminal.get reports live, exact, and the original terminal PID; terminal.read contains one, two, three in order with one occurrence of one (tests/m1.rs:339-352). A typed attach receives paint containing those markers, not an independently rendered screen.",
+          "assertion": "Before typed server.restart, terminal.get reports the launched address, live state, and a PID. After reconnect, server.status reports a different Core PID; terminal.get reports the same address and PID, live state, and exact screen; terminal.read contains one, two, three in order with one occurrence of one (tests/m1.rs:339-352). A typed attach receives paint containing those markers, not an independently rendered screen.",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1PlannedRestartTest",

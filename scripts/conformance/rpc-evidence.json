@@ -413,6 +413,13 @@
     "assertion": "Typed restart returns stopped; a new Core process gives a new child the replacement environment."
   },
   {
+    "method": "server.restart",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1PlannedRestartTest",
+    "test": "typedRestartAttachAndReadPreserveLiveTerminal",
+    "scope": "partial",
+    "assertion": "Typed restart returns stopped and reconnects to a different Core PID; terminal.get reports the same live terminal address and PID before and after handover."
+  },
+  {
     "method": "server.status",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreSessionContractTest",
     "test": "framedHelloSwitchesChannelZeroToDataFrames",
