@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/src/status.rs::the_turn_counts_every_way_of_leaving_working",
+      "file_sha256": "7900927179a0ba543e89e0d2b4ee43736fe8974b811d709acdc36daf2c6e0141",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "A live terminal record starts at turn 0 in idle, then reports working followed by done at turn 1.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest", "test": "statusWordsAndTurnsAreKeptExactlyAndResetOnExit"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The internal turn_ended flag, other ways of leaving working, the total turn count and reset behavior.", "reason": "This mapping claims only the observed working-to-done sequence and the public turn values asserted around it. The witness does not assert the turn value on the working record."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/addr.rs::names_need_no_quoting_anywhere",
       "file_sha256": "76e30ebe26b6da08080efcdaf6759820a4a55f3f881122930f3d2408132b301d",
       "scope": "partial",
