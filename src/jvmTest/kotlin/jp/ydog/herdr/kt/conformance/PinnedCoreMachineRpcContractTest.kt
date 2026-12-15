@@ -316,11 +316,11 @@ class PinnedCoreMachineRpcContractTest {
             assertEquals("connected", MachineConnectRpc.connect(local, machine.name).state)
             pair.core.stopServer()
 
-            assertTrue(MachineListRpc.list(remote).machines.isEmpty())
             awaitCondition {
                 val failure = assertFailsWith<RpcException> { TerminalGetRpc.get(remote, "$incoming/t1") }
                 failure.code == -32000 && failure.message.endsWith(" is not connected")
             }
+            assertTrue(MachineListRpc.list(remote).machines.isEmpty())
             assertRpcError("machine_unknown") { DocGetRpc.get(remote, "notes", present(incoming)) }
             assertRpcError("machine_unknown") { DocSetRpc.set(remote, "notes", JsonNull, 0u, present(incoming)) }
         }
