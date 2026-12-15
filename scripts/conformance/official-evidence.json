@@ -2,6 +2,48 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_wait_after_send_catches_the_turn_even_if_it_already_ended",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "In an SDK session with an explicit caller, terminal.wait after the sent turn reports ended true, status done and turn 1; a repeated wait reports status done. A subsequent terminal.send with wait reports started true, wait status done and wait turn 2 (m5.rs:142-160).",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreWaitContractTest", "test": "aWaitAfterSendCatchesTheTurnEvenIfItAlreadyEnded"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The CLI commands, their implicit caller behavior and the elapsed-time bound.", "reason": "The witness uses raw SDK RPC with an explicit caller and does not assert CLI behavior or the upstream timing bound."}
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_retry_after_a_timeout_still_waits_for_the_sent_turn",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "In an SDK session with an explicit caller, terminal.wait first reports reason timeout; after the sent turn ends and new work begins, a retry reports ended true and turn 1 (m5.rs:163-177).",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreWaitContractTest", "test": "aRetryAfterATimeoutStillWaitsForTheSentTurn"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The CLI commands and their implicit caller behavior.", "reason": "The witness uses raw SDK RPC with an explicit caller, not the CLI."}
+      ]
+    },
+    {
+      "test_id": "Core:crates/herdr-core/tests/m5.rs::a_send_that_did_not_start_work_is_never_reported_finished",
+      "file_sha256": "1fc3ec578196c38949a1e6a51b8aa777dfd0251ca38757dceb0e08f7e4bf0ab4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "In an SDK session with an explicit caller, terminal.send with wait reports started false and wait ended false, reason not_started and status idle. A later terminal.wait reports ended true, status done and turn 1 (m5.rs:180-195).",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreWaitContractTest", "test": "aSendThatDidNotStartWorkIsNeverReportedFinished"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The CLI commands and their implicit caller behavior.", "reason": "The witness uses raw SDK RPC with an explicit caller, not the CLI."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/src/wait.rs::output_is_matched_without_escape_sequences",
       "file_sha256": "b393cd26fd8b0107e80ca6de223e2278a692e0d3521038d8f651e478f3021e13",
       "scope": "partial",
