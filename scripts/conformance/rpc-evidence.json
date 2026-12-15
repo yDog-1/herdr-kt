@@ -693,6 +693,13 @@
     "assertion": "Typed kill returns the kept terminal's address, finished state, and killed reason."
   },
   {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+    "test": "killHangsUpThenEscalates",
+    "scope": "partial",
+    "assertion": "Typed kill returns the matching address, finished state, killed reason, and signal 1 for a local terminal with default HUP behavior or signal 9 for one ignoring HUP and TERM."
+  },
+  {
     "method": "terminal.label",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreEventsContractTest",
     "test": "namingDocumentsAsksForDocumentsAlone",
