@@ -354,6 +354,49 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::child_gets_core_env_terminal_identity_cwd_and_its_own_address",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed terminal.run supplies a fixture cwd; typed terminal.read observes that cwd, the assigned address, absence of the connect fixture environment value, and the default ghostty program identity in the child (m1.rs:200–213).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChildEnvironmentTest",
+              "test": "childReceivesCoreEnvironmentIdentityCwdAndAddress"
+            }
+          ]
+        },
+        {
+          "assertion": "A typed run requesting herdr identity and version 0.9.3 observes ghostty and a different nonempty version in the child; typed terminal.get reports the same ghostty identity (m1.rs:215–225).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreChildEnvironmentTest",
+              "test": "childReceivesCoreEnvironmentIdentityCwdAndAddress"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The one-shot CLI process exits successfully (m1.rs:211, 222).",
+          "reason": "CLI process exit statuses are outside the typed SDK RPC contract."
+        },
+        {
+          "assertion": "An environment value and terminal identity supplied only to the separate hc run CLI process do not propagate to the Core child (m1.rs:203–213).",
+          "reason": "CLI process environment forwarding is not an SDK RPC behavior; the fixture instead pins the connect environment and the typed request explicitly."
+        },
+        {
+          "assertion": "The version equals the exact Ghostty build constant (m1.rs:223–225).",
+          "reason": "The SDK test checks the child and record agree and the supplied herdr version was replaced; it does not independently establish the compiled Ghostty constant."
+        },
+        {
+          "assertion": "Shell PWD spelling on macOS and the OS-specific temporary directory behavior (m1.rs:202, 209).",
+          "reason": "The Linux pinned fixture checks its explicit cwd; macOS path spelling is outside this Linux SDK witness."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::the_public_record_shows_facts_not_bookkeeping",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "partial",
