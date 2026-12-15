@@ -2,6 +2,22 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m4.rs::keys_follow_the_programs_keyboard_modes",
+      "file_sha256": "63e98543c5e63795689da7a308b6f5fd0e579b45ce786bdbca07b76fe6fd690f",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "After the program enables application cursor mode, typed terminal.keys sends up and the raw program receives ESC O A (1b 4f 41).",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalKeysOutcomesTest", "test": "keysReturnReportedStatusAndDeliverModeAwareBytes"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "The CLI keys command sends ctrl+c and repeated a keys, yielding bytes 03 and 61 after the up sequence.", "reason": "The typed witness sends alt+x instead and does not invoke the keys CLI or check those bytes."},
+        {"assertion": "The CLI rejects hyper+q with exit code 6 and invalid_params.", "reason": "The typed witness does not send an invalid key or exercise CLI exit behavior."},
+        {"assertion": "Other keyboard modes and key encodings behave correctly.", "reason": "The witness covers only application cursor mode for up and does not establish other mode transitions or encodings."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/put.rs::a_put_whose_caller_goes_leaves_nothing_there_and_the_next_one_goes_on",
       "file_sha256": "e14104f97d35ee0b53963e21e1c3aee28ebf0de8df7f80c793a581facd469b18",
       "scope": "partial",
