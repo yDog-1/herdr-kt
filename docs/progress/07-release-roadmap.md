@@ -53,10 +53,10 @@ See [Central namespace verification](https://central.sonatype.org/register/names
 
 ### CORE-1: Check Herdr Core daily and notify maintainers
 
-- [ ] **Depends on:** No package publication. Extend the existing [upstream detection workflow](../../.github/workflows/upstream-detection.yml) and detector under `scripts/upstream/` rather than creating a second scheduled scan.
-- [ ] **Detection:** Replace the weekly schedule with a daily run at 06:17 UTC and keep manual dispatch. Check both the `herdrdev/herdr-core` default-branch HEAD and the latest stable tag. Compare against the Core pin in `upstream.lock` and distinguish changes on the default branch from a new stable release. Preserve the separate Herdr App check. Never update the pin or publish from this job.
-- [ ] **Notification:** On a new difference, open a dedicated tracking issue or add a comment to its existing thread. Mention the configured maintainer so the job sends a notification rather than only editing the issue body. Include the pinned SHA, observed SHA or tag, comparison link, and workflow run. Remember the last notified state so the same difference does not notify again every day. No change produces no notification. A fetch or comparison failure fails the run and is reported separately, never as no change.
-- [ ] **Verification:** Test no change, a new default-branch commit, a new stable tag, a repeated result, and acquisition failure. Use a controlled manual run to confirm the maintainer receives the notification. Give issue write permission only to the notification job for trusted scheduled or manual runs; PR checks remain read-only.
+- **Depends on:** No package publication. [PR #178](https://github.com/yDog-1/herdr-kt/pull/178) extended the existing [upstream detection workflow](../../.github/workflows/upstream-detection.yml) instead of adding a second scan.
+- **Detection:** The workflow is scheduled daily at 06:17 UTC and permits manual dispatch. It checks the `herdrdev/herdr-core` default-branch HEAD and the latest stable tag against `upstream.lock` separately. It preserves the Herdr App check and does not change the pin or publish.
+- **Notification:** The trusted default-branch job opens a tracking issue for a newly observed Core difference and mentions the repository owner. A [manual run](https://github.com/yDog-1/herdr-kt/actions/runs/49662958206) created [issue #179](https://github.com/yDog-1/herdr-kt/issues/179), and a [second run](https://github.com/yDog-1/herdr-kt/actions/runs/49663155892) did not duplicate it. Acquisition or comparison failures fail the run. PR fixture checks remain read-only.
+- [ ] **Remaining verification:** Confirm a scheduled run on `main` and confirm that the maintainer receives the mention. Successful manual runs prove issue creation and deduplication, but not delivery to the maintainer's inbox.
 
 ### STABLE-1: Make candidate acceptance reports reproducible
 
