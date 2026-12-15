@@ -28,6 +28,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class HerdrSessionLifecycleTest {
@@ -67,7 +68,8 @@ class HerdrSessionLifecycleTest {
                 assertEquals(listOf("framed"), HelloRpc.result(second).features)
                 assertNull(second.stream(1u), "The old attach must not register a channel on the new connection")
                 val newStream = attach(second)
-                assertFailsWith<SessionException> { oldStream.write(byteArrayOf(2)) }
+                val closed = assertFailsWith<SessionException> { oldStream.write(byteArrayOf(2)) }
+                assertSame(closed, assertFailsWith<SessionException> { oldStream.writeAutomaticInput(byteArrayOf()) })
                 newStream.writeAutomaticInput(byteArrayOf(3))
                 val responseFrame = secondPeer.framesSent().single { it.channel == 1u }
                 assertEquals(0, responseFrame.kind.toInt())

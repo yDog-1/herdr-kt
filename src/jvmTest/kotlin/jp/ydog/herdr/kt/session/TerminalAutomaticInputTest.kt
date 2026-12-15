@@ -52,6 +52,19 @@ class TerminalAutomaticInputTest {
         }
 
     @Test
+    fun sendsNoFrameForEmptyAutomaticInput(): Unit =
+        runBlocking {
+            val (session, stream, transport) =
+                attachToScriptedCore(listOf(AUTOMATIC_INPUT_FEATURE), CONFIRMED_ATTACH_RESULT)
+            try {
+                stream.writeAutomaticInput(byteArrayOf())
+                assertEquals(emptyList(), transport.streamFrames().map { it.kind.toInt() to it.payload.size })
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
     fun fallsBackToDataWhenHelloDoesNotAdvertiseTheFeature(): Unit =
         runBlocking {
             val (session, stream, transport) = attachToScriptedCore(emptyList(), CONFIRMED_ATTACH_RESULT)
@@ -86,10 +99,11 @@ class TerminalAutomaticInputTest {
             try {
                 val keys = "ls\r".encodeToByteArray()
                 stream.write(keys)
+                stream.write(byteArrayOf())
                 val sent = transport.streamFrames()
-                assertEquals(1, sent.size)
-                assertEquals(DATA_KIND, sent.single().kind.toInt(), "a person's keys stay human activity")
-                assertContentEquals(keys, sent.single().payload)
+                assertEquals(listOf(DATA_KIND, DATA_KIND), sent.map { it.kind.toInt() })
+                assertContentEquals(keys, sent[0].payload)
+                assertContentEquals(byteArrayOf(), sent[1].payload)
             } finally {
                 session.close()
             }
@@ -143,6 +157,7 @@ class TerminalAutomaticInputTest {
                 val stream = assertNotNull(session.stream(1u))
                 assertIs<ChannelEvent.Closed>(withTimeout(1_000) { stream.receive() })
                 assertFailsWith<SessionException> { stream.writeAutomaticInput(COLOR_REPLY) }
+                assertFailsWith<SessionException> { stream.writeAutomaticInput(byteArrayOf()) }
             } finally {
                 session.close()
             }

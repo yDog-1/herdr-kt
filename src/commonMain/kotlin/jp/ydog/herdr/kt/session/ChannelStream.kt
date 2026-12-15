@@ -164,7 +164,7 @@ public class ChannelStream internal constructor(
      * keys: Core forwards them to the program unchanged, duplicates from several viewers included,
      * without touching size or display ownership and without resetting the quiet period. The SDK
      * neither inspects nor deduplicates them, and it does not wait for a whole sequence: arbitrary
-     * splits are valid.
+     * splits are valid. An empty reply sends no frame.
      *
      * Sent as AUTOMATIC_INPUT only on an attach stream whose `hello.features` advertised
      * `automatic_input` and whose attach reply confirmed `automatic_input: true`. Any other stream
@@ -174,6 +174,10 @@ public class ChannelStream internal constructor(
      * [SessionException] once the channel has ended.
      */
     public suspend fun writeAutomaticInput(bytes: ByteArray) {
+        if (bytes.isEmpty()) {
+            checkWritable()
+            return
+        }
         sendFrame(if (automaticInput) FrameKind.AUTOMATIC_INPUT else FrameKind.DATA, bytes)
     }
 
@@ -217,9 +221,13 @@ public class ChannelStream internal constructor(
         kind: Int,
         payload: ByteArray,
     ) {
+        checkWritable()
+        session.writeChannelFrame(channel, kind.toUByte(), payload)
+    }
+
+    private suspend fun checkWritable() {
         terminalFailure?.let { throw it }
         if (lock.withLock { ended || detachStarted }) throw SessionException("Channel $channel is closed")
-        session.writeChannelFrame(channel, kind.toUByte(), payload)
     }
 
     /**
