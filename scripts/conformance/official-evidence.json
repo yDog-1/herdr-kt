@@ -2,6 +2,23 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m3.rs::filters_pick_terminals_by_address_or_label",
+      "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed subscriptions snapshot the selected terminals and receive working status for B by address and A by label; an unknown address reports not_found. Ordered gated status reports establish that each filter excludes the other terminal.",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreM3TerminalFiltersTest",
+              "test": "typedFiltersSelectTerminalByAddressOrLabel"
+            }
+          ]
+        }
+      ],
+      "exclusions": []
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::framed_subscribers_get_events_on_their_own_channel",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
@@ -250,7 +267,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Typed rpc.discover returns the pinned OpenRPC document in plain and framed modes. The pinned document declares cancelled/-32000 for terminal.send, invalid_params/-32602 for server.restart, and internal/-32603 for terminal.put_begin, terminal.put_chunk and terminal.put_finish (tests/m0.rs:11–25).",
+          "assertion": "Typed rpc.discover returns the pinned OpenRPC document in plain and framed modes. The pinned document declares cancelled/-32000 for terminal.send, invalid_params/-32602 for server.restart, and internal/-32603 for terminal.put_begin, terminal.put_chunk and terminal.put_finish (tests/m0.rs:11\u201325).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
@@ -267,7 +284,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Typed terminal.list returns an empty machines list when no machines exist; its decoder requires the machines field (tests/m0.rs:121–126).",
+          "assertion": "Typed terminal.list returns an empty machines list when no machines exist; its decoder requires the machines field (tests/m0.rs:121\u2013126).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalQueryTest",
@@ -279,7 +296,7 @@
       "exclusions": [
         {
           "assertion": "CLI presentation",
-          "reason": "The hc ls command omits the empty machines key (tests/m0.rs:127–128). CLI output is outside the SDK RPC contract."
+          "reason": "The hc ls command omits the empty machines key (tests/m0.rs:127\u2013128). CLI output is outside the SDK RPC contract."
         }
       ]
     },
@@ -289,7 +306,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "Removing a live terminal returns the live error; after killing and removing it, get returns not_found (tests/m1.rs:289–298).",
+          "assertion": "Removing a live terminal returns the live error; after killing and removing it, get returns not_found (tests/m1.rs:289\u2013298).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
@@ -300,7 +317,7 @@
       ],
       "exclusions": [
         {
-          "assertion": "The get command exits with status 3 (tests/m1.rs:297–298).",
+          "assertion": "The get command exits with status 3 (tests/m1.rs:297\u2013298).",
           "reason": "The SDK exposes the RPC error kind, not the hc CLI exit status."
         }
       ]
@@ -311,7 +328,7 @@
       "scope": "full",
       "assertions": [
         {
-          "assertion": "One public typed terminal.run call sends size.cols and size.rows together with display.fg, display.bg, display.cursor, and display.cell in the same JSON-RPC request and decodes the returned address (src/hc.rs:845–856).",
+          "assertion": "One public typed terminal.run call sends size.cols and size.rows together with display.fg, display.bg, display.cursor, and display.cell in the same JSON-RPC request and decodes the returned address (src/hc.rs:845\u2013856).",
           "tests": [
             {
               "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
