@@ -1,6 +1,20 @@
 [
   {
     "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest",
+    "test": "localValuesAndErrorsSurviveAReconnect",
+    "scope": "partial",
+    "assertion": "Typed reads preserve JSON values and versions across a server restart and report invalid names."
+  },
+  {
+    "method": "doc.get",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreDocGetTest",
+    "test": "remoteDocumentDoesNotRewriteJsonOrChangeLocalState",
+    "scope": "partial",
+    "assertion": "Typed peer reads preserve address-shaped JSON strings without changing local documents."
+  },
+  {
+    "method": "doc.get",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "docGetKeepsTombstoneAndChecksNameLength",
     "scope": "partial",
@@ -214,7 +228,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
     "test": "templatesListsInNameOrderWithoutRunningCommands",
     "scope": "partial",
-    "assertion": "Typed list returns ordered templates and malformed-template errors without executing commands."
+    "assertion": "Typed list returns ordered templates and malformed-template errors without executing commands, and reflects updates and removals."
   },
   {
     "method": "terminal.attach",
