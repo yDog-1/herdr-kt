@@ -17,7 +17,7 @@ The report is JSON. Exit 0 means every schema method has full reviewed evidence 
 
 ## Current result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `rpc.discover`, and `templates.list` have full evidence, and 33 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `rpc.discover`, and `templates.list` have full evidence, and 32 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
 
 ## Audit and limits
 
@@ -57,10 +57,18 @@ The table traces the error pairs to the pinned sources under `crates/herdr-core/
 | Error | Typed evidence and Core source |
 | --- | --- |
 | `-32602 invalid_params` | Invalid local and forwarded names, and a value one byte above the 1 MiB serialized JSON limit. `api/doc.rs` checks the name through `addr.rs` and measures the serialized value. |
-| `-32000 conflict` | Stale writes cannot overwrite a competing update or resurrect a tombstone, including with version zero. A conflict forwarded from a real peer keeps its retry hint. Reading the current version lets a subsequent routed write succeed. `api/doc.rs` compares the versions and `remote/run.rs` passes the conflict through. |
-| `-32603 internal` | `api/doc.rs` returns this pair for both a failed save and version exhaustion, with distinct messages. The typed save test blocks the temp file path used by `paths.rs` with a directory in isolated test state. A failed update restores the previous value and version. A failed insertion leaves the name absent at version zero. The saved file stays unchanged and neither failure emits a document event. |
+| `-32000 conflict` | Stale writes cannot overwrite a competing update or resurrect a tombstone, including with version zero. A conflict forwarded from a real peer keeps the current version in its message and preserves its retry hint. Reading the current version lets a subsequent routed write succeed. `api/doc.rs` compares the versions and `remote/run.rs` passes the conflict through. |
+| `-32603 internal` | `api/doc.rs` reports `document version exhausted` when a matching version cannot advance. A separate save failure reports `cannot save document: …`. `rpc.rs` sets `data.kind` to `internal` and `data.hint` to an empty string for both. The tests observe both diagnostics and check that a real peer's save error reaches the SDK unchanged. |
 | `-32000 machine_unknown` | An unknown selector and a registered, disconnected reverse-only peer. `remote.rs` rejects reverse-only peers as `on` selectors. |
 | `-32000 unavailable` | An unreachable added machine and one that needs login. `remote.rs` maps both line states to the same kind. |
 | `-32000 needs_update` | An incompatible handshake and an `unknown_method` reply from a connected generation-1 stdio fixture. `remote.rs` handles the handshake state. `remote/run.rs` translates the missing method and adds the update hint. The fixture is not an official release. The pinned local Core performs the translation. |
 
-`doc.set` stays partial. No typed test starts with a stored version of `u64::MAX` and submits a matching write. That branch returns `internal` with the message `document version exhausted` before changing the value or emitting an event. Supplying the maximum version against a different stored version only proves `conflict`. The save fault covers failure to open the temporary file and both rollback branches. It does not separately inject failure while writing, syncing, or renaming the file. No test forwards either `internal` error from a peer. The routing tests do not cover dial expiry, in-flight line loss, or request timeout. They do not imply that a write which loses its reply never reached the peer.
+`doc.set` has full evidence for the pinned SDK contract. `StoragePayloadContractTest.docSetPayload` checks the request shape, omitted and explicit-null selectors, opaque JSON, unsigned versions, and malformed results. `scripts/validate_rpc_payload_contracts.py` independently checks the storage fixtures against the pinned schema.
+
+The exhaustion test seeds only the fixture's `docs.json` at `u64::MAX - 1` before Core starts. A typed write reaches `u64::MAX` and emits its event. The next matching write fails with the exhaustion diagnostic and empty hint. The value, version, and saved bytes stay unchanged. The next successful write's event follows without a gap or an intervening event.
+
+The save tests block the temporary path with a directory inside the fixture. Locally, a failed update preserves the previous value and version, a failed insertion leaves the name absent, and neither emits a document event. The peer test compares the direct and routed errors, checks unchanged peer state and saved bytes, and retries successfully after removing the directory. The router in `remote/run.rs` passes through both internal errors via the same branch. The tests do not separately route exhaustion.
+
+`paths.rs::write_atomic` returns an I/O error if opening, writing, syncing, or renaming the temporary file fails. All four cases reach the same rollback in `api/doc.rs` before any document event. They have the same error code, kind, empty hint, and save-message prefix. Only the OS diagnostic suffix can differ. The pinned schema and `schema/README.md` do not define separate outcomes for those stages. The tests isolate failure to open `docs.tmp`, not post-open write, sync, or rename failures or temporary-file residue.
+
+The routing tests do not isolate dial expiry, in-flight line loss, or request timeout. An `unavailable` reply after line loss does not establish whether a write reached the peer.

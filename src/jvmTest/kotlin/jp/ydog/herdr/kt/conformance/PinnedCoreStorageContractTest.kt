@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.io.RandomAccessFile
@@ -108,6 +109,50 @@ class PinnedCoreStorageContractTest {
         }
 
     @Test
+    fun docSetRejectsMatchingExhaustedVersionWithoutMutation() =
+        PinnedCoreFixture.start().use { core ->
+            val docs = core.documentStore
+            Files.createDirectories(docs.parent)
+            Files.writeString(docs, """{"notes":{"value":"seed","version":${ULong.MAX_VALUE - 1u}}}""")
+            runBlocking {
+                withTimeout(60_000) {
+                    core.withSession(framed = true) { session ->
+                        val events = Events.subscribe(session, docs = listOf("notes", "other"))
+                        val original = JsonPrimitive("last write")
+                        assertEquals(
+                            DocSetResult(ULong.MAX_VALUE),
+                            DocSetRpc.set(session, "notes", original, ULong.MAX_VALUE - 1u),
+                        )
+                        val written = withTimeout(10_000) { assertIs<DocEvent>(events.receive()) }
+                        assertEquals("notes", written.name)
+                        assertEquals(ULong.MAX_VALUE, written.version)
+                        val atMax = DocGetResult(original, ULong.MAX_VALUE)
+                        assertEquals(atMax, DocGetRpc.get(session, "notes"))
+                        val persisted = Files.readAllBytes(docs)
+
+                        val error =
+                            assertFailsWith<RpcException> {
+                                DocSetRpc.set(session, "notes", JsonNull, atMax.version)
+                            }
+                        assertEquals(-32603, error.code)
+                        assertEquals("document version exhausted", error.message)
+                        assertEquals(
+                            JsonObject(mapOf("kind" to JsonPrimitive("internal"), "hint" to JsonPrimitive(""))),
+                            error.data,
+                        )
+                        assertEquals(atMax, DocGetRpc.get(session, "notes"))
+                        assertContentEquals(persisted, Files.readAllBytes(docs))
+
+                        assertEquals(DocSetResult(1u), DocSetRpc.set(session, "other", original, 0u))
+                        val next = withTimeout(10_000) { assertIs<DocEvent>(events.receive()) }
+                        assertEquals("other", next.name)
+                        assertEquals(written.seq + 1u, next.seq)
+                    }
+                }
+            }
+        }
+
+    @Test
     fun docSetRollsBackWhenAtomicSaveFails() =
         withCore(framed = true) { core, session ->
             val events = Events.subscribe(session, docs = listOf("notes", "new", "recovered"))
@@ -116,12 +161,9 @@ class PinnedCoreStorageContractTest {
             assertEquals(DocSetResult(1u), DocSetRpc.set(session, "notes", original, 0u))
             val written = withTimeout(10_000) { assertIs<DocEvent>(events.receive()) }
 
-            val env = core.transportConfig().environment
-            val state = core.scratch.resolve("state/herdr-core").resolve(env.getValue("HC_SESSION"))
-            val docs = state.resolve("docs.json")
+            val docs = core.documentStore
             val persisted = Files.readAllBytes(docs)
-            // A directory at Core's temporary write path makes the save fail even when run as root.
-            val obstacle = Files.createDirectory(state.resolve("docs.tmp"))
+            val obstacle = Files.createDirectory(docs.resolveSibling("docs.tmp"))
             try {
                 assertRpcError(-32603, "internal") { DocSetRpc.set(session, "notes", next, 1u) }
                 assertRpcError(-32603, "internal") { DocSetRpc.set(session, "new", next, 0u) }
