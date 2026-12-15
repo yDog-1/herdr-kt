@@ -332,6 +332,59 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m1.rs::a_read_missing_history_says_so",
+      "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After the terminal prints 20000, a typed read of 10 lines reports complete: true (tests/m1.rs:141–144).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "readSaysWhenHistoryIsMissing"
+            }
+          ]
+        },
+        {
+          "assertion": "A typed read of 30000 lines from the live terminal does not start with line 1 (tests/m1.rs:145–146).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "readSaysWhenHistoryIsMissing"
+            }
+          ]
+        },
+        {
+          "assertion": "That large live read reports complete: false (tests/m1.rs:145,147).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "readSaysWhenHistoryIsMissing"
+            }
+          ]
+        },
+        {
+          "assertion": "After the killed terminal reaches state finished, a typed read of 30000 lines still reports complete: false (tests/m1.rs:148–150).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalRpcContractTest",
+              "test": "readSaysWhenHistoryIsMissing"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc commands exit successfully (tests/common/mod.rs:118–120).",
+          "reason": "A typed RPC call observes RPC success, not the hc CLI exit status."
+        },
+        {
+          "assertion": "The hc commands write parseable --json output to stdout (tests/common/mod.rs:118–122).",
+          "reason": "The SDK decodes RPC replies, not CLI stdout. The text and complete fields remain covered through the typed result."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m1.rs::runs_a_program_and_keeps_its_result_after_exit",
       "file_sha256": "830d5befc04566417130d0b14b1a8953e510714c4d1807b9be4caf03f8027792",
       "scope": "full",
