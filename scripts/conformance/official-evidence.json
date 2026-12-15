@@ -28,6 +28,28 @@
       "exclusions": []
     },
     {
+      "test_id": "App:src/hc.rs::calls_after_disconnect_fail_without_waiting_for_a_reply",
+      "file_sha256": "fb4ec4c2986c93e47838cfc5d366ee6cb7bbb87d16c33e12c85a358371b09e1d",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "After the isolated Core stops and the session observes connection loss, typed doc.get fails with a session error in under one second, without a transport write or an unknown request outcome (src/hc.rs:829-832).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreDisconnectTest",
+              "test": "callsAfterDisconnectFailWithoutWritingOrWaitingForReply"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "App's internal replies map is empty (src/hc.rs:832).",
+          "reason": "The SDK does not expose an internal replies map. Its test checks the observable equivalent: no write and no wait for a reply."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m3.rs::events_arrive_in_order_after_a_snapshot",
       "file_sha256": "688e8159969d4445b67597afe91d07d0c0c6e14eaf26b3495ef05ed69b64e1f2",
       "scope": "full",
