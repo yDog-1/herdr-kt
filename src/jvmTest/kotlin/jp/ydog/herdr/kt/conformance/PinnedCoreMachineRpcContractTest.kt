@@ -414,6 +414,37 @@ class PinnedCoreMachineRpcContractTest {
         }
 
     @Test
+    fun machineRenameErrorsAndNoChangePreserveBothPeers() =
+        PinnedCoreFixture.start().use { other ->
+            other.startDaemon()
+            val otherRoute = makeRoute(other)
+            val otherSession = other.transportConfig().environment.getValue("HC_SESSION")
+            withPair { pair, local, _ ->
+                val first = pair.addVia(local)
+                val second =
+                    MachineAddRpc.add(
+                        local,
+                        name = present("other-peer"),
+                        sessionName = present(otherSession),
+                        via = present(shellQuote(otherRoute.toString())),
+                    )
+                assertRpcError("machine_unknown") { MachineRenameRpc.rename(local, "missing", "unused") }
+                assertRpcError("name_taken") { MachineRenameRpc.rename(local, first.name, second.name) }
+                assertEquals(first, MachineRenameRpc.rename(local, first.name, first.name))
+                val listed = MachineListRpc.list(local).machines
+                assertEquals(setOf(first.name, second.name), listed.map { it.name }.toSet())
+                assertProfile(first, listed.single { it.name == first.name })
+                assertProfile(second, listed.single { it.name == second.name })
+                assertProfile(first, MachineConnectRpc.connect(local, first.name))
+                assertProfile(second, MachineConnectRpc.connect(local, second.name))
+                pair.core.restart { restarted ->
+                    assertProfile(first, MachineConnectRpc.connect(restarted, first.name))
+                    assertProfile(second, MachineConnectRpc.connect(restarted, second.name))
+                }
+            }
+        }
+
+    @Test
     fun machineRmForgetsRoutesButKeepsPeerTerminal() =
         withPair { pair, local, remote ->
             pair.addVia(local)
