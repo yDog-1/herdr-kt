@@ -2,6 +2,28 @@
   "version": 1,
   "entries": [
     {
+      "test_id": "Core:crates/herdr-core/tests/m0.rs::the_schema_is_openrpc_and_the_committed_file_matches_the_code",
+      "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
+      "scope": "full",
+      "assertions": [
+        {
+          "assertion": "Typed rpc.discover returns the complete pinned schema in plain and framed modes. That document declares OpenRPC 1.3.2, contains Terminal, has no #/$defs/ references, resolves all component schema references, contains two first_message keys, and makes terminal.run argv optional (tests/m0.rs:134-151, 165).",
+          "tests": [
+            {
+              "class": "jp.ydog.herdr.kt.conformance.PinnedCoreServerRpcContractTest",
+              "test": "discoverReturnsPinnedOpenRpcInBothModes"
+            }
+          ]
+        }
+      ],
+      "exclusions": [
+        {
+          "assertion": "The hc schema CLI output and byte-for-byte comparison of the upstream committed file with pretty-printed herdr_core::api::openrpc() output (tests/m0.rs:134, 153-164).",
+          "reason": "The SDK exposes rpc.discover, not the hc schema CLI or Core's Rust schema generator. The test checks the served document against the pinned schema as JSON."
+        }
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m0.rs::plain_mode_speaks_json_rpc_lines",
       "file_sha256": "823aac74e7c69ba119c97a2585dc4f58ea7fe2ccf32caf9e435af1cbe957df86",
       "scope": "full",
