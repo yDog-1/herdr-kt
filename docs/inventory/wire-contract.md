@@ -76,12 +76,39 @@ the non-negotiated fallback remains unverified against Core.
 | Observer resize | With confirmed opt-in, RESIZE precedes authoritative repaint. A resize supersedes unsent DATA and coalesces unsent grids. | `PinnedCoreObserverResizeContractTest.negotiatedObserverReceivesGridBeforeEachPaint` verifies typed RESIZE before the first paint and the repaint after one active resize. On a separate, credit-stalled observer connection, `PinnedCoreObserverResizeBacklogTest.stalledObserverReceivesOnlyLatestGridAndRepaintInsteadOfBacklog` distinguishes unsent DATA from charged DATA and checks that Core sends only the final RESIZE. See [the local observer backlog witness](#local-observer-resize-backlog). |
 | Framed subscription → active | `events.subscribe` returns a snapshot and a dedicated channel. Notifications arrive as DATA on that channel while channel 0 remains available for RPCs. | `PinnedCoreFramedEventDeliveryTest.deliversTypedLifecycleEventsAroundAStatusCall` receives typed `CreatedEvent` and `FinishedEvent` for one terminal in sequence, with a typed `server.status` result between them on the same session. The SDK does not expose the event channel ID. `PinnedCoreSessionContractTest.framedSubscriberGetsEventsOnItsOwnChannel` separately checks the nonzero channel allocation, lifecycle notifications on that channel, and matching reply ID on channel 0. |
 | Events connected → gap | `missed` replaces terminal snapshot; ignore stale/equal sequence events and refetch documents as applicable. | Partial: the [local plain witness](../conformance/m3-slow-subscriber.md#label-filtered-recovery) checks that a real typed `missed` replaces the snapshot and preserves label scope. The raw witness above checks plain recovery ordering. `EventSubscriptionTest.missedReplacesTheSnapshotAndRaisesTheFloor` checks rejection of stale and equal events with a scripted peer. Framed recovery and document refetch are not covered by these witnesses. |
-| Disconnect → reconnect | New session, fresh channel/capabilities/credits; snapshot required; do not replay state blindly. | Partial: `PinnedCoreStreamReconnectTest.reconnectsToFreshSnapshotAndPaintOfLiveTerminal` negotiates each SDK session and attach, then checks a new subscription snapshot and paint containing output produced while disconnected, followed by live I/O. It does not observe credit reset or require channel numbers to differ. |
+| Disconnect → reconnect | Use a new session, negotiate and attach again, and take a fresh snapshot. | `PinnedCoreStreamReconnectTest.reconnectsToFreshSnapshotAndPaintOfLiveTerminal` verifies local framed reconnection to the same Core. It checks that the old stream and subscription end, and that the new attach starts with its own observed DATA window and credits consumed bytes. See [local reconnect evidence](#local-reconnect). |
 
 For the slow-consumer boundary, pinned Core [`Outbox::data`][pending-limit] drops queued bytes when the next append would exceed 4 MiB. [`Core::output`][overflow-paint] feeds the screen before queuing output and replaces the dropped bytes with `first_paint`. With no resize, attach, or reconnect during the flood, the CAN-prefixed paint after credit identifies this overflow path.
 
 [pending-limit]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/wire.rs#L268-L283
 [overflow-paint]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/viewers.rs#L195-L223
+
+### Local reconnect
+
+Pinned [S05 attach streams][reconnect-attach] defines first paint and the 256 KiB starting DATA window. [S05 events][reconnect-events] requires a fresh snapshot after reconnecting. In pinned Core, [`Conn::new_channel`][reconnect-channel] allocates IDs per connection, and [`Outbox::open`][reconnect-credit] initializes credit per stream. The test does not require IDs to differ across connections.
+
+- The first local framed connection subscribes and attaches to a live terminal. After the SDK consumes the first paint, the test leaves the stream unread and records a full 256 KiB of additional DATA with no additional CREDIT. It then closes the `hc connect` transport, not the Core. The old subscription reports `SessionEnded`, and the old stream rejects reads and writes.
+- Between viewer connections, a separate control connection updates a label and sends input that makes the terminal print. The replacement connection negotiates hello and attach again. The new subscription snapshot includes the offline label, and the new attach's paint includes the offline output. The stream accepts input and delivers live output. The subscription receives the next label update above the snapshot sequence.
+- The recorder observes 256 KiB of DATA, including the new paint, before the replacement connection sends any CREDIT. Consuming DATA then delivers the new flood's end marker beyond that window. The recorded CREDIT totals match the SDK-delivered bytes and name only the new attach's channel. This checks a fresh local starting window and accounting, not relay credit, capability loss, or restart recovery.
+
+Run from the repository root with Nix JDK 17 and default SIGHUP:
+
+```sh
+env --default-signal=HUP nix develop --command bash -c 'set -e
+  java -version
+  python3 scripts/build-03/test_jvm_core_gate.py
+  python3 scripts/build-03/with_pinned_core.py -- ./gradlew check jvmCoreTest --no-daemon --rerun-tasks
+  python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest'
+```
+
+The fresh checksum-pinned run passed `check`, `jvmCoreTest`, and the strict XML gate. Removing only `TEST-jp.ydog.herdr.kt.conformance.PinnedCoreStreamReconnectTest.xml` from a copy made the gate reject `reconnectsToFreshSnapshotAndPaintOfLiveTerminal` as the sole missing identity.
+
+The stock `wire_report.py` and `junit.py` at `07f6910a82fdcc70339d5f147a33f33d94d52cb3` read only the fresh Core XML. Using the base `44bf45b9` and current [wire ledgers](../../scripts/conformance/wire-evidence.json) against that same XML changed only `stream.reconnect.live-terminal-snapshot` from `partial` to `passed`. The omission changed it to `incomplete` with missing evidence. All three diagnostics exited `1` and reported the same incomplete-inventory blockers.
+
+[reconnect-attach]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md#L67-L109
+[reconnect-events]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md#L175-L179
+[reconnect-channel]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/wire.rs#L118-L142
+[reconnect-credit]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/wire.rs#L193-L205
 
 ### Local observer resize backlog
 
