@@ -1,6 +1,11 @@
 package jp.ydog.herdr.kt.conformance
 
 import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.Empty
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutAbortRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutBeginRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutChunkRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalPutFinishRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalPutRpc
 import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.HerdrSession
@@ -17,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PinnedCoreUploadRpcProofTest {
@@ -46,6 +52,48 @@ class PinnedCoreUploadRpcProofTest {
                 assertContentEquals(byteArrayOf(9), Files.readAllBytes(secondPath))
                 assertKind("invalid_params") { TerminalPutRpc.put(session, "%%%", "bad", terminal) }
             }
+        }
+    }
+
+    @Test
+    fun chunkedFailuresPreserveAcceptedBytesAndFinishOnce() {
+        withSession(true) { core, session, terminal ->
+            val handle = "aaaaaaaaaaaaaaaa"
+            assertEquals(handle, TerminalPutBeginRpc.putBegin(session, 6u, "piece.bin", terminal, handle).transfer)
+            assertKind("invalid_params") { TerminalPutBeginRpc.putBegin(session, 6u, "duplicate.bin", terminal, handle) }
+            assertKind("invalid_params") { TerminalPutChunkRpc.putChunk(session, "YWJj", 1u, handle) }
+            assertKind("invalid_params") { TerminalPutChunkRpc.putChunk(session, "%%%", 0u, handle) }
+            assertEquals(3uL, TerminalPutChunkRpc.putChunk(session, "YWJj", 0u, handle).bytes)
+            assertKind("invalid_params") { TerminalPutChunkRpc.putChunk(session, "ZGVmZw==", 3u, handle) }
+            assertEquals(6uL, TerminalPutChunkRpc.putChunk(session, "ZGVm", 3u, handle).bytes)
+            val result = TerminalPutFinishRpc.putFinish(session, handle)
+            assertEquals(6uL, result.bytes)
+            val path = Path.of(result.path)
+            assertTrue(path.toRealPath().startsWith(core.scratch.toRealPath()))
+            assertEquals("piece.bin", path.fileName.toString())
+            assertContentEquals("abcdef".toByteArray(), Files.readAllBytes(path))
+            assertKind("not_found") { TerminalPutFinishRpc.putFinish(session, handle) }
+
+            val early = "bbbbbbbbbbbbbbbb"
+            TerminalPutBeginRpc.putBegin(session, 6u, "early.bin", terminal, early)
+            TerminalPutChunkRpc.putChunk(session, "YWJj", 0u, early)
+            assertKind("invalid_params") { TerminalPutFinishRpc.putFinish(session, early) }
+            assertKind("not_found") { TerminalPutChunkRpc.putChunk(session, "ZGVm", 3u, early) }
+            assertFalse(Files.exists(path.resolveSibling("early.bin")))
+            assertEquals(Empty(), TerminalPutAbortRpc.putAbort(session, early))
+            assertEquals(Empty(), TerminalPutAbortRpc.putAbort(session, early))
+            assertKind("invalid_params") { TerminalPutAbortRpc.putAbort(session, "not-hex") }
+        }
+    }
+
+    @Test
+    fun chunkedMethodsRequireFramedMode() {
+        withSession(false) { _, session, terminal ->
+            val handle = "dddddddddddddddd"
+            assertKind("needs_framed") { TerminalPutBeginRpc.putBegin(session, 1u, "x", terminal, handle) }
+            assertKind("needs_framed") { TerminalPutChunkRpc.putChunk(session, "eA==", 0u, handle) }
+            assertKind("needs_framed") { TerminalPutFinishRpc.putFinish(session, handle) }
+            assertKind("needs_framed") { TerminalPutAbortRpc.putAbort(session, handle) }
         }
     }
 
