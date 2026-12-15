@@ -665,6 +665,13 @@
     "assertion": "Typed keep toggles a terminal record and rejects finished and missing terminals."
   },
   {
+    "method": "terminal.keep",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "keepTogglesLeaveTheChannelUsableUntilExplicitKill",
+    "scope": "partial",
+    "assertion": "Typed keep returns true, false, and true for the same live address without closing its attached channel."
+  },
+  {
     "method": "terminal.keys",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreTerminalOperationsTest",
     "test": "keysDoNotTypePartialInvalidSequences",
@@ -677,6 +684,13 @@
     "test": "endsTheChannelWithCoresCloseReasonOnThePinnedCore",
     "scope": "partial",
     "assertion": "Typed kill closes the attached channel with a killed reason and a nonempty payload."
+  },
+  {
+    "method": "terminal.kill",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "keepTogglesLeaveTheChannelUsableUntilExplicitKill",
+    "scope": "partial",
+    "assertion": "Typed kill returns the kept terminal's address, finished state, and killed reason."
   },
   {
     "method": "terminal.label",
@@ -750,6 +764,13 @@
   },
   {
     "method": "terminal.list",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "keptProgramExitFinishesItsRecordAndClosesItsChannel",
+    "scope": "partial",
+    "assertion": "After a kept program exits, the default typed list counts it as hidden and the all-terminal list returns its finished record."
+  },
+  {
+    "method": "terminal.list",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRemoteReleaseTest",
     "test": "remoteTerminalsBehaveLikeLocalTerminals",
     "scope": "partial",
@@ -775,6 +796,20 @@
     "test": "waitedRunReturnsOutputAndExitCode",
     "scope": "partial",
     "assertion": "Waited child run returns hi and a completed wait result with exit code three."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "keptProgramExitFinishesItsRecordAndClosesItsChannel",
+    "scope": "partial",
+    "assertion": "A typed background run with an explicit command and keep true creates a kept record and finishes on normal exit."
+  },
+  {
+    "method": "terminal.run",
+    "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+    "test": "keptRunWithoutArgvStartsALiveShell",
+    "scope": "partial",
+    "assertion": "A typed background run with keep true and no command starts the fixture's shell with a live kept record and a positive PID."
   },
   {
     "method": "terminal.send",

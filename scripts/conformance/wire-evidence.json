@@ -151,6 +151,18 @@
           "test": "exposesNormalExitMetadataOnThePinnedCore",
           "scope": "partial",
           "assertion": "Normal exit reason and metadata are checked; other lifecycle reasons remain unverified through the typed stream."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "keptProgramExitFinishesItsRecordAndClosesItsChannel",
+          "scope": "partial",
+          "assertion": "A kept program's normal exit produces a typed CLOSE with reason exited and exit code 3."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "keepTogglesLeaveTheChannelUsableUntilExplicitKill",
+          "scope": "partial",
+          "assertion": "The attached channel still carries program output after keep is toggled. Explicit kill with keep enabled produces a typed CLOSE with reason killed and signal 1."
         }
       ]
     },
