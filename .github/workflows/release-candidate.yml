@@ -1,0 +1,56 @@
+name: Release candidate rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Disposable prerelease version (for example, 0.0.0-alpha.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    uses: ./.github/workflows/ci.yml
+
+  candidate:
+    needs: ci
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    env:
+      CANDIDATE_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate candidate version and test the rehearsal checks
+        run: |
+          python3 scripts/release/rehearsal-manifest.py validate-version "$CANDIDATE_VERSION"
+          python3 -m unittest discover -s scripts/release/tests -p test_rehearsal_manifest.py
+          bash scripts/release/tests/bundle.sh
+      - uses: cachix/install-nix-action@v31.10.0
+        with:
+          set_as_trusted_user: false
+      - name: Prepare the runner for the private Android SSH fixture
+        run: |
+          test -x /usr/sbin/sshd
+          sudo install -d -m 0755 /run/sshd
+          printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"
+      - name: Build and verify the unsigned candidate
+        run: |
+          nix develop --no-update-lock-file .#android -c bash scripts/release/rehearse-candidate.sh \
+            "$CANDIDATE_VERSION" "$RUNNER_TEMP/release-candidate"
+      - name: Retain the verified unsigned candidate and rehearsal record
+        uses: actions/upload-artifact@v6.0.0
+        with:
+          name: unsigned-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/release-candidate/candidate/
+            ${{ runner.temp }}/release-candidate/rehearsal.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

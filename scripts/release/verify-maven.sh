@@ -5,12 +5,16 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mode=smoke
-if [[ ${1:-} == build || ${1:-} == consume ]]; then
-    mode=$1
-    bundle=${2:?bundle path required}
-    [[ $bundle = /* ]] || bundle="$PWD/$bundle"
-    shift 2
-fi
+live=false
+case ${1:-} in
+    build|consume|consume-live)
+        mode=${1%-live}
+        [[ $1 != consume-live ]] || live=true
+        bundle=${2:?bundle path required}
+        [[ $bundle = /* ]] || bundle="$PWD/$bundle"
+        shift 2
+        ;;
+esac
 android=${ANDROID_RELEASE_SMOKE:-false}
 version=0.1.0-SNAPSHOT
 if [[ $mode == build ]]; then
@@ -42,6 +46,9 @@ fi
 mkdir -p "$tmp/consumer"
 (cd "$root/scripts/release/consumer" && tar --exclude=.gradle --exclude=build -cf - .) | (cd "$tmp/consumer" && tar -xf -)
 tasks=(runSample)
+if [[ "$live" == true ]]; then
+    tasks+=(usageSampleDistribution)
+fi
 if [[ "$android" == true ]]; then
     tasks+=(compileAndroidMain verifyAndroidArtifact)
     if [[ ${ANDROID_RELEASE_DEVICE:-true} == true ]]; then
@@ -50,6 +57,13 @@ if [[ "$android" == true ]]; then
 fi
 "$root/gradlew" -p "$tmp/consumer" --project-cache-dir "$tmp/consumer-cache" \
     "$@" -Pandroid="$android" -PreleaseVersion="$version" -PreleaseRepository="$repo" "${tasks[@]}"
+if [[ "$live" == true ]]; then
+    sample="$tmp/consumer/build/usage-sample"
+    # Core's Unix socket path must fit even when the caller has a nested TMPDIR.
+    TMPDIR=/tmp python3 "$root/scripts/build-03/lifecycle.py" --workload-command \
+        "${JAVA_HOME:?Set JAVA_HOME to JDK 17}/bin/java" -cp "$sample/classes:$sample/lib/*" \
+        example.usage.UsageSampleKt
+fi
 if [[ "$android" == true && ${ANDROID_RELEASE_DEVICE:-true} == true ]]; then
     "$root/scripts/release/android-consumer-device.sh" "$tmp/consumer/build/outputs/apk/androidTest/output-metadata.json"
     "$root/scripts/android-device-e2e.sh" "$tmp/consumer/build/outputs/apk/androidTest/output-metadata.json"

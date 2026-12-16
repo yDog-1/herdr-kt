@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
 
+ROOT = Path(__file__).resolve().parents[3]
 STYLESHEET = 'styles/reference.css'
 METADATA = {'META-INF/MANIFEST.MF', 'META-INF/LICENSE', 'META-INF/NOTICE', 'herdr-kt/package-list'}
 CONTENT_TAGS = set('html head title body nav main h1 h2 h3 h4 h5 h6 div span a wbr p '
@@ -64,7 +65,7 @@ def check_reference(jar, archive):
     unexpected = {name for name in names if not name.endswith('/')} - pages - METADATA - {STYLESHEET}
     assert not unexpected, f'{archive}: unexpected documentation assets: {", ".join(sorted(unexpected))}'
     assert 'index.html' in pages and len(pages) > 1, f'{archive}: missing API reference pages'
-    stylesheet = Path(__file__).resolve().parents[3] / 'gradle' / 'api-docs' / Path(STYLESHEET).name
+    stylesheet = ROOT / 'gradle' / 'api-docs' / Path(STYLESHEET).name
     assert jar.read(STYLESHEET) == stylesheet.read_bytes(), f'{archive}: unexpected stylesheet bytes'
     edges = {}
     for name in sorted(pages):
@@ -83,6 +84,14 @@ def check_reference(jar, archive):
             todo.extend(edges[name] - reached)
     assert reached == pages, f'{archive}: unreachable pages {sorted(pages - reached)}'
     print(f'OK {archive}: {len(pages)} navigable HTML pages, no bundled frontend assets')
+
+
+def check_notices(archive):
+    with ZipFile(archive) as package:
+        for name in ('LICENSE', 'NOTICE'):
+            entry = name if archive.suffix == '.aar' else f'META-INF/{name}'
+            assert package.namelist().count(entry) == 1, f'{archive}: expected exactly one {entry}'
+            assert package.read(entry) == (ROOT / name).read_bytes(), f'{archive}: incorrect {entry}'
 
 
 repo = Path(sys.argv[1])
@@ -108,10 +117,14 @@ for pom in poms:
         actual = root.findtext('/'.join('m:' + part for part in path.split('/')), namespaces=ns)
         assert actual == value, f'{pom}: {path}: {actual!r} != {value!r}'
     assert root.find('m:developers/m:developer/m:email', ns) is None
+    packaging = root.findtext('m:packaging', default='jar', namespaces=ns)
+    assert packaging in ('jar', 'aar'), f'{pom}: unexpected packaging {packaging}'
+    check_notices(pom.with_suffix(f'.{packaging}'))
     stem = pom.name[:-4]
     for classifier in ('sources', 'javadoc'):
         archive = pom.with_name(f'{stem}-{classifier}.jar')
         assert archive.is_file(), f'{pom}: missing {archive.name}'
+        check_notices(archive)
         with ZipFile(archive) as jar:
             names = jar.namelist()
             assert any(not name.endswith('/') and not name.startswith('META-INF/') for name in names), archive

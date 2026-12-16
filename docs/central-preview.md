@@ -20,6 +20,31 @@ An authorized operator must confirm the current namespace status before staging.
 
 Keep account access, tokens, private keys, and passphrases with the authorized operator. Do not share them in chat, issues, logs, the repository, or the ZIP. The local tool needs no Portal account or token.
 
+## Rehearse on GitHub Actions without publishing
+
+Use this rehearsal only after the workflow merges and `main` has an active branch protection rule or ruleset. If GitHub reports the dispatch ref as unprotected, both CI and the candidate job are blocked. Do not remove the protection check to run the rehearsal.
+
+1. In **Actions → Release candidate rehearsal**, select `main` and enter `0.0.0-alpha.0` for the first exercise. Reserve that version for rehearsal. The input must be a SemVer prerelease without build metadata or `SNAPSHOT`. Do not use a version intended for publication.
+2. Record the dispatch SHA, ref, run ID, and attempt. Confirm that all three called CI jobs passed on that SHA. Confirm that the candidate job passed preflight, archive notices, POM and static API docs, the live JVM lifecycle, and both packaged Android probes. Look for the KVM check, the codec controls, `MAVEN_ANDROID_SSH_HOST_KEY_REJECTED`, and `MAVEN_ANDROID_SSH_CORE_PASS`.
+3. Record the GitHub artifact ID and digest for `unsigned-candidate-<run-id>-<attempt>`. Download that artifact from that attempt. If a required check failed or skipped, stop. The job does not upload an unverified candidate. Use the job log to diagnose the failure. Do not disable KVM or either Android probe to obtain an artifact.
+4. Check the download from a checkout at the dispatch SHA. Set the expected values from the dispatch and the job log, not from the download. Replace the placeholders below with those values. The candidate job prints the record checksum before the consumer checks.
+
+   ```sh
+   artifact_dir=/absolute/path/to/extracted-artifact
+   version=0.0.0-alpha.0
+   printf '%s  %s\n' "$reviewed_record_sha256" "$artifact_dir/rehearsal.json" | sha256sum --check --strict &&
+     GITHUB_REPOSITORY=yDog-1/herdr-kt GITHUB_REF=refs/heads/main GITHUB_SHA="$dispatch_sha" \
+     GITHUB_RUN_ID="$run_id" GITHUB_RUN_ATTEMPT="$run_attempt" GITHUB_JOB=candidate \
+     python3 scripts/release/rehearsal-manifest.py verify "$version" \
+       "$artifact_dir/candidate" "$artifact_dir/rehearsal.json"
+   ```
+
+The record binds the run identity and Core pin to the bundle manifest hash. That manifest lists the hashes of every retained file. Neither manifest is a signature. Keep the original job log as independent evidence.
+
+The candidate job uses Ubuntu 22.04 x86-64 and requires working KVM. The hosted image provides OpenSSH and Linux utilities. The exact Nix installer action uses Nix 2.34.0; `flake.lock` pins JDK 17 and the tools and system image for Android API 36 x86-64. This uses the same Android shell as the local fixtures. Exact Action tags and `actions.lock` pin checkout, Nix setup, and workflow artifact retention. The called CI workflow verifies the lock. The runner image itself receives updates within the `ubuntu-22.04` label. Record the actual image revision from the job log.
+
+The job needs network access for build dependencies and the checksum-pinned Core archive. It has no production environment, signing key, Portal token, or publishing step. A passing rehearsal is not approval to sign or publish. Record the result in the [POST-1 evidence](progress/07-release-cd-rehearsal.md).
+
 ## Rehearse with a local candidate
 
 Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). For a local rehearsal, follow the [local bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle), replace the recipe's example `0.1.0-alpha.1` with the unpublished version you selected, and build once with Android enabled and `-PreleaseDocs=true`. Use that same version for the checks below. Run the independent JVM and Android consumer checks on that bundle; preflight does not test whether Gradle can resolve either variant. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) for review. Complete the pre-upload checks before staging upload. Portal validation follows the upload. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
