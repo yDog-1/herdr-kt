@@ -4,20 +4,26 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
 import jp.ydog.herdr.kt.protocol.JsonLineCodec
-import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
 import jp.ydog.herdr.kt.rpc.generated.HelloRpc
+import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
 import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.transport.ssh.InMemorySshHostKeyStore
 import jp.ydog.herdr.kt.transport.ssh.SshCredentials
 import jp.ydog.herdr.kt.transport.ssh.SshExecConfig
-import jp.ydog.herdr.kt.transport.ssh.SshExecTransport
 import jp.ydog.herdr.kt.transport.ssh.SshHostKey
 import jp.ydog.herdr.kt.transport.ssh.SshHostKeyVerification
 import jp.ydog.herdr.kt.transport.ssh.SshTransportException
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshCredentialLease
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeout
+import jp.ydog.herdr.kt.transport.ssh.resolved.openResolvedSshExec
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.File
+import java.net.InetAddress
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicReference
+
+private const val SSH_TRUST_HOST = "packaged-core.invalid"
 
 class ReleaseInstrumentation : Instrumentation() {
     private lateinit var arguments: Bundle
@@ -32,17 +38,19 @@ class ReleaseInstrumentation : Instrumentation() {
         val result = Bundle()
         try {
             if (arguments.getString("ssh") == "true") {
+                val port = requireNotNull(arguments.getString("port")).toInt()
                 if (arguments.getString("wrongHostKey") == "true") {
                     val failure = try {
-                        verifySsh()
+                        verifySsh(port)
                         error("Wrong host key was accepted")
                     } catch (rejected: SshTransportException.HostKeyRejected) {
                         rejected
                     }
                     check(failure.reason == SshTransportException.HostKeyRejected.Reason.CHANGED)
+                    check(failure.host == SSH_TRUST_HOST && failure.port == port)
                     result.putString("result", "MAVEN_ANDROID_SSH_HOST_KEY_REJECTED")
                 } else {
-                    verifySsh()
+                    verifySsh(port)
                     result.putString("result", "MAVEN_ANDROID_SSH_CORE_PASS")
                 }
                 finish(Activity.RESULT_OK, result)
@@ -60,27 +68,35 @@ class ReleaseInstrumentation : Instrumentation() {
         }
     }
 
-    private fun verifySsh() {
+    private fun verifySsh(port: Int) {
         val key = File(context.filesDir, "client_key")
+        val unclaimedKey = AtomicReference<File?>(key)
         try {
+            check(key.isFile) { "Missing private test key" }
+            val lease = SshCredentialLease(SshCredentials.KeyFiles(listOf(key.toPath()))) { deleteKey(key) }
             runBlocking {
                 withTimeout(30_000) {
-                    val host = "10.0.2.2"
-                    val port = requireNotNull(arguments.getString("port")).toInt()
+                    val gateway = InetAddress.getByAddress(byteArrayOf(10, 0, 2, 2))
                     val hostKey = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
-                    check(key.isFile) { "Missing private test key" }
-                    val store = InMemorySshHostKeyStore().apply { record(host, port, hostKey) }
-                    val transport = SshExecTransport.open(
-                        SshExecConfig(
-                            host = host,
+                    val store = InMemorySshHostKeyStore().apply { record(SSH_TRUST_HOST, port, hostKey) }
+                    val transport = openResolvedSshExec(
+                        config = SshExecConfig(
+                            host = SSH_TRUST_HOST,
                             port = port,
                             user = requireNotNull(arguments.getString("user")),
-                            credentials = SshCredentials.KeyFiles(listOf(key.toPath())),
+                            credentials = SshCredentials.Password { error("Expected fixture key from credential provider") },
                             hostKeys = SshHostKeyVerification(store),
                             remoteCommand = listOf(requireNotNull(arguments.getString("command"))),
                         ),
+                        addresses = listOf(gateway),
+                        timeout = SshOpenTimeout(15_000),
+                        credentialProvider = {
+                            checkNotNull(unclaimedKey.getAndSet(null)) { "Fixture key is no longer available" }
+                            lease
+                        },
                     )
                     try {
+                        check(!key.exists()) { "Credential lease did not delete the fixture key" }
                         val session = HerdrSession.connect(transport, framed = true)
                         try {
                             val hello = HelloRpc.result(session)
@@ -96,7 +112,11 @@ class ReleaseInstrumentation : Instrumentation() {
                 }
             }
         } finally {
-            check(!key.exists() || key.delete()) { "Could not delete private test key" }
+            unclaimedKey.getAndSet(null)?.let(::deleteKey)
         }
+    }
+
+    private fun deleteKey(key: File) {
+        check(!key.exists() || key.delete()) { "Could not delete private test key" }
     }
 }

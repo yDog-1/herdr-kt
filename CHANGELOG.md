@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a bounded, caller-resolved SSH open API in `jp.ydog.herdr.kt.transport.ssh.resolved`. It keeps the configured host and port as the host-key identity, uses one deadline through transport delivery, and supports scoped credentials. The existing `SshExecTransport.open(config)` remains available. See [#191](https://github.com/yDog-1/herdr-kt/issues/191).
+
 ## 0.1.0-alpha.1
 
 First public early-access preview on [Maven Central](https://central.sonatype.com/artifact/jp.ydog.herdr-kt/herdr-kt/0.1.0-alpha.1). The API can change, and full conformance has not been established.

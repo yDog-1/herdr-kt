@@ -18,18 +18,17 @@ import jp.ydog.herdr.kt.transport.OperationGate
 import jp.ydog.herdr.kt.transport.awaitBlockingIo
 import jp.ydog.herdr.kt.transport.checkByteRange
 import jp.ydog.herdr.kt.transport.newTransportExecutor
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshCredentialProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
 import java.util.Vector
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.coroutines.resume
 
 /**
  * A [ByteStreamTransport] that runs a remote command through an SSH exec channel without a PTY.
@@ -187,111 +186,95 @@ public class SshExecTransport private constructor(
          * Throws [SshTransportException.HostKeyRejected] before authentication when host key verification fails,
          * [SshTransportException.AuthenticationFailed] when a credential cannot be loaded or none is accepted, and
          * [SshTransportException.ConnectionFailed] for any other connection failure.
-         * Credential loading failures omit the original exception and its details.
+         * Credential loading exceptions omit their details. Supplier cancellation and JVM errors propagate unchanged.
          */
         public suspend fun open(config: SshExecConfig): SshExecTransport =
-            suspendCancellableCoroutine { continuation ->
-                val session = AtomicReference<Session?>(null)
-                val worker =
-                    Thread(
-                        {
-                            runCatching { start(config, session) }
-                                .onFailure { failure ->
-                                    session.get()?.let { runCatching { it.disconnect() } }
-                                    if (!continuation.isCancelled) {
-                                        continuation.resumeWith(Result.failure(failure))
-                                    }
-                                }.onSuccess { transport ->
-                                    val delivered =
-                                        !continuation.isCancelled &&
-                                            runCatching { continuation.resume(transport) }.isSuccess
-                                    if (!delivered) runCatching { transport.close() }
-                                }
-                        },
-                        "herdr-ssh-connect",
-                    ).apply {
-                        isDaemon = true
-                        start()
-                    }
-                continuation.invokeOnCancellation {
-                    session.get()?.let { runCatching { it.disconnect() } }
-                }
-            }
+            awaitLegacySshOpen { attempt -> start(config, resolved = false, null, attempt) }
+
+        internal suspend fun openResolved(
+            config: SshExecConfig,
+            route: ResolvedSshRoute,
+            credentialProvider: SshCredentialProvider?,
+            opens: ResolvedSshOpens = resolvedSshOpens,
+        ): SshExecTransport = opens.open(route) { start(config, resolved = true, credentialProvider, it) }
 
         private fun start(
             config: SshExecConfig,
-            currentSession: AtomicReference<Session?>,
+            resolved: Boolean,
+            credentialProvider: SshCredentialProvider?,
+            attempt: SshOpenAttempt,
         ): SshExecTransport {
-            val repository = JschHostKeyRepository(config.hostKeys)
-            val jsch = JSch()
-            addCredentials(jsch, config.credentials)
-            jsch.hostKeyRepository = repository
+            attempt.checkOpening()
+            val endpoint = if (resolved) config.host to config.port else null
+            val repository = JschHostKeyRepository(config.hostKeys, endpoint)
+            val jsch = JSch().apply { hostKeyRepository = repository }
             val session =
                 jsch.getSession(config.user, config.host, config.port).apply {
                     setConfig("StrictHostKeyChecking", "yes")
                     setConfig("PreferredAuthentications", "publickey,password")
                     userInfo = HeadlessUserInfo
+                    attempt.socketFactory(config.connectTimeoutMillis)?.let(::setSocketFactory)
                 }
-            currentSession.set(session)
-            setPassword(session, config.credentials)
+            attempt.registerSession(session)
+            loadCredentials(jsch, session, config.credentials, credentialProvider, resolved, attempt)
+            val connectTimeout = attempt.timeoutMillis(config.connectTimeoutMillis)
+            val threadFactory = if (resolved) session.threadFactory else null
+            if (threadFactory != null) session.threadFactory = attempt.readerFactory(threadFactory)
             try {
-                session.connect(config.connectTimeoutMillis)
+                session.connect(connectTimeout)
             } catch (failure: JSchException) {
-                session.disconnect()
                 throw connectFailure(config, repository, failure)
             } catch (failure: IOException) {
-                session.disconnect()
                 throw SshTransportException.ConnectionFailed(failure)
+            } finally {
+                // The connected session must not retain the one-shot factories or their open slot.
+                if (threadFactory != null) {
+                    session.threadFactory = threadFactory
+                    session.setSocketFactory(null)
+                }
             }
-            return startExec(config, session)
+            attempt.checkOpening()
+            return startExec(config, session, attempt)
         }
 
         private fun startExec(
             config: SshExecConfig,
             session: Session,
+            attempt: SshOpenAttempt,
         ): SshExecTransport {
             val tail = DiagnosticTail(config.stderrTailBytes)
+            val streams = mutableListOf<Closeable>()
+            var channel: ChannelExec? = null
             var stderrThread: Thread? = null
+            var started = false
             try {
-                val channel = session.openChannel("exec") as ChannelExec
-                channel.setCommand(config.commandLine())
-                channel.setInputStream(null)
-                // JSch installs these pipes in getInputStream()/getErrStream(), and it drops bytes that arrive
-                // before they exist. Take them before connect() so early remote output and diagnostics survive.
-                val stdout = channel.inputStream
-                val stderr = channel.errStream
-                val stdin = channel.outputStream
+                val exec = (session.openChannel("exec") as ChannelExec).also { channel = it }
+                exec.setCommand(config.commandLine())
+                exec.setInputStream(null)
+                // Install JSch's pipes before connect so early remote output is not dropped.
+                val stdout = exec.inputStream.also(streams::add)
+                val stderr = exec.errStream.also(streams::add)
+                val stdin = exec.outputStream.also(streams::add)
                 stderrThread =
                     Thread({ drain(stderr, tail) }, "herdr-ssh-stderr").apply {
                         isDaemon = true
                         start()
                     }
-                channel.connect(config.connectTimeoutMillis)
-                return SshExecTransport(
-                    config = config,
-                    session = session,
-                    channel = channel,
-                    input = stdout,
-                    output = stdin,
-                    stderrTail = tail,
-                    stderrStream = stderr,
-                    stderrThread = stderrThread,
-                )
+                exec.connect(attempt.timeoutMillis(config.connectTimeoutMillis))
+                attempt.checkOpening()
+                return SshExecTransport(config, session, exec, stdout, stdin, tail, stderr, stderrThread)
+                    .also { started = true }
             } catch (failure: JSchException) {
-                abortStart(stderrThread, session, failure)
+                throw SshTransportException.ConnectionFailed(failure)
             } catch (failure: IOException) {
-                abortStart(stderrThread, session, failure)
+                throw SshTransportException.ConnectionFailed(failure)
+            } finally {
+                if (!started) {
+                    runCatching { channel?.disconnect() }
+                    streams.forEach { runCatching { it.close() } }
+                    stderrThread?.interrupt()
+                }
             }
-        }
-
-        private fun abortStart(
-            stderrThread: Thread?,
-            session: Session,
-            failure: Exception,
-        ): Nothing {
-            stderrThread?.interrupt()
-            session.disconnect()
-            throw SshTransportException.ConnectionFailed(failure)
         }
 
         private fun drain(
@@ -311,14 +294,49 @@ public class SshExecTransport private constructor(
             }
         }
 
+        private fun loadCredentials(
+            jsch: JSch,
+            session: Session,
+            credentials: SshCredentials,
+            provider: SshCredentialProvider?,
+            resolved: Boolean,
+            attempt: SshOpenAttempt,
+        ) {
+            val lease = credentialCallback(resolved) { provider?.let { checkNotNull(it.acquire()) } }
+            try {
+                attempt.checkOpening()
+                when (val supplied = lease?.credentials ?: credentials) {
+                    is SshCredentials.KeyFiles -> addCredentials(jsch, supplied, resolved, attempt)
+                    is SshCredentials.Password -> credentialCallback(resolved) { setPassword(session, supplied) }
+                }
+            } finally {
+                credentialCallback(resolved) { lease?.releaseCredentials() }
+            }
+        }
+
+        @Suppress("TooGenericExceptionCaught")
+        private inline fun <T> credentialCallback(
+            resolved: Boolean,
+            load: () -> T,
+        ): T =
+            try {
+                load()
+            } catch (failure: Throwable) {
+                if (!resolved && (failure !is Exception || failure is CancellationException)) throw failure
+                throw SshTransportException.AuthenticationFailed(cause = null)
+            }
+
         private fun addCredentials(
             jsch: JSch,
-            credentials: SshCredentials,
+            credentials: SshCredentials.KeyFiles,
+            resolved: Boolean,
+            attempt: SshOpenAttempt,
         ) {
-            if (credentials !is SshCredentials.KeyFiles) return
             for (path in credentials.privateKeyPaths) {
-                loadCredential {
-                    val passphrase = credentials.passphrase?.invoke()
+                if (resolved) attempt.checkOpening()
+                val passphrase = credentialCallback(resolved) { credentials.passphrase?.invoke() }
+                if (resolved) attempt.checkOpening()
+                credentialCallback(resolved) {
                     if (passphrase == null) {
                         jsch.addIdentity(path.toString())
                     } else {
@@ -326,15 +344,16 @@ public class SshExecTransport private constructor(
                     }
                 }
             }
-            jsch.identityRepository = DiagnosticIdentityRepository(jsch.identityRepository)
+            credentialCallback(resolved) {
+                jsch.identityRepository = DiagnosticIdentityRepository(jsch.identityRepository)
+            }
         }
 
         private fun setPassword(
             session: Session,
-            credentials: SshCredentials,
+            credentials: SshCredentials.Password,
         ) {
-            if (credentials !is SshCredentials.Password) return
-            val password = loadCredential { credentials.secret() }
+            val password = credentials.secret()
             try {
                 val encoded = String(password).toByteArray(Charsets.UTF_8)
                 try {
@@ -346,16 +365,6 @@ public class SshExecTransport private constructor(
                 password.fill('\u0000')
             }
         }
-
-        @Suppress("TooGenericExceptionCaught")
-        private inline fun <T> loadCredential(load: () -> T): T =
-            try {
-                load()
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                throw SshTransportException.AuthenticationFailed(cause = null)
-            }
 
         private fun connectFailure(
             config: SshExecConfig,
@@ -430,6 +439,7 @@ private object HeadlessUserInfo : UserInfo {
 /** Applies [SshHostKeyVerification] during key exchange and remembers what it rejected. */
 internal class JschHostKeyRepository(
     private val verification: SshHostKeyVerification,
+    private val configuredEndpoint: Pair<String, Int>? = null,
 ) : HostKeyRepository {
     var rejection: Rejection? = null
         private set
@@ -438,7 +448,7 @@ internal class JschHostKeyRepository(
         host: String,
         key: ByteArray,
     ): Int {
-        val endpoint = parseKnownHostSpec(host)
+        val endpoint = configuredEndpoint ?: parseKnownHostSpec(host)
         val observed = runCatching { SshHostKey.fromBlob(key) }.getOrNull()
         return if (endpoint == null || observed == null) {
             HostKeyRepository.NOT_INCLUDED
@@ -502,7 +512,7 @@ internal class JschHostKeyRepository(
         hostkey: HostKey,
         ui: UserInfo?,
     ) {
-        val endpoint = parseKnownHostSpec(hostkey.host)
+        val endpoint = configuredEndpoint ?: parseKnownHostSpec(hostkey.host)
         val key =
             runCatching { Base64.getDecoder().decode(hostkey.key) }
                 .getOrNull()
@@ -533,11 +543,12 @@ internal class JschHostKeyRepository(
         host: String?,
         type: String?,
     ): Array<HostKey> {
-        val endpoint = host?.let { parseKnownHostSpec(it) } ?: return emptyArray()
+        val endpoint = configuredEndpoint ?: host?.let { parseKnownHostSpec(it) } ?: return emptyArray()
+        val hostSpec = configuredEndpoint?.let { (name, port) -> knownHostSpec(name, port) } ?: checkNotNull(host)
         return verification.store
             .keys(endpoint.first, endpoint.second)
             .filter { type == null || it.algorithm == type }
-            .mapNotNull { key -> runCatching { HostKey(host, key.blob()) }.getOrNull() }
+            .mapNotNull { key -> runCatching { HostKey(hostSpec, key.blob()) }.getOrNull() }
             .toTypedArray()
     }
 
