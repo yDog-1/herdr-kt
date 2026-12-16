@@ -99,12 +99,22 @@ def checked_zip(path, digest, version):
     return contents
 
 
+def portal_token_part(name):
+    value = os.environ.get(name, '')
+    if any(char.isspace() for char in value):
+        raise PublisherError(f'{name} contains whitespace; replace it with the exact Portal token value')
+    try:
+        return value.encode('utf-8')
+    except UnicodeEncodeError:
+        raise PublisherError(f'{name} is not valid UTF-8; replace it with the exact Portal token value') from None
+
+
 def portal_headers():
-    username = os.environ.get('CENTRAL_TOKEN_USERNAME', '')
-    password = os.environ.get('CENTRAL_TOKEN_PASSWORD', '')
-    if not username.strip() or not password.strip() or ':' in username:
+    username = portal_token_part('CENTRAL_TOKEN_USERNAME')
+    password = portal_token_part('CENTRAL_TOKEN_PASSWORD')
+    if not username or not password or b':' in username:
         raise PublisherError('set valid CENTRAL_TOKEN_USERNAME and CENTRAL_TOKEN_PASSWORD values')
-    token = base64.b64encode(f'{username}:{password}'.encode()).decode('ascii')
+    token = base64.b64encode(username + b':' + password).decode('ascii')
     return {'Authorization': f'Bearer {token}'}
 
 
@@ -152,12 +162,16 @@ def stage(version, contents, headers):
               'Content-Type: application/octet-stream\r\n\r\n').encode('ascii')
     body = b''.join((prefix, contents, f'\r\n--{boundary}--\r\n'.encode('ascii')))
     query = urlencode({'name': deployment_name(version), 'publishingType': 'USER_MANAGED'})
+    uncertain = 'deployment may already exist; inspect Portal, do not retry'
     try:
         result = request(PORTAL, 'POST', f'{API}/upload?{query}', body=body, success=201, limit=128,
                          headers={**headers, 'Content-Type': f'multipart/form-data; boundary={boundary}'})
+    except PublisherError as error:
+        raise PublisherError(f'upload outcome unconfirmed: {error}; {uncertain}') from None
+    try:
         identifier = deployment_id(result.decode('ascii').strip())
-    except (PublisherError, UnicodeError, argparse.ArgumentTypeError):
-        raise PublisherError('upload did not return a confirmed deployment UUID; inspect Portal, do not retry') from None
+    except (UnicodeError, argparse.ArgumentTypeError):
+        raise PublisherError(f'upload outcome unconfirmed: invalid deployment UUID; {uncertain}') from None
     print(identifier, flush=True)
 
 

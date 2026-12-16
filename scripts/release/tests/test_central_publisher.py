@@ -175,14 +175,48 @@ class PublisherTest(unittest.TestCase):
             self.invoke('promote', VERSION, deployment, ok=False)
         self.assertEqual(self.requests, [])
 
-    def test_uncertain_upload_is_never_retried_and_does_not_leak_response(self):
-        for reply in (TimeoutError('mock-pass'), (503, b'mock-user mock-pass'),
-                      (302, b'https://example.invalid/redirect'), (201, b'mock-pass')):
-            with self.subTest(reply=reply):
+    def test_stage_rejects_whitespace_in_token_values_before_request(self):
+        for key, value in TOKEN.items():
+            for malformed in (' ' + value, value + '\n', value[:4] + '\t' + value[4:], ' '):
+                with self.subTest(key=key), patch.dict('os.environ', {key: malformed}):
+                    _, err = self.invoke('stage', VERSION, *self.zip_args, ok=False)
+                    self.assertIn(key, err)
+                    self.assertIn('whitespace', err)
+        self.assertEqual(self.requests, [])
+
+    def test_stage_rejects_non_utf8_token_values_without_revealing_them(self):
+        for key in TOKEN:
+            # Unix environment decoding represents an invalid byte with a surrogate.
+            with self.subTest(key=key), patch.dict('os.environ', {key: 'private-token\udcff'}):
+                _, err = self.invoke('stage', VERSION, *self.zip_args, ok=False)
+                self.assertEqual(err, f'central-publisher: {key} is not valid UTF-8; '
+                                      'replace it with the exact Portal token value\n')
+        self.assertEqual(self.requests, [])
+
+    def test_uncertain_upload_is_never_retried_and_reports_only_safe_diagnostics(self):
+        private = 'untrusted-response-or-exception-detail'
+        for reply, diagnostic in (
+            (TimeoutError(private), 'HTTPS request failed or timed out'),
+            (http.client.BadStatusLine(private), 'HTTPS request failed or timed out'),
+            ((401, f'{private} {BEARER} {TOKEN["CENTRAL_TOKEN_PASSWORD"]}'.encode()), 'HTTP status 401'),
+            ((503, private.encode()), 'HTTP status 503'),
+            ((302, private.encode()), 'HTTP status 302'),
+            ((202, DEPLOYMENT.encode()), 'HTTP status 202'),
+            ((201, private.encode()), 'invalid deployment UUID'),
+            ((201, b'\xff' + private.encode()), 'invalid deployment UUID'),
+            ((201, json.dumps({'deploymentId': DEPLOYMENT}).encode()), 'invalid deployment UUID'),
+            ((201, b''), 'invalid deployment UUID'),
+            ((201, private.encode() * 10), 'HTTP response too large or incomplete'),
+        ):
+            with self.subTest(diagnostic=diagnostic):
                 self.requests.clear()
                 self.responses[:] = [reply]
                 _, err = self.invoke('stage', VERSION, *self.zip_args, ok=False)
-                self.assertIn('do not retry', err)
+                self.assertIn(diagnostic, err)
+                self.assertIn('may already exist', err)
+                self.assertIn('inspect Portal, do not retry', err)
+                self.assertNotIn(private, err)
+                self.assertNotIn(DEPLOYMENT, err)
                 self.assert_portal(f'{API}/upload?name={NAME}&publishingType=USER_MANAGED')
 
     def test_wait_validated_polls_without_publishing(self):
