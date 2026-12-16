@@ -120,7 +120,12 @@ class TerminalFrameRoutingTest {
                     assertEquals("exited", closed.reason?.reason)
                     assertEquals(0, closed.reason?.exitCode)
                 }
+                val writeFailure = assertFailsWith<SessionException> { stream.write(byteArrayOf(1)) }
+                assertEquals("Channel 1 is closed", writeFailure.message)
                 stream.close()
+                stream.close()
+                assertTrue(transport.framesSent().none { it.channel == 1u && it.kind.toInt() == 1 })
+                assertTrue(transport.framesSent().none { it.channel == 1u && it.kind.toInt() == CLOSE_KIND })
             } finally {
                 session.close()
             }
