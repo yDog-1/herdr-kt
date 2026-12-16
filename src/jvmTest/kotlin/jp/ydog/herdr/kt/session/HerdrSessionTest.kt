@@ -653,6 +653,10 @@ internal class ScriptedTransport(
         incoming.close()
     }
 
+    fun failRead(cause: Throwable) {
+        incoming.close(cause)
+    }
+
     suspend fun awaitClosed() {
         closeSignal.await()
     }

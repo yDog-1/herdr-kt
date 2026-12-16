@@ -4,6 +4,7 @@ import jp.ydog.herdr.kt.protocol.BinaryFrame
 import jp.ydog.herdr.kt.protocol.BinaryFrameCodec
 import jp.ydog.herdr.kt.rpc.generated.Display
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -36,15 +37,29 @@ class TerminalFrameRoutingTest {
     @Test
     fun queuedDataPrecedesRepeatedCoreClose(): Unit =
         runBlocking {
-            val (session, stream, _) = attachToScriptedCore()
+            val payload = "queued".encodeToByteArray()
+            val transport =
+                ScriptedTransport { request, _ ->
+                    when (request.methodName()) {
+                        "hello" -> plainResult(request.requestId(), helloResult(framed = true))
+                        "terminal.attach" ->
+                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
+                                streamFrame(1u, DATA_KIND, payload) +
+                                streamFrame(1u, CLOSE_KIND, ByteArray(0))
+                        "server.status" -> channelZeroResult(request.requestId(), """{"pid":7}""")
+                        else -> error("unexpected RPC ${request.methodName()}")
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
             try {
-                val payload = "queued".encodeToByteArray()
-                stream.deliverData(payload)
-                stream.deliverClose(null)
-                assertContentEquals(payload, assertIs<ChannelEvent.Data>(stream.receive()).bytes)
-                assertEquals(null, assertIs<ChannelEvent.Closed>(stream.receive()).reason)
-                assertEquals(null, assertIs<ChannelEvent.Closed>(stream.receive()).reason)
+                session.call("terminal.attach", attachParams())
+                session.call("server.status")
+                val stream = assertNotNull(session.stream(1u))
+                assertContentEquals(payload, stream.nextData())
+                assertEquals(null, assertIs<ChannelEvent.Closed>(withTimeout(1_000) { stream.receive() }).reason)
+                assertEquals(null, assertIs<ChannelEvent.Closed>(withTimeout(1_000) { stream.receive() }).reason)
                 stream.close()
+                assertTrue(transport.framesSent().none { it.channel == 1u && it.kind.toInt() == 1 })
             } finally {
                 session.close()
             }
@@ -53,13 +68,16 @@ class TerminalFrameRoutingTest {
     @Test
     fun failedStreamReportsFailureInsteadOfClose(): Unit =
         runBlocking {
-            val (session, stream, _) = attachToScriptedCore()
+            val (session, stream, transport) = attachToScriptedCore()
             try {
-                val failure = SessionException("connection failed")
-                stream.sessionEnded(failure)
-                assertTrue(assertFailsWith<SessionException> { stream.receive() } === failure)
-                assertTrue(assertFailsWith<SessionException> { stream.close() } === failure)
-                assertTrue(assertFailsWith<SessionException> { stream.write(byteArrayOf(1)) } === failure)
+                transport.failRead(IOException("scripted transport failure"))
+                val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
+                assertTrue(messagesOf(failure).contains("scripted transport failure"))
+                assertTrue(messagesOf(assertFailsWith<SessionException> { stream.close() }).contains("scripted transport failure"))
+                assertTrue(
+                    messagesOf(assertFailsWith<SessionException> { stream.write(byteArrayOf(1)) })
+                        .contains("scripted transport failure"),
+                )
             } finally {
                 session.close()
             }
