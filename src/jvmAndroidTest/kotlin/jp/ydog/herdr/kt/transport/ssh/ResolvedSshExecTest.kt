@@ -131,10 +131,10 @@ class ResolvedSshExecTest {
         }
 
     @Test
-    fun legacyCredentialLoadAssertionDoesNotEscapeAsDiagnostics() =
+    fun configuredCredentialLoadAssertionDoesNotEscapeAsResolvedOpenDiagnostics() =
         runBlocking {
             val config = config(22, InMemorySshHostKeyStore(), SshCredentials.Password { throw AssertionError(PASSWORD) })
-            assertRedacted { SshExecTransport.open(config) }
+            assertRedacted { openResolvedSshExec(config, listOf(loopback), SshOpenTimeout(5_000)) }
         }
 
     @Test

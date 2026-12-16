@@ -186,8 +186,7 @@ public class SshExecTransport private constructor(
          * Throws [SshTransportException.HostKeyRejected] before authentication when host key verification fails,
          * [SshTransportException.AuthenticationFailed] when a credential cannot be loaded or none is accepted, and
          * [SshTransportException.ConnectionFailed] for any other connection failure.
-         * Credential loading failures omit the original throwable and its details, even if a supplier throws a
-         * cancellation or an error. Cancellation of the calling coroutine still cancels the open.
+         * Credential loading exceptions omit their details. Supplier cancellation and JVM errors propagate unchanged.
          */
         public suspend fun open(config: SshExecConfig): SshExecTransport = open(config, null, null)
 
@@ -214,7 +213,7 @@ public class SshExecTransport private constructor(
                     attempt.socketFactory(config.connectTimeoutMillis)?.let(::setSocketFactory)
                 }
             attempt.registerSession(session)
-            loadCredentials(jsch, session, config.credentials, credentialProvider)
+            loadCredentials(jsch, session, config.credentials, credentialProvider, resolved = route != null)
             val connectTimeout = attempt.timeoutMillis(config.connectTimeoutMillis)
             try {
                 session.connect(connectTimeout)
@@ -290,6 +289,7 @@ public class SshExecTransport private constructor(
             session: Session,
             credentials: SshCredentials,
             provider: SshCredentialProvider?,
+            resolved: Boolean,
         ) {
             try {
                 val lease = provider?.let { checkNotNull(it.acquire()) }
@@ -300,8 +300,8 @@ public class SshExecTransport private constructor(
                 } finally {
                     lease?.releaseCredentials()
                 }
-            } catch (_: Throwable) {
-                // Callbacks can attach credentials to any throwable, including cancellation and JVM errors.
+            } catch (failure: Throwable) {
+                if (!resolved && (failure !is Exception || failure is CancellationException)) throw failure
                 throw SshTransportException.AuthenticationFailed(cause = null)
             }
         }
