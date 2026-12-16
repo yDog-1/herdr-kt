@@ -5,6 +5,7 @@ import com.jcraft.jsch.KeyPair
 import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import jp.ydog.herdr.kt.transport.Fixture
 import jp.ydog.herdr.kt.transport.writeFully
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
@@ -16,6 +17,7 @@ import org.apache.sshd.common.config.keys.PublicKeyEntry
 import org.apache.sshd.common.config.keys.PublicKeyEntryResolver
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
@@ -27,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -117,6 +120,44 @@ class SshExecTransportTest {
 
             assertEquals(SshTransportException.HostKeyRejected.Reason.CHANGED, failure.reason)
             assertEquals(env.server.hostKey.fingerprint, failure.fingerprint)
+            assertEquals(0, env.server.authenticationAttempts)
+        }
+
+    @Test
+    fun hidesPasswordSupplierDiagnostics() =
+        sshTest("exit", password = SERVER_PASSWORD) { env ->
+            assertCredentialLoadFailure(env, SshCredentials.Password { throw supplierFailure() })
+        }
+
+    @Test
+    fun hidesPassphraseSupplierDiagnostics() =
+        sshTest("exit") { env ->
+            val credentials = SshCredentials.KeyFiles(listOf(env.user.privateKeyPath)) { throw supplierFailure() }
+            assertCredentialLoadFailure(env, credentials)
+        }
+
+    @Test
+    fun hidesMissingKeyFilePath() =
+        sshTest("exit") { env ->
+            assertCredentialLoadFailure(env, SshCredentials.KeyFiles(listOf(env.root.resolve(CREDENTIAL_LOAD_MARKER))))
+        }
+
+    @Test
+    fun preservesCredentialSupplierCancellationAndJvmErrors() =
+        sshTest("exit") { env ->
+            val cancellation = CancellationException("fixture cancellation")
+            val error = LinkageError("fixture JVM error")
+            val cancelled =
+                assertFailsWithSuspend<CancellationException> {
+                    SshExecTransport.open(env.config(credentials = SshCredentials.Password { throw cancellation })).close()
+                }
+            val errored =
+                assertFailsWithSuspend<LinkageError> {
+                    val credentials = SshCredentials.KeyFiles(listOf(env.user.privateKeyPath)) { throw error }
+                    SshExecTransport.open(env.config(credentials = credentials)).close()
+                }
+            assertEquals(cancellation.message, cancelled.message)
+            assertEquals(error.message, errored.message)
             assertEquals(0, env.server.authenticationAttempts)
         }
 
@@ -534,6 +575,37 @@ class SshExecTransportTest {
         }
     }
 
+    private suspend fun assertCredentialLoadFailure(
+        env: SshTestEnv,
+        credentials: SshCredentials,
+    ) {
+        val failure =
+            withTimeout(DEADLINE_MILLIS) {
+                runCatching { SshExecTransport.open(env.config(credentials = credentials)).close() }.exceptionOrNull()
+            }
+        assertEquals(0, env.server.authenticationAttempts)
+        assertEquals(0, env.server.commandStarts)
+        assertTrue(
+            CREDENTIAL_LOAD_MARKER !in failure?.stackTraceToString().orEmpty(),
+            "synthetic credential detail escaped into ${failure?.javaClass?.simpleName} diagnostics",
+        )
+        assertTrue(failure is SshTransportException.AuthenticationFailed)
+        assertEquals("SSH authentication failed", failure.message)
+        assertTrue(failure.suppressed.isEmpty())
+        // Coroutine stack trace recovery can add a copy of the sanitized exception as a cause.
+        failure.cause?.let { recovered ->
+            assertTrue(recovered is SshTransportException.AuthenticationFailed)
+            assertEquals(failure.message, recovered.message)
+            assertNull(recovered.cause)
+            assertTrue(recovered.suppressed.isEmpty())
+        }
+    }
+
+    private fun supplierFailure(): Exception =
+        IllegalStateException(CREDENTIAL_LOAD_MARKER, IOException(CREDENTIAL_LOAD_MARKER)).apply {
+            addSuppressed(IOException(CREDENTIAL_LOAD_MARKER))
+        }
+
     private fun flatten(failure: Throwable): String {
         val text = StringBuilder()
         var current: Throwable? = failure
@@ -600,6 +672,7 @@ class SshExecTransportTest {
         private const val DEADLINE_MILLIS = 15_000L
         private const val POLL_MILLIS = 10L
         private const val SERVER_PASSWORD = "correct-horse-battery-42"
+        private const val CREDENTIAL_LOAD_MARKER = "synthetic-credential-load-canary"
         private const val WRITE_CHUNKS = 64
     }
 }

@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  font: 1rem/1.55 system-ui, sans-serif;
+}
+
+body {
+  margin: 2rem auto;
+  padding-inline: 1rem;
+  max-width: 72rem;
+  overflow-wrap: anywhere;
+}
+
+nav, .breadcrumbs {
+  margin-block: 0.75rem;
+}
+
+a:focus-visible {
+  outline-offset: 0.2rem;
+}
+
+.table-row {
+  border-top: 1px solid GrayText;
+  padding-block: 0.65rem;
+}
+
+.symbol, code {
+  font-family: ui-monospace, monospace;
+}
+
+.symbol, pre {
+  border-inline-start: 0.2rem solid GrayText;
+  padding-inline-start: 0.75rem;
+  margin-block: 0.5rem;
+}
+
+pre {
+  overflow: auto;
+}
+
+.platform-tag {
+  font-size: 0.85em;
+  color: GrayText;
+}
+
+.anchor-wrapper, button.section-tab, button.platform-bookmark {
+  display: none;
+}

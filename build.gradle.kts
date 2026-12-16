@@ -46,10 +46,20 @@ if (androidEnabled) {
         }
     }
 }
+dokka {
+    pluginsConfiguration.html {
+        templatesDir.set(layout.projectDirectory.dir("gradle/api-docs/templates"))
+        customStyleSheets.from(layout.projectDirectory.file("gradle/api-docs/reference.css"))
+    }
+}
+
 val releaseJavadoc =
     tasks.register<Jar>("releaseJavadocJar") {
         archiveClassifier.set("javadoc")
-        from(tasks.named("dokkaGeneratePublicationHtml"))
+        from(tasks.named("dokkaGeneratePublicationHtml")) {
+            include("index.html", "herdr-kt/**/*.html", "herdr-kt/package-list", "styles/reference.css")
+            includeEmptyDirs = false
+        }
     }
 
 publishing {
