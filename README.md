@@ -247,8 +247,13 @@ transport. Expiry throws `SshOpenTimeoutException`; coroutine cancellation still
 outcome can undo an exec request already sent or interrupt arbitrary application callbacks. To supply temporary
 key files, pass a `SshCredentialProvider` that returns a `SshCredentialLease` with a cleanup callback. This
 replaces `config.credentials` for that open. The setup worker runs cleanup when it finishes loading the
-credentials, not when the caller stops waiting. See the [bounded-open checklist](docs/progress/05-ssh-bounded-open.md)
-for the test command and coverage.
+credentials, not when the caller stops waiting.
+
+The SDK admits up to four resolved opens at once. When all slots are busy, it throws
+`SshTransportException.LimitExceeded` without calling the credential provider or queuing the open. A blocked
+callback can hold a slot even after its caller receives a timeout. A transport you have already received does
+not count toward this limit. See the [bounded-open checklist](docs/progress/05-ssh-bounded-open.md) for the
+test command and coverage.
 
 ### Verify SSH
 

@@ -66,6 +66,12 @@ public class SshCredentialLease(
  * the configured credentials when a provider is present, even if acquisition, loading, or release fails.
  * Without a provider, the SDK uses the configured credentials directly.
  *
+ * The SDK admits at most four resolved opens at a time. If all slots are busy, the call throws
+ * [SshTransportException.LimitExceeded] without starting SSH setup or calling the provider. A slot remains
+ * occupied until setup and any cleanup finish, the outcome is delivered, and the caller claims the transport
+ * or exits the open. A blocked provider can hold a slot after the caller receives a timeout. Transports that
+ * have been handed to callers do not use slots.
+ *
  * The SDK reports credential setup failures as [SshTransportException.AuthenticationFailed] without the original
  * throwable. This includes exceptions and errors thrown by credential callbacks, even if a callback throws
  * a cancellation or a JVM error. Parent coroutine cancellation remains cancellation. The SDK cannot guarantee
@@ -88,5 +94,5 @@ public suspend fun openResolvedSshExec(
     require(snapshot.all { !it.isAnyLocalAddress && !it.isMulticastAddress }) {
         "Resolved SSH addresses must not be unspecified or multicast"
     }
-    return SshExecTransport.open(config, ResolvedSshRoute(snapshot, budget), credentialProvider)
+    return SshExecTransport.openResolved(config, ResolvedSshRoute(snapshot, budget), credentialProvider)
 }

@@ -188,22 +188,25 @@ public class SshExecTransport private constructor(
          * [SshTransportException.ConnectionFailed] for any other connection failure.
          * Credential loading exceptions omit their details. Supplier cancellation and JVM errors propagate unchanged.
          */
-        public suspend fun open(config: SshExecConfig): SshExecTransport = open(config, null, null)
+        public suspend fun open(config: SshExecConfig): SshExecTransport =
+            awaitLegacySshOpen { attempt -> start(config, resolved = false, null, attempt) }
 
-        internal suspend fun open(
+        internal suspend fun openResolved(
             config: SshExecConfig,
-            route: ResolvedSshRoute?,
+            route: ResolvedSshRoute,
             credentialProvider: SshCredentialProvider?,
-        ): SshExecTransport = awaitSshOpen(route) { attempt -> start(config, route, credentialProvider, attempt) }
+            opens: ResolvedSshOpens = resolvedSshOpens,
+        ): SshExecTransport = opens.open(route) { start(config, resolved = true, credentialProvider, it) }
 
         private fun start(
             config: SshExecConfig,
-            route: ResolvedSshRoute?,
+            resolved: Boolean,
             credentialProvider: SshCredentialProvider?,
             attempt: SshOpenAttempt,
         ): SshExecTransport {
             attempt.checkOpening()
-            val repository = JschHostKeyRepository(config.hostKeys, route?.let { config.host to config.port })
+            val endpoint = if (resolved) config.host to config.port else null
+            val repository = JschHostKeyRepository(config.hostKeys, endpoint)
             val jsch = JSch().apply { hostKeyRepository = repository }
             val session =
                 jsch.getSession(config.user, config.host, config.port).apply {
@@ -213,7 +216,7 @@ public class SshExecTransport private constructor(
                     attempt.socketFactory(config.connectTimeoutMillis)?.let(::setSocketFactory)
                 }
             attempt.registerSession(session)
-            loadCredentials(jsch, session, config.credentials, credentialProvider, resolved = route != null)
+            loadCredentials(jsch, session, config.credentials, credentialProvider, resolved, attempt)
             val connectTimeout = attempt.timeoutMillis(config.connectTimeoutMillis)
             try {
                 session.connect(connectTimeout)
@@ -221,6 +224,9 @@ public class SshExecTransport private constructor(
                 throw connectFailure(config, repository, failure)
             } catch (failure: IOException) {
                 throw SshTransportException.ConnectionFailed(failure)
+            } finally {
+                // The connected session must not retain the one-shot routing factory or its open slot.
+                if (resolved) session.setSocketFactory(null)
             }
             attempt.checkOpening()
             return startExec(config, session, attempt)
@@ -283,28 +289,38 @@ public class SshExecTransport private constructor(
             }
         }
 
-        @Suppress("TooGenericExceptionCaught")
         private fun loadCredentials(
             jsch: JSch,
             session: Session,
             credentials: SshCredentials,
             provider: SshCredentialProvider?,
             resolved: Boolean,
+            attempt: SshOpenAttempt,
         ) {
+            val lease = credentialCallback(resolved) { provider?.let { checkNotNull(it.acquire()) } }
             try {
-                val lease = provider?.let { checkNotNull(it.acquire()) }
-                try {
+                attempt.checkOpening()
+                credentialCallback(resolved) {
                     val supplied = lease?.credentials ?: credentials
                     addCredentials(jsch, supplied)
                     setPassword(session, supplied)
-                } finally {
-                    lease?.releaseCredentials()
                 }
+            } finally {
+                credentialCallback(resolved) { lease?.releaseCredentials() }
+            }
+        }
+
+        @Suppress("TooGenericExceptionCaught")
+        private inline fun <T> credentialCallback(
+            resolved: Boolean,
+            load: () -> T,
+        ): T =
+            try {
+                load()
             } catch (failure: Throwable) {
                 if (!resolved && (failure !is Exception || failure is CancellationException)) throw failure
                 throw SshTransportException.AuthenticationFailed(cause = null)
             }
-        }
 
         private fun addCredentials(
             jsch: JSch,

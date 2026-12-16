@@ -15,7 +15,9 @@ The resolved address and open budget policies are SDK behavior, not Core RPC met
     `timeoutWhileLoadingDoesNotReleaseKeyFilesEarly`, `cancellationWhileLoadingDoesNotReleaseKeyFilesEarly`,
     `failedKeyLoadStillReleasesTheLease`, and `providerFailuresDoNotEscapeAsDiagnostics`.
     The handoff test failed before the fix because the SSH session stayed open past the deadline while delivery was queued.
-    Red and Green logs and JUnit reports are in `.audit/issue-191/`.
+  - `ResolvedSshExecTest.occupiedSlotRejectsBeforeAcquiringCredentialsAndIsReusableAfterCleanup` uses one injected slot
+    to verify timeout, immediate overload rejection during credential acquisition and release, and reuse after settlement.
+    The SDK uses four slots in production. Red and Green logs and JUnit reports are in `.audit/issue-191/`.
 - [x] **SSH-191-03** Verify legacy SSH behavior, diagnostic containment, and the pinned Core SSH gate.
   - `SshExecTransportTest` (26 cases) and `SshCredentialLoggingTest.rejectedKeyPathStaysOutOfEnabledJschLogging` (#188) passed.
   - `./gradlew check ktlintCheck` passed with `HERDR_SSH_E2E_CORE` set to the checksum-verified Core v0.1.23 executable.

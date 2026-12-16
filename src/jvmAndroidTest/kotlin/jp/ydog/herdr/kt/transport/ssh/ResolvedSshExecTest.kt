@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.lang.reflect.Proxy
@@ -191,6 +192,82 @@ class ResolvedSshExecTest {
 
     @Test
     fun cancellationWhileLoadingDoesNotReleaseKeyFilesEarly() = holdsCredentialLease(cancel = true)
+
+    @Test
+    fun occupiedSlotRejectsBeforeAcquiringCredentialsAndIsReusableAfterCleanup() =
+        withRoot { root ->
+            val acquired = CompletableDeferred<Unit>()
+            val finishAcquire = CountDownLatch(1)
+            val releasing = CompletableDeferred<Unit>()
+            val finishRelease = CountDownLatch(1)
+            val released = CompletableDeferred<Unit>()
+            val loadedAbandonedLease = AtomicBoolean()
+            val provider =
+                SshCredentialProvider {
+                    acquired.complete(Unit)
+                    check(finishAcquire.await(10, TimeUnit.SECONDS))
+                    SshCredentialLease(
+                        SshCredentials.Password {
+                            loadedAbandonedLease.set(true)
+                            PASSWORD.toCharArray()
+                        },
+                    ) {
+                        releasing.complete(Unit)
+                        check(finishRelease.await(10, TimeUnit.SECONDS))
+                        released.complete(Unit)
+                    }
+                }
+            ResolvedSshOpens(1).use { opens ->
+                EmbeddedSshServer.start(root, password = PASSWORD, immediateOutput = byteArrayOf()).use { server ->
+                    val store = InMemorySshHostKeyStore().apply { record(HOST, server.port, server.hostKey) }
+                    val config = config(server.port, store)
+                    runBlocking {
+                        suspend fun open(
+                            timeoutMillis: Int,
+                            supplied: SshCredentialProvider? = null,
+                        ) = SshExecTransport.openResolved(
+                            config,
+                            ResolvedSshRoute(listOf(loopback), SshOpenBudget(SshOpenTimeout(timeoutMillis))),
+                            supplied,
+                            opens,
+                        )
+
+                        suspend fun assertBusy() {
+                            assertFailsWith<SshTransportException.LimitExceeded> {
+                                open(5_000) { error("rejected admission invoked its provider") }.close()
+                            }
+                        }
+                        val first = async { runCatching { open(1_000, provider).close() } }
+                        try {
+                            withTimeout(5_000) { acquired.await() }
+                            assertTrue(withTimeout(5_000) { first.await() }.exceptionOrNull() is SshOpenTimeoutException)
+                            assertBusy()
+                            assertFalse(releasing.isCompleted)
+                            finishAcquire.countDown()
+                            withTimeout(5_000) { releasing.await() }
+                            assertBusy()
+                            assertEquals(0, server.authenticationAttempts)
+                        } finally {
+                            finishAcquire.countDown()
+                            finishRelease.countDown()
+                        }
+                        withTimeout(5_000) { released.await() }
+                        assertFalse(loadedAbandonedLease.get())
+                        withTimeout(5_000) {
+                            while (true) {
+                                try {
+                                    open(5_000).close()
+                                    break
+                                } catch (_: SshTransportException.LimitExceeded) {
+                                    delay(10)
+                                }
+                            }
+                        }
+                        assertEquals(1, server.commandStarts)
+                    }
+                }
+            }
+        }
 
     @Test
     fun deadlineClosesAnOpenedTransportBeforeItsCallerCanTakeOwnership() =
