@@ -322,6 +322,10 @@ class ChannelRoutingTest {
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("4-byte buffer"), messagesOf(failure))
                 assertEquals(3, stream.bufferedByteCount, "the accepted frame stays queued behind the failure")
+                session.close()
+                val afterShutdown = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
+                assertTrue(messagesOf(afterShutdown).contains("4-byte buffer"), messagesOf(afterShutdown))
+                assertTrue(messagesOf(assertFailsWith<SessionException> { stream.close() }).contains("4-byte buffer"))
             } finally {
                 session.close()
             }

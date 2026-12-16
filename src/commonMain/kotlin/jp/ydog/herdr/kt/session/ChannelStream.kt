@@ -66,7 +66,9 @@ public class ChannelCloseReason(
  * One logical framed channel: an attach stream, or any other channel a pinned reply names.
  *
  * Events arrive in wire order through [receive]: [ChannelEvent.Data], [ChannelEvent.Resize] between
- * data when Core announces a grid, and one repeated [ChannelEvent.Closed] at the end. A stream the
+ * data when Core announces a grid, and a repeated [ChannelEvent.Closed] at the end if Core closes
+ * the channel first. If the stream fails first, [receive] throws that failure instead, without
+ * draining queued events. A later session shutdown does not replace either outcome. A stream the
  * caller stops reading keeps buffering up to [maxBufferedBytes], and one DATA frame is always
  * accepted even when it alone is larger, so a legal frame is never lost. Past the budget the stream
  * ends with a [SessionException] rather than growing without limit. A grid announcement carries no
@@ -94,10 +96,7 @@ public class ChannelStream internal constructor(
 
     @Volatile
     private var bufferedBytes = 0
-    private var closeReason: ChannelCloseReason? = null
-
-    @Volatile
-    private var ended = false
+    private var coreClose: ChannelEvent.Closed? = null
 
     @Volatile
     private var detachStarted = false
@@ -105,9 +104,13 @@ public class ChannelStream internal constructor(
     @Volatile
     private var terminalFailure: Throwable? = null
 
+    private val ended: Boolean
+        get() = coreClose != null || terminalFailure != null
+
     /**
      * The next event in wire order: data, a grid announcement, and then one [ChannelEvent.Closed]
-     * repeated. Handing over data writes a CREDIT frame on this channel, so this call is a write as
+     * repeated after a Core close, or the stream's failure if it failed first. Handing over data
+     * writes a CREDIT frame on this channel, so this call is a write as
      * well as a read; the write completes even if the caller is cancelled during it. A credit write
      * that fails ends the session, so a caller never goes on reading from a stream Core was not
      * credited for.
@@ -131,8 +134,8 @@ public class ChannelStream internal constructor(
                         next = event
                     }
 
-                    ended -> {
-                        next = ChannelEvent.Closed(closeReason)
+                    else -> {
+                        next = coreClose
                     }
                 }
             }
@@ -226,8 +229,10 @@ public class ChannelStream internal constructor(
     }
 
     private suspend fun checkWritable() {
-        terminalFailure?.let { throw it }
-        if (lock.withLock { ended || detachStarted }) throw SessionException("Channel $channel is closed")
+        lock.withLock {
+            terminalFailure?.let { throw it }
+            if (coreClose != null || detachStarted) throw SessionException("Channel $channel is closed")
+        }
     }
 
     /**
@@ -238,10 +243,10 @@ public class ChannelStream internal constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     public suspend fun close() {
-        terminalFailure?.let { throw it }
         val startDetach =
             lock.withLock {
-                if (ended) return
+                terminalFailure?.let { throw it }
+                if (coreClose != null) return
                 if (detachStarted) {
                     false
                 } else {
@@ -261,7 +266,7 @@ public class ChannelStream internal constructor(
             throw cancelled
         } catch (failure: Exception) {
             failWith(failure)
-            throw failure
+            confirmedClose.await()
         }
     }
 
@@ -271,28 +276,22 @@ public class ChannelStream internal constructor(
         } catch (error: TimeoutCancellationException) {
             val failure = SessionException("Core did not confirm the close of channel $channel", error)
             failWith(failure)
-            throw failure
+            confirmedClose.await()
         }
     }
 
     /** Called by the receive loop for DATA on this channel; waits only for an O(1) queue handoff. */
     internal suspend fun deliverData(bytes: ByteArray) {
-        val overflow =
-            lock.withLock {
-                if (ended) return
-                if (bufferedBytes > 0 && bufferedBytes + bytes.size > maxBufferedBytes) {
-                    true
-                } else {
-                    queued.addLast(ChannelEvent.Data(bytes))
-                    bufferedBytes += bytes.size
-                    false
-                }
+        lock.withLock {
+            if (ended) return
+            if (bufferedBytes > 0 && bufferedBytes + bytes.size > maxBufferedBytes) {
+                failLocked(SessionException("Channel $channel exceeded its $maxBufferedBytes-byte buffer"))
+            } else {
+                queued.addLast(ChannelEvent.Data(bytes))
+                bufferedBytes += bytes.size
             }
-        if (overflow) {
-            failWith(SessionException("Channel $channel exceeded its $maxBufferedBytes-byte buffer"))
-        } else {
-            signal.trySend(Unit)
         }
+        signal.trySend(Unit)
     }
 
     /**
@@ -316,21 +315,24 @@ public class ChannelStream internal constructor(
     internal suspend fun deliverClose(reason: ChannelCloseReason?) {
         lock.withLock {
             if (ended) return
-            ended = true
-            closeReason = closeReason ?: reason
+            coreClose = ChannelEvent.Closed(reason)
+            confirmedClose.complete(Unit)
         }
-        confirmedClose.complete(Unit)
         signal.trySend(Unit)
     }
 
     /** Called when the session ends, so no reader waits on a dead connection. */
-    internal fun sessionEnded(cause: Throwable) {
+    internal suspend fun sessionEnded(cause: Throwable) {
         failWith(cause)
     }
 
-    private fun failWith(cause: Throwable) {
+    private suspend fun failWith(cause: Throwable) {
+        lock.withLock { failLocked(cause) }
+    }
+
+    private fun failLocked(cause: Throwable) {
+        if (ended) return
         terminalFailure = cause
-        ended = true
         confirmedClose.completeExceptionally(cause)
         signal.trySend(Unit)
     }
