@@ -68,9 +68,10 @@ public class SshCredentialLease(
  *
  * The SDK admits at most four resolved opens at a time. If all slots are busy, the call throws
  * [SshTransportException.LimitExceeded] without starting SSH setup or calling the provider. A slot remains
- * occupied until setup and any cleanup finish, the outcome is delivered, and the caller claims the transport
- * or exits the open. A blocked provider can hold a slot after the caller receives a timeout. Transports that
- * have been handed to callers do not use slots.
+ * occupied until setup and any cleanup finish, including shutdown of an unhanded SSH reader, and the caller
+ * claims the transport or exits the open. A blocked provider or host-key store can hold a slot after the caller
+ * receives a timeout. The SDK cannot make a caller's dispatcher run queued delivery. Transports that have been
+ * handed to callers do not use slots.
  *
  * The SDK reports credential setup failures as [SshTransportException.AuthenticationFailed] without the original
  * throwable. This includes exceptions and errors thrown by credential callbacks, even if a callback throws

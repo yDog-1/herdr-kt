@@ -218,6 +218,8 @@ public class SshExecTransport private constructor(
             attempt.registerSession(session)
             loadCredentials(jsch, session, config.credentials, credentialProvider, resolved, attempt)
             val connectTimeout = attempt.timeoutMillis(config.connectTimeoutMillis)
+            val threadFactory = if (resolved) session.threadFactory else null
+            if (threadFactory != null) session.threadFactory = attempt.readerFactory(threadFactory)
             try {
                 session.connect(connectTimeout)
             } catch (failure: JSchException) {
@@ -225,8 +227,11 @@ public class SshExecTransport private constructor(
             } catch (failure: IOException) {
                 throw SshTransportException.ConnectionFailed(failure)
             } finally {
-                // The connected session must not retain the one-shot routing factory or its open slot.
-                if (resolved) session.setSocketFactory(null)
+                // The connected session must not retain the one-shot factories or their open slot.
+                if (threadFactory != null) {
+                    session.threadFactory = threadFactory
+                    session.setSocketFactory(null)
+                }
             }
             attempt.checkOpening()
             return startExec(config, session, attempt)
@@ -300,10 +305,9 @@ public class SshExecTransport private constructor(
             val lease = credentialCallback(resolved) { provider?.let { checkNotNull(it.acquire()) } }
             try {
                 attempt.checkOpening()
-                credentialCallback(resolved) {
-                    val supplied = lease?.credentials ?: credentials
-                    addCredentials(jsch, supplied)
-                    setPassword(session, supplied)
+                when (val supplied = lease?.credentials ?: credentials) {
+                    is SshCredentials.KeyFiles -> addCredentials(jsch, supplied, resolved, attempt)
+                    is SshCredentials.Password -> credentialCallback(resolved) { setPassword(session, supplied) }
                 }
             } finally {
                 credentialCallback(resolved) { lease?.releaseCredentials() }
@@ -324,25 +328,31 @@ public class SshExecTransport private constructor(
 
         private fun addCredentials(
             jsch: JSch,
-            credentials: SshCredentials,
+            credentials: SshCredentials.KeyFiles,
+            resolved: Boolean,
+            attempt: SshOpenAttempt,
         ) {
-            if (credentials !is SshCredentials.KeyFiles) return
             for (path in credentials.privateKeyPaths) {
-                val passphrase = credentials.passphrase?.invoke()
-                if (passphrase == null) {
-                    jsch.addIdentity(path.toString())
-                } else {
-                    jsch.addIdentity(path.toString(), passphrase)
+                if (resolved) attempt.checkOpening()
+                val passphrase = credentialCallback(resolved) { credentials.passphrase?.invoke() }
+                if (resolved) attempt.checkOpening()
+                credentialCallback(resolved) {
+                    if (passphrase == null) {
+                        jsch.addIdentity(path.toString())
+                    } else {
+                        jsch.addIdentity(path.toString(), passphrase)
+                    }
                 }
             }
-            jsch.identityRepository = DiagnosticIdentityRepository(jsch.identityRepository)
+            credentialCallback(resolved) {
+                jsch.identityRepository = DiagnosticIdentityRepository(jsch.identityRepository)
+            }
         }
 
         private fun setPassword(
             session: Session,
-            credentials: SshCredentials,
+            credentials: SshCredentials.Password,
         ) {
-            if (credentials !is SshCredentials.Password) return
             val password = credentials.secret()
             try {
                 val encoded = String(password).toByteArray(Charsets.UTF_8)

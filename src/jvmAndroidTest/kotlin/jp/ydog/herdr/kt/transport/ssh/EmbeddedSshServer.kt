@@ -86,6 +86,13 @@ internal class EmbeddedSshServer private constructor(
 
     fun activeSessions(): Int = server.activeSessions.size
 
+    fun rekey(timeoutMillis: Long) {
+        server.activeSessions
+            .single()
+            .reExchangeKeys()
+            .verify(timeoutMillis)
+    }
+
     fun awaitNoActiveSessions(timeoutMillis: Long) {
         val deadline = System.nanoTime() + timeoutMillis * NANOS_PER_MILLI
         while (activeSessions() > 0) {

@@ -21,6 +21,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -50,6 +51,7 @@ class ResolvedSshExecTest {
                 runBlocking {
                     val transport = openResolvedSshExec(config, addresses, SshOpenTimeout(5_000), provider)
                     try {
+                        server.rekey(5_000)
                         val data = ByteArray(payload.size)
                         withTimeout(5_000) {
                             var received = 0
@@ -309,11 +311,14 @@ class ResolvedSshExecTest {
     private fun holdsCredentialLease(cancel: Boolean) =
         withRoot { root ->
             val key = TestSshKey(root)
+            val secondKey = Files.copy(key.privateKeyPath, root.resolve("second_key"))
+            val supplierCalls = AtomicInteger()
             val loading = CompletableDeferred<Unit>()
             val proceed = CountDownLatch(1)
             val released = CompletableDeferred<Unit>()
             val credentials =
-                SshCredentials.KeyFiles(listOf(key.privateKeyPath)) {
+                SshCredentials.KeyFiles(listOf(key.privateKeyPath, secondKey)) {
+                    supplierCalls.incrementAndGet()
                     loading.complete(Unit)
                     check(proceed.await(10, TimeUnit.SECONDS))
                     byteArrayOf()
@@ -322,6 +327,7 @@ class ResolvedSshExecTest {
                 SshCredentialProvider {
                     SshCredentialLease(credentials) {
                         Files.delete(key.privateKeyPath)
+                        Files.delete(secondKey)
                         released.complete(Unit)
                     }
                 }
@@ -353,6 +359,8 @@ class ResolvedSshExecTest {
                     }
                 }
                 assertFalse(Files.exists(key.privateKeyPath))
+                assertFalse(Files.exists(secondKey))
+                assertEquals(1, supplierCalls.get())
                 assertEquals(0, server.authenticationAttempts)
                 assertEquals(0, server.commandStarts)
             }

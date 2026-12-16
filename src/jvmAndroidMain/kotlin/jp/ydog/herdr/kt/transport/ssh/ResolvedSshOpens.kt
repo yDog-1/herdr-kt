@@ -62,10 +62,27 @@ internal class ResolvedSshOpens(
     private class Abort(
         private val socket: Socket?,
         private val transport: SshExecTransport?,
+        private val readers: List<Thread>,
+        private val awaitSetup: () -> Unit,
     ) {
         fun close() {
             runCatching { socket?.close() }
             runCatching { transport?.close() }
+            if (readers.isNotEmpty()) {
+                // A registered reader may not have reached Thread.start() yet.
+                awaitSetup()
+                readers.forEach(::joinReader)
+            }
+        }
+
+        private fun joinReader(reader: Thread) {
+            while (reader.isAlive) {
+                try {
+                    reader.join()
+                } catch (_: InterruptedException) {
+                    continue
+                }
+            }
         }
     }
 
@@ -157,27 +174,28 @@ internal class ResolvedSshOpens(
         private var outcome: Outcome = Outcome.Opening
         private var socket: Socket? = null
         private var abort: Abort? = null
+        private val readers = mutableListOf<Thread>()
         private val started = mutableSetOf<Lane>()
         private val settled = mutableSetOf<Lane>()
         private var exited = false
+        private val deliver: () -> Unit = { waiter.resume(Unit) }
 
         fun take(lane: Lane): (() -> Unit)? {
             val action =
                 when (lane) {
                     Lane.SETUP -> ::setup
-                    Lane.DELIVER -> if (outcome == Outcome.Opening) null else ::deliver
+                    Lane.DELIVER -> if (outcome == Outcome.Opening) null else deliver
                     Lane.ABORT -> abort?.let { it::close }
                 }
             if (action == null || lane in started) return null
             started += lane
             return {
-                try {
-                    action()
-                } finally {
-                    lock.withLock {
-                        settled += lane
-                        retire()
-                    }
+                // A lane that fails to return (for example with a broken dispatcher) cannot be reused.
+                action()
+                lock.withLock {
+                    settled += lane
+                    retire()
+                    changed.signalAll()
                 }
             }
         }
@@ -208,6 +226,7 @@ internal class ResolvedSshOpens(
                     is Outcome.Ready -> {
                         outcome = Outcome.Transferred
                         socket = null
+                        readers.clear()
                         changed.signalAll()
                         result.transport
                     }
@@ -242,6 +261,13 @@ internal class ResolvedSshOpens(
                 true
             }
 
+        override fun registerReader(thread: Thread) {
+            lock.withLock {
+                checkOpening()
+                readers += thread
+            }
+        }
+
         private fun setup() {
             val attempt = SshOpenAttempt(route, this)
             val result = runCatching { start(attempt) }
@@ -262,17 +288,21 @@ internal class ResolvedSshOpens(
             runCatching { undelivered?.close() }
         }
 
-        private fun deliver() {
-            runCatching { waiter.resume(Unit) }.onFailure { failure -> runCatching { waiter.cancel(failure) } }
-        }
-
         private val canStop: Boolean get() = outcome == Outcome.Opening || outcome is Outcome.Ready
 
         private fun stop(failure: Throwable) {
             if (!canStop) return
             val transport = (outcome as? Outcome.Ready)?.transport
-            if (socket != null || transport != null) abort = Abort(socket, transport)
+            if (socket != null || transport != null || readers.isNotEmpty()) {
+                abort =
+                    Abort(socket, transport, readers.toList()) {
+                        lock.withLock {
+                            while (Lane.SETUP !in settled) changed.awaitUninterruptibly()
+                        }
+                    }
+            }
             socket = null
+            readers.clear()
             outcome = Outcome.Failed(failure)
             changed.signalAll()
         }
