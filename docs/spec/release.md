@@ -18,7 +18,7 @@ The owner approved an unofficial, unstable JVM and Android early-access tier for
 
 Claims for this preview are limited to the tested Linux x86-64 JVM local-process path and Android API 36 x86-64 emulator SSH path against Core `0.1.23`. Document the exact candidate, checks, and gaps in the [candidate review](../preview-candidate-review.md). The owner selected Maven Central and retained the group `jp.ydog.herdr-kt`. The owner reports that `jp.ydog` is Verified in Central Portal.
 
-This policy approval does not authorize production signing, staging upload for validation, or public promotion. Each requires separate owner authorization. It does not change the 1.0 stability commitment or the final acceptance criteria below.
+This policy approval alone does not authorize a production release. The first manual preview used separate owner approvals for signing, staging upload, and public promotion. For subsequent `0.1.0` alpha releases, the owner may approve one protected GitHub Actions deployment for the exact verified candidate. That approval covers signing, a single staging upload, and promotion only after Central validates that deployment. An unconfirmed write must be reconciled without an automatic retry. This approval process does not change the 1.0 stability commitment or the final acceptance criteria below.
 
 ## Licensing
 
