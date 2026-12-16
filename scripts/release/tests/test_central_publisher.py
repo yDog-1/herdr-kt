@@ -26,8 +26,17 @@ ANDROID_AAR_PURL = f'pkg:maven/{GROUP}/herdr-kt-android@{VERSION}?type=aar'
 API = '/api/v1/publisher'
 STATUS = f'{API}/status?id={DEPLOYMENT}'
 PROMOTE = f'{API}/deployment/{DEPLOYMENT}'
-TOKEN = {'CENTRAL_TOKEN_USERNAME': 'mock-user', 'CENTRAL_TOKEN_PASSWORD': 'mock-pass'}
-BEARER = 'Bearer ' + base64.b64encode(b'mock-user:mock-pass').decode()
+TOKEN_NAME = 'CENTRAL_TOKEN_BASE64'
+USERNAME = 'mock-user'
+PASSWORD = 'mock-pass:💿z'
+
+
+def encode_token(value):
+    return base64.b64encode(value).decode('ascii')
+
+
+TOKEN = encode_token(f'{USERNAME}:{PASSWORD}'.encode('utf-8'))
+BEARER = f'Bearer {TOKEN}'
 REAL_HTTPS_CONNECTION = http.client.HTTPSConnection
 
 
@@ -66,7 +75,7 @@ class PublisherTest(unittest.TestCase):
         self.root = Path(directory.name)
         self.responses = []
         self.requests = []
-        self.start_patch(patch.dict('os.environ', TOKEN, clear=True))
+        self.start_patch(patch.dict('os.environ', {TOKEN_NAME: TOKEN}, clear=True))
         self.start_patch(patch('socket.create_connection', side_effect=AssertionError('No network in tests')))
         self.assertTrue(SCRIPT.is_file(), 'Central Publisher CLI entry point is missing')
         spec = importlib.util.spec_from_file_location('central_publisher', SCRIPT)
@@ -120,7 +129,7 @@ class PublisherTest(unittest.TestCase):
         else:
             self.assertNotEqual(code, 0)
             self.assertEqual(out.getvalue(), '')
-        for secret in (*TOKEN.values(), BEARER):
+        for secret in (USERNAME, 'mock-pass', TOKEN):
             self.assertNotIn(secret, out.getvalue() + err.getvalue())
         return out.getvalue(), err.getvalue()
 
@@ -167,38 +176,59 @@ class PublisherTest(unittest.TestCase):
                 self.invoke('promote', version, DEPLOYMENT, ok=False)
         self.assertEqual(self.requests, [])
 
-    def test_missing_half_token_and_invalid_id_fail_before_requests(self):
-        with patch.dict('os.environ', {'CENTRAL_TOKEN_USERNAME': 'mock-user'}, clear=True):
-            self.invoke('stage', VERSION, *self.zip_args, ok=False)
-            self.invoke('promote', VERSION, DEPLOYMENT, ok=False)
+    def test_invalid_id_fails_before_requests(self):
         for deployment in ('not-a-uuid', DEPLOYMENT.upper(), DEPLOYMENT + '/extra'):
             self.invoke('promote', VERSION, deployment, ok=False)
         self.assertEqual(self.requests, [])
 
-    def test_stage_rejects_whitespace_in_token_values_before_request(self):
-        for key, value in TOKEN.items():
-            for malformed in (' ' + value, value + '\n', value[:4] + '\t' + value[4:], ' '):
-                with self.subTest(key=key), patch.dict('os.environ', {key: malformed}):
-                    _, err = self.invoke('stage', VERSION, *self.zip_args, ok=False)
-                    self.assertIn(key, err)
-                    self.assertIn('whitespace', err)
-        self.assertEqual(self.requests, [])
-
-    def test_stage_rejects_non_utf8_token_values_without_revealing_them(self):
-        for key in TOKEN:
-            # Unix environment decoding represents an invalid byte with a surrogate.
-            with self.subTest(key=key), patch.dict('os.environ', {key: 'private-token\udcff'}):
+    def test_missing_token_never_falls_back_to_legacy_credentials(self):
+        legacy = {'CENTRAL_TOKEN_USERNAME': USERNAME, 'CENTRAL_TOKEN_PASSWORD': PASSWORD}
+        for env in ({}, legacy, {**legacy, TOKEN_NAME: 'not-a-token'}):
+            with self.subTest(names=sorted(env)), patch.dict('os.environ', env, clear=True):
                 _, err = self.invoke('stage', VERSION, *self.zip_args, ok=False)
-                self.assertEqual(err, f'central-publisher: {key} is not valid UTF-8; '
-                                      'replace it with the exact Portal token value\n')
-        self.assertEqual(self.requests, [])
+                self.assertIn(TOKEN_NAME, err)
+                self.assertEqual(self.requests, [])
+
+    def test_invalid_token_stops_every_portal_command_with_one_safe_diagnostic(self):
+        invalid = {
+            'empty': '',
+            'prefixed': BEARER,
+            'single quoted': f"'{TOKEN}'",
+            'double quoted': f'"{TOKEN}"',
+            'leading space': ' ' + TOKEN,
+            'trailing newline': TOKEN + '\n',
+            'embedded tab': TOKEN[:4] + '\t' + TOKEN[4:],
+            'url safe': TOKEN.replace('+', '-').replace('/', '_'),
+            'missing padding': TOKEN.rstrip('='),
+            'extra padding': TOKEN + '=',
+            'nonzero pad bits': 'YWJjOmR=',  # Canonical encoding of b'abc:d' is YWJjOmQ=.
+            'environment surrogate': 'synthetic-malformed\udcff',
+            'invalid UTF-8': encode_token(b'example:invalid-\xff'),
+            'missing separator': encode_token(b'delimiter-free'),
+            'empty username': encode_token(b':example'),
+            'empty password': encode_token(b'example:'),
+            'username space': encode_token(b'example user:example-pass'),
+            'password unicode space': encode_token('example-user:example\u00a0pass'.encode()),
+            'username NUL': encode_token(b'example\x00user:example-pass'),
+            'password C1 control': encode_token('example-user:example\u0080pass'.encode()),
+        }
+        for reason, value in invalid.items():
+            with self.subTest(reason=reason), patch.dict('os.environ', {TOKEN_NAME: value}):
+                for command, args in (('stage', self.zip_args), ('wait-validated', [DEPLOYMENT]),
+                                      ('promote', [DEPLOYMENT]), ('wait-published', [DEPLOYMENT])):
+                    with self.subTest(command=command):
+                        _, err = self.invoke(command, VERSION, *args, ok=False)
+                        self.assertEqual(err, 'central-publisher: set CENTRAL_TOKEN_BASE64 to the exact '
+                                              'Portal token in canonical base64\n')
+                        self.assertEqual(self.requests, [])
 
     def test_uncertain_upload_is_never_retried_and_reports_only_safe_diagnostics(self):
         private = 'untrusted-response-or-exception-detail'
         for reply, diagnostic in (
             (TimeoutError(private), 'HTTPS request failed or timed out'),
             (http.client.BadStatusLine(private), 'HTTPS request failed or timed out'),
-            ((401, f'{private} {BEARER} {TOKEN["CENTRAL_TOKEN_PASSWORD"]}'.encode()), 'HTTP status 401'),
+            ((401, private.encode()), 'HTTP status 401'),
+            ((403, f'{private} {BEARER} {PASSWORD}'.encode()), 'HTTP status 403'),
             ((503, private.encode()), 'HTTP status 503'),
             ((302, private.encode()), 'HTTP status 302'),
             ((202, DEPLOYMENT.encode()), 'HTTP status 202'),
@@ -304,7 +334,8 @@ class PublisherTest(unittest.TestCase):
         first = next(iter(entries))
         self.responses[:] = [(404, b'not yet'), *((200, data) for data in list(entries.values())[1:]),
                              (200, entries[first])]
-        self.invoke('verify-public', VERSION, *self.zip_args)
+        with patch.dict('os.environ', {}, clear=True):
+            self.invoke('verify-public', VERSION, *self.zip_args)
         self.assertEqual([(method, f'https://{host}{path}') for host, method, path, _, _ in self.requests],
                          [('GET', f'https://repo.maven.apache.org/maven2/{name}') for name in [*entries, first]])
         self.assertTrue(all('Authorization' not in headers for _, _, _, headers, _ in self.requests))
@@ -314,7 +345,9 @@ class PublisherTest(unittest.TestCase):
             self.requests.clear()
             self.responses[:] = [reply]
             self.invoke('verify-public', VERSION, *self.zip_args, ok=False)
+            _, _, _, headers, _ = self.requests[0]
             self.assertEqual(len(self.requests), 1)
+            self.assertNotIn('Authorization', headers)
 
 
 if __name__ == '__main__':

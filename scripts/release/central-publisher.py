@@ -20,6 +20,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from unicodedata import category
 from urllib.parse import urlencode
 from zipfile import BadZipFile, ZipFile
 
@@ -99,22 +100,24 @@ def checked_zip(path, digest, version):
     return contents
 
 
-def portal_token_part(name):
-    value = os.environ.get(name, '')
-    if any(char.isspace() for char in value):
-        raise PublisherError(f'{name} contains whitespace; replace it with the exact Portal token value')
+def valid_portal_token(token):
     try:
-        return value.encode('utf-8')
-    except UnicodeEncodeError:
-        raise PublisherError(f'{name} is not valid UTF-8; replace it with the exact Portal token value') from None
+        encoded = token.encode('ascii')
+        decoded = base64.b64decode(encoded, validate=True)
+        if base64.b64encode(decoded) != encoded:
+            return False
+        username, password = decoded.decode('utf-8').split(':', 1)
+    except ValueError:
+        return False
+    return bool(username and password) and not any(
+        char.isspace() or category(char) == 'Cc' for char in username + password
+    )
 
 
 def portal_headers():
-    username = portal_token_part('CENTRAL_TOKEN_USERNAME')
-    password = portal_token_part('CENTRAL_TOKEN_PASSWORD')
-    if not username or not password or b':' in username:
-        raise PublisherError('set valid CENTRAL_TOKEN_USERNAME and CENTRAL_TOKEN_PASSWORD values')
-    token = base64.b64encode(username + b':' + password).decode('ascii')
+    token = os.environ.get('CENTRAL_TOKEN_BASE64', '')
+    if not valid_portal_token(token):
+        raise PublisherError('set CENTRAL_TOKEN_BASE64 to the exact Portal token in canonical base64')
     return {'Authorization': f'Bearer {token}'}
 
 
