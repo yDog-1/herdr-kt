@@ -327,6 +327,8 @@ class PublisherTest(unittest.TestCase):
         self.responses[:] = [status(), status('PUBLISHING'), status('PUBLISHED')]
         self.invoke('wait-published', VERSION, DEPLOYMENT)
         self.assert_portal(STATUS, STATUS, STATUS)
+        self.assertEqual([headers.get('User-Agent') for _, _, _, headers, _ in self.requests],
+                         ['herdr-kt-central-publisher/1'] * 3)
 
     def test_public_verifies_payload_and_signatures_and_retries_only_missing_files(self):
         entries = {name: data for name, data in sorted(fixture_entries().items())
