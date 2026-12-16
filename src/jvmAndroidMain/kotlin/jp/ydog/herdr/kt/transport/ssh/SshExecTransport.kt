@@ -3,6 +3,8 @@ package jp.ydog.herdr.kt.transport.ssh
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.HostKey
 import com.jcraft.jsch.HostKeyRepository
+import com.jcraft.jsch.Identity
+import com.jcraft.jsch.IdentityRepository
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchChangedHostKeyException
 import com.jcraft.jsch.JSchException
@@ -25,6 +27,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
+import java.util.Vector
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 
@@ -182,8 +185,9 @@ public class SshExecTransport private constructor(
          * Connects to the configured server, verifies its host key, authenticates, and starts the remote command.
          *
          * Throws [SshTransportException.HostKeyRejected] before authentication when host key verification fails,
-         * [SshTransportException.AuthenticationFailed] when no credential is accepted, and
+         * [SshTransportException.AuthenticationFailed] when a credential cannot be loaded or none is accepted, and
          * [SshTransportException.ConnectionFailed] for any other connection failure.
+         * Credential loading failures omit the original exception and its details.
          */
         public suspend fun open(config: SshExecConfig): SshExecTransport =
             suspendCancellableCoroutine { continuation ->
@@ -313,17 +317,16 @@ public class SshExecTransport private constructor(
         ) {
             if (credentials !is SshCredentials.KeyFiles) return
             for (path in credentials.privateKeyPaths) {
-                try {
+                loadCredential {
                     val passphrase = credentials.passphrase?.invoke()
                     if (passphrase == null) {
                         jsch.addIdentity(path.toString())
                     } else {
                         jsch.addIdentity(path.toString(), passphrase)
                     }
-                } catch (failure: JSchException) {
-                    throw SshTransportException.AuthenticationFailed(failure)
                 }
             }
+            jsch.identityRepository = DiagnosticIdentityRepository(jsch.identityRepository)
         }
 
         private fun setPassword(
@@ -331,7 +334,7 @@ public class SshExecTransport private constructor(
             credentials: SshCredentials,
         ) {
             if (credentials !is SshCredentials.Password) return
-            val password = credentials.secret()
+            val password = loadCredential { credentials.secret() }
             try {
                 val encoded = String(password).toByteArray(Charsets.UTF_8)
                 try {
@@ -343,6 +346,16 @@ public class SshExecTransport private constructor(
                 password.fill('\u0000')
             }
         }
+
+        @Suppress("TooGenericExceptionCaught")
+        private inline fun <T> loadCredential(load: () -> T): T =
+            try {
+                load()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                throw SshTransportException.AuthenticationFailed(cause = null)
+            }
 
         private fun connectFailure(
             config: SshExecConfig,
@@ -378,6 +391,25 @@ public class SshExecTransport private constructor(
         private const val EXIT_POLL_MILLIS = 10L
         private const val NANOS_PER_MILLI = 1_000_000L
     }
+}
+
+private class DiagnosticIdentityRepository(
+    private val loaded: IdentityRepository,
+) : IdentityRepository by loaded {
+    // JSch uses private key paths as identity names and includes those names in authentication logs.
+    override fun getIdentities(): Vector<Identity> =
+        Vector(
+            loaded.identities.mapIndexed { index, identity ->
+                object : Identity by identity {
+                    override fun getName(): String = "private-key-${index + 1}"
+
+                    override fun getSignature(
+                        data: ByteArray,
+                        algorithm: String,
+                    ): ByteArray? = identity.getSignature(data, algorithm)
+                }
+            },
+        )
 }
 
 /** Never answers an interactive prompt: a GUI, a service, or a test cannot supply one. */
