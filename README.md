@@ -3,40 +3,34 @@
 herdr-kt is an unofficial Kotlin SDK project for Herdr-core on JVM and Android.
 See the [project roadmap](docs/progress/README.md) for implementation status.
 
-## Use an unpublished build
+## Install from Maven Central
 
-No artifact is published externally. The snapshot coordinates are `jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT`. This example requires a trusted private file-based Maven repository that already contains the build and its metadata. The project does not promise that a repository or artifact is available.
+[`0.1.0-alpha.1`](https://central.sonatype.com/artifact/jp.ydog.herdr-kt/herdr-kt/0.1.0-alpha.1) is an unofficial early-access preview. The API can change. Full conformance has not been established.
 
-In `settings.gradle.kts`, restrict the SDK group to that repository. Replace the path with your private repository path.
+Add `mavenCentral()` to your project's dependency repositories. No credentials are required.
+
+With Gradle module metadata enabled, declare the root coordinate in your JVM or Android module's `build.gradle.kts`. Gradle selects the JVM JAR or Android AAR for the target:
 
 ```kotlin
-dependencyResolutionManagement {
-	repositories {
-		exclusiveContent {
-			forRepository { maven { url = uri("/absolute/path/to/private-maven-repository") } }
-			filter { includeGroup("jp.ydog.herdr-kt") }
-		}
-		google()
-		mavenCentral()
-	}
+dependencies {
+	implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-alpha.1")
 }
 ```
 
-For a Kotlin Multiplatform consumer, add the dependency to `commonMain` in `build.gradle.kts`:
+In a Kotlin Multiplatform project with only JVM and Android targets, add the same `implementation` line to `kotlin.sourceSets.commonMain.dependencies`. If the project has other targets, add the dependency only to source sets for JVM and Android.
 
-```kotlin
-kotlin {
-	sourceSets.commonMain.dependencies {
-		implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-SNAPSHOT")
-	}
-}
-```
+If your build reads only Maven POMs, use the platform coordinate instead. The root POM cannot select the platform variant.
 
-For a locally built preview bundle, point the repository URL to the bundle's `repository` directory and replace `0.1.0-SNAPSHOT` with the version used to build it. The [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle) explain how to build and check one. The bundle manifest checks integrity, not authenticity. Obtain the bundle from a trusted source.
+| Target | Dependency |
+| --- | --- |
+| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.1.0-alpha.1` |
+| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.1.0-alpha.1` |
 
-A local preview candidate was consumed on Linux x86-64 and an Android API 36 x86-64 emulator. The JVM sample exercised a pinned Core session; the packaged Android AAR exercised a codec and SSH `server.status`. See the [compatibility table](docs/compatibility.md) for the candidate and limits. This unofficial SDK has not established API stability or full conformance.
+For Android, use a build that can consume AARs and set `compileSdk` to at least 36. The library declares `minSdk` 26. Runtime verification covered only an API 36 x86-64 emulator.
 
-See the [local preview candidate review](docs/preview-candidate-review.md), [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md).
+The preview was tested against Core `0.1.23` on two paths: local process on JVM on Linux x86-64, and strict SSH on the Android emulator. See the [compatibility table](docs/compatibility.md) for the tested operations and limits.
+
+See the [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md). To build a preview from source for local testing, follow the [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle).
 
 ## Set up the development environment
 
@@ -393,14 +387,9 @@ checksum-verified binary used by the SSH gate, run:
 python3 scripts/build-03/with_pinned_core.py -- ./gradlew jvmCoreTest --no-daemon
 ```
 
-## Dependency coordinates and license
+## Package name and license
 
-The recorded coordinates are the Maven group `jp.ydog.herdr-kt`, artifact
-`herdr-kt`, and version `0.1.0-SNAPSHOT`. Nothing is published yet: the group and
-version are recorded in `build.gradle.kts`, and a local or staging Maven
-repository is required for the unpublished snapshot.
-The Kotlin and Android package is `jp.ydog.herdr.kt`: a hyphen is legal in a
-Maven group ID but not in a package name, so the `-kt` segment is spelled `.kt`.
+Import SDK types from `jp.ydog.herdr.kt`. The Maven group is `jp.ydog.herdr-kt`.
 
 herdr-kt is licensed under the Apache License 2.0; see [LICENSE](LICENSE).
 Redistributed and consulted upstream material is attributed in [NOTICE](NOTICE).

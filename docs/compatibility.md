@@ -11,16 +11,26 @@ herdr-kt is an unofficial SDK. The project has not completed its full conformanc
 
 The App does not pin an exact Core release. See [upstream.lock](../upstream.lock) for source paths, checksums, binary provenance, and the limits of the pin evidence. Other Core versions and protocol generations have not been established as supported by this matrix.
 
-## Observed environments
+## Published preview
+
+`0.1.0-alpha.1` has no API stability guarantee. Runtime verification for the published preview covers only these paths against Core `0.1.23`:
+
+| Environment and transport | Verified behavior |
+| --- | --- |
+| JVM on Linux x86-64, local process | The packaged SDK sample exchanged terminal input and output, handled an expected RPC rejection, and disconnected. The fixture verified Core exit. |
+| Android API 36 x86-64 emulator, strict SSH | The packaged AAR passed codec checks and used framed hello and typed `server.status` over strict SSH. |
+
+A fresh Gradle consumer resolved the JVM JAR and Android AAR from Maven Central using the root coordinate and Gradle module metadata. The JVM codec sample ran, and the Android consumer compiled with SDK 36. The live Core and emulator runs were separate and used artifact bytes that matched the public downloads. The AAR requires `compileSdk` 36 or later. Its declared `minSdk` 26 is not evidence of runtime behavior on API 26.
+
+See the [preview publication record](progress/07-preview-publication.md) for the exact source and artifact checks.
+
+## Other development evidence
 
 | Environment | Evidence | Scope |
 | --- | --- | --- |
 | JVM, Linux x86-64, local process | `hc connect` and `hello` passed against the official Core 0.1.23 binary. | Local process transport is JVM-only. Other operating systems have not been verified. |
 | JVM, Linux x86-64, SSH | A dedicated OpenSSH server connected to the pinned Core. Tests covered plain and framed hello, RPC, host keys, cancellation, and disconnection. | The real-Core SSH fixture is Linux-only. |
 | Android, Linux x86-64 host | The library built with compileSdk 36 and minSdk 26. An API 36 x86-64 emulator connected over SSH and ran framed `server.status` against the pinned Core. | The emulator test used RSA-SHA2 keys and strict host-key verification. It does not establish behavior on other Android versions or with other key algorithms. |
-| Maven consumer | The separate JVM consumer resolved and ran from a temporary file repository. The Android consumer resolved the Android AAR and ran a codec assertion on an API 36 x86-64 emulator. | The recorded consumer run did not exercise SSH or RPC. No artifact was published externally. |
-
-The held local preview candidate was built from commit `1b298c6578b576a1df8b8770806fabfdbd7a4e65` and consumed without republishing. On an API 36 x86-64 emulator, the packaged AAR passed the codec controls, rejected a changed SSH host key, and performed a framed hello and typed `server.status` against checksum-verified Core 0.1.23. The JVM usage sample also ran against that Core on Linux x86-64. This historical evidence applies to that candidate, not to later builds or other devices. The candidate is not eligible for signing or upload. See the [candidate review](preview-candidate-review.md) for its identity and gaps.
 
 See the [local transport](progress/01-local-transport.md), [SSH](progress/05-ssh.md), [Android](progress/05-android.md), and [release](progress/07-release.md) checklists for the recorded commands and results.
 
