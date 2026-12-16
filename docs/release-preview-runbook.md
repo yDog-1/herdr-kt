@@ -8,10 +8,11 @@ The [early-access policy](spec/release.md#approved-early-access-preview) limits 
 
 Use the existing `central-promotion` GitHub Actions environment in `yDog-1/herdr-kt`. Confirm that it allows only the exact `main` branch and no tags, lists `yDog-1` as the sole required reviewer, and disallows administrator bypass. If the owner dispatches, leave **Prevent self-review** off so the owner can approve the job. If an authorized operator dispatches instead, enable **Prevent self-review**. Dispatch does not count as approval. Stop if any required protection is missing. The YAML reference does not configure these rules.
 
-Keep `RELEASE_INTEGRATION=central-promotion` and the existing `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD` in `central-promotion`. The token must be a dedicated, expiring Portal User Token authorized for `jp.ydog`. Before dispatch, the owner or authorized operator adds these values to the same environment:
+Keep `RELEASE_INTEGRATION=central-promotion`. Before dispatch, the owner or authorized operator configures these values in the same environment:
 
 | Setting | Value |
 | --- | --- |
+| Secret `CENTRAL_TOKEN_BASE64` | Copy the **Username : Password (base64)** value directly from the [Portal User Token page](https://central.sonatype.com/usertoken) for a dedicated, expiring token authorized for `jp.ydog`. Paste only that value, without a `Bearer` prefix, quotes, or spaces. Do not encode it again. Base64 is not encryption; protect this value like the password. |
 | Variable `RELEASE_GPG_FINGERPRINT` | Verified full 40-hex-digit public primary fingerprint. |
 | Secret `RELEASE_GPG_PRIVATE_KEY` | Dedicated armored private signing key, not the one-release key from `0.1.0-alpha.1`. |
 | Secret `RELEASE_GPG_PASSPHRASE` | Single-line passphrase for that key, at most 400 bytes. |

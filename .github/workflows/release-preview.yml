@@ -146,8 +146,7 @@ jobs:
           SIGNED_ID: ${{ steps.artifact.outputs.artifact-id }}
           SIGNED_SHA: ${{ steps.record.outputs.sha256 }}
           ZIP_SHA: ${{ steps.record.outputs.zip_sha256 }}
-          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
-          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          CENTRAL_TOKEN_BASE64: ${{ secrets.CENTRAL_TOKEN_BASE64 }}
         run: |
           [[ $SIGNED_ID =~ ^[1-9][0-9]*$ && $SIGNED_SHA =~ ^[a-f0-9]{64}$ && $ZIP_SHA =~ ^[a-f0-9]{64}$ ]]
           printf '%s  %s\n' "$SIGNED_SHA" "$RUNNER_TEMP/signed/signed.json" | sha256sum --check --strict
@@ -176,8 +175,7 @@ jobs:
       - name: Wait for Central to validate that deployment
         env:
           DEPLOYMENT: ${{ steps.stage.outputs.deployment_id }}
-          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
-          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          CENTRAL_TOKEN_BASE64: ${{ secrets.CENTRAL_TOKEN_BASE64 }}
         run: |
           python3 scripts/release/central-publisher.py wait-validated "$VERSION" "$DEPLOYMENT"
           printf 'Central deployment %s is VALIDATED.\n' "$DEPLOYMENT" >> "$GITHUB_STEP_SUMMARY"
@@ -201,8 +199,7 @@ jobs:
       - name: Promote only the same validated deployment
         env:
           DEPLOYMENT: ${{ steps.stage.outputs.deployment_id }}
-          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
-          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          CENTRAL_TOKEN_BASE64: ${{ secrets.CENTRAL_TOKEN_BASE64 }}
         run: |
           python3 scripts/release/central-publisher.py promote "$VERSION" "$DEPLOYMENT"
           python3 scripts/release/central-publisher.py wait-published "$VERSION" "$DEPLOYMENT"
