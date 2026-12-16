@@ -1,0 +1,65 @@
+name: Build unsigned release candidate
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    outputs:
+      artifact_id:
+        value: ${{ jobs.candidate.outputs.artifact_id }}
+      record_sha256:
+        value: ${{ jobs.candidate.outputs.record_sha256 }}
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 55
+    env:
+      CANDIDATE_VERSION: ${{ inputs.version }}
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+      record_sha256: ${{ steps.record.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate candidate version and test the rehearsal checks
+        run: |
+          python3 scripts/release/rehearsal-manifest.py validate-version "$CANDIDATE_VERSION"
+          python3 -m unittest discover -s scripts/release/tests -p test_rehearsal_manifest.py
+          bash scripts/release/tests/bundle.sh
+      - uses: cachix/install-nix-action@v31.10.0
+        with:
+          set_as_trusted_user: false
+      - name: Prepare the runner for the private Android SSH fixture
+        run: |
+          test -x /usr/sbin/sshd
+          sudo install -d -m 0755 /run/sshd
+          printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"
+      - name: Build and verify the unsigned candidate
+        run: |
+          nix develop --no-update-lock-file .#android -c bash scripts/release/rehearse-candidate.sh \
+            "$CANDIDATE_VERSION" "$RUNNER_TEMP/release-candidate"
+      - name: Record the verified candidate identity
+        id: record
+        run: |
+          record_sha=$(sha256sum "$RUNNER_TEMP/release-candidate/rehearsal.json" | cut -d' ' -f1)
+          printf 'sha256=%s\n' "$record_sha" >> "$GITHUB_OUTPUT"
+          printf 'Unsigned candidate record SHA-256: %s\n' "$record_sha" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the verified unsigned candidate and rehearsal record
+        id: artifact
+        uses: actions/upload-artifact@v6.0.0
+        with:
+          name: unsigned-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/release-candidate/candidate/
+            ${{ runner.temp }}/release-candidate/rehearsal.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
