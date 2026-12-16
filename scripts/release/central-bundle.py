@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble or check the one-off herdr-kt Central Portal preview ZIP offline."""
+"""Preflight a retained herdr-kt candidate or assemble or check its signed Central ZIP offline."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,6 @@ from pathlib import Path
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
 GROUP = 'jp.ydog.herdr-kt'
-VERSION = '0.1.0-alpha.1'
 PACKAGING = {'herdr-kt': 'jar', 'herdr-kt-jvm': 'jar', 'herdr-kt-android': 'aar'}
 CHECKSUMS = ('.md5', '.sha1')
 SIDECARS = ('.asc', *CHECKSUMS)
@@ -22,31 +21,75 @@ MAX_SIGNATURE_BYTES = 65_536
 MAVEN_POM = '{http://maven.apache.org/POM/4.0.0}'
 
 
-def check_coordinates(stem, artifact, binary, payload):
-    pom = ET.fromstring(payload[stem + '.pom'])
-    expected = {'groupId': GROUP, 'artifactId': artifact, 'version': VERSION}
+def release_version(value):
+    number = r'(?:0|[1-9][0-9]*)'
+    prerelease = rf'(?:{number}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+    build = r'[0-9A-Za-z-]+'
+    semver = rf'{number}\.{number}\.{number}(?:-{prerelease}(?:\.{prerelease})*)?(?:\+{build}(?:\.{build})*)?'
+    if not re.fullmatch(semver, value) or 'snapshot' in value.lower():
+        raise argparse.ArgumentTypeError('a concrete non-SNAPSHOT SemVer is required')
+    return value
+
+
+def artifact_stem(artifact, version):
+    return f'{artifact}/{version}/{artifact}-{version}'
+
+
+def module_reference(artifact, version):
+    return {'group': GROUP, 'module': artifact, 'version': version,
+            'url': f'../../{artifact_stem(artifact, version)}.module'}
+
+
+def check_pom(name, data, artifact, binary, version):
+    pom = ET.fromstring(data)
+    expected = {'groupId': GROUP, 'artifactId': artifact, 'version': version}
     if (pom.tag != MAVEN_POM + 'project'
-            or any(pom.findtext(MAVEN_POM + key) != value for key, value in expected.items())
+            or any([item.text for item in pom.findall(MAVEN_POM + key)] != [value]
+                   for key, value in expected.items())
             or pom.findtext(MAVEN_POM + 'packaging', 'jar') != binary):
-        raise ValueError(f'incorrect coordinates or packaging: {stem}.pom')
-    component = json.loads(payload[stem + '.module'])['component']
-    owner_url = None if artifact == 'herdr-kt' else f'../../herdr-kt/{VERSION}/herdr-kt-{VERSION}.module'
-    expected = {'group': GROUP, 'module': 'herdr-kt', 'version': VERSION, 'url': owner_url}
-    if any(component.get(key) != value for key, value in expected.items()):
-        raise ValueError(f'incorrect coordinates: {stem}.module')
+        raise ValueError(f'incorrect coordinates or packaging: {name}')
 
 
-def read_candidate(bundle):
+def check_module(name, data, artifact, version, filenames):
+    metadata = json.loads(data)
+    component = metadata['component']
+    owner = module_reference('herdr-kt', version)
+    if artifact == 'herdr-kt':
+        owner['url'] = None
+    if any(component.get(key) != value for key, value in owner.items()):
+        raise ValueError(f'incorrect coordinates: {name}')
+
+    targets = ({target: module_reference(target, version) for target in PACKAGING if target != artifact}
+               if artifact == 'herdr-kt' else {})
+    linked = set()
+    for variant in metadata['variants']:
+        if 'available-at' in variant:
+            ref = variant['available-at']
+            target = ref['module']
+            if target not in targets or any(ref.get(key) != value for key, value in targets[target].items()):
+                raise ValueError(f'incorrect variant reference: {name}: {ref}')
+            linked.add(target)
+        for file in variant.get('files', []):
+            if file['url'] not in filenames:
+                raise ValueError(f'incorrect variant file reference: {name}: {file["url"]}')
+    if missing := targets.keys() - linked:
+        raise ValueError(f'missing variant references: {name}: {sorted(missing)}')
+
+
+def read_candidate(bundle, version):
     manifest = json.loads((bundle / 'manifest.json').read_text())
+    expected = [version, 'true']
+    if [manifest['version'], manifest['android']] != expected:
+        raise ValueError(f'expected retained {version} candidate with Android enabled')
     verifier = Path(__file__).with_name('bundle-manifest.py')
     metadata = subprocess.check_output([sys.executable, verifier, 'verify', bundle],
                                        text=True, timeout=120).splitlines()
-    if metadata != [VERSION, 'true']:
-        raise ValueError(f'expected retained {VERSION} candidate with Android enabled')
+    if metadata != expected:
+        raise ValueError(f'expected retained {version} candidate with Android enabled')
 
     payload = {}
     for artifact, binary in PACKAGING.items():
-        stem = f'{GROUP.replace(".", "/")}/{artifact}/{VERSION}/{artifact}-{VERSION}'
+        stem = f'{GROUP.replace(".", "/")}/{artifact_stem(artifact, version)}'
         suffixes = [f'.{binary}', '.pom', '.module', '-sources.jar', '-javadoc.jar']
         if artifact == 'herdr-kt':
             suffixes.append('-kotlin-tooling-metadata.json')
@@ -60,7 +103,10 @@ def read_candidate(bundle):
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError(f'candidate changed during preparation: {name}')
             payload[name] = data
-        check_coordinates(stem, artifact, binary, payload)
+        pom, module = stem + '.pom', stem + '.module'
+        check_pom(pom, payload[pom], artifact, binary, version)
+        check_module(module, payload[module], artifact, version,
+                     {f'{artifact}-{version}{suffix}' for suffix in suffixes})
     return payload
 
 
@@ -149,37 +195,55 @@ def assemble(path, payload, home, fingerprint, scratch):
     path.hardlink_to(staged)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('mode', choices=('assemble', 'check'), help='only assemble uses a signing key')
-    parser.add_argument('candidate', type=Path, help='trusted retained publication bundle directory')
-    parser.add_argument('zip', type=Path, help='Portal ZIP outside the retained bundle and GnuPG home')
-    parser.add_argument('--gnupg-home', required=True, type=Path, help='existing local GnuPG home')
-    parser.add_argument('--fingerprint', required=True, help='full fingerprint of the primary signing key')
-    args = parser.parse_args()
+def signed_bundle(args, parser):
     if not re.fullmatch(r'[0-9A-Fa-f]{40}', args.fingerprint):
         parser.error('--fingerprint must be a full 40-hex-digit OpenPGP fingerprint')
     if not args.gnupg_home.is_dir():
         parser.error('--gnupg-home must be an existing directory')
     fingerprint = args.fingerprint.upper()
+    home = args.gnupg_home.resolve()
     path = args.zip.parent.resolve() / args.zip.name
-    if path.suffix != '.zip' or any(path.is_relative_to(directory.resolve()) for directory in
-                                    (args.candidate, args.gnupg_home)):
+    if path.suffix != '.zip' or any(path.is_relative_to(directory) for directory in
+                                    (args.candidate.resolve(), home)):
         parser.error('use a .zip path outside the retained bundle and GnuPG home')
+    if args.mode == 'assemble' and (path.exists() or path.is_symlink()):
+        raise FileExistsError(f'output already exists: {path}')
+    payload = read_candidate(args.candidate, args.version)
+    if args.mode == 'assemble':
+        with tempfile.TemporaryDirectory(prefix='.central-', dir=path.parent) as scratch:
+            assemble(path, payload, home, fingerprint, Path(scratch))
+    else:
+        with tempfile.TemporaryDirectory(prefix='central-check-') as scratch:
+            check_zip(path, payload, home, fingerprint, Path(scratch))
+    print(f'Checked {len(payload)} signed components in {path}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    modes = parser.add_subparsers(dest='mode', required=True)
+    for mode, help_text in (
+        ('preflight', 'validate the unsigned candidate without a ZIP or GnuPG'),
+        ('assemble', 'sign the candidate and assemble a new ZIP'),
+        ('check', 'verify a signed ZIP against the retained candidate with the public key'),
+    ):
+        sub = modes.add_parser(mode, help=help_text, allow_abbrev=False)
+        sub.add_argument('candidate', type=Path, help='trusted retained publication bundle directory')
+        sub.add_argument('--version', required=True, type=release_version,
+                         help='independently selected exact non-SNAPSHOT SemVer')
+        if mode != 'preflight':
+            sub.add_argument('zip', type=Path, help='Portal ZIP outside the retained bundle and GnuPG home')
+            sub.add_argument('--gnupg-home', required=True, type=Path, help='existing local GnuPG home')
+            sub.add_argument('--fingerprint', required=True, help='full fingerprint of the primary signing key')
+    args = parser.parse_args()
     try:
-        if args.mode == 'assemble' and (path.exists() or path.is_symlink()):
-            raise FileExistsError(f'output already exists: {path}')
-        payload = read_candidate(args.candidate)
-        if args.mode == 'assemble':
-            with tempfile.TemporaryDirectory(prefix='.central-', dir=path.parent) as scratch:
-                assemble(path, payload, args.gnupg_home.resolve(), fingerprint, Path(scratch))
+        if args.mode == 'preflight':
+            payload = read_candidate(args.candidate, args.version)
+            print(f'Checked {len(payload)} unsigned components for {args.version} in {args.candidate}')
         else:
-            with tempfile.TemporaryDirectory(prefix='central-check-') as scratch:
-                check_zip(path, payload, args.gnupg_home.resolve(), fingerprint, Path(scratch))
+            signed_bundle(args, parser)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, BadZipFile,
             RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f'Central bundle: {error}\n')
-    print(f'Checked {len(payload)} signed components in {path}')
 
 
 if __name__ == '__main__':
