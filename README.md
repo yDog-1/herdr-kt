@@ -224,6 +224,34 @@ jump-host authentication are not implemented. Limits and timeouts (`connectTimeo
 are validated in `SshExecConfig`; byte and pending-operation limits are checked before a call starts or
 allocates.
 
+### Open with caller-resolved addresses
+
+If your application already resolves hosts, use the existing JVM or Android SDK artifact and import the
+`jp.ydog.herdr.kt.transport.ssh.resolved` API:
+
+```kotlin
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeout
+import jp.ydog.herdr.kt.transport.ssh.resolved.openResolvedSshExec
+
+val transport = openResolvedSshExec(config, resolvedAddresses, SshOpenTimeout(10_000))
+```
+
+Pass a nonempty list of `InetAddress` values. The SDK copies the list and uses it only for TCP routing. It
+verifies the SSH host key for `config.host` and `config.port`, not the address it dials. It can try the next
+address after a failed TCP connection, but does not retry the SSH exchange or exec request. This is a transport
+API, not a Herdr Core RPC. It runs the same command and returns the same `SshExecTransport` as `open(config)`;
+close the transport when finished.
+
+`SshOpenTimeout` sets one elapsed-time budget for opening, including loading credentials and delivering the
+transport. Expiry throws `SshOpenTimeoutException`; coroutine cancellation still cancels the open. Neither
+outcome can undo an exec request already sent or interrupt arbitrary application callbacks. To supply temporary
+key files, pass a `SshCredentialProvider` that returns a `SshCredentialLease` with a cleanup callback. This
+replaces `config.credentials` for that open. The setup worker runs cleanup when it finishes loading the
+credentials, not when the caller stops waiting. See the [bounded-open checklist](docs/progress/05-ssh-bounded-open.md)
+for the test command and coverage.
+
+### Verify SSH
+
 SSH transport support is verified on the JVM on Linux x86-64 in two layers. Generated ephemeral keys with an
 embedded SSH server cover transport behavior. The E2E layer (SSH-02 in the [SSH checklist](docs/progress/05-ssh.md))
 starts a dedicated OpenSSH server per test, runs `hc connect` through a real login shell to the pinned Core, and

@@ -1,0 +1,256 @@
+package jp.ydog.herdr.kt.transport.ssh
+
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshCredentialLease
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshCredentialProvider
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeout
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeoutException
+import jp.ydog.herdr.kt.transport.ssh.resolved.openResolvedSshExec
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import java.net.InetAddress
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class ResolvedSshExecTest {
+    @Test
+    fun routesOnlyToSnapshotButTrustsConfiguredEndpoint() =
+        withRoot { root ->
+            val key = TestSshKey(root)
+            val payload = byteArrayOf(4, 2)
+            EmbeddedSshServer.start(root, authorizedKey = key.publicKey, immediateOutput = payload).use { server ->
+                val addresses = mutableListOf(loopback)
+                val store = InMemorySshHostKeyStore().apply { record(HOST, server.port, server.hostKey) }
+                val config = config(server.port, store)
+                val provider =
+                    SshCredentialProvider {
+                        addresses.clear()
+                        SshCredentialLease(SshCredentials.KeyFiles(listOf(key.privateKeyPath))) {
+                            Files.delete(key.privateKeyPath)
+                        }
+                    }
+                runBlocking {
+                    val transport = openResolvedSshExec(config, addresses, SshOpenTimeout(5_000), provider)
+                    try {
+                        val data = ByteArray(payload.size)
+                        withTimeout(5_000) {
+                            var received = 0
+                            while (received < data.size) {
+                                val count = transport.read(data, received, data.size - received)
+                                assertTrue(count > 0)
+                                received += count
+                            }
+                        }
+                        assertContentEquals(payload, data)
+                        assertFalse(Files.exists(key.privateKeyPath))
+                        assertEquals(listOf("'hc' 'connect'"), server.commands)
+                        assertFalse(server.ptyRequested)
+                    } finally {
+                        transport.close()
+                    }
+                }
+                server.awaitNoActiveSessions(5_000)
+            }
+        }
+
+    @Test
+    fun changedKeyIsRejectedForConfiguredHostAndPortBeforeAuthentication() =
+        withRoot { root ->
+            val recorded = TestSshKey(root)
+            EmbeddedSshServer.start(root, password = PASSWORD).use { server ->
+                val store = InMemorySshHostKeyStore().apply { record(HOST, server.port, sshHostKeyOf(recorded.publicKey)) }
+                runBlocking {
+                    val failure =
+                        assertFailsWith<SshTransportException.HostKeyRejected> {
+                            openResolvedSshExec(config(server.port, store), listOf(loopback), SshOpenTimeout(5_000))
+                        }
+                    assertEquals(HOST, failure.host)
+                    assertEquals(server.port, failure.port)
+                    assertEquals(SshTransportException.HostKeyRejected.Reason.CHANGED, failure.reason)
+                    assertEquals(0, server.authenticationAttempts)
+                    assertEquals(0, server.commandStarts)
+                }
+            }
+        }
+
+    @Test
+    fun invalidCandidatesFailBeforeAcquiringCredentials() =
+        runBlocking {
+            val invalid =
+                listOf(
+                    emptyList(),
+                    listOf(InetAddress.getByAddress(ByteArray(4))),
+                    listOf(InetAddress.getByAddress(byteArrayOf(224.toByte(), 0, 0, 1))),
+                )
+            for (addresses in invalid) {
+                assertFailsWith<IllegalArgumentException> {
+                    openResolvedSshExec(config(22, InMemorySshHostKeyStore()), addresses, SshOpenTimeout(500)) {
+                        error("credentials must not be acquired for invalid input")
+                    }
+                }
+            }
+            assertFailsWith<IllegalArgumentException> { SshOpenTimeout(0) }
+            Unit
+        }
+
+    @Test
+    fun providerFailuresDoNotEscapeAsDiagnostics() =
+        runBlocking {
+            val failure =
+                assertFailsWith<SshTransportException.AuthenticationFailed> {
+                    openResolvedSshExec(config(22, InMemorySshHostKeyStore()), listOf(loopback), SshOpenTimeout(5_000)) {
+                        // Even a provider throwing CancellationException can attach private material to its cause.
+                        throw kotlinx.coroutines.CancellationException(PASSWORD)
+                    }
+                }
+            assertTrue(generateSequence(failure.cause) { it.cause }.all { it is SshTransportException.AuthenticationFailed })
+            assertFalse(PASSWORD in failure.stackTraceToString())
+        }
+
+    @Test
+    fun failedKeyLoadStillReleasesTheLease() =
+        withRoot { root ->
+            val path = Files.createFile(root.resolve("synthetic-invalid-key"))
+            val credentials = SshCredentials.KeyFiles(listOf(path))
+            runBlocking {
+                val failure =
+                    assertFailsWith<SshTransportException.AuthenticationFailed> {
+                        openResolvedSshExec(config(22, InMemorySshHostKeyStore()), listOf(loopback), SshOpenTimeout(5_000)) {
+                            SshCredentialLease(credentials) { Files.delete(path) }
+                        }
+                    }
+                assertFalse(path.toString() in failure.stackTraceToString())
+                assertFalse(Files.exists(path))
+            }
+        }
+
+    @Test
+    fun timeoutWhileLoadingDoesNotReleaseKeyFilesEarly() = holdsCredentialLease(cancel = false)
+
+    @Test
+    fun cancellationWhileLoadingDoesNotReleaseKeyFilesEarly() = holdsCredentialLease(cancel = true)
+
+    @Test
+    fun deadlineClosesAnOpenedTransportBeforeItsCallerCanTakeOwnership() =
+        withRoot { root ->
+            EmbeddedSshServer.start(root, password = PASSWORD, immediateOutput = byteArrayOf()).use { server ->
+                val store = InMemorySshHostKeyStore().apply { record(HOST, server.port, server.hostKey) }
+                val pending = LinkedBlockingQueue<Runnable>()
+                val dispatcher =
+                    object : CoroutineDispatcher() {
+                        override fun dispatch(
+                            context: CoroutineContext,
+                            block: Runnable,
+                        ) {
+                            pending.add(block)
+                        }
+                    }
+                runBlocking {
+                    val open =
+                        async(dispatcher, start = CoroutineStart.UNDISPATCHED) {
+                            runCatching {
+                                openResolvedSshExec(config(server.port, store), listOf(loopback), SshOpenTimeout(3_000)).close()
+                            }
+                        }
+                    val delivery = pending.poll(5, TimeUnit.SECONDS)
+                    try {
+                        assertNotNull(delivery)
+                        assertEquals(1, server.commandStarts)
+                        assertEquals(1, server.activeSessions())
+                        server.awaitNoActiveSessions(5_000)
+                    } finally {
+                        if (delivery == null) open.cancel()
+                        (delivery ?: pending.poll(5, TimeUnit.SECONDS))?.run()
+                    }
+                    assertTrue(open.await().exceptionOrNull() is SshOpenTimeoutException)
+                }
+            }
+        }
+
+    private fun holdsCredentialLease(cancel: Boolean) =
+        withRoot { root ->
+            val key = TestSshKey(root)
+            val loading = CompletableDeferred<Unit>()
+            val proceed = CountDownLatch(1)
+            val released = CompletableDeferred<Unit>()
+            val credentials =
+                SshCredentials.KeyFiles(listOf(key.privateKeyPath)) {
+                    loading.complete(Unit)
+                    check(proceed.await(10, TimeUnit.SECONDS))
+                    byteArrayOf()
+                }
+            val provider =
+                SshCredentialProvider {
+                    SshCredentialLease(credentials) {
+                        Files.delete(key.privateKeyPath)
+                        released.complete(Unit)
+                    }
+                }
+            EmbeddedSshServer.start(root, authorizedKey = key.publicKey, immediateOutput = byteArrayOf()).use { server ->
+                val store = InMemorySshHostKeyStore().apply { record(HOST, server.port, server.hostKey) }
+                val timeout = SshOpenTimeout(if (cancel) 5_000 else 1_000)
+                runBlocking {
+                    val open =
+                        async {
+                            runCatching {
+                                openResolvedSshExec(config(server.port, store), listOf(loopback), timeout, provider).close()
+                            }
+                        }
+                    try {
+                        withTimeout(5_000) { loading.await() }
+                        if (cancel) {
+                            withTimeout(5_000) { open.cancelAndJoin() }
+                            assertTrue(open.isCancelled)
+                        } else {
+                            val failure = withTimeout(5_000) { open.await() }.exceptionOrNull()
+                            assertNotNull(failure as? SshOpenTimeoutException)
+                            assertEquals(timeout.millis, failure.timeout.millis)
+                        }
+                        assertTrue(Files.exists(key.privateKeyPath))
+                        assertFalse(released.isCompleted)
+                    } finally {
+                        proceed.countDown()
+                        withTimeout(5_000) { released.await() }
+                    }
+                }
+                assertFalse(Files.exists(key.privateKeyPath))
+                assertEquals(0, server.authenticationAttempts)
+                assertEquals(0, server.commandStarts)
+            }
+        }
+
+    private fun config(
+        port: Int,
+        store: SshHostKeyStore,
+    ) = SshExecConfig(HOST, "tester", SshCredentials.Password { PASSWORD.toCharArray() }, SshHostKeyVerification(store), port = port)
+
+    private fun withRoot(block: (Path) -> Unit) {
+        val root = Files.createTempDirectory("herdr-resolved-ssh-")
+        try {
+            block(root)
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    private companion object {
+        const val HOST = "saved-host.invalid"
+        const val PASSWORD = "fixture-password"
+        val loopback: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+    }
+}
