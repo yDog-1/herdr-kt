@@ -139,7 +139,8 @@ def request(host, method, path, *, headers, success, limit=MAX_STATUS_BYTES, bod
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.load_default_certs()
         connection = http.client.HTTPSConnection(host, context=context, timeout=timeout)
-        connection.request(method, path, body=body, headers=headers)
+        connection.request(method, path, body=body,
+                           headers={**headers, 'User-Agent': 'herdr-kt-central-publisher/1'})
         with connection.getresponse() as response:
             if missing_ok and response.status == 404:
                 return None
