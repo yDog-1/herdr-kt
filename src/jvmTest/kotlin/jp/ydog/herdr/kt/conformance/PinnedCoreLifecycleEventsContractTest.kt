@@ -8,6 +8,7 @@ import jp.ydog.herdr.kt.rpc.generated.TerminalRunRpc
 import jp.ydog.herdr.kt.session.HerdrSession
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -99,11 +100,17 @@ class PinnedCoreLifecycleEventsContractTest {
             val end = finished.objectValue("data")!!
             assertEquals("exited", end.textValue("reason"), "an unkept signal death ends the program: $finished")
             assertEquals(15, end.intValue("signal"))
-            assertTrue(end.intValue("finished_ms")!! > 0, "a finished program has a finish time: $finished")
+            assertPositiveFinishTime(end)
             val record = getRecord(control, address)
             assertEquals("finished", record.textValue("state"))
             assertEquals("exited", record.textValue("reason"))
         }
+    }
+
+    @Test
+    fun finishedEventAcceptsEpochMillisecondsBeyondIntRange() {
+        val payload = """{"reason":"exited","exit_code":null,"signal":15,"finished_ms":1700000000000}"""
+        assertPositiveFinishTime(Json.parseToJsonElement(payload).jsonObject)
     }
 
     /**
@@ -302,6 +309,11 @@ class PinnedCoreLifecycleEventsContractTest {
                 }
             }
         }
+    }
+
+    private fun assertPositiveFinishTime(end: JsonObject) {
+        val finishedMs = assertNotNull(end.longValue("finished_ms"), "a finished program has a finish time: $end")
+        assertTrue(finishedMs > 0L, "finished_ms must be positive, got $finishedMs: $end")
     }
 
     private fun PinnedCoreFixture.Connection.call(
