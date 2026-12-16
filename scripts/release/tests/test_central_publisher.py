@@ -40,8 +40,10 @@ BEARER = f'Bearer {TOKEN}'
 REAL_HTTPS_CONNECTION = http.client.HTTPSConnection
 
 
-def status(state='VALIDATED', **changes):
-    response = dict(deploymentId=DEPLOYMENT, deploymentName=NAME, deploymentState=state, purls=PURLS)
+def status(state='VALIDATED', *, include_purls=True, **changes):
+    response = dict(deploymentId=DEPLOYMENT, deploymentName=NAME, deploymentState=state)
+    if include_purls:
+        response['purls'] = PURLS
     response.update(changes)
     return 200, json.dumps(response).encode()
 
@@ -329,6 +331,70 @@ class PublisherTest(unittest.TestCase):
         self.assert_portal(STATUS, STATUS, STATUS)
         self.assertEqual([headers.get('User-Agent') for _, _, _, headers, _ in self.requests],
                          ['herdr-kt-central-publisher/1'] * 3)
+
+    def test_wait_published_continues_after_acknowledged_promotion_with_publishing_errors(self):
+        errors = {'synthetic-component': ['synthetic publishing diagnostic']}
+        for publishing in (status('PUBLISHING', errors=errors, include_purls=False),
+                           status('PUBLISHING', errors=errors, purls=[]),
+                           status('PUBLISHING', errors=errors)):
+            with self.subTest(publishing=publishing):
+                self.requests.clear()
+                self.responses[:] = [status('VALIDATING'), status(), status(), (204, b''),
+                                     publishing, status('PUBLISHED', errors={})]
+                self.invoke('wait-validated', VERSION, DEPLOYMENT)
+                self.invoke('promote', VERSION, DEPLOYMENT)
+                self.invoke('wait-published', VERSION, DEPLOYMENT)
+                self.assert_portal(STATUS, STATUS, STATUS, PROMOTE, STATUS, STATUS)
+
+    def test_validation_and_promotion_reject_status_errors_without_publishing(self):
+        errors = {'synthetic-component': ['synthetic publishing diagnostic']}
+        for command in ('wait-validated', 'promote'):
+            for state in ('PENDING', 'VALIDATING', 'VALIDATED', 'PUBLISHING'):
+                with self.subTest(command=command, state=state):
+                    self.requests.clear()
+                    self.responses[:] = [status(state, errors=errors, include_purls=state == 'VALIDATED')]
+                    self.invoke(command, VERSION, DEPLOYMENT, ok=False)
+                    self.assert_portal(STATUS)
+
+    def test_wait_published_rejects_unsafe_status_without_polling_again(self):
+        errors = {'synthetic-component': ['synthetic publishing diagnostic']}
+        bad = {
+            'failed': status('FAILED', errors=errors, include_purls=False),
+            'unexpected state': status('VALIDATING', purls=[]),
+            'validated with errors': status(errors=errors),
+            'published with errors': status('PUBLISHED', errors=errors),
+            'published without purls': status('PUBLISHED', include_purls=False),
+            'published with wrong purls': status('PUBLISHED', purls=PURLS[:2]),
+            'wrong ID': status('PUBLISHING', errors=errors, purls=[], deploymentId=OTHER_ID),
+            'wrong name': status('PUBLISHING', errors=errors, purls=[], deploymentName='central.zip'),
+            'wrong coordinates': status('PUBLISHING', errors=errors, purls=PURLS[:2]),
+            'malformed purls': status('PUBLISHING', errors=errors, purls=None),
+            'malformed errors': status('PUBLISHING', errors=[], purls=[]),
+            'malformed JSON': status('PUBLISHING', errors={'bad': float('nan')}, purls=[]),
+            'oversized errors': status('PUBLISHING', errors={'bad': 'a' * (128 * 1024)}, purls=[]),
+        }
+        for reason, reply in bad.items():
+            with self.subTest(reason=reason):
+                self.requests.clear()
+                self.responses[:] = [reply, status('PUBLISHED')]
+                _, err = self.invoke('wait-published', VERSION, DEPLOYMENT, ok=False)
+                self.assertNotIn('synthetic publishing diagnostic', err)
+                self.assert_portal(STATUS)
+
+    def test_wait_published_times_out_with_only_status_requests(self):
+        now = 0
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
+
+        self.responses[:] = [status('PUBLISHING', errors={'synthetic-component': ['diagnostic']}, purls=[])]
+        with patch.object(self.cli, 'POLL_TIMEOUT', 1), \
+                patch.object(self.cli.time, 'monotonic', lambda: now), \
+                patch.object(self.cli.time, 'sleep', advance):
+            _, err = self.invoke('wait-published', VERSION, DEPLOYMENT, ok=False)
+        self.assertIn('timed out waiting for PUBLISHED', err)
+        self.assert_portal(STATUS)
 
     def test_public_verifies_payload_and_signatures_and_retries_only_missing_files(self):
         entries = {name: data for name, data in sorted(fixture_entries().items())
