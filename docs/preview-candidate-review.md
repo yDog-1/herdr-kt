@@ -1,8 +1,8 @@
 # Local preview candidate review
 
-The reviewed `0.1.0-alpha.1` candidate is unsigned, local, unpublished, and held. It is not selected for signing or upload. This review does not authorize production signing, staging upload for validation, or public promotion. It does not establish full conformance or final acceptance. The policy record does not change or rebuild the candidate.
+This review covers only the earlier unsigned `0.1.0-alpha.1` bundle identified below. That bundle remained local and was not approved for signing or upload. Maven Central serves a different build. See the [preview publication record](progress/07-preview-publication.md) for its source and verification.
 
-A required credential-containment check failed. Attribution for third-party assets in the Dokka documentation JARs is also incomplete. No candidate is eligible for signing or upload until both issues are corrected and a new candidate is built and retested. Preserve the held bundle's bytes and historical evidence; verification of a replacement must use the new bundle. The owner-approved preview policy remains in effect independently of this hold.
+A required credential-containment check failed on the held bundle. Attribution for third-party assets in its Dokka documentation JARs was incomplete. Results below apply only to these historical bytes.
 
 ## Candidate identity
 
@@ -26,12 +26,10 @@ The unsigned manifest detects changes against its recorded hashes. It does not p
 
 The build warning search found no previous `Couldn't resolve link` or `KnownHostsFile` warning. It did not prove that every documentation link resolves. Gradle reported deprecated features; their individual causes were not measured.
 
-The primary workspace's ignored `.audit/preview-1b298c65/REPORT.md` records the exact commands and logs. That workspace evidence is not a permanent release artifact. To reproduce the local build and consumer checks, use the [local preview bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle). The Core fixture downloads the checksum-pinned archive even when Nix and Gradle run offline.
+To reproduce the local build and consumer checks at the recorded commit, use the [local preview bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle). The Core fixture downloads the checksum-pinned archive even when Nix and Gradle run offline.
 
-## Policy and remaining checks
+## Policy and limits of this review
 
 The owner approved the [limited early-access policy](spec/release.md#approved-early-access-preview), selected Maven Central, and retained group `jp.ydog.herdr-kt`. The owner reports that `jp.ydog` is Verified in Central Portal. The policy confines preview claims to Linux x86-64 JVM local-process and Android API 36 x86-64 emulator SSH against Core `0.1.23`. It does not establish support for other devices, operating systems, Core versions, or the entire API.
 
-After the issues above are corrected and a new candidate is built and retested, review the release notes, the exact new bundle, and the pre-upload [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately). Resolve pending correctness defects in promised paths. Missing, skipped, or failed required candidate checks block publication. Full KDoc coverage, full conformance, upstream regeneration and regression acceptance, and an independent transitive dependency and license review remain open. The local ZIP tests do not establish production signing or Portal validation.
-
-Obtain separate owner authorization for production signing, staging upload for validation, and public promotion. After authorized public promotion, resolve the exact public coordinates in a fresh consumer and compare available artifacts with the reviewed bundle. Do not overwrite published bytes. The [final acceptance criteria](spec/release.md#final-acceptance) remain unchanged. The [release checklist](progress/07-release.md) remains open.
+The local ZIP tests did not establish production signing or Portal validation for this bundle. This review did not establish full conformance or final acceptance. The [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) and [final acceptance criteria](spec/release.md#final-acceptance) remain unchanged.

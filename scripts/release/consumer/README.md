@@ -2,7 +2,9 @@
 
 ## Local preview bundle
 
-Build once into a new directory, then consume the retained repository in a separate invocation. This is local-only and does not choose public coordinates or upload artifacts. Use a non-SNAPSHOT version. The existing SDK group is for this local test only.
+To install the public preview, use the [Maven Central instructions](../../../README.md#install-from-maven-central). The procedures below use a local test repository and do not upload artifacts.
+
+Build once into a new directory, then consume the retained repository in a separate invocation. Use a non-SNAPSHOT version.
 
 ```sh
 bundle=/tmp/herdr-preview-candidate

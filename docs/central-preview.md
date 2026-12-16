@@ -1,6 +1,6 @@
 # Prepare the `0.1.0-alpha.1` Central Portal bundle
 
-Use this runbook for the one-off manual preview. The local commands do not contact Central Portal, publish a key, or upload anything. The owner reports that `jp.ydog` is Verified in Central Portal. Local checks and policy approval do not authorize production signing, staging upload for validation, or public promotion.
+This runbook records the manual preview procedure. `0.1.0-alpha.1` is already available from Maven Central. See the [publication record](progress/07-preview-publication.md). Do not rebuild or re-upload the published version. The local commands do not contact Central Portal, publish a key, or upload anything. The owner reports that `jp.ydog` is Verified in Central Portal. Local checks and policy approval do not authorize production signing, staging upload for validation, or public promotion.
 
 ## Keep the project coordinates
 
@@ -18,7 +18,7 @@ Keep account access, tokens, private keys, and passphrases with the authorized o
 
 ## Rehearse with a local candidate
 
-The [reviewed candidate](preview-candidate-review.md#candidate-identity) is held and must not be signed or uploaded. No candidate is eligible for signing or upload until both issues in that review are corrected and a new candidate is built and retested. For a new candidate, follow the [local bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle), build once with Android enabled and `-PreleaseDocs=true`, and run the independent consumer checks on that bundle. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) for review. Complete the pre-upload checks before staging upload. Portal validation follows the upload. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
+Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). For a local rehearsal, follow the [local bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle), build once with Android enabled and `-PreleaseDocs=true`, and run the independent consumer checks on that bundle. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) for review. Complete the pre-upload checks before staging upload. Portal validation follows the upload. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
 
 Run from the repository root with Python 3.10 or later, `gpg`, and `gpgconf` on `PATH`. Set `candidate` to the retained bundle directory, not its `repository` subdirectory:
 
@@ -36,7 +36,7 @@ The ZIP contains only the three version directories under `jp/ydog/herdr-kt/`. I
 
 ## Assemble with the release signer only after owner authorization for production signing
 
-Only an eligible, newly built and retested candidate can proceed. The authorized operator runs this step locally after owner authorization. Do not rebuild the reviewed candidate or run the command with a release key for a rehearsal. Use an approved primary key that can sign. A signing subkey is not accepted. Use the primary key's full 40-hex-digit fingerprint and the path to an existing local GnuPG home. The tool ignores `gpg.conf`, disables key retrieval, and delegates private-key access and any passphrase prompt to GnuPG and its local agent. Do not put a secret key or passphrase on the command line.
+Only an eligible candidate for an unpublished version can proceed. The authorized operator runs this step locally after owner authorization. Do not rebuild the reviewed candidate or run the command with a release key for a rehearsal. Use an approved primary key that can sign. A signing subkey is not accepted. Use the primary key's full 40-hex-digit fingerprint and the path to an existing local GnuPG home. The tool ignores `gpg.conf`, disables key retrieval, and delegates private-key access and any passphrase prompt to GnuPG and its local agent. Do not put a secret key or passphrase on the command line.
 
 Set `candidate` as above to the eligible new bundle, not the held bundle. Copy its manifest SHA-256 from its review record into `reviewed_manifest_sha256`. Before signing, compare that value with the SHA-256 of the retained `manifest.json`. Stop if they differ or the new candidate's review record is missing. Do not use a freshly computed digest as the expected value.
 

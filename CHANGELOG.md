@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.1
 
-- Added Kotlin SDK bindings for the pinned Core 0.1.23 OpenRPC contract, plus plain and framed sessions, events, and stream operations.
-- Added a JVM local process transport and an SSH transport for JVM and Android. Android builds use compileSdk 36 and minSdk 26.
-- Verified a framed SSH `server.status` call on an API 36 x86-64 Android emulator against the pinned Core.
-- Added local preview bundles with an unsigned integrity manifest and separate consumer verification. No artifact has been published.
-- Independently consumed a local `0.1.0-alpha.1` candidate on Linux x86-64: the JVM sample exercised pinned Core, and the Android API 36 x86-64 emulator exercised the packaged AAR's codec, changed-host-key rejection, and SSH `server.status`. This is not full release conformance.
+First public early-access preview on [Maven Central](https://central.sonatype.com/artifact/jp.ydog.herdr-kt/herdr-kt/0.1.0-alpha.1). The API can change, and full conformance has not been established.
 
-The SDK is unpublished. Full conformance and release checks remain open. See the [compatibility table](docs/compatibility.md) and [release checklist](docs/progress/07-release.md).
+- Includes typed RPC bindings for the pinned Core `0.1.23` schema, plain and framed sessions, events, and stream operations.
+- Includes a JVM local process transport and an SSH transport for JVM and Android. The Android AAR requires `compileSdk` 36 or later and declares `minSdk` 26.
+- A fresh Gradle consumer resolved the JVM JAR and Android AAR through the root coordinate. The JVM codec sample ran, and the Android consumer compiled against SDK 36.
+- Separate runtime checks against Core `0.1.23` used the same artifact bytes. The JVM sample ran over a local process on Linux x86-64. The API 36 x86-64 Android emulator used strict SSH for a framed handshake and typed `server.status`.
+
+See the [installation instructions](README.md#install-from-maven-central) and the [compatibility table](docs/compatibility.md) for the preview's limits.
