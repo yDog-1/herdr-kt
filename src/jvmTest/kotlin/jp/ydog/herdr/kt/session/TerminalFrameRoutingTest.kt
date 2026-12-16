@@ -4,7 +4,6 @@ import jp.ydog.herdr.kt.protocol.BinaryFrame
 import jp.ydog.herdr.kt.protocol.BinaryFrameCodec
 import jp.ydog.herdr.kt.rpc.generated.Display
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -12,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -41,13 +41,23 @@ class TerminalFrameRoutingTest {
             val transport =
                 ScriptedTransport { request, _ ->
                     when (request.methodName()) {
-                        "hello" -> plainResult(request.requestId(), helloResult(framed = true))
-                        "terminal.attach" ->
+                        "hello" -> {
+                            plainResult(request.requestId(), helloResult(framed = true))
+                        }
+
+                        "terminal.attach" -> {
                             channelZeroResult(request.requestId(), ATTACH_RESULT) +
                                 streamFrame(1u, DATA_KIND, payload) +
                                 streamFrame(1u, CLOSE_KIND, ByteArray(0))
-                        "server.status" -> channelZeroResult(request.requestId(), """{"pid":7}""")
-                        else -> error("unexpected RPC ${request.methodName()}")
+                        }
+
+                        "server.status" -> {
+                            channelZeroResult(request.requestId(), """{"pid":7}""")
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
                     }
                 }
             val session = HerdrSession.connect(transport, framed = true)
@@ -73,7 +83,10 @@ class TerminalFrameRoutingTest {
                 transport.failRead(IOException("scripted transport failure"))
                 val failure = assertFailsWith<SessionException> { withTimeout(1_000) { stream.receive() } }
                 assertTrue(messagesOf(failure).contains("scripted transport failure"))
-                assertTrue(messagesOf(assertFailsWith<SessionException> { stream.close() }).contains("scripted transport failure"))
+                assertTrue(
+                    messagesOf(assertFailsWith<SessionException> { stream.close() })
+                        .contains("scripted transport failure"),
+                )
                 assertTrue(
                     messagesOf(assertFailsWith<SessionException> { stream.write(byteArrayOf(1)) })
                         .contains("scripted transport failure"),
