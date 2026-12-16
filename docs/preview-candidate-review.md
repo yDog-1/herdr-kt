@@ -2,7 +2,7 @@
 
 The reviewed `0.1.0-alpha.1` candidate is unsigned, local, unpublished, and held. It is not selected for signing or upload. This review does not authorize production signing, staging upload for validation, or public promotion. It does not establish full conformance or final acceptance. The policy record does not change or rebuild the candidate.
 
-A required credential-containment check failed. It also found incomplete attribution for third-party assets embedded in all Dokka documentation JARs. No candidate is eligible for signing or upload until both issues are corrected and a new candidate is built and retested. Preserve the held bundle's bytes and historical evidence; verification of a replacement must use the new bundle. The owner-approved preview policy remains in effect independently of this hold.
+A required credential-containment check failed. Attribution for third-party assets in the Dokka documentation JARs is also incomplete. No candidate is eligible for signing or upload until both issues are corrected and a new candidate is built and retested. Preserve the held bundle's bytes and historical evidence; verification of a replacement must use the new bundle. The owner-approved preview policy remains in effect independently of this hold.
 
 ## Candidate identity
 
