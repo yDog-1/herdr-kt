@@ -186,25 +186,32 @@ def unique_fields(pairs):
     return fields
 
 
-def read_status(version, identifier, headers, deadline=None):
+def reject_non_json_number(_value):
+    raise ValueError('non-JSON number')
+
+
+def read_status(version, identifier, headers, deadline=None, *, waiting_for_publication=False):
     raw = request(PORTAL, 'POST', f'{API}/status?id={identifier}', headers=headers, success=200,
                   deadline=deadline)
     try:
-        data = json.loads(raw, object_pairs_hook=unique_fields)
+        data = json.loads(raw, object_pairs_hook=unique_fields, parse_constant=reject_non_json_number)
     except (ValueError, RecursionError):
         raise PublisherError('invalid Portal status JSON') from None
     if (not isinstance(data, dict) or data.get('deploymentId') != identifier
             or data.get('deploymentName') != deployment_name(version)):
         raise PublisherError('Portal status does not match the expected deployment ID and name')
     state = data.get('deploymentState')
-    if state == 'FAILED' or data.get('errors', {}) != {}:
+    # After promotion, Portal can report diagnostics and omit coordinates while still publishing.
+    publishing_in_progress = waiting_for_publication and state == 'PUBLISHING'
+    errors = data.get('errors', {})
+    if state == 'FAILED' or not isinstance(errors, dict) or (errors and not publishing_in_progress):
         raise PublisherError('Portal reported deployment errors; inspect Portal for details')
     if state not in ('PENDING', 'VALIDATING', 'VALIDATED', 'PUBLISHING', 'PUBLISHED'):
         raise PublisherError('unrecognized Portal deployment state')
     expected = sorted(f'pkg:maven/{GROUP}/{artifact}@{version}' for artifact in BINARIES)
     android_aar = f'pkg:maven/{GROUP}/herdr-kt-android@{version}?type=aar'
     purls = data.get('purls', [])
-    empty_allowed = state in ('PENDING', 'VALIDATING') and purls == []
+    empty_allowed = purls == [] and (state in ('PENDING', 'VALIDATING') or publishing_in_progress)
     if not empty_allowed and (not isinstance(purls, list) or not all(isinstance(p, str) for p in purls)
                               or sorted(purls) not in (expected, sorted([*expected, android_aar]))):
         raise PublisherError('Portal coordinates do not match the three expected alpha components')
@@ -229,7 +236,7 @@ def wait_status(version, identifier, headers, target):
     earlier = ('PENDING', 'VALIDATING') if target == 'VALIDATED' else ('VALIDATED', 'PUBLISHING')
 
     def check(deadline):
-        state = read_status(version, identifier, headers, deadline)
+        state = read_status(version, identifier, headers, deadline, waiting_for_publication=target == 'PUBLISHED')
         if state == target:
             return True
         if state not in earlier:
