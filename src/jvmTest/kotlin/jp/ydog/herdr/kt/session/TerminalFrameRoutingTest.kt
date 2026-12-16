@@ -34,6 +34,38 @@ private const val UNKNOWN_KIND = 99
  */
 class TerminalFrameRoutingTest {
     @Test
+    fun queuedDataPrecedesRepeatedCoreClose(): Unit =
+        runBlocking {
+            val (session, stream, _) = attachToScriptedCore()
+            try {
+                val payload = "queued".encodeToByteArray()
+                stream.deliverData(payload)
+                stream.deliverClose(null)
+                assertContentEquals(payload, assertIs<ChannelEvent.Data>(stream.receive()).bytes)
+                assertEquals(null, assertIs<ChannelEvent.Closed>(stream.receive()).reason)
+                assertEquals(null, assertIs<ChannelEvent.Closed>(stream.receive()).reason)
+                stream.close()
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun failedStreamReportsFailureInsteadOfClose(): Unit =
+        runBlocking {
+            val (session, stream, _) = attachToScriptedCore()
+            try {
+                val failure = SessionException("connection failed")
+                stream.sessionEnded(failure)
+                assertTrue(assertFailsWith<SessionException> { stream.receive() } === failure)
+                assertTrue(assertFailsWith<SessionException> { stream.close() } === failure)
+                assertTrue(assertFailsWith<SessionException> { stream.write(byteArrayOf(1)) } === failure)
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
     fun routesResizeToItsStreamInWireOrder(): Unit =
         runBlocking {
             val paint = "paint".encodeToByteArray()
