@@ -22,7 +22,7 @@ Keep account access, tokens, private keys, and passphrases with the authorized o
 
 ## Rehearse on GitHub Actions without publishing
 
-Use this rehearsal only after the workflow merges into protected `main`.
+Use this rehearsal only after the workflow merges and `main` has an active branch protection rule or ruleset. If GitHub reports the dispatch ref as unprotected, both CI and the candidate job are blocked. Do not remove the protection check to run the rehearsal.
 
 1. In **Actions → Release candidate rehearsal**, select `main` and enter `0.0.0-alpha.0` for the first exercise. Reserve that version for rehearsal. The input must be a SemVer prerelease without build metadata or `SNAPSHOT`. Do not use a version intended for publication.
 2. Record the dispatch SHA, ref, run ID, and attempt. Confirm that all three called CI jobs passed on that SHA. Confirm that the candidate job passed preflight, archive notices, POM and static API docs, the live JVM lifecycle, and both packaged Android probes. Look for the KVM check, the codec controls, `MAVEN_ANDROID_SSH_HOST_KEY_REJECTED`, and `MAVEN_ANDROID_SSH_CORE_PASS`.
