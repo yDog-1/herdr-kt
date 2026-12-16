@@ -11,6 +11,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
+import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -66,13 +67,20 @@ internal class SshOpenAttempt(
 
     fun handOff(): Boolean {
         val ready = owner.get()
-        return ready is Ownership.Ready && owner.compareAndSet(ready, Ownership.HandedOff)
+        if (ready !is Ownership.Ready || !owner.compareAndSet(ready, Ownership.HandedOff)) return false
+        val onTime = route == null || route.budget.remainingNanos() > 0
+        if (!onTime) {
+            sshOpenCleanup.execute {
+                closeSocket()
+                ready.transport.close()
+            }
+        }
+        return onTime
     }
 
     fun fail(): Boolean = owner.compareAndSet(Ownership.Opening, Ownership.Abandoned)
 
-    // Only an abandoned Opening needs a new result; the worker resumes the continuation for Ready.
-    fun abandon(): Boolean {
+    fun stop(deliverTimeout: (() -> Unit)? = null) {
         val previous =
             owner.getAndUpdate {
                 when (it) {
@@ -80,21 +88,23 @@ internal class SshOpenAttempt(
                     Ownership.HandedOff, Ownership.Abandoned -> it
                 }
             }
-        when (previous) {
-            Ownership.Opening -> {
-                if (route != null) closeSocket() else cleanUpFailure()
-            }
+        if (previous == Ownership.HandedOff || previous == Ownership.Abandoned) return
 
-            is Ownership.Ready -> {
+        val cleanup: () -> Unit = {
+            if (previous == Ownership.Opening && route == null) {
+                cleanUpFailure()
+            } else {
                 closeSocket()
-                previous.transport.close()
-            }
-
-            Ownership.HandedOff, Ownership.Abandoned -> {
-                return false
+                (previous as? Ownership.Ready)?.transport?.close()
             }
         }
-        return previous == Ownership.Opening
+        if (deliverTimeout == null) {
+            cleanup()
+        } else {
+            // Ready already has a worker-selected result; handOff rejects it after a stop.
+            if (previous == Ownership.Opening) sshTimeoutDelivery.execute(deliverTimeout)
+            sshOpenCleanup.execute(cleanup)
+        }
     }
 
     private fun closeSocket() {
@@ -177,13 +187,13 @@ internal suspend fun awaitSshOpen(
                     budget?.let {
                         sshOpenTimer.schedule(
                             {
-                                if (attempt.abandon()) continuation.resumeWith(Result.failure(it.timeoutFailure()))
+                                attempt.stop { continuation.resumeWith(Result.failure(it.timeoutFailure())) }
                             },
                             it.remainingNanos(),
                             TimeUnit.NANOSECONDS,
                         )
                     }
-                continuation.invokeOnCancellation { attempt.abandon() }
+                continuation.invokeOnCancellation { attempt.stop() }
                 Thread(
                     {
                         runCatching { start(attempt) }.fold(
@@ -209,15 +219,20 @@ internal suspend fun awaitSshOpen(
             budget?.checkRemaining()
             throw CancellationException("SSH open no longer has a caller")
         }
-        if (budget != null && budget.remainingNanos() <= 0) {
-            transport.close()
-            throw budget.timeoutFailure()
-        }
         return transport
     } finally {
         timer?.cancel(false)
     }
 }
+
+private val sshTimeoutDelivery = newDeadlineExecutor("delivery")
+private val sshOpenCleanup = newDeadlineExecutor("cleanup")
+
+// Neither undispatched caller code nor JSch shutdown may occupy the timer or queue behind another open.
+private fun newDeadlineExecutor(role: String) =
+    Executors.newCachedThreadPool { runnable ->
+        Thread(runnable, "herdr-ssh-open-$role").apply { isDaemon = true }
+    }
 
 private val sshOpenTimer =
     ScheduledThreadPoolExecutor(1) { runnable ->

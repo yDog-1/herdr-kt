@@ -143,22 +143,11 @@ class SshExecTransportTest {
         }
 
     @Test
-    fun preservesCredentialSupplierCancellationAndJvmErrors() =
+    fun hidesCredentialSupplierCancellationAndJvmErrors() =
         sshTest("exit") { env ->
-            val cancellation = CancellationException("fixture cancellation")
-            val error = LinkageError("fixture JVM error")
-            val cancelled =
-                assertFailsWithSuspend<CancellationException> {
-                    SshExecTransport.open(env.config(credentials = SshCredentials.Password { throw cancellation })).close()
-                }
-            val errored =
-                assertFailsWithSuspend<LinkageError> {
-                    val credentials = SshCredentials.KeyFiles(listOf(env.user.privateKeyPath)) { throw error }
-                    SshExecTransport.open(env.config(credentials = credentials)).close()
-                }
-            assertEquals(cancellation.message, cancelled.message)
-            assertEquals(error.message, errored.message)
-            assertEquals(0, env.server.authenticationAttempts)
+            assertCredentialLoadFailure(env, SshCredentials.Password { throw CancellationException(CREDENTIAL_LOAD_MARKER) })
+            val key = SshCredentials.KeyFiles(listOf(env.user.privateKeyPath)) { throw LinkageError(CREDENTIAL_LOAD_MARKER) }
+            assertCredentialLoadFailure(env, key)
         }
 
     @Test

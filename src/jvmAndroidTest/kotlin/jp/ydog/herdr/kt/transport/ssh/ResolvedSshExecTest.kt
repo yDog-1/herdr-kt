@@ -12,12 +12,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.lang.reflect.Proxy
 import java.net.InetAddress
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -111,16 +113,61 @@ class ResolvedSshExecTest {
     @Test
     fun providerFailuresDoNotEscapeAsDiagnostics() =
         runBlocking {
-            val failure =
-                assertFailsWith<SshTransportException.AuthenticationFailed> {
-                    openResolvedSshExec(config(22, InMemorySshHostKeyStore()), listOf(loopback), SshOpenTimeout(5_000)) {
-                        // Even a provider throwing CancellationException can attach private material to its cause.
-                        throw kotlinx.coroutines.CancellationException(PASSWORD)
-                    }
+            assertRedacted {
+                openResolvedSshExec(config(22, InMemorySshHostKeyStore()), listOf(loopback), SshOpenTimeout(5_000)) {
+                    throw kotlinx.coroutines.CancellationException(PASSWORD)
                 }
-            assertTrue(generateSequence(failure.cause) { it.cause }.all { it is SshTransportException.AuthenticationFailed })
-            assertFalse(PASSWORD in failure.stackTraceToString())
+            }
         }
+
+    @Test
+    fun providerAssertionDoesNotEscapeAsDiagnostics() =
+        runBlocking {
+            assertRedacted {
+                openResolvedSshExec(config(22, InMemorySshHostKeyStore()), listOf(loopback), SshOpenTimeout(5_000)) {
+                    throw AssertionError(PASSWORD)
+                }
+            }
+        }
+
+    @Test
+    fun legacyCredentialLoadAssertionDoesNotEscapeAsDiagnostics() =
+        runBlocking {
+            val config = config(22, InMemorySshHostKeyStore(), SshCredentials.Password { throw AssertionError(PASSWORD) })
+            assertRedacted { SshExecTransport.open(config) }
+        }
+
+    @Test
+    fun releaseErrorPreventsOpeningWithoutDisclosingCallbackDiagnostics() =
+        runBlocking {
+            assertRedacted {
+                openResolvedSshExec(config(22, InMemorySshHostKeyStore()), listOf(loopback), SshOpenTimeout(5_000)) {
+                    SshCredentialLease(SshCredentials.Password { PASSWORD.toCharArray() }) { throw InternalError(PASSWORD) }
+                }
+            }
+        }
+
+    @Test
+    fun nullLeaseFromJavaDoesNotFallBackToConfiguredCredentials() =
+        runBlocking {
+            val usedFallback = AtomicBoolean()
+            val fallback =
+                SshCredentials.Password {
+                    usedFallback.set(true)
+                    error(PASSWORD)
+                }
+            val type = SshCredentialProvider::class.java
+            val provider = type.cast(Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, _, _ -> null })
+            val config = config(22, InMemorySshHostKeyStore(), fallback)
+            assertRedacted { openResolvedSshExec(config, listOf(loopback), SshOpenTimeout(5_000), provider) }
+            assertFalse(usedFallback.get())
+        }
+
+    private inline fun assertRedacted(open: () -> SshExecTransport) {
+        val failure = assertFailsWith<SshTransportException.AuthenticationFailed> { open().close() }
+        assertTrue(generateSequence(failure.cause) { it.cause }.all { it is SshTransportException.AuthenticationFailed })
+        assertFalse(PASSWORD in failure.stackTraceToString())
+    }
 
     @Test
     fun failedKeyLoadStillReleasesTheLease() =
@@ -237,7 +284,8 @@ class ResolvedSshExecTest {
     private fun config(
         port: Int,
         store: SshHostKeyStore,
-    ) = SshExecConfig(HOST, "tester", SshCredentials.Password { PASSWORD.toCharArray() }, SshHostKeyVerification(store), port = port)
+        credentials: SshCredentials = SshCredentials.Password { PASSWORD.toCharArray() },
+    ) = SshExecConfig(HOST, "tester", credentials, SshHostKeyVerification(store), port = port)
 
     private fun withRoot(block: (Path) -> Unit) {
         val root = Files.createTempDirectory("herdr-resolved-ssh-")

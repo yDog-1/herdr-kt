@@ -186,7 +186,8 @@ public class SshExecTransport private constructor(
          * Throws [SshTransportException.HostKeyRejected] before authentication when host key verification fails,
          * [SshTransportException.AuthenticationFailed] when a credential cannot be loaded or none is accepted, and
          * [SshTransportException.ConnectionFailed] for any other connection failure.
-         * Credential loading failures omit the original exception and its details.
+         * Credential loading failures omit the original throwable and its details, even if a supplier throws a
+         * cancellation or an error. Cancellation of the calling coroutine still cancels the open.
          */
         public suspend fun open(config: SshExecConfig): SshExecTransport = open(config, null, null)
 
@@ -213,7 +214,7 @@ public class SshExecTransport private constructor(
                     attempt.socketFactory(config.connectTimeoutMillis)?.let(::setSocketFactory)
                 }
             attempt.registerSession(session)
-            loadCredentials(jsch, session, config.credentials, credentialProvider, scopedOpen = route != null)
+            loadCredentials(jsch, session, config.credentials, credentialProvider)
             val connectTimeout = attempt.timeoutMillis(config.connectTimeoutMillis)
             try {
                 session.connect(connectTimeout)
@@ -283,20 +284,25 @@ public class SshExecTransport private constructor(
             }
         }
 
+        @Suppress("TooGenericExceptionCaught")
         private fun loadCredentials(
             jsch: JSch,
             session: Session,
             credentials: SshCredentials,
             provider: SshCredentialProvider?,
-            scopedOpen: Boolean,
-        ) = loadCredential(scopedOpen) {
-            val lease = provider?.acquire()
+        ) {
             try {
-                val supplied = lease?.credentials ?: credentials
-                addCredentials(jsch, supplied)
-                setPassword(session, supplied)
-            } finally {
-                lease?.releaseCredentials()
+                val lease = provider?.let { checkNotNull(it.acquire()) }
+                try {
+                    val supplied = lease?.credentials ?: credentials
+                    addCredentials(jsch, supplied)
+                    setPassword(session, supplied)
+                } finally {
+                    lease?.releaseCredentials()
+                }
+            } catch (_: Throwable) {
+                // Callbacks can attach credentials to any throwable, including cancellation and JVM errors.
+                throw SshTransportException.AuthenticationFailed(cause = null)
             }
         }
 
@@ -331,19 +337,6 @@ public class SshExecTransport private constructor(
                 }
             } finally {
                 password.fill('\u0000')
-            }
-        }
-
-        @Suppress("TooGenericExceptionCaught")
-        private inline fun loadCredential(
-            containCancellation: Boolean,
-            load: () -> Unit,
-        ) {
-            try {
-                load()
-            } catch (failure: Exception) {
-                if (!containCancellation && failure is CancellationException) throw failure
-                throw SshTransportException.AuthenticationFailed(cause = null)
             }
         }
 

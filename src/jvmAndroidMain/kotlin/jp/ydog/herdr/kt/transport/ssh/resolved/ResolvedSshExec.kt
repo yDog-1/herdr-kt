@@ -33,15 +33,19 @@ public class SshOpenTimeoutException internal constructor(
  * cleaning up any resources it acquired before returning a lease. Do not block on user input.
  */
 public fun interface SshCredentialProvider {
-    /** Acquires fresh credentials and transfers responsibility for releasing them to the opening worker. */
+    /**
+     * Acquires fresh credentials and transfers responsibility for releasing them to the opening worker.
+     * A null lease from Java is an authentication failure.
+     */
     public fun acquire(): SshCredentialLease
 }
 
 /**
  * Credentials and their cleanup for one open. Use [release] to remove temporary key files or release other
  * provider-owned resources. The setup worker calls it once, after the SSH library finishes loading [credentials],
- * even if the load fails or the caller has stopped waiting. The SSH library may retain in-memory credentials for
- * use by the session. Do not reuse a lease across opens.
+ * even if the load fails or the caller has stopped waiting. If release throws, the SDK does not retry it and
+ * does not connect; an active caller receives a redacted authentication failure. The SSH library may retain
+ * in-memory credentials for use by the session. Do not reuse a lease across opens.
  */
 public class SshCredentialLease(
     public val credentials: SshCredentials,
@@ -58,8 +62,14 @@ public class SshCredentialLease(
  *
  * [timeout] covers setup (including credential loading, TCP, handshake, and exec) through delivery of the
  * transport. The per-phase connect timeout in [config] still caps connection operations. A non-null
- * [credentialProvider] replaces the configured credentials for this open; otherwise the configured credentials
- * are used directly.
+ * [credentialProvider] supplies the only credentials for this open. The SDK does not load or fall back to
+ * the configured credentials when a provider is present, even if acquisition, loading, or release fails.
+ * Without a provider, the SDK uses the configured credentials directly.
+ *
+ * The SDK reports credential setup failures as [SshTransportException.AuthenticationFailed] without the original
+ * throwable. This includes exceptions and errors thrown by credential callbacks, even if a callback throws
+ * a cancellation or a JVM error. Parent coroutine cancellation remains cancellation. The SDK cannot guarantee
+ * recovery from an unusable JVM.
  *
  * The caller owns the returned transport and must close it. Expiry throws [SshOpenTimeoutException]; other SSH
  * failures use [SshTransportException]. Invalid addresses throw [IllegalArgumentException]. Cancellation or
