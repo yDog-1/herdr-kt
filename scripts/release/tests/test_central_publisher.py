@@ -1,0 +1,287 @@
+import base64
+import hashlib
+import http.client
+import importlib.util
+import io
+import json
+import ssl
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from email import policy
+from email.parser import BytesParser
+from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'central-publisher.py'
+VERSION = '0.1.0-alpha.2'
+DEPLOYMENT = '28570f16-da32-4c14-bd2e-c1acc0782365'
+OTHER_ID = '28570f16-da32-4c14-bd2e-c1acc0782366'
+NAME = 'herdr-kt-0.1.0-alpha.2'
+GROUP = 'jp.ydog.herdr-kt'
+ARTIFACTS = ('herdr-kt', 'herdr-kt-jvm', 'herdr-kt-android')
+PURLS = [f'pkg:maven/{GROUP}/{artifact}@{VERSION}' for artifact in ARTIFACTS]
+ANDROID_AAR_PURL = f'pkg:maven/{GROUP}/herdr-kt-android@{VERSION}?type=aar'
+API = '/api/v1/publisher'
+STATUS = f'{API}/status?id={DEPLOYMENT}'
+PROMOTE = f'{API}/deployment/{DEPLOYMENT}'
+TOKEN = {'CENTRAL_TOKEN_USERNAME': 'mock-user', 'CENTRAL_TOKEN_PASSWORD': 'mock-pass'}
+BEARER = 'Bearer ' + base64.b64encode(b'mock-user:mock-pass').decode()
+REAL_HTTPS_CONNECTION = http.client.HTTPSConnection
+
+
+def status(state='VALIDATED', **changes):
+    response = dict(deploymentId=DEPLOYMENT, deploymentName=NAME, deploymentState=state, purls=PURLS)
+    response.update(changes)
+    return 200, json.dumps(response).encode()
+
+
+def fixture_entries():
+    entries = {}
+    for artifact in ARTIFACTS:
+        binary = '.aar' if artifact == 'herdr-kt-android' else '.jar'
+        stem = f'jp/ydog/herdr-kt/{artifact}/{VERSION}/{artifact}-{VERSION}'
+        suffixes = [binary, '.pom', '.module', '-sources.jar', '-javadoc.jar']
+        if artifact == 'herdr-kt':
+            suffixes.append('-kotlin-tooling-metadata.json')
+        for suffix in suffixes:
+            for sidecar in ('', '.md5', '.sha1', '.asc'):
+                name = stem + suffix + sidecar
+                # The real offline signature check is separate. Tests never sign or use a key.
+                entries[name] = f'fixture content for {name}'.encode()
+    return entries
+
+
+class Response(io.BytesIO):
+    def __init__(self, code, data):
+        super().__init__(data)
+        self.status = code
+
+
+class PublisherTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.responses = []
+        self.requests = []
+        self.start_patch(patch.dict('os.environ', TOKEN, clear=True))
+        self.start_patch(patch('socket.create_connection', side_effect=AssertionError('No network in tests')))
+        self.assertTrue(SCRIPT.is_file(), 'Central Publisher CLI entry point is missing')
+        spec = importlib.util.spec_from_file_location('central_publisher', SCRIPT)
+        self.cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.cli)
+        self.start_patch(patch.object(self.cli.time, 'sleep'))
+        self.start_patch(patch.object(self.cli.http.client, 'HTTPSConnection', self.connect))
+        self.zip_args = self.archive(fixture_entries())
+
+    def start_patch(self, patcher):
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def connect(self, host, *, timeout, context=None):
+        test = self
+        self.assertIn(host, ('central.sonatype.com', 'repo.maven.apache.org'))
+        self.assertGreater(timeout, 0)
+
+        class Connection:
+            def request(self, method, path, body=None, headers=None):
+                test.requests.append((host, method, path, headers, body))
+
+            def getresponse(self):
+                test.assertTrue(test.responses, 'Unexpected HTTP request')
+                response = test.responses.pop(0)
+                if isinstance(response, Exception):
+                    raise response
+                return Response(*response)
+
+            def close(self):
+                pass
+
+        return Connection()
+
+    def archive(self, entries):
+        archive = self.root / 'artifact.zip'
+        with ZipFile(archive, 'w') as zipped:
+            for name, contents in entries.items():
+                zipped.writestr(name, contents)
+        return [str(archive), hashlib.sha256(archive.read_bytes()).hexdigest()]
+
+    def invoke(self, *args, ok=True):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            try:
+                code = self.cli.main(list(args))
+            except SystemExit as exit:
+                code = exit.code
+        if ok:
+            self.assertEqual(code, 0, err.getvalue())
+        else:
+            self.assertNotEqual(code, 0)
+            self.assertEqual(out.getvalue(), '')
+        for secret in (*TOKEN.values(), BEARER):
+            self.assertNotIn(secret, out.getvalue() + err.getvalue())
+        return out.getvalue(), err.getvalue()
+
+    def assert_portal(self, *paths):
+        self.assertEqual([(host, method, path, headers['Authorization'])
+                          for host, method, path, headers, _ in self.requests],
+                         [('central.sonatype.com', 'POST', path, BEARER) for path in paths])
+
+    def test_stage_posts_exact_checked_bytes_as_user_managed_and_returns_id_without_polling(self):
+        self.responses.append((201, DEPLOYMENT.encode()))
+        out, _ = self.invoke('stage', VERSION, *self.zip_args)
+        self.assertEqual(out, DEPLOYMENT + '\n')
+        self.assert_portal(f'{API}/upload?name={NAME}&publishingType=USER_MANAGED')
+        _, _, _, headers, body = self.requests[0]
+        message = BytesParser(policy=policy.default).parsebytes(
+            b'Content-Type: ' + headers['Content-Type'].encode() + b'\r\n\r\n' + body)
+        part, = message.iter_parts()
+        self.assertEqual(part.get_content_type(), 'application/octet-stream')
+        self.assertEqual(part.get_param('name', header='content-disposition'), 'bundle')
+        self.assertTrue(part.get_filename().endswith('.zip'))
+        self.assertEqual(part.get_payload(decode=True), Path(self.zip_args[0]).read_bytes())
+
+    def test_stage_rejects_bad_hash_wrong_version_unexpected_paths_and_unsigned_zip(self):
+        for version, archive, digest in (
+            (VERSION, self.zip_args[0], '0' * 64),
+            (VERSION, self.zip_args[0], 'not-a-digest'),
+            ('0.1.0-alpha.02', *self.zip_args),
+            ('0.1.0-alpha.3', *self.zip_args),
+            ('0.1.0', *self.zip_args),
+            ('0.1.0-SNAPSHOT', *self.zip_args),
+        ):
+            with self.subTest(version=version, digest=digest):
+                self.invoke('stage', version, archive, digest, ok=False)
+        entries = fixture_entries()
+        self.invoke('stage', VERSION, *self.archive(dict(entries, **{'../../extra': b'no'})), ok=False)
+        self.invoke('stage', VERSION,
+                    *self.archive({name: data for name, data in entries.items() if not name.endswith('.asc')}),
+                    ok=False)
+        self.assertEqual(self.requests, [])
+
+    def test_rejects_held_alpha_one_and_unapproved_version_lines_before_status(self):
+        for version in ('0.1.0-alpha.1', '0.0.0-alpha.2', '0.2.0-alpha.2', '1.0.0-alpha.2'):
+            with self.subTest(version=version):
+                self.invoke('promote', version, DEPLOYMENT, ok=False)
+        self.assertEqual(self.requests, [])
+
+    def test_missing_half_token_and_invalid_id_fail_before_requests(self):
+        with patch.dict('os.environ', {'CENTRAL_TOKEN_USERNAME': 'mock-user'}, clear=True):
+            self.invoke('stage', VERSION, *self.zip_args, ok=False)
+            self.invoke('promote', VERSION, DEPLOYMENT, ok=False)
+        for deployment in ('not-a-uuid', DEPLOYMENT.upper(), DEPLOYMENT + '/extra'):
+            self.invoke('promote', VERSION, deployment, ok=False)
+        self.assertEqual(self.requests, [])
+
+    def test_uncertain_upload_is_never_retried_and_does_not_leak_response(self):
+        for reply in (TimeoutError('mock-pass'), (503, b'mock-user mock-pass'),
+                      (302, b'https://example.invalid/redirect'), (201, b'mock-pass')):
+            with self.subTest(reply=reply):
+                self.requests.clear()
+                self.responses[:] = [reply]
+                _, err = self.invoke('stage', VERSION, *self.zip_args, ok=False)
+                self.assertIn('do not retry', err)
+                self.assert_portal(f'{API}/upload?name={NAME}&publishingType=USER_MANAGED')
+
+    def test_wait_validated_polls_without_publishing(self):
+        self.responses[:] = [status('PENDING', purls=[]), status('VALIDATING'), status(purls=PURLS[::-1])]
+        self.invoke('wait-validated', VERSION, DEPLOYMENT)
+        self.assert_portal(STATUS, STATUS, STATUS)
+
+    def test_wait_times_out_with_only_status_requests(self):
+        self.responses[:] = [status('VALIDATING')] * 1000
+        self.invoke('wait-validated', VERSION, DEPLOYMENT, ok=False)
+        self.assertGreater(len(self.requests), 1)
+        self.assertLess(len(self.requests), 1000)
+        self.assert_portal(*([STATUS] * len(self.requests)))
+
+    def test_authenticated_connection_does_not_honor_inherited_ssl_keylog_file(self):
+        keylog = self.root / 'tls-keylog'
+        contexts = []
+
+        def inspect_tls(host, **kwargs):
+            # Construction runs stdlib TLS configuration but does not connect.
+            with patch.object(http.client, 'HTTPSConnection', REAL_HTTPS_CONNECTION):
+                connection = REAL_HTTPS_CONNECTION(host, **kwargs)
+            contexts.append(connection._context)
+            connection.close()
+            return self.connect(host, **kwargs)
+
+        self.responses[:] = [status()]
+        with patch.dict('os.environ', {'SSLKEYLOGFILE': str(keylog)}), \
+                patch.object(http.client, 'HTTPSConnection', inspect_tls):
+            self.invoke('wait-validated', VERSION, DEPLOYMENT)
+        context, = contexts
+        self.assertIsNone(context.keylog_filename)
+        self.assertFalse(keylog.exists())
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+        self.assert_portal(STATUS)
+
+    def test_promote_accepts_portals_additional_android_aar_purl(self):
+        self.responses[:] = [status(purls=[ANDROID_AAR_PURL, *PURLS]), (204, b'')]
+        self.invoke('promote', VERSION, DEPLOYMENT)
+        self.assert_portal(STATUS, PROMOTE)
+
+    def test_promote_fresh_validated_same_id_exactly_once(self):
+        self.responses[:] = [status(errors={}), (204, b'')]
+        self.invoke('promote', VERSION, DEPLOYMENT)
+        self.assert_portal(STATUS, PROMOTE)
+
+    def test_promote_refuses_unsafe_status_without_posting_publish(self):
+        bad = [status(state) for state in ('PENDING', 'VALIDATING', 'PUBLISHING', 'PUBLISHED', 'FAILED', 'UNKNOWN')]
+        bad += [status(deploymentId=OTHER_ID), status(deploymentName='central.zip'),
+                status(errors={'mock-user': ['mock-pass']}), status(errors=[]),
+                status(purls=PURLS[:2]), status(purls=PURLS + PURLS[1:]),
+                status(purls=PURLS + [ANDROID_AAR_PURL] * 2),
+                status(purls=PURLS + [ANDROID_AAR_PURL.replace('type=aar', 'type=jar')]),
+                status(purls=PURLS + [ANDROID_AAR_PURL.replace(VERSION, '0.1.0-alpha.3')]),
+                status(purls=PURLS + [PURLS[1] + '?type=aar']),
+                status(purls=PURLS + [ANDROID_AAR_PURL + '&classifier=sources']),
+                status(purls=[purl.replace(VERSION, '0.1.0-alpha.3') for purl in PURLS]),
+                status(purls=[PURLS[0], PURLS[1], 'pkg:maven/some.other/foreign@0.1.0-alpha.2']),
+                (200, b'{"deploymentState":"FAILED","deploymentState":"VALIDATED"}'),
+                (200, b'not-json mock-pass'), (401, b'mock-user mock-pass')]
+        for reply in bad:
+            with self.subTest(reply=reply):
+                self.requests.clear()
+                self.responses[:] = [reply]
+                self.invoke('promote', VERSION, DEPLOYMENT, ok=False)
+                self.assert_portal(STATUS)
+
+    def test_uncertain_promote_is_never_retried(self):
+        for reply in (TimeoutError('mock-pass'), (502, b'mock-pass'), (307, b'https://example.invalid')):
+            self.requests.clear()
+            self.responses[:] = [status(), reply]
+            _, err = self.invoke('promote', VERSION, DEPLOYMENT, ok=False)
+            self.assertIn('do not retry', err)
+            self.assert_portal(STATUS, PROMOTE)
+
+    def test_wait_published_never_posts_publish(self):
+        self.responses[:] = [status(), status('PUBLISHING'), status('PUBLISHED')]
+        self.invoke('wait-published', VERSION, DEPLOYMENT)
+        self.assert_portal(STATUS, STATUS, STATUS)
+
+    def test_public_verifies_payload_and_signatures_and_retries_only_missing_files(self):
+        entries = {name: data for name, data in sorted(fixture_entries().items())
+                   if not name.endswith(('.sha1', '.md5'))}
+        first = next(iter(entries))
+        self.responses[:] = [(404, b'not yet'), *((200, data) for data in list(entries.values())[1:]),
+                             (200, entries[first])]
+        self.invoke('verify-public', VERSION, *self.zip_args)
+        self.assertEqual([(method, f'https://{host}{path}') for host, method, path, _, _ in self.requests],
+                         [('GET', f'https://repo.maven.apache.org/maven2/{name}') for name in [*entries, first]])
+        self.assertTrue(all('Authorization' not in headers for _, _, _, headers, _ in self.requests))
+
+    def test_public_rejects_changed_bytes_or_redirects_without_retry(self):
+        for reply in ((200, b'wrong bytes'), (302, b'https://example.invalid')):
+            self.requests.clear()
+            self.responses[:] = [reply]
+            self.invoke('verify-public', VERSION, *self.zip_args, ok=False)
+            self.assertEqual(len(self.requests), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

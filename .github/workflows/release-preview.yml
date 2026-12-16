@@ -1,0 +1,296 @@
+name: Publish early-access preview
+run-name: Preview ${{ inputs.version }} from ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Unpublished 0.1.0 alpha version (for example, 0.1.0-alpha.2)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-central-preview
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Require a new dispatch on protected main in the upstream SDK repository
+        run: |
+          if [[ $GITHUB_REPOSITORY != yDog-1/herdr-kt || $GITHUB_EVENT_NAME != workflow_dispatch ||
+                $GITHUB_REF != refs/heads/main || $GITHUB_REF_PROTECTED != true || $GITHUB_RUN_ATTEMPT != 1 ]]; then
+            echo 'Only a fresh dispatch on protected main in yDog-1/herdr-kt is allowed. See docs/release-preview-runbook.md.' >&2
+            exit 1
+          fi
+          if [[ ! $VERSION =~ ^0\.1\.0-alpha\.([2-9]|[1-9][0-9]{1,8})$ ]]; then
+            echo 'Expected 0.1.0-alpha.N (N >= 2, at most nine digits); stable and rehearsal versions are not allowed.' >&2
+            exit 1
+          fi
+          printf 'Preview %s from %s\n' "$VERSION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  ci:
+    needs: gate
+    uses: ./.github/workflows/ci.yml
+
+  candidate:
+    needs: ci
+    uses: ./.github/workflows/build-release-candidate.yml
+    with:
+      version: ${{ inputs.version }}
+
+  sign:
+    needs: candidate
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    concurrency:
+      group: maven-central-preview-signing
+      cancel-in-progress: false
+    environment:
+      name: release-signing
+      url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ needs.candidate.outputs.artifact_id }}
+    env:
+      VERSION: ${{ inputs.version }}
+      UNSIGNED_ID: ${{ needs.candidate.outputs.artifact_id }}
+      UNSIGNED_SHA: ${{ needs.candidate.outputs.record_sha256 }}
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+      record_sha256: ${{ steps.record.outputs.sha256 }}
+    steps:
+      - name: Require configured signing and an original attempt
+        env:
+          INTEGRATION: ${{ vars.RELEASE_INTEGRATION }}
+        run: |
+          if [[ $GITHUB_RUN_ATTEMPT != 1 || $INTEGRATION != release-signing ]]; then
+            echo 'Signing is not enabled for this attempt. See docs/release-preview-runbook.md.' >&2
+            exit 1
+          fi
+      - &checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v7.0.0
+        with:
+          artifact-ids: ${{ needs.candidate.outputs.artifact_id || '0' }}
+          path: ${{ runner.temp }}/unsigned
+      - name: Verify the unsigned artifact against the candidate job outputs
+        id: unsigned
+        run: |
+          cd "$RUNNER_TEMP/unsigned"
+          [[ $UNSIGNED_ID =~ ^[1-9][0-9]*$ && $UNSIGNED_SHA =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  rehearsal.json\n' "$UNSIGNED_SHA" | sha256sum --check --strict
+          GITHUB_JOB=candidate python3 "$GITHUB_WORKSPACE/scripts/release/rehearsal-manifest.py" \
+            verify "$VERSION" candidate rehearsal.json
+          printf 'manifest_sha256=%s\n' "$(jq -er '.bundle_manifest_sha256' rehearsal.json)" >> "$GITHUB_OUTPUT"
+      - name: Check the hosted Ubuntu signing tools before exposing the key
+        run: |
+          gpg --version
+          if [[ ! -x $(gpgconf --list-dirs libexecdir)/gpg-preset-passphrase ]]; then
+            echo 'The Ubuntu runner must provide gpg-preset-passphrase from gpg-agent.' >&2
+            exit 1
+          fi
+      - name: Sign the verified candidate and check the ZIP
+        env:
+          MANIFEST_SHA: ${{ steps.unsigned.outputs.manifest_sha256 }}
+          RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          RELEASE_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+          RELEASE_GPG_FINGERPRINT: ${{ vars.RELEASE_GPG_FINGERPRINT }}
+        run: |
+          mkdir "$RUNNER_TEMP/signed"
+          bash scripts/release/sign-candidate.sh "$RUNNER_TEMP/unsigned/candidate" "$VERSION" \
+            "$RUNNER_TEMP/signed/central.zip" "$MANIFEST_SHA"
+      - name: Bind the signed ZIP to the candidate and event
+        id: record
+        run: |
+          cd "$RUNNER_TEMP/signed"
+          zip_sha=$(sha256sum central.zip | cut -d' ' -f1)
+          jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            --arg attempt "$GITHUB_RUN_ATTEMPT" --arg unsigned_id "$UNSIGNED_ID" \
+            --arg unsigned_sha "$UNSIGNED_SHA" --arg zip_sha "$zip_sha" \
+            '{version:$version,commit:$commit,run_id:$run,run_attempt:$attempt,
+              unsigned_artifact_id:$unsigned_id,unsigned_record_sha256:$unsigned_sha,zip_sha256:$zip_sha}' > signed.json
+          record_sha=$(sha256sum signed.json | cut -d' ' -f1)
+          printf 'sha256=%s\n' "$record_sha" >> "$GITHUB_OUTPUT"
+          printf 'Unsigned artifact %s, record SHA-256 %s\n\nZIP SHA-256 %s, signing record SHA-256 %s\n' \
+            "$UNSIGNED_ID" "$UNSIGNED_SHA" "$zip_sha" "$record_sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6.0.0
+        id: artifact
+        with:
+          name: signed-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/signed/central.zip
+            ${{ runner.temp }}/signed/signed.json
+          if-no-files-found: error
+          retention-days: 14
+
+  stage:
+    needs: sign
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    concurrency:
+      group: maven-central-preview-staging
+      cancel-in-progress: false
+    environment:
+      name: central-staging
+      url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ needs.sign.outputs.artifact_id }}
+    env:
+      VERSION: ${{ inputs.version }}
+      SIGNED_ID: ${{ needs.sign.outputs.artifact_id }}
+      SIGNED_SHA: ${{ needs.sign.outputs.record_sha256 }}
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+      record_sha256: ${{ steps.stage.outputs.record_sha256 }}
+      deployment_id: ${{ steps.stage.outputs.deployment_id }}
+    steps:
+      - name: Require configured staging and an original attempt
+        env:
+          INTEGRATION: ${{ vars.RELEASE_INTEGRATION }}
+        run: |
+          if [[ $GITHUB_RUN_ATTEMPT != 1 || $INTEGRATION != central-staging ]]; then
+            echo 'Staging is not enabled for this attempt. Do not repeat an upload. See docs/release-preview-runbook.md.' >&2
+            exit 1
+          fi
+      - *checkout
+      - &download_signed
+        uses: actions/download-artifact@v7.0.0
+        with:
+          artifact-ids: ${{ needs.sign.outputs.artifact_id || '0' }}
+          path: ${{ runner.temp }}/signed
+      - &verify_signed
+        name: Verify the signing record and exact ZIP
+        id: signed
+        run: |
+          cd "$RUNNER_TEMP/signed"
+          [[ $SIGNED_ID =~ ^[1-9][0-9]*$ && $SIGNED_SHA =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  signed.json\n' "$SIGNED_SHA" | sha256sum --check --strict
+          jq -e --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            '.version == $version and .commit == $commit and .run_id == $run and .run_attempt == "1"' signed.json > /dev/null
+          zip_sha=$(jq -er '.zip_sha256 | select(test("^[a-f0-9]{64}$"))' signed.json)
+          printf '%s  central.zip\n' "$zip_sha" | sha256sum --check --strict
+          printf 'zip_sha256=%s\n' "$zip_sha" >> "$GITHUB_OUTPUT"
+      - name: Refuse an already published coordinate
+        run: |
+          for artifact in herdr-kt herdr-kt-jvm herdr-kt-android; do
+            url="https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/$artifact/$VERSION/$artifact-$VERSION.pom"
+            code=$(curl --disable --head --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "$url")
+            if [[ $code != 404 ]]; then
+              printf 'Expected an unpublished coordinate for %s, got HTTP %s. No upload was attempted.\n' "$artifact" "$code" >&2
+              exit 1
+            fi
+          done
+      - name: Submit one user-managed deployment and keep its identity
+        id: stage
+        env:
+          ZIP_SHA: ${{ steps.signed.outputs.zip_sha256 }}
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+        run: |
+          mkdir "$RUNNER_TEMP/staged"
+          printf 'Staging intent: %s, signed artifact %s, signing record SHA-256 %s, ZIP SHA-256 %s. Do not repeat an ambiguous upload.\n' \
+            "$VERSION" "$SIGNED_ID" "$SIGNED_SHA" "$ZIP_SHA" >> "$GITHUB_STEP_SUMMARY"
+          deployment=$(python3 scripts/release/central-publisher.py stage "$VERSION" "$RUNNER_TEMP/signed/central.zip" "$ZIP_SHA")
+          [[ $deployment =~ ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ ]]
+          printf 'Central deployment ID: %s\n' "$deployment" >> "$GITHUB_STEP_SUMMARY"
+          printf 'deployment_id=%s\n' "$deployment" >> "$GITHUB_OUTPUT"
+          record="$RUNNER_TEMP/staged/deployment.json"
+          jq -n --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            --arg attempt "$GITHUB_RUN_ATTEMPT" --arg signed_id "$SIGNED_ID" \
+            --arg signed_sha "$SIGNED_SHA" --arg zip_sha "$ZIP_SHA" --arg id "$deployment" \
+            '{version:$version,commit:$commit,run_id:$run,run_attempt:$attempt,signed_artifact_id:$signed_id,
+              signing_record_sha256:$signed_sha,zip_sha256:$zip_sha,deployment_id:$id}' > "$record"
+          record_sha=$(sha256sum "$record" | cut -d' ' -f1)
+          printf 'record_sha256=%s\n' "$record_sha" >> "$GITHUB_OUTPUT"
+          printf 'Deployment record SHA-256: %s\n' "$record_sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6.0.0
+        id: artifact
+        with:
+          name: central-deployment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/staged/deployment.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Wait for Central to validate that deployment
+        env:
+          DEPLOYMENT: ${{ steps.stage.outputs.deployment_id }}
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+        run: python3 scripts/release/central-publisher.py wait-validated "$VERSION" "$DEPLOYMENT"
+
+  promote:
+    needs: [sign, stage]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    concurrency:
+      group: maven-central-preview-promotion
+      cancel-in-progress: false
+    environment:
+      name: central-promotion
+      url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ needs.stage.outputs.artifact_id }}
+    env:
+      VERSION: ${{ inputs.version }}
+      SIGNED_ID: ${{ needs.sign.outputs.artifact_id }}
+      SIGNED_SHA: ${{ needs.sign.outputs.record_sha256 }}
+      DEPLOYMENT: ${{ needs.stage.outputs.deployment_id }}
+    steps:
+      - name: Require configured promotion and an original attempt
+        env:
+          INTEGRATION: ${{ vars.RELEASE_INTEGRATION }}
+        run: |
+          if [[ $GITHUB_RUN_ATTEMPT != 1 || $INTEGRATION != central-promotion ]]; then
+            echo 'Promotion is not enabled for this attempt. See docs/release-preview-runbook.md.' >&2
+            exit 1
+          fi
+      - *checkout
+      - *download_signed
+      - *verify_signed
+      - uses: actions/download-artifact@v7.0.0
+        with:
+          artifact-ids: ${{ needs.stage.outputs.artifact_id || '0' }}
+          path: ${{ runner.temp }}/staged
+      - name: Recheck the deployment record against the exact ZIP and staging outputs
+        env:
+          RECORD_SHA: ${{ needs.stage.outputs.record_sha256 }}
+          ZIP_SHA: ${{ steps.signed.outputs.zip_sha256 }}
+        run: |
+          cd "$RUNNER_TEMP/staged"
+          [[ $RECORD_SHA =~ ^[a-f0-9]{64}$ ]]
+          [[ $DEPLOYMENT =~ ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ ]]
+          printf '%s  deployment.json\n' "$RECORD_SHA" | sha256sum --check --strict
+          jq -e --arg version "$VERSION" --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            --arg attempt "$GITHUB_RUN_ATTEMPT" --arg signed_id "$SIGNED_ID" \
+            --arg signed_sha "$SIGNED_SHA" --arg zip_sha "$ZIP_SHA" --arg id "$DEPLOYMENT" \
+            '. == {version:$version,commit:$commit,run_id:$run,run_attempt:$attempt,signed_artifact_id:$signed_id,
+              signing_record_sha256:$signed_sha,zip_sha256:$zip_sha,deployment_id:$id}' deployment.json > /dev/null
+      - name: Promote only the same validated deployment
+        env:
+          CENTRAL_TOKEN_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_TOKEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+        run: |
+          python3 scripts/release/central-publisher.py promote "$VERSION" "$DEPLOYMENT"
+          python3 scripts/release/central-publisher.py wait-published "$VERSION" "$DEPLOYMENT"
+
+  verify-public:
+    needs: [sign, promote]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version }}
+      SIGNED_ID: ${{ needs.sign.outputs.artifact_id }}
+      SIGNED_SHA: ${{ needs.sign.outputs.record_sha256 }}
+    steps:
+      - *checkout
+      - *download_signed
+      - *verify_signed
+      - name: Verify exact published payloads and detached signatures from Maven Central
+        env:
+          ZIP_SHA: ${{ steps.signed.outputs.zip_sha256 }}
+        run: |
+          python3 scripts/release/central-publisher.py verify-public "$VERSION" "$RUNNER_TEMP/signed/central.zip" "$ZIP_SHA"
+          printf 'Public Maven Central payloads and detached signatures match the ZIP with SHA-256 %s.\n' "$ZIP_SHA" >> "$GITHUB_STEP_SUMMARY"
