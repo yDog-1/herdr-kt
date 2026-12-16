@@ -28,7 +28,9 @@ A replay at implementation commit `c0bbefe818d590638563c9f3120ea03760a5d99d` use
 
 ### Local shared CI checks
 
-The schema check, `./gradlew --offline --no-daemon check`, inventory tests, isolated lifecycle tests, report gate tests, and standalone pinned-Core SSH E2E passed. The full `jvmCoreTest` report did not pass locally: 2 of 243 tests failed in the unchanged `PinnedCoreTerminalKillOutcomesTest`. The routed kill and local save failure assertions observed signal 15 where the tests expected signal 1. `jvm_core_gate.py` rejected the report. This result is not a pass for the candidate CI dependency. No shared checks changed.
+The first local schema-check invocation exited 1 because the wrapper misquoted the `awk` command. A separate rerun executed the four lines from the CI schema step verbatim with `bash -e` at clean commit `4752e6fa7caca25a1686f1a317ae335724d94a67`. It exited 0 and matched schema SHA-256 `bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8`. The local rerun log is `.audit/schema-check-rerun.log`.
+
+`./gradlew --offline --no-daemon check`, inventory tests, isolated lifecycle tests, report gate tests, and standalone pinned-Core SSH E2E passed. The full `jvmCoreTest` report did not pass locally: 2 of 243 tests failed in the unchanged `PinnedCoreTerminalKillOutcomesTest`. The routed kill and local save failure assertions observed signal 15 where the tests expected signal 1. `jvm_core_gate.py` rejected the report. The cause of the signal difference is unconfirmed. [Hosted CI run 49780917354](https://github.com/yDog-1/herdr-kt/actions/runs/49780917354) passed all three jobs on `main` at the base SHA only. That run does not establish a pass for the candidate CI dependency. No shared checks changed.
 
 ## Hosted evidence still needed
 
