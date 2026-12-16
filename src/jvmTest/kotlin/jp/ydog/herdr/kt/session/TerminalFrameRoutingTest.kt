@@ -76,6 +76,57 @@ class TerminalFrameRoutingTest {
         }
 
     @Test
+    fun confirmedCloseSurvivesLaterTransportFailure(): Unit =
+        runBlocking {
+            val payload = "queued".encodeToByteArray()
+            val transport =
+                ScriptedTransport { request, _ ->
+                    when (request.methodName()) {
+                        "hello" -> {
+                            plainResult(request.requestId(), helloResult(framed = true))
+                        }
+
+                        "terminal.attach" -> {
+                            channelZeroResult(request.requestId(), ATTACH_RESULT) +
+                                streamFrame(1u, DATA_KIND, payload) +
+                                streamFrame(1u, CLOSE_KIND, EXITED_REASON.encodeToByteArray())
+                        }
+
+                        "server.status" -> {
+                            channelZeroResult(request.requestId(), """{"pid":7}""")
+                        }
+
+                        else -> {
+                            error("unexpected RPC ${request.methodName()}")
+                        }
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                session.call("terminal.attach", attachParams())
+                val stream = assertNotNull(session.stream(1u))
+                session.call("server.status")
+                transport.failRead(IOException("scripted transport failure"))
+                withTimeout(1_000) { transport.awaitClosed() }
+
+                val first = runCatching { withTimeout(1_000) { stream.receive() } }
+                assertEquals(
+                    "queued",
+                    (first.getOrNull() as? ChannelEvent.Data)?.bytes?.decodeToString(),
+                    first.exceptionOrNull()?.toString(),
+                )
+                repeat(2) {
+                    val closed = assertIs<ChannelEvent.Closed>(withTimeout(1_000) { stream.receive() })
+                    assertEquals("exited", closed.reason?.reason)
+                    assertEquals(0, closed.reason?.exitCode)
+                }
+                stream.close()
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
     fun failedStreamReportsFailureInsteadOfClose(): Unit =
         runBlocking {
             val (session, stream, transport) = attachToScriptedCore()

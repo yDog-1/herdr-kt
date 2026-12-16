@@ -325,8 +325,10 @@ public class ChannelStream internal constructor(
     }
 
     /** Called when the session ends, so no reader waits on a dead connection. */
-    internal fun sessionEnded(cause: Throwable) {
-        failWith(cause)
+    internal suspend fun sessionEnded(cause: Throwable) {
+        lock.withLock {
+            if (coreClose == null) failWith(cause)
+        }
     }
 
     private fun failWith(cause: Throwable) {

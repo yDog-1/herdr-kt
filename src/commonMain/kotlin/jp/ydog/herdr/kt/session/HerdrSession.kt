@@ -863,7 +863,7 @@ public class HerdrSession private constructor(
         }
     }
 
-    private fun closeState(cause: Throwable): Boolean {
+    private suspend fun closeState(cause: Throwable): Boolean {
         if (phase == Phase.CLOSED) return false
         phase = Phase.CLOSED
         terminalCause = cause
