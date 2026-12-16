@@ -12,6 +12,14 @@ Build Maven artifacts for Kotlin/JVM and Android. In a clean consumer project, r
 
 If credentials or publishing permissions are missing, prepare the distributable artifacts and report that they are unpublished. Upload only after the project owner approves and credentials are available. Do not create accounts or publish externally without authorization. Development completion and external publication are separate.
 
+## Approved early-access preview
+
+The owner approved an unofficial, unstable JVM and Android early-access tier for the proposed `0.1.0-alpha.1` release. It lets integrators evaluate the SDK against pinned Core before full conformance is established. The API can change, and the preview does not promise full conformance or support for unverified features and environments.
+
+Claims for this preview are limited to the tested Linux x86-64 JVM local-process path and Android API 36 x86-64 emulator SSH path against Core `0.1.23`. Document the exact candidate, checks, and gaps in the [candidate review](../preview-candidate-review.md). The owner selected Maven Central and retained the group `jp.ydog.herdr-kt`. The owner reports that `jp.ydog` is Verified in Central Portal.
+
+This policy approval does not authorize production signing, staging upload for validation, or public promotion. Each requires separate owner authorization. It does not change the 1.0 stability commitment or the final acceptance criteria below.
+
 ## Licensing
 
 Check the licenses and the presence of NOTICE files at the pinned Core and App revisions. The original plan assumes Apache License 2.0. For ported or redistributed code, tests, and schemas, preserve required copyright notices, license text, NOTICE material, and markers for modified files. Record the original path and SHA.
