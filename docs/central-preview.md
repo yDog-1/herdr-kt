@@ -2,7 +2,7 @@
 
 The [published preview](progress/07-preview-publication.md) is already available from Maven Central. The signing and staging steps below are a historical reference for `0.1.0-alpha.1`, not instructions to publish it again. Do not rebuild, re-upload, or replace the published artifacts.
 
-[`central-bundle.py`](../scripts/release/central-bundle.py) accepts only `0.1.0-alpha.1`. Before using this procedure for a later release, update the tool for the new version and verify its bundle assembly and validation against the new candidate in a local rehearsal.
+[`central-bundle.py`](../scripts/release/central-bundle.py) requires `--version` for every command. Use the exact non-`SNAPSHOT` SemVer selected for the candidate, not a version read from the retained manifest. The tool does not decide whether a version is eligible for preview or stable release.
 
 The local commands do not contact Central Portal, publish a key, or upload anything. The owner reports that `jp.ydog` is Verified in Central Portal. Local checks and policy approval do not authorize production signing, staging upload for validation, or public promotion.
 
@@ -22,19 +22,24 @@ Keep account access, tokens, private keys, and passphrases with the authorized o
 
 ## Rehearse with a local candidate
 
-Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). For a local rehearsal, follow the [local bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle), build once with Android enabled and `-PreleaseDocs=true`, and run the independent consumer checks on that bundle. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) for review. Complete the pre-upload checks before staging upload. Portal validation follows the upload. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
+Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). For a local rehearsal, follow the [local bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle), replace the recipe's example `0.1.0-alpha.1` with the unpublished version you selected, and build once with Android enabled and `-PreleaseDocs=true`. Use that same version for the checks below. Run the independent JVM and Android consumer checks on that bundle; preflight does not test whether Gradle can resolve either variant. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) for review. Complete the pre-upload checks before staging upload. Portal validation follows the upload. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
 
-Run from the repository root with Python 3.10 or later, `gpg`, and `gpgconf` on `PATH`. Set `candidate` to the retained bundle directory, not its `repository` subdirectory:
+Run from the repository root with Python 3.10 or later. Set `candidate` to the retained bundle directory, not its `repository` subdirectory. Set `version` independently to the version used to build that candidate:
 
 ```sh
 candidate=/absolute/path/to/retained-candidate
-python3 scripts/release/bundle-manifest.py verify "$candidate"
+python3 scripts/release/central-bundle.py preflight "$candidate" --version "${version:?Set the expected version}"
+```
+
+Preflight verifies the manifest and its hashes, the required Central payload, and the version and variant references. It does not use GnuPG or write a ZIP. Stop if preflight fails. Then check the publication metadata and rehearse signing with `gpg` and `gpgconf` on `PATH`:
+
+```sh
 python3 scripts/release/tests/publication-metadata.py "$candidate/repository"
-CENTRAL_TEST_CANDIDATE="$candidate" \
+CENTRAL_TEST_CANDIDATE="$candidate" CENTRAL_TEST_VERSION="$version" \
   python3 -m unittest discover -s scripts/release/tests -p 'test_central_bundle.py' -v
 ```
 
-The manifest check must print `0.1.0-alpha.1` and `true` on separate lines. The test generates a disposable key in a private temporary GnuPG home and removes the home and ZIP when it finishes. It checks the archive against the actual candidate bytes. Do not upload an archive signed with a rehearsal key or publish that key.
+The test generates a disposable key in a private temporary GnuPG home and removes the home and ZIP when it finishes. It checks the archive against the actual candidate bytes. Do not upload an archive signed with a rehearsal key or publish that key.
 
 The ZIP contains only the three version directories under `jp/ydog/herdr-kt/`. It includes each POM, `.module` file, main archive, sources JAR, and javadoc JAR, plus the root publication's Kotlin tooling metadata. The Android variant depends on the Gradle module metadata, so keep the `.module` files unchanged. Every component file has a detached ASCII-armored `.asc` signature and hex `.md5` and `.sha1` sidecars. The ZIP excludes the retained manifest, repository indexes such as `maven-metadata.xml`, Gradle's local checksum files, and other unlisted files. See the [Portal bundle layout](https://central.sonatype.org/publish/publish-portal-upload/) and [Central's signature and checksum requirements](https://central.sonatype.org/publish/requirements/#provide-file-checksums).
 
@@ -51,9 +56,9 @@ zip=/absolute/path/to/herdr-kt-0.1.0-alpha.1-central.zip
 printf '%s  %s\n' "${reviewed_manifest_sha256:?Set this from the candidate review}" "$candidate/manifest.json" |
   sha256sum --check --strict &&
   python3 scripts/release/central-bundle.py assemble "$candidate" "$zip" \
-    --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
+    --version 0.1.0-alpha.1 --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
   python3 scripts/release/central-bundle.py check "$candidate" "$zip" \
-    --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
+    --version 0.1.0-alpha.1 --gnupg-home "$gnupg_home" --fingerprint "$fingerprint" &&
   sha256sum "$zip"
 ```
 
