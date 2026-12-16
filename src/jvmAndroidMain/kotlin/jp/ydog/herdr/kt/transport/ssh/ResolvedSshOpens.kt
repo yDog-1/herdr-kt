@@ -178,7 +178,15 @@ internal class ResolvedSshOpens(
         private val started = mutableSetOf<Lane>()
         private val settled = mutableSetOf<Lane>()
         private var exited = false
-        private val deliver: () -> Unit = { waiter.resume(Unit) }
+
+        @Suppress("TooGenericExceptionCaught")
+        private val deliver: () -> Unit = {
+            try {
+                waiter.resume(Unit)
+            } catch (_: Throwable) {
+                lock.withLock { stop(SshTransportException.ConnectionFailed(cause = null)) }
+            }
+        }
 
         fun take(lane: Lane): (() -> Unit)? {
             val action =
@@ -190,7 +198,7 @@ internal class ResolvedSshOpens(
             if (action == null || lane in started) return null
             started += lane
             return {
-                // A lane that fails to return (for example with a broken dispatcher) cannot be reused.
+                // Settlement accounts for the lane invocation, not for the caller acknowledging delivery.
                 action()
                 lock.withLock {
                     settled += lane

@@ -308,6 +308,46 @@ class ResolvedSshExecTest {
             }
         }
 
+    @Test
+    fun dispatcherFailureClosesTheUnclaimedTransportWithoutRetryingDelivery() =
+        withRoot { root ->
+            EmbeddedSshServer.start(root, password = PASSWORD, immediateOutput = byteArrayOf()).use { server ->
+                val store = InMemorySshHostKeyStore().apply { record(HOST, server.port, server.hostKey) }
+                val pending = LinkedBlockingQueue<Runnable>()
+                val dispatcher =
+                    object : CoroutineDispatcher() {
+                        override fun dispatch(
+                            context: CoroutineContext,
+                            block: Runnable,
+                        ) {
+                            pending.add(block)
+                            throw IllegalStateException("synthetic dispatcher failure")
+                        }
+                    }
+                runBlocking {
+                    val open =
+                        async(dispatcher, start = CoroutineStart.UNDISPATCHED) {
+                            runCatching {
+                                openResolvedSshExec(config(server.port, store), listOf(loopback), SshOpenTimeout(30_000)).close()
+                            }
+                        }
+                    val delivery = pending.poll(5, TimeUnit.SECONDS)
+                    try {
+                        assertNotNull(delivery)
+                        assertEquals(1, server.commandStarts)
+                        server.awaitNoActiveSessions(5_000)
+                    } finally {
+                        if (delivery == null) open.cancel()
+                        (delivery ?: pending.poll(5, TimeUnit.SECONDS))?.run()
+                    }
+                    val failure = open.await().exceptionOrNull()
+                    assertTrue(failure is SshTransportException.ConnectionFailed)
+                    assertFalse("synthetic dispatcher failure" in failure.stackTraceToString())
+                    assertTrue(pending.isEmpty())
+                }
+            }
+        }
+
     private fun holdsCredentialLease(cancel: Boolean) =
         withRoot { root ->
             val key = TestSshKey(root)
