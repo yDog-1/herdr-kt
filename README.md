@@ -282,7 +282,7 @@ with `venv`. From the repository root, run:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install pyyaml==6.0.4
+.venv/bin/pip install -r .github/python-requirements.txt
 ./gradlew check -PrpcPython=.venv/bin/python
 .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
 python3 scripts/build-03/test_lifecycle.py

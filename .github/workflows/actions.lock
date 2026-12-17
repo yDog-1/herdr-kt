@@ -10,6 +10,7 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-java@v4.9.1'
+        - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
         - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/release-candidate.yml': []
     '.github/workflows/release-preview.yml':
@@ -18,6 +19,7 @@ workflows:
         - 'actions/upload-artifact@v6.0.0'
     '.github/workflows/upstream-detection.yml':
         - 'actions/checkout@v4.4.0'
+        - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
 dependencies:
     'actions/checkout@v4.4.0':
         ref: 'v4.4.0'
@@ -34,6 +36,11 @@ dependencies:
         commit: 'sha1-cf277c60eb25467037889841efdb72551f06f6c3'
         owner_id: 44036562
         repo_id: 196057608
+    'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0':
+        ref: 'v7.1.0'
+        commit: 'sha1-6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
+        owner_id: 44036562
+        repo_id: 192625525
     'actions/upload-artifact@v6.0.0':
         ref: 'v6.0.0'
         commit: 'sha1-b7c566a772e6b6bfb58ed0dc250532a479d7789f'

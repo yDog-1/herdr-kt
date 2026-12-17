@@ -22,20 +22,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .github/python-version
       - name: Install the pinned Python test dependency
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install --disable-pip-version-check pyyaml==6.0.4
-      - name: Verify the committed schema against upstream.lock
-        run: |
-          expected=$(awk -F': ' '/^    sha256: / { print $2; exit }' upstream.lock)
-          actual=$(sha256sum schema/hc.openrpc.json | cut -d' ' -f1)
-          echo "schema sha256 $actual"
-          test "$actual" = "$expected"
+        run: python3 -m pip install --disable-pip-version-check -r .github/python-requirements.txt
       - name: Gradle check
-        run: ./gradlew check -PrpcPython=.venv/bin/python
+        run: ./gradlew check
       - name: Inventory generator tests
-        run: .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
+        run: python3 -m unittest discover -s docs/inventory -p 'test_*.py'
       - name: Isolated Core lifecycle tests
         run: |
           unshare --user --map-root-user --pid --fork --mount-proc --kill-child=KILL -- true

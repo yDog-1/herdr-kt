@@ -19,12 +19,11 @@ class MonitorWorkflowTest(unittest.TestCase):
         script = '\n'.join(line[10:] for line in block.splitlines()) + '\n'
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / '.venv/bin').mkdir(parents=True)
             (root / 'scripts/upstream').mkdir(parents=True)
             shutil.copy(ROOT / 'scripts/upstream/notify.py', root / 'scripts/upstream/notify.py')
-            python = root / '.venv/bin/python'
-            python.write_text('#!/bin/sh\nif [ "$1" = scripts/upstream/detect.py ]; then printf "%s" "$FIXTURE"; exit "$CODE"; fi\nexec python3 "$@"\n')
-            python.chmod(0o755)
+            (root / 'scripts/upstream/detect.py').write_text(
+                'import os, sys\nsys.stdout.write(os.environ["FIXTURE"])\nsys.exit(int(os.environ["CODE"]))\n'
+            )
             output, summary = root / 'output', root / 'summary'
             output.touch()
             summary.touch()
