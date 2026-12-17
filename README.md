@@ -5,7 +5,7 @@ See the [project roadmap](docs/progress/README.md) for implementation status.
 
 ## Install from Maven Central
 
-[`0.1.0-alpha.1`](https://central.sonatype.com/artifact/jp.ydog.herdr-kt/herdr-kt/0.1.0-alpha.1) is an unofficial early-access preview. The API can change. Full conformance has not been established.
+[`0.1.0-alpha.2`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.1.0-alpha.2/) is an unofficial early-access preview. The API can change. Full conformance has not been established.
 
 Add `mavenCentral()` to your project's dependency repositories. No credentials are required.
 
@@ -13,7 +13,7 @@ With Gradle module metadata enabled, declare the root coordinate in your JVM or 
 
 ```kotlin
 dependencies {
-	implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-alpha.1")
+	implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-alpha.2")
 }
 ```
 
@@ -23,8 +23,8 @@ If your build reads only Maven POMs, use the platform coordinate instead. The ro
 
 | Target | Dependency |
 | --- | --- |
-| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.1.0-alpha.1` |
-| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.1.0-alpha.1` |
+| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.1.0-alpha.2` |
+| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.1.0-alpha.2` |
 
 For Android, use a build that can consume AARs and set `compileSdk` to at least 36. The library declares `minSdk` 26. Runtime verification covered only an API 36 x86-64 emulator.
 

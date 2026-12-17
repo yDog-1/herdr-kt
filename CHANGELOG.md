@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.2
+
+Published on [Maven Central](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.1.0-alpha.2/) on 2026-12-17. This is an unofficial early-access preview. The API can change, and full conformance has not been established.
+
 - Added a bounded, caller-resolved SSH open API in `jp.ydog.herdr.kt.transport.ssh.resolved`. It keeps the configured host and port as the host-key identity, uses one deadline through transport delivery, and supports scoped credentials. The existing `SshExecTransport.open(config)` remains available. See [#191](https://github.com/yDog-1/herdr-kt/issues/191).
+
+See the [installation instructions](README.md#install-from-maven-central) and [compatibility results](docs/compatibility.md#published-preview) for the tested environments and limits.
 
 ## 0.1.0-alpha.1
 
