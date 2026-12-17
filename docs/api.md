@@ -8,7 +8,7 @@ Generate the local API reference from the repository root with JDK 17 or later:
 
 Open [the generated API reference](../build/dokka/html/index.html). Dokka 2.1.0 is pinned in the version catalog. Source KDoc coverage is incomplete.
 
-Maven Central includes static documentation in `javadoc` classifier JARs for the `0.1.0-alpha.1` root, JVM, and Android artifacts. The project does not host an API reference site.
+Maven Central includes static documentation in `javadoc` classifier JARs for the `0.1.0-alpha.2` root, JVM, and Android artifacts. The project does not host an API reference site.
 
 The [Maven consumer sample](../scripts/release/consumer/README.md) demonstrates an end-to-end session. This index identifies entry points in the source.
 

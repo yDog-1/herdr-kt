@@ -13,6 +13,21 @@ The App does not pin an exact Core release. See [upstream.lock](../upstream.lock
 
 ## Published preview
 
+### 0.1.0-alpha.2
+
+The preview has no API stability guarantee. A fresh Gradle consumer resolved the JVM JAR and Android AAR from Maven Central through the root coordinate. Both targets compiled code that uses the [caller-resolved SSH API](../README.md#open-with-caller-resolved-addresses). The JVM codec sample ran, and the Android consumer compiled with `compileSdk` 36.
+
+Separate hosted runtime checks used the unsigned candidate whose payloads match the public downloads. Both paths used pinned Core `0.1.23`.
+
+| Environment and transport | Verified behavior |
+| --- | --- |
+| JVM on Linux x86-64, local process | The packaged SDK sample exchanged terminal input and output, handled an expected RPC rejection, and disconnected. The fixture verified Core exit. |
+| Android API 36 x86-64 emulator with KVM, strict SSH | The packaged AAR passed codec checks. The caller-resolved open used framed hello and typed `server.status` and rejected a wrong host key for the configured host and port. |
+
+The AAR requires `compileSdk` 36 or later and declares `minSdk` 26. The emulator check did not run the Kelpi app on a device. It does not establish runtime support for other devices, Android versions, or Core versions. See the [alpha.2 publication record](progress/07-alpha2-publication.md) for exact artifact and workflow evidence.
+
+### 0.1.0-alpha.1
+
 `0.1.0-alpha.1` has no API stability guarantee. Runtime verification for the published preview covers only these paths against Core `0.1.23`:
 
 | Environment and transport | Verified behavior |

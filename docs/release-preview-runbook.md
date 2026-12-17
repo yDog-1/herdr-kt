@@ -1,6 +1,6 @@
 # Publish an early-access preview
 
-Use [Publish early-access preview](../.github/workflows/release-preview.yml) for `0.1.0-alpha.N`, starting with `0.1.0-alpha.2` for [#191](https://github.com/yDog-1/herdr-kt/issues/191). This workflow does not publish on merge, accept a stable release, or authorize a release on its own. The [unsigned rehearsal](../.github/workflows/release-candidate.yml) remains separate. [Run 49785789339](https://github.com/yDog-1/herdr-kt/actions/runs/49785789339) was an unsigned `0.0.0-alpha.0` rehearsal, not a release candidate to sign or upload.
+Use [Publish early-access preview](../.github/workflows/release-preview.yml) for an unpublished `0.1.0-alpha.N`. The [alpha.2 preview](progress/07-alpha2-publication.md) is already public. Do not dispatch for that version. This workflow does not publish on merge, accept a stable release, or authorize a release on its own. The [unsigned rehearsal](../.github/workflows/release-candidate.yml) remains separate. [Run 49785789339](https://github.com/yDog-1/herdr-kt/actions/runs/49785789339) was an unsigned `0.0.0-alpha.0` rehearsal, not a release candidate to sign or upload.
 
 The [early-access policy](spec/release.md#approved-early-access-preview) limits claims to the tested Linux x86-64 JVM local-process and Android API 36 x86-64 emulator SSH paths against Core `0.1.23`. The SDK is unofficial and unstable. The preview does not establish full conformance or satisfy the [1.0 acceptance criteria](spec/release.md#final-acceptance).
 
