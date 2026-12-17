@@ -1,7 +1,7 @@
 # herdr-kt
 
 herdr-kt is an unofficial Kotlin SDK project for Herdr-core on JVM and Android.
-See the [project roadmap](docs/progress/README.md) for implementation status.
+See the [project roadmap](docs/progress/README.md) for implementation status and the [0.x release runbook](docs/release-preview-runbook.md) for publication steps.
 
 ## Install from Maven Central
 

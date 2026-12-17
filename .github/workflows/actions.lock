@@ -13,7 +13,7 @@ workflows:
         - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
         - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/release-candidate.yml': []
-    '.github/workflows/release-preview.yml':
+    '.github/workflows/release.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v7.0.0'
         - 'actions/upload-artifact@v6.0.0'

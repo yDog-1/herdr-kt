@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage and publish a checked herdr-kt alpha via the Central Publisher API.
+"""Stage and publish a checked herdr-kt release via the Central Publisher API.
 
 Run central-bundle.py check first; supply its independently recorded ZIP SHA-256.
 Promotion belongs in a separately approved release environment, not a staging job.
@@ -24,6 +24,8 @@ from unicodedata import category
 from urllib.parse import urlencode
 from zipfile import BadZipFile, ZipFile
 
+from release_version import MAX_VERSION_LENGTH, is_release_version
+
 PORTAL = 'central.sonatype.com'
 PUBLIC_REPOSITORY = 'repo.maven.apache.org'
 API = '/api/v1/publisher'
@@ -41,10 +43,16 @@ class PublisherError(Exception):
     pass
 
 
-def alpha_version(value):
-    if not re.fullmatch(r'0\.1\.0-alpha\.(?:[2-9]|[1-9][0-9]{1,8})', value):
-        raise argparse.ArgumentTypeError('expected 0.1.0-alpha.N (N >= 2, at most nine digits)')
+def release_version(value):
+    if not is_release_version(value):
+        raise argparse.ArgumentTypeError(f'expected canonical 0.MINOR.PATCH (max {MAX_VERSION_LENGTH} characters)')
     return value
+
+
+def public_version(value):
+    if re.fullmatch(r'0\.1\.0-alpha\.(?:[2-9]|[1-9][0-9]{1,8})', value):
+        return value
+    return release_version(value)
 
 
 def deployment_id(value):
@@ -94,7 +102,7 @@ def checked_zip(path, digest, version):
                            or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
                            or not 0 < entry.file_size <= MAX_BUNDLE_BYTES for entry in entries)
                     or sum(entry.file_size for entry in entries) > MAX_BUNDLE_BYTES):
-                raise PublisherError('ZIP does not have the expected signed alpha bundle layout and size')
+                raise PublisherError('ZIP does not have the expected signed release bundle layout and size')
     except BadZipFile:
         raise PublisherError('invalid signed ZIP') from None
     return contents
@@ -214,7 +222,7 @@ def read_status(version, identifier, headers, deadline=None, *, waiting_for_publ
     empty_allowed = purls == [] and (state in ('PENDING', 'VALIDATING') or publishing_in_progress)
     if not empty_allowed and (not isinstance(purls, list) or not all(isinstance(p, str) for p in purls)
                               or sorted(purls) not in (expected, sorted([*expected, android_aar]))):
-        raise PublisherError('Portal coordinates do not match the three expected alpha components')
+        raise PublisherError('Portal coordinates do not match the three expected release components')
     return state
 
 
@@ -280,7 +288,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('stage', 'wait-validated', 'promote', 'wait-published', 'verify-public'):
         command = commands.add_parser(name)
-        command.add_argument('version', type=alpha_version)
+        command.add_argument('version', type=public_version if name == 'verify-public' else release_version)
         if name in ('stage', 'verify-public'):
             command.add_argument('zip', type=Path)
             command.add_argument('expected_sha256', type=expected_sha256)

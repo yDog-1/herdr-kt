@@ -25,18 +25,18 @@ class RehearsalManifestTest(unittest.TestCase):
         return subprocess.run([sys.executable, SCRIPT, *args], env=self.env if env is None else env,
                               capture_output=True, text=True)
 
-    def make_bundle(self):
+    def make_bundle(self, version=VERSION):
         for artifact, binary in [('herdr-kt', 'jar'), ('herdr-kt-jvm', 'jar'), ('herdr-kt-android', 'aar')]:
-            base = self.bundle / 'repository' / 'jp/ydog/herdr-kt' / artifact / VERSION
+            base = self.bundle / 'repository' / 'jp/ydog/herdr-kt' / artifact / version
             base.mkdir(parents=True)
             for extension in ('pom', 'module', binary):
-                (base / f'{artifact}-{VERSION}.{extension}').write_text(artifact)
-        self.write_bundle_manifest()
-        self.assert_success(self.command('record', VERSION, self.bundle, self.record))
+                (base / f'{artifact}-{version}.{extension}').write_text(artifact)
+        self.write_bundle_manifest(version)
+        self.assert_success(self.command('record', version, self.bundle, self.record))
 
-    def write_bundle_manifest(self):
+    def write_bundle_manifest(self, version=VERSION):
         subprocess.run([sys.executable, RELEASE / 'bundle-manifest.py', 'write', self.bundle,
-                        VERSION, 'true'], check=True)
+                        version, 'true'], check=True)
 
     def assert_success(self, result):
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -45,15 +45,23 @@ class RehearsalManifestTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(reason, result.stderr)
 
-    def test_dispatch_version_is_a_concrete_prerelease(self):
-        for version in (VERSION, '2.3.4-rc.2', '1.2.3-7'):
+    def test_candidate_version_is_a_concrete_prerelease_or_canonical_zero_major_release(self):
+        for version in (VERSION, '2.3.4-rc.2', '1.2.3-7', '0.0.0', '0.12.3', f"0.1.{'9' * 76}"):
             with self.subTest(version=version):
                 self.assert_success(self.command('validate-version', version))
         for version in ('1.0.0', '1.0.0+rc.1', '0.1.0-SNAPSHOT', '0.1.0-rc.SnapShot',
                         '0.01.0-rc', '0.1.0-rc.01', '0.1.0-rc+build', '0.1.0-rc\n',
-                        '0.1.0-rc/extra', '0.1.0-rc; touch owned', ''):
+                        '0.1.0-rc/extra', '0.1.0-rc; touch owned', '',
+                        '00.1.0', '0.01.0', '0.1.00', '0.1.0+build', 'v0.1.0',
+                        '0.1.0\n', '0.1.٢', f"0.1.{'9' * 77}", f"0.1.0-{'a' * 75}"):
             with self.subTest(version=version):
                 self.assert_rejected(self.command('validate-version', version), 'non-SNAPSHOT prerelease')
+
+    def test_records_and_verifies_stable_zero_major_bundle(self):
+        version = '0.12.3'
+        self.make_bundle(version)
+        self.assertEqual(json.loads(self.record.read_text())['version'], version)
+        self.assert_success(self.command('verify', version, self.bundle, self.record))
 
     def test_retained_bundle_and_identity(self):
         self.make_bundle()
