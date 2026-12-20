@@ -11,6 +11,32 @@ herdr-kt is an unofficial SDK. The project has not completed its full conformanc
 
 The App does not pin an exact Core release. See [upstream.lock](../upstream.lock) for source paths, checksums, binary provenance, and the limits of the pin evidence. Other Core versions and protocol generations have not been established as supported by this matrix.
 
+## Experimental management RPCs
+
+The unreleased SDK source includes opt-in types for
+`machine.access`, `machine.block`, `network.status`, `network.leave`,
+`network.relays`, `network.invite.create`, `network.invite.list`,
+`network.invite.cancel`, `network.login.start`, `network.login.wait`, and
+`network.login.cancel`.
+
+The [candidate schema record](../schema/preview/source.lock) pins the official
+schema at unreleased Core commit `87897769d249586853732804463d7932d8b5fcde`.
+These bindings are not a support claim for that commit or for a new Core
+release. Core v0.1.23 does not advertise these methods. Candidate verification
+covers SDK-side generation and scripted calls, not live interoperability. The
+published compatibility results below are unchanged.
+
+A preview call uses the session's normal request timeout. A caller timeout while
+waiting for login does not guarantee Core cancelled the login attempt. To
+interrupt a pending `network.login.wait`, send `network.login.cancel` on a
+separate connection or use a framed session. Core processes a wait and a
+cancel on the same plain connection in order. Do not log login codes, invite
+tokens, or relay claim tokens.
+
+The preview excludes `stream.check`, `stream.open`, and candidate terminal
+framing changes. See the [upstream alignment checklist](progress/00-upstream-rpc-alignment.md)
+for the remaining tests.
+
 ## Published preview
 
 ### 0.1.0-alpha.2

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added 11 opt-in typed management RPCs in `jp.ydog.herdr.kt.rpc.preview`. They use an unreleased Core schema and are not supported by Core v0.1.23. The official pin is unchanged. The `stream.check` and `stream.open` RPCs are not included.
+
 ## 0.1.0-alpha.2
 
 Published on [Maven Central](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.1.0-alpha.2/) on 2026-12-17. This is an unofficial early-access preview. The API can change, and full conformance has not been established.

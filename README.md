@@ -32,6 +32,31 @@ The preview was tested against Core `0.1.23` on two paths: local process on JVM 
 
 See the [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md). To build a preview from source for local testing, follow the [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle).
 
+## Experimental management RPCs
+
+The unreleased SDK source includes 11 experimental management RPCs in
+`jp.ydog.herdr.kt.rpc.preview`. They are separate from the 36 bindings for
+official Core v0.1.23. Import the preview annotation and opt in at the call site:
+
+```kotlin
+import jp.ydog.herdr.kt.rpc.preview.NetworkStatusRpc
+import jp.ydog.herdr.kt.rpc.preview.PreviewManagementRpc
+import jp.ydog.herdr.kt.session.HerdrSession
+
+@OptIn(PreviewManagementRpc::class)
+suspend fun isNetworkJoined(session: HerdrSession): Boolean =
+    NetworkStatusRpc.status(session).joined
+```
+
+The SDK throws `UnsupportedRpcMethodException` before sending a preview request
+unless the connected Core advertises that method in `hello.methods`. Core still
+checks permissions. See the [experimental compatibility limits](docs/compatibility.md#experimental-management-rpcs)
+before using these bindings.
+
+After updating the [separate candidate schema](schema/preview/source.lock), run
+`python3 scripts/rpc_codegen.py --preview` to regenerate the experimental
+bindings. `./gradlew check` verifies the output separately from the v0.1.23 bindings.
+
 ## Set up the development environment
 
 On x86-64 Linux, ARM64 Linux, or Apple silicon macOS, enable Nix flakes and run:
