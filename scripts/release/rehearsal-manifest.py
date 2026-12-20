@@ -8,17 +8,23 @@ import subprocess
 import sys
 from pathlib import Path
 
+from release_version import DECIMAL, MAX_VERSION_LENGTH, is_release_version
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'build-03'))
 from lifecycle import digest, pin
 
 
-def prerelease(value):
-    number = r'(?:0|[1-9][0-9]*)'
-    identifier = rf'(?:{number}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
-    if (len(value) > 80 or 'snapshot' in value.lower()
-            or not re.fullmatch(rf'{number}\.{number}\.{number}-{identifier}(?:\.{identifier})*', value)):
-        raise argparse.ArgumentTypeError('expected a concrete non-SNAPSHOT prerelease without build metadata (max 80 characters)')
-    return value
+def candidate_version(value):
+    if is_release_version(value):
+        return value
+    identifier = rf'(?:{DECIMAL}|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+    prerelease = rf'{DECIMAL}\.{DECIMAL}\.{DECIMAL}-{identifier}(?:\.{identifier})*'
+    if len(value) <= MAX_VERSION_LENGTH and 'snapshot' not in value.lower() and re.fullmatch(prerelease, value):
+        return value
+    raise argparse.ArgumentTypeError(
+        f'expected canonical 0.MINOR.PATCH or a concrete non-SNAPSHOT prerelease '
+        f'without build metadata (max {MAX_VERSION_LENGTH} characters)'
+    )
 
 
 def identity(bundle, version):
@@ -47,10 +53,10 @@ def identity(bundle, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('validate-version').add_argument('version', type=prerelease)
+    commands.add_parser('validate-version').add_argument('version', type=candidate_version)
     for command in ('record', 'verify'):
         operation = commands.add_parser(command)
-        operation.add_argument('version', type=prerelease)
+        operation.add_argument('version', type=candidate_version)
         operation.add_argument('bundle', type=Path)
         operation.add_argument('record', type=Path)
     args = parser.parse_args()

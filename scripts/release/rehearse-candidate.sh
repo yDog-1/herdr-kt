@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 
 cd "$(dirname "$0")/../.."
-version=${1:?prerelease version required}
+version=${1:?candidate version required}
 output=${2:?new artifact directory required}
 [[ $output = /* ]] || output="$PWD/$output"
 manifest=scripts/release/rehearsal-manifest.py

@@ -18,7 +18,13 @@ The owner approved an unofficial, unstable JVM and Android early-access tier for
 
 Claims for this preview are limited to the tested Linux x86-64 JVM local-process path and Android API 36 x86-64 emulator SSH path against Core `0.1.23`. Document the exact candidate, checks, and gaps in the [candidate review](../preview-candidate-review.md). The owner selected Maven Central and retained the group `jp.ydog.herdr-kt`. The owner reports that `jp.ydog` is Verified in Central Portal.
 
-This policy approval alone does not authorize a production release. The first manual preview used separate owner approvals for signing, staging upload, and public promotion. For subsequent `0.1.0` alpha releases, the owner may approve one protected GitHub Actions deployment for the exact verified candidate. That approval covers signing, a single staging upload, and promotion only after Central validates that deployment. An unconfirmed write must be reconciled without an automatic retry. This approval process does not change the 1.0 stability commitment or the final acceptance criteria below.
+The published alpha versions retain their original versions and claims. The same early-access limits apply to suffix-free 0.x SDK releases. A normal GitHub Release for a 0.x tag does not establish API stability, broaden the tested environments, or change the final acceptance criteria for 1.0.
+
+Policy approval does not authorize a production release. The first manual preview used separate approvals for signing, staging upload, and public promotion. The later alpha process allowed one protected deployment approval for the exact verified candidate.
+
+For a suffix-free 0.x release, the owner must explicitly approve the exact tag and commit before anyone creates or pushes the annotated tag. The [release runbook](../release-preview-runbook.md) requires a manual dispatch on protected `main`. The tag must peel to the dispatch SHA. Pushing the tag does not publish.
+
+The owner separately approves one `central-promotion` deployment for the exact verified candidate. That approval covers signing, a single staging upload, and promotion only after Central validates that deployment. Recheck the tag before each Central write. Reconcile an unconfirmed write without an automatic retry. Create the normal GitHub Release only after public Maven Central byte verification passes and the tag is checked again.
 
 ## Licensing
 

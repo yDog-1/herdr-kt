@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Disposable prerelease version (for example, 0.0.0-alpha.0)
+        description: Version for an unsigned, unpublished candidate (for example, 0.1.0)
         required: true
         type: string
 

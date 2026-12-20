@@ -1,11 +1,11 @@
-name: Publish early-access preview
-run-name: Preview ${{ inputs.version }} from ${{ github.sha }}
+name: Publish SDK release
+run-name: Release ${{ inputs.tag }} from ${{ github.sha }}
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: Unpublished 0.1.0 alpha version (for example, 0.1.0-alpha.2)
+      tag:
+        description: Existing annotated release tag on this main commit (for example, v0.1.0)
         required: true
         type: string
 
@@ -16,12 +16,17 @@ concurrency:
   group: maven-central-preview
   cancel-in-progress: false
 
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+  RELEASE_REMOTE: ${{ github.server_url }}/${{ github.repository }}.git
+
 jobs:
   gate:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
-    env:
-      VERSION: ${{ inputs.version }}
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      tag_object: ${{ steps.tag.outputs.object }}
     steps:
       - name: Require a new dispatch on protected main in the upstream SDK repository
         run: |
@@ -30,25 +35,31 @@ jobs:
             echo 'Only a fresh dispatch on protected main in yDog-1/herdr-kt is allowed. See docs/release-preview-runbook.md.' >&2
             exit 1
           fi
-          if [[ ! $VERSION =~ ^0\.1\.0-alpha\.([2-9]|[1-9][0-9]{1,8})$ ]]; then
-            echo 'Expected 0.1.0-alpha.N (N >= 2, at most nine digits); stable and rehearsal versions are not allowed.' >&2
-            exit 1
-          fi
-          printf 'Preview %s from %s\n' "$VERSION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - &checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify that the existing annotated tag points to the dispatch commit
+        id: tag
+        run: |
+          object=$(bash scripts/release/release-tag.sh "$RELEASE_REMOTE" "$RELEASE_TAG" "$GITHUB_SHA")
+          printf 'version=%s\nobject=%s\n' "${RELEASE_TAG#v}" "$object" >> "$GITHUB_OUTPUT"
+          printf 'Release %s from %s (tag object %s)\n' "$RELEASE_TAG" "$GITHUB_SHA" "$object" >> "$GITHUB_STEP_SUMMARY"
 
   ci:
     needs: gate
     uses: ./.github/workflows/ci.yml
 
   candidate:
-    needs: ci
+    needs: [gate, ci]
     uses: ./.github/workflows/build-release-candidate.yml
     with:
-      version: ${{ inputs.version }}
+      version: ${{ needs.gate.outputs.version }}
 
   publish:
     name: Sign, stage, and publish the reviewed candidate
-    needs: candidate
+    needs: [gate, candidate]
     if: github.run_attempt == 1
     runs-on: ubuntu-22.04
     timeout-minutes: 45
@@ -56,7 +67,8 @@ jobs:
       name: central-promotion
       url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ needs.candidate.outputs.artifact_id }}
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.gate.outputs.version }}
+      TAG_OBJECT: ${{ needs.gate.outputs.tag_object }}
       UNSIGNED_ID: ${{ needs.candidate.outputs.artifact_id }}
       UNSIGNED_SHA: ${{ needs.candidate.outputs.record_sha256 }}
     outputs:
@@ -71,11 +83,7 @@ jobs:
             echo 'Publishing is not enabled for this attempt. Do not repeat an upload or publish. See docs/release-preview-runbook.md.' >&2
             exit 1
           fi
-      - &checkout
-        uses: actions/checkout@v4.4.0
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
+      - *checkout
       - uses: actions/download-artifact@v7.0.0
         with:
           artifact-ids: ${{ needs.candidate.outputs.artifact_id || '0' }}
@@ -140,6 +148,8 @@ jobs:
               exit 1
             fi
           done
+      - name: Recheck the tag before staging the ZIP
+        run: bash scripts/release/release-tag.sh "$RELEASE_REMOTE" "$RELEASE_TAG" "$GITHUB_SHA" "${TAG_OBJECT:?}"
       - name: Submit one user-managed deployment and keep its identity
         id: stage
         env:
@@ -196,6 +206,8 @@ jobs:
             --arg signed_sha "$SIGNED_SHA" --arg zip_sha "$ZIP_SHA" --arg id "$DEPLOYMENT" \
             '. == {version:$version,commit:$commit,run_id:$run,run_attempt:$attempt,signed_artifact_id:$signed_id,
               signing_record_sha256:$signed_sha,zip_sha256:$zip_sha,deployment_id:$id}' deployment.json > /dev/null
+      - name: Recheck the tag before promoting the deployment
+        run: bash scripts/release/release-tag.sh "$RELEASE_REMOTE" "$RELEASE_TAG" "$GITHUB_SHA" "${TAG_OBJECT:?}"
       - name: Promote only the same validated deployment
         env:
           DEPLOYMENT: ${{ steps.stage.outputs.deployment_id }}
@@ -206,11 +218,11 @@ jobs:
           printf 'Central deployment %s is PUBLISHED.\n' "$DEPLOYMENT" >> "$GITHUB_STEP_SUMMARY"
 
   verify-public:
-    needs: publish
+    needs: [gate, publish]
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.gate.outputs.version }}
       SIGNED_ID: ${{ needs.publish.outputs.artifact_id }}
       SIGNED_SHA: ${{ needs.publish.outputs.record_sha256 }}
     steps:
@@ -236,3 +248,53 @@ jobs:
         run: |
           python3 scripts/release/central-publisher.py verify-public "$VERSION" "$RUNNER_TEMP/signed/central.zip" "$ZIP_SHA"
           printf 'Public Maven Central payloads and detached signatures match the ZIP with SHA-256 %s.\n' "$ZIP_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  github-release:
+    needs: [gate, verify-public]
+    if: github.run_attempt == 1
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+      TAG_OBJECT: ${{ needs.gate.outputs.tag_object }}
+    steps:
+      - *checkout
+      - name: Recheck the tag before creating the GitHub Release
+        run: bash scripts/release/release-tag.sh "$RELEASE_REMOTE" "$RELEASE_TAG" "$GITHUB_SHA" "${TAG_OBJECT:?}"
+      - name: Publish the GitHub Release for the verified Maven artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(cat <<EOF
+          herdr-kt is an unofficial early-access SDK. The 0.x API may change, and full conformance is not established.
+
+          Maven Central packages:
+
+          - [\`jp.ydog.herdr-kt:herdr-kt:$VERSION\`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/$VERSION/)
+          - [\`jp.ydog.herdr-kt:herdr-kt-jvm:$VERSION\`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt-jvm/$VERSION/)
+          - [\`jp.ydog.herdr-kt:herdr-kt-android:$VERSION\`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt-android/$VERSION/)
+
+          See the [compatibility notes]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/compatibility.md)
+          and [release verification run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+          EOF
+          )
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$RELEASE_TAG" --notes "$notes" --generate-notes
+
+  release-result:
+    needs: github-release
+    if: ${{ !cancelled() }}
+    permissions: {}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    env:
+      RELEASE_RESULT: ${{ needs.github-release.result }}
+    steps:
+      - name: Require successful publication on the original attempt
+        run: |
+          if [[ $GITHUB_RUN_ATTEMPT != 1 || $RELEASE_RESULT != success ]]; then
+            echo 'Publication did not complete on this attempt. Reconcile public state using docs/release-preview-runbook.md; do not rerun publication.' >&2
+            exit 1
+          fi

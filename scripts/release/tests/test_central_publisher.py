@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import ssl
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -15,10 +16,11 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'central-publisher.py'
-VERSION = '0.1.0-alpha.2'
+VERSION = '0.12.3'
+HISTORICAL_VERSION = '0.1.0-alpha.2'
 DEPLOYMENT = '28570f16-da32-4c14-bd2e-c1acc0782365'
 OTHER_ID = '28570f16-da32-4c14-bd2e-c1acc0782366'
-NAME = 'herdr-kt-0.1.0-alpha.2'
+NAME = 'herdr-kt-0.12.3'
 GROUP = 'jp.ydog.herdr-kt'
 ARTIFACTS = ('herdr-kt', 'herdr-kt-jvm', 'herdr-kt-android')
 PURLS = [f'pkg:maven/{GROUP}/{artifact}@{VERSION}' for artifact in ARTIFACTS]
@@ -48,11 +50,11 @@ def status(state='VALIDATED', *, include_purls=True, **changes):
     return 200, json.dumps(response).encode()
 
 
-def fixture_entries():
+def fixture_entries(version=VERSION):
     entries = {}
     for artifact in ARTIFACTS:
         binary = '.aar' if artifact == 'herdr-kt-android' else '.jar'
-        stem = f'jp/ydog/herdr-kt/{artifact}/{VERSION}/{artifact}-{VERSION}'
+        stem = f'jp/ydog/herdr-kt/{artifact}/{version}/{artifact}-{version}'
         suffixes = [binary, '.pom', '.module', '-sources.jar', '-javadoc.jar']
         if artifact == 'herdr-kt':
             suffixes.append('-kotlin-tooling-metadata.json')
@@ -82,7 +84,8 @@ class PublisherTest(unittest.TestCase):
         self.assertTrue(SCRIPT.is_file(), 'Central Publisher CLI entry point is missing')
         spec = importlib.util.spec_from_file_location('central_publisher', SCRIPT)
         self.cli = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.cli)
+        with patch.object(sys, 'path', [str(SCRIPT.parent), *sys.path]):
+            spec.loader.exec_module(self.cli)
         self.start_patch(patch.object(self.cli.time, 'sleep'))
         self.start_patch(patch.object(self.cli.http.client, 'HTTPSConnection', self.connect))
         self.zip_args = self.archive(fixture_entries())
@@ -158,10 +161,7 @@ class PublisherTest(unittest.TestCase):
         for version, archive, digest in (
             (VERSION, self.zip_args[0], '0' * 64),
             (VERSION, self.zip_args[0], 'not-a-digest'),
-            ('0.1.0-alpha.02', *self.zip_args),
-            ('0.1.0-alpha.3', *self.zip_args),
-            ('0.1.0', *self.zip_args),
-            ('0.1.0-SNAPSHOT', *self.zip_args),
+            ('0.12.4', *self.zip_args),
         ):
             with self.subTest(version=version, digest=digest):
                 self.invoke('stage', version, archive, digest, ok=False)
@@ -172,11 +172,28 @@ class PublisherTest(unittest.TestCase):
                     ok=False)
         self.assertEqual(self.requests, [])
 
-    def test_rejects_held_alpha_one_and_unapproved_version_lines_before_status(self):
-        for version in ('0.1.0-alpha.1', '0.0.0-alpha.2', '0.2.0-alpha.2', '1.0.0-alpha.2'):
-            with self.subTest(version=version):
-                self.invoke('promote', version, DEPLOYMENT, ok=False)
-        self.assertEqual(self.requests, [])
+    def test_portal_commands_reject_non_release_versions_before_requests(self):
+        for version in (HISTORICAL_VERSION, '0.1.0-alpha.1', '0.1.0-alpha.3', '0.1.0-alpha.02',
+                        '0.1.0-SNAPSHOT', '1.0.0', '1.2.3', '00.1.0', '0.01.0', '0.1.00',
+                        '0.1.0+build', 'v0.1.0', '0.1.0\n', '0.1.٢', f"0.{'1' * 77}.0"):
+            zip_args = self.archive(fixture_entries(version))
+            for command, args, responses in (
+                ('stage', zip_args, [(201, DEPLOYMENT.encode())]),
+                ('wait-validated', [DEPLOYMENT], [status()]),
+                ('promote', [DEPLOYMENT], [status(), (204, b'')]),
+                ('wait-published', [DEPLOYMENT], [status('PUBLISHED')]),
+            ):
+                with self.subTest(version=version, command=command):
+                    self.responses[:] = responses
+                    self.requests.clear()
+                    self.invoke(command, version, *args, ok=False)
+                    self.assertEqual(self.requests, [])
+
+    def test_stage_accepts_80_character_release_version(self):
+        version = f"0.{'1' * 76}.0"
+        self.responses.append((201, DEPLOYMENT.encode()))
+        self.invoke('stage', version, *self.archive(fixture_entries(version)))
+        self.assert_portal(f'{API}/upload?name=herdr-kt-{version}&publishingType=USER_MANAGED')
 
     def test_invalid_id_fails_before_requests(self):
         for deployment in ('not-a-uuid', DEPLOYMENT.upper(), DEPLOYMENT + '/extra'):
@@ -406,6 +423,16 @@ class PublisherTest(unittest.TestCase):
             self.invoke('verify-public', VERSION, *self.zip_args)
         self.assertEqual([(method, f'https://{host}{path}') for host, method, path, _, _ in self.requests],
                          [('GET', f'https://repo.maven.apache.org/maven2/{name}') for name in [*entries, first]])
+        self.assertTrue(all('Authorization' not in headers for _, _, _, headers, _ in self.requests))
+
+    def test_public_accepts_historical_alpha_for_unauthenticated_readback(self):
+        entries = fixture_entries(HISTORICAL_VERSION)
+        paths = sorted(name for name in entries if not name.endswith(('.sha1', '.md5')))
+        self.responses[:] = [(200, entries[name]) for name in paths]
+        with patch.dict('os.environ', {}, clear=True):
+            self.invoke('verify-public', HISTORICAL_VERSION, *self.archive(entries))
+        self.assertEqual([(host, method, path) for host, method, path, _, _ in self.requests],
+                         [('repo.maven.apache.org', 'GET', f'/maven2/{name}') for name in paths])
         self.assertTrue(all('Authorization' not in headers for _, _, _, headers, _ in self.requests))
 
     def test_public_rejects_changed_bytes_or_redirects_without_retry(self):
