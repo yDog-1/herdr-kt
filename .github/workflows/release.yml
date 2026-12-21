@@ -214,8 +214,21 @@ jobs:
           CENTRAL_TOKEN_BASE64: ${{ secrets.CENTRAL_TOKEN_BASE64 }}
         run: |
           python3 scripts/release/central-publisher.py promote "$VERSION" "$DEPLOYMENT"
+          printf 'Central acknowledged promotion of deployment %s (HTTP 204).\n' "$DEPLOYMENT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Observe Central publication status
+        id: portal_status
+        continue-on-error: true
+        env:
+          DEPLOYMENT: ${{ steps.stage.outputs.deployment_id }}
+          CENTRAL_TOKEN_BASE64: ${{ secrets.CENTRAL_TOKEN_BASE64 }}
+        run: |
           python3 scripts/release/central-publisher.py wait-published "$VERSION" "$DEPLOYMENT"
           printf 'Central deployment %s is PUBLISHED.\n' "$DEPLOYMENT" >> "$GITHUB_STEP_SUMMARY"
+      - name: Report unconfirmed Portal status
+        if: steps.portal_status.outcome == 'failure'
+        run: |
+          echo '::warning::Central promotion was acknowledged, but Portal publication status could not be confirmed. Exact public bytes will be checked separately.'
+          echo 'Central promotion was acknowledged, but Portal publication status could not be confirmed. Exact public bytes will be checked separately.' >> "$GITHUB_STEP_SUMMARY"
 
   verify-public:
     needs: [gate, publish]
