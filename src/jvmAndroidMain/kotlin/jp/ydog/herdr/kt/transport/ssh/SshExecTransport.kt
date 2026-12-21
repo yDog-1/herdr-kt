@@ -218,7 +218,23 @@ public class SshExecTransport private constructor(
                     attempt.socketFactory(config.connectTimeoutMillis)?.let(::setSocketFactory)
                 }
             attempt.registerSession(session)
-            loadCredentials(jsch, session, config.credentials, credentialProvider, resolved, attempt)
+            try {
+                loadCredentials(jsch, session, config.credentials, credentialProvider, resolved, attempt)
+                connect(config, repository, session, resolved, attempt)
+            } finally {
+                if (resolved) credentialCallback(resolved) { jsch.identityRepository.removeAll() }
+            }
+            attempt.checkOpening()
+            return startExec(config, session, attempt)
+        }
+
+        private fun connect(
+            config: SshExecConfig,
+            repository: JschHostKeyRepository,
+            session: Session,
+            resolved: Boolean,
+            attempt: SshOpenAttempt,
+        ) {
             val connectTimeout = attempt.timeoutMillis(config.connectTimeoutMillis)
             val threadFactory = if (resolved) session.threadFactory else null
             if (threadFactory != null) session.threadFactory = attempt.readerFactory(threadFactory)
@@ -235,8 +251,6 @@ public class SshExecTransport private constructor(
                     session.setSocketFactory(null)
                 }
             }
-            attempt.checkOpening()
-            return startExec(config, session, attempt)
         }
 
         private fun startExec(
