@@ -196,18 +196,20 @@ public class SshExecTransport private constructor(
             route: ResolvedSshRoute,
             credentialProvider: SshCredentialProvider?,
             opens: ResolvedSshOpens = resolvedSshOpens,
-        ): SshExecTransport = opens.open(route) { start(config, resolved = true, credentialProvider, it) }
+            newJsch: () -> JSch = ::JSch,
+        ): SshExecTransport = opens.open(route) { start(config, resolved = true, credentialProvider, it, newJsch) }
 
         private fun start(
             config: SshExecConfig,
             resolved: Boolean,
             credentialProvider: SshCredentialProvider?,
             attempt: SshOpenAttempt,
+            newJsch: () -> JSch = ::JSch,
         ): SshExecTransport {
             attempt.checkOpening()
             val endpoint = if (resolved) config.host to config.port else null
             val repository = JschHostKeyRepository(config.hostKeys, endpoint)
-            val jsch = JSch().apply { hostKeyRepository = repository }
+            val jsch = newJsch().apply { hostKeyRepository = repository }
             val session =
                 jsch.getSession(config.user, config.host, config.port).apply {
                     setConfig("StrictHostKeyChecking", "yes")
