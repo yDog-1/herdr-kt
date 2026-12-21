@@ -31,6 +31,8 @@ jobs:
         run: ./gradlew check
       - name: Release tag tests
         run: bash scripts/release/tests/tag.sh
+      - name: Release auto-trigger tests
+        run: python3 -m unittest discover -s scripts/release/tests -p test_auto_trigger.py -v
       - name: Inventory generator tests
         run: python3 -m unittest discover -s docs/inventory -p 'test_*.py'
       - name: Isolated Core lifecycle tests
