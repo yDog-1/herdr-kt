@@ -1,6 +1,6 @@
 # Publish a 0.x SDK release
 
-Use **Publish SDK release** (`.github/workflows/release.yml`) to publish an approved, unpublished 0.x version. Dispatch it manually on protected `main`. Neither merging a PR nor pushing a tag starts publication. The workflow does not publish prerelease versions or accept a stable release.
+Use **Publish SDK release** (`.github/workflows/release.yml`) to publish an approved, unpublished 0.x version. A new qualifying tag push starts it on protected `main`. The separate `central-promotion` approval is still required before publication. Merging a PR does not start a release. The workflow does not publish prerelease versions or accept a stable release.
 
 The [early-access policy](spec/release.md#approved-early-access-preview) limits claims to the tested Linux x86-64 JVM local-process and Android API 36 x86-64 emulator SSH paths against Core `0.1.23`. A suffix-free 0.x version is still unofficial and unstable. It does not establish full conformance or satisfy the [1.0 acceptance criteria](spec/release.md#final-acceptance).
 
@@ -10,7 +10,7 @@ The [published alpha previews](progress/07-release-roadmap.md#release-milestones
 
 Use the existing `central-promotion` GitHub Actions environment in `yDog-1/herdr-kt`. Confirm that it allows only the exact `main` branch and no tags, lists `yDog-1` as the sole required reviewer, and disallows administrator bypass. If the owner dispatches, leave **Prevent self-review** off so the owner can approve the job. If an authorized operator dispatches instead, enable **Prevent self-review**. Dispatch does not count as approval. Stop if any required protection is missing. The YAML reference does not configure these rules.
 
-Keep `RELEASE_INTEGRATION=central-promotion`. Before dispatch, the owner or authorized operator configures these values in the same environment:
+Keep `RELEASE_INTEGRATION=central-promotion`. Before the tag push or manual dispatch, the owner or authorized operator configures these values in the same environment:
 
 | Setting | Value |
 | --- | --- |
@@ -19,9 +19,9 @@ Keep `RELEASE_INTEGRATION=central-promotion`. Before dispatch, the owner or auth
 | Secret `RELEASE_GPG_PRIVATE_KEY` | Dedicated armored private signing key, not the one-release key from `0.1.0-alpha.1`. |
 | Secret `RELEASE_GPG_PASSPHRASE` | Single-line passphrase for that key, at most 400 bytes. |
 
-The workflow no longer uses `release-signing` or `central-staging`. Do not set release variables or secrets at the repository or organization level. Never put credentials in dispatch inputs, workflow files, logs, or artifacts. Only the signer step receives the signing secrets. Only the Central upload, status, and promotion steps receive the Portal token. `USER_MANAGED` defers publication without limiting what the token can do. Verify the namespace status and the release public key's availability to Central before dispatch.
+The workflow no longer uses `release-signing` or `central-staging`. Do not set release variables or secrets at the repository or organization level. Never put credentials in dispatch inputs, workflow files, logs, or artifacts. Only the signer step receives the signing secrets. Only the Central upload, status, and promotion steps receive the Portal token. `USER_MANAGED` defers publication without limiting what the token can do. Verify the namespace status and the release public key's availability to Central before the tag push or manual dispatch.
 
-## Approve the tag and dispatch from main
+## Approve and push the release tag
 
 1. Review the release commit, release notes, and supported environments. Confirm that the tag and GitHub Release, including a draft, do not exist. Confirm that the Maven version is unpublished and has no active or unresolved Central deployment.
 2. Confirm that repository rules prevent updates and deletions of the release tag. The workflow checks the tag before each write, but cannot lock it across GitHub and Central requests. Configure tag rules separately with owner approval if they are missing.
@@ -32,7 +32,9 @@ The workflow no longer uses `release-signing` or `central-staging`. Do not set r
    git push origin refs/tags/v0.1.0
    ```
 
-4. In **Actions**, select **Publish SDK release**. Select `main` as the branch and enter the existing tag in the `tag` input, including the `v`. The workflow peels the annotated tag to its commit and requires that SHA to match the dispatch SHA. If `main` advanced past the tagged commit before dispatch, the run fails. Stop and return to the owner for a new release plan. Do not move the tag or dispatch from the tag ref.
+4. In **Actions**, check that **Start SDK release** dispatched **Publish SDK release** on `main` for the tag. The dispatcher runs only for a newly created tag on the canonical repository and its first attempt. It requires an annotated, suffix-free tag at the current main tip. The release workflow also requires the tag to peel to the dispatch SHA. If `main` advances before dispatch, the release stops before publication. Stop and return to the owner for a new release plan. Do not move the tag or dispatch from the tag ref.
+
+   To use the manual fallback, first wait for any dispatcher run for this tag to finish. Confirm that the dispatcher did not start a release run. If the dispatch result is uncertain, stop and reconcile it before starting another run. In **Actions**, select **Publish SDK release**, select `main`, and enter the existing tag in the `tag` input, including the `v`. A past tag push is not replayed automatically. Do not rerun the dispatcher or use the fallback to repeat an uncertain publication. Follow the recovery procedure below.
 
 ## Review the candidate and verify publication
 

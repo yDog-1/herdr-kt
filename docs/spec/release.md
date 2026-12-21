@@ -22,7 +22,7 @@ The published alpha versions retain their original versions and claims. The same
 
 Policy approval does not authorize a production release. The first manual preview used separate approvals for signing, staging upload, and public promotion. The later alpha process allowed one protected deployment approval for the exact verified candidate.
 
-For a suffix-free 0.x release, the owner must explicitly approve the exact tag and commit before anyone creates or pushes the annotated tag. The [release runbook](../release-preview-runbook.md) requires a manual dispatch on protected `main`. The tag must peel to the dispatch SHA. Pushing the tag does not publish.
+For a suffix-free 0.x release, the owner must explicitly approve the exact tag and commit before anyone creates or pushes the annotated tag. A new tag push starts the release workflow on protected `main` when the tag is annotated and points to the current main tip. The [release runbook](../release-preview-runbook.md) also permits manual dispatch as a fallback. The tag must peel to the dispatch SHA. The separate protected promotion approval remains required before publication.
 
 The owner separately approves one `central-promotion` deployment for the exact verified candidate. That approval covers signing, a single staging upload, and promotion only after Central validates that deployment. Recheck the tag before each Central write. Reconcile an unconfirmed write without an automatic retry. Create the normal GitHub Release only after public Maven Central byte verification passes and the tag is checked again.
 
