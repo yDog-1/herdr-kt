@@ -1,0 +1,7 @@
+# Unreleased candidate; not the SDK's supported Core pin.
+core:
+  repository: https://github.com/herdrdev/herdr-core
+  commit: 87897769d249586853732804463d7932d8b5fcde
+  schema:
+    path: schema/hc.openrpc.json
+    sha256: 8af1d94bdac3304758ef6a0844ddb89417137657958851fdaae523a254ceaf35

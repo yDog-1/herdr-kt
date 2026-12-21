@@ -10,7 +10,7 @@ Before closing phase 4, verify every entry in the [wire contract inventory](../s
 
 | Phase | Checklists |
 | --- | --- |
-| 0. Foundation | [Upstream pin](00-upstream.md), [test and protocol inventory](00-inventory.md), [build and isolation](00-build.md) |
+| 0. Foundation | [Upstream pin](00-upstream.md), [upstream RPC alignment](00-upstream-rpc-alignment.md), [test and protocol inventory](00-inventory.md), [build and isolation](00-build.md) |
 | 1. Codecs and transports | [Codecs](01-codecs.md), [stream and local process transports](01-local-transport.md) |
 | 2. Sessions and RPC | [Session and handshake](02-session.md) |
 | 3. Typed RPC | [Schema and code generation](03-typed-rpc.md) |

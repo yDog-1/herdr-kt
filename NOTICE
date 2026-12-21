@@ -4,8 +4,8 @@ Copyright 2026 yDog
 herdr-kt is an unofficial Kotlin client SDK for Herdr-core. It is licensed under
 the Apache License, Version 2.0; the license text is in LICENSE.
 
-This product redistributes material from the upstream revisions pinned in
-upstream.lock. The respective upstream copyright holders retain their rights.
+This product redistributes material from the upstream revisions recorded below.
+The respective upstream copyright holders retain their rights.
 
 1. herdr-core v0.1.23, commit d21484342a1431b018f41e753b328ad049983649
    - Redistributed verbatim: schema/hc.openrpc.json,
@@ -32,5 +32,12 @@ upstream.lock. The respective upstream copyright holders retain their rights.
      If any of that vendor code is ever copied or redistributed, its own MIT
      license and attribution must travel with it.
 
-Neither pinned revision carried NOTICE material. A future pinned revision that
-adds some must be reproduced here.
+3. herdr-core unreleased candidate, commit 87897769d249586853732804463d7932d8b5fcde
+   - Redistributed verbatim from upstream schema/hc.openrpc.json at
+     schema/preview/hc.openrpc.json, SHA-256
+     8af1d94bdac3304758ef6a0844ddb89417137657958851fdaae523a254ceaf35.
+   - Licensed under the Apache License, Version 2.0. Its root LICENSE is
+     byte-identical to the Core license above and the tree has no NOTICE file.
+
+None of these upstream revisions carried NOTICE material. Reproduce any
+required notice when adding material from a future revision.

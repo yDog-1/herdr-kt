@@ -201,8 +201,13 @@ val verifyRpcContracts =
         )
     }
 
+val verifyPreviewRpcContracts =
+    tasks.register<Exec>("verifyPreviewRpcContracts") {
+        commandLine(rpcPython.get(), "scripts/rpc_codegen.py", "--preview", "--check")
+    }
+
 tasks.named("check") {
-    dependsOn(rpcCodegenTest, verifyRpcContracts)
+    dependsOn(rpcCodegenTest, verifyRpcContracts, verifyPreviewRpcContracts)
 }
 
 abstract class AarNotices : DefaultTask() {

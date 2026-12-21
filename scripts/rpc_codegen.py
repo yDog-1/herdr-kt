@@ -56,6 +56,11 @@ BOUND_METHODS = (
     "machine.rm",
     "events.subscribe",
 )
+PREVIEW_METHODS = (
+    "machine.access", "machine.block", "network.invite.cancel", "network.invite.create",
+    "network.invite.list", "network.leave", "network.login.cancel", "network.login.start",
+    "network.login.wait", "network.relays", "network.status",
+)
 UNBOUND_METHODS = {}
 REFUSED_RAW_CALLS = {
     "hello": (
@@ -68,6 +73,7 @@ INTERNAL_DECODERS = frozenset({"Terminal", "Foreground", "Status"})
 # hello opens a session instead of calling on an active session.
 SESSION_RESULT_METHODS = frozenset({"hello"})
 PARAM_KOTLIN_NAMES = {("machine.add", "session"): "sessionName"}
+CANDIDATE_PARAM_KOTLIN_NAMES = {("stream.open", "session"): "checkedSession"}
 
 
 class CodegenError(Exception):
@@ -251,7 +257,7 @@ def generate_manifest(schema_path, lock_path):
         raise CodegenError(f"cannot read upstream pin {lock_path}: {error}") from error
     if actual_sha256 != expected_sha256:
         raise CodegenError(
-            f"schema SHA-256 {actual_sha256} does not match upstream.lock "
+            f"schema SHA-256 {actual_sha256} does not match {lock_path.name} "
             f"({expected_sha256})"
         )
 
@@ -816,7 +822,8 @@ def parse_method(methods, name, resolver):
             required,
             object_base + title_case(camel_name(param_location, param_name)),
         )
-        override_name = PARAM_KOTLIN_NAMES.get((name, param_name))
+        name_key = (name, param_name)
+        override_name = PARAM_KOTLIN_NAMES.get(name_key) or CANDIDATE_PARAM_KOTLIN_NAMES.get(name_key)
         if override_name is not None:
             member = replace(member, kotlin_name=override_name)
         if member.kotlin_name in kotlin_names:
@@ -1060,7 +1067,7 @@ def member_default(model_name, field):
     return " = Optional.Omitted"
 
 
-def render_model(model_name, model):
+def render_model(model_name, model, redact_string=False):
     lines = [f"public data class {model.kotlin_name}("]
     for field in model.fields:
         lines.append(
@@ -1068,7 +1075,14 @@ def render_model(model_name, model):
             f"{member_default(model_name, field)},"
         )
     lines.append("    public val additionalProperties: Map<String, JsonElement> = emptyMap(),")
-    lines.append(")")
+    if redact_string:
+        lines.extend([
+            ") {",
+            f'    override fun toString(): String = "{model.kotlin_name}(<redacted>)"',
+            "}",
+        ])
+    else:
+        lines.append(")")
     return "\n".join(lines)
 
 
@@ -1267,7 +1281,7 @@ def render_session_result_method(method):
     return "\n".join(lines)
 
 
-def render_method(method):
+def render_method(method, preview=False):
     if method.json_name in SESSION_RESULT_METHODS:
         return render_session_result_method(method)
     ordered = [param for param in method.params if param.required] + [
@@ -1285,6 +1299,13 @@ def render_method(method):
         body = f"{decoder_name(method.result_type.name)}({call})"
     else:
         body = call
+    if not ordered and preview:
+        return "\n".join([
+            f"public object {method.object_name} {{", *method_kdoc(method),
+            f"    public suspend fun {method.function_name}(session: HerdrSession): {return_type} {{",
+            f"        requirePreviewMethod(session, {quoted(method.json_name)})",
+            f"        return {body}", "    }", "}",
+        ])
     if not ordered:
         signature = f"    public suspend fun {method.function_name}(session: HerdrSession): {return_type}"
         single = f"{signature} = {body}"
@@ -1319,6 +1340,8 @@ def render_method(method):
     lines.append(f"    public suspend fun {method.function_name}(")
     lines.extend(declaration)
     lines.append(f"    ): {return_type} {{")
+    if preview:
+        lines.append(f"        requirePreviewMethod(session, {quoted(method.json_name)})")
     lines.append("        val params =")
     lines.append("            buildJsonObject {")
     for param in ordered:
@@ -1335,7 +1358,7 @@ def render_method(method):
     return "\n".join(lines)
 
 
-RUNTIME_HELPERS = '''
+OPTIONAL_DECLARATIONS = '''
 /** Distinguishes an omitted optional nullable string from explicit null and a value. */
 public sealed interface OptionalNullableString {
     public data object Omitted : OptionalNullableString
@@ -1367,7 +1390,8 @@ public sealed interface Optional<out T> {
     ) : Optional<T>
 }
 
-private inline fun <T> OptionalNullable<T>.writeTo(
+'''
+RUNTIME_HELPERS = '''private inline fun <T> OptionalNullable<T>.writeTo(
     name: String,
     builder: JsonObjectBuilder,
     encode: (T) -> JsonElement,
@@ -1678,26 +1702,24 @@ def render_unsupported_methods():
     return "\n".join(lines)
 
 
-def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
-    methods, models, enums = collect_descriptors(document, bound_methods)
+PREVIEW_REDACTED_MODELS = frozenset({"NetworkInviteResult", "NetworkLoginStartResult"})
+
+
+def render_bindings(header, helpers, methods, models, enums, extra, preview=False):
     models_by_name = {model.kotlin_name: model for model in models}
     enums_by_name = {enum.kotlin_name: enum for enum in enums}
     encoders = encoder_names(methods, models_by_name, enums_by_name)
-    header = (
-        HEADER.replace("__VERSION__", GENERATOR_VERSION)
-        .replace("__SHA256__", document["schema_sha256"])
-        .replace(
-            "__BOUND__",
-            wrap_comment(
-                "// Bound methods: ", [method.json_name for method in methods]
-            ),
-        )
-    )
-    parts = [header, RUNTIME_HELPERS.strip("\n")]
+    parts = [header, helpers.strip("\n")]
     parts.extend(render_enum(enum) for enum in enums)
-    parts.extend(render_model(model.kotlin_name, model) for model in models)
-    parts.extend(render_method(method) for method in methods)
-    parts.append(render_unsupported_methods())
+    parts.extend(
+        render_model(model.kotlin_name, model, preview and model.kotlin_name in PREVIEW_REDACTED_MODELS)
+        for model in models
+    )
+    parts.extend(
+        ("@PreviewManagementRpc\n" if preview else "") + render_method(method, preview=preview)
+        for method in methods
+    )
+    parts.extend(extra)
     parts.extend(render_decoder(model.kotlin_name, model) for model in models)
     parts.extend(render_enum_decoder(enum) for enum in enums)
     for name in encoders:
@@ -1714,6 +1736,64 @@ def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
     return source
 
 
+def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
+    methods, models, enums = collect_descriptors(document, bound_methods)
+    header = (
+        HEADER.replace("__VERSION__", GENERATOR_VERSION)
+        .replace("__SHA256__", document["schema_sha256"])
+        .replace(
+            "__BOUND__",
+            wrap_comment(
+                "// Bound methods: ", [method.json_name for method in methods]
+            ),
+        )
+    )
+    return render_bindings(
+        header, OPTIONAL_DECLARATIONS + RUNTIME_HELPERS, methods, models, enums,
+        [render_unsupported_methods()],
+    )
+
+
+def generate_preview_bindings(document):
+    methods, models, enums = collect_descriptors(document, PREVIEW_METHODS)
+    header = (HEADER.replace("__VERSION__", GENERATOR_VERSION)
+              .replace("__SHA256__", document["schema_sha256"])
+              .replace("__BOUND__", wrap_comment("// Preview methods: ", PREVIEW_METHODS))
+              .replace("jp.ydog.herdr.kt.rpc.generated", "jp.ydog.herdr.kt.rpc.preview"))
+    header = header.replace(
+        "import jp.ydog.herdr.kt.session.HerdrSession",
+        """import jp.ydog.herdr.kt.rpc.generated.HelloRpc
+import jp.ydog.herdr.kt.rpc.generated.Optional
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
+import jp.ydog.herdr.kt.rpc.generated.OptionalNullableString
+import jp.ydog.herdr.kt.session.HerdrSession""",
+    ).replace(
+        "import jp.ydog.herdr.kt.session.SessionLimits",
+        "import jp.ydog.herdr.kt.session.SessionLimits\nimport jp.ydog.herdr.kt.session.UnsupportedRpcMethodException",
+    )
+    preview_api = '''
+/**
+ * Unreleased Core management RPCs. Their schema and behavior can change without notice.
+ * Opt in with `@OptIn(PreviewManagementRpc::class)` before calling a preview RPC.
+ * Availability requires the method in the session's hello response; it is not a support guarantee.
+ */
+@RequiresOptIn(level = RequiresOptIn.Level.ERROR)
+public annotation class PreviewManagementRpc
+
+private fun requirePreviewMethod(
+    session: HerdrSession,
+    method: String,
+) {
+    if (method !in HelloRpc.result(session).methods) {
+        throw UnsupportedRpcMethodException(method, "$method was not advertised by hello")
+    }
+}
+'''
+    return render_bindings(
+        header, RUNTIME_HELPERS.rstrip() + "\n" + preview_api, methods, models, enums, [], preview=True,
+    )
+
+
 def render_manifest(manifest):
     text = json.dumps(
         manifest, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False
@@ -1728,9 +1808,22 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, default=ROOT / "codegen/rpc-contracts.json")
     parser.add_argument("--kotlin-output", type=Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--preview", action="store_true")
     args = parser.parse_args(argv)
 
     try:
+        if args.preview:
+            schema = ROOT / "schema/preview/hc.openrpc.json"
+            lock = ROOT / "schema/preview/source.lock"
+            output = ROOT / "src/commonMain/kotlin/jp/ydog/herdr/kt/rpc/preview/ManagementRpc.kt"
+            source = generate_preview_bindings(generate_manifest(schema, lock))
+            if args.check:
+                if output.read_text(encoding="utf-8") != source:
+                    raise CodegenError(f"generated preview bindings are stale: {output}")
+            else:
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text(source, encoding="utf-8", newline="\n")
+            return 0
         manifest = generate_manifest(args.schema, args.lock)
         if args.schema.resolve() == PINNED_SCHEMA.resolve():
             assert_complete_coverage(manifest)

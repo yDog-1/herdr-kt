@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,21 @@ def descriptor_document(schemas, methods):
 
 
 class RpcCodegenTest(unittest.TestCase):
+    def test_preview_renders_only_the_eleven_management_methods(self):
+        generator = load_generator_module()
+        schema = (ROOT / "schema/preview/hc.openrpc.json").read_bytes()
+        document = json.loads(schema)
+        document["schema_sha256"] = hashlib.sha256(schema).hexdigest()
+        source = generator.generate_preview_bindings(document)
+        names = re.findall(r'session\.call\("([^"]+)"', source)
+        self.assertCountEqual(names, [
+            "machine.access", "machine.block", "network.invite.cancel",
+            "network.invite.create", "network.invite.list", "network.leave",
+            "network.login.cancel", "network.login.start", "network.login.wait",
+            "network.relays", "network.status",
+        ])
+        self.assertNotIn('session.call("stream.', source)
+
     def test_generates_lossless_deterministic_contract_manifest(self):
         schema = {
             "openrpc": "1.3.2",
@@ -1564,6 +1580,36 @@ class RpcCodegenTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             generated = kotlin_path.read_text(encoding="utf-8")
         self.assertIn('sessionName.writeTo("session", this)', generated)
+
+    def test_stream_open_keeps_checked_session_separate_from_call_session(self):
+        module = load_generator_module()
+        nullable_string = {"type": ["string", "null"]}
+        method = {
+            "name": "stream.open",
+            "paramStructure": "by-name",
+            "params": [{"name": "session", "required": False, "schema": nullable_string}],
+            "result": {"schema": {"$ref": "#/components/schemas/StreamReady"}},
+        }
+        schemas = {
+            "StreamReady": {
+                "type": "object",
+                "properties": {"ready": {"type": "boolean"}, "session": nullable_string},
+                "required": ["ready"],
+            },
+        }
+
+        source = module.generate_kotlin_bindings(
+            descriptor_document(schemas, [method]), ("stream.open",)
+        )
+
+        self.assertIn(
+            "    public suspend fun open(\n"
+            "        session: HerdrSession,\n"
+            "        checkedSession: OptionalNullable<String> = OptionalNullable.Omitted,\n"
+            "    ): StreamReady {",
+            source,
+        )
+        self.assertIn('checkedSession.writeTo("session", this)', source)
 
     def test_method_descriptions_render_as_binding_kdoc(self):
         module = load_generator_module()

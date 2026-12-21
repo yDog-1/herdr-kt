@@ -113,7 +113,7 @@ public class PlainSubscriptionOwnsConnectionException(
     message: String,
 ) : SessionException(message)
 
-/** A pinned method whose direct call this session refuses before anything is sent. */
+/** An RPC method refused by the SDK before anything is sent. */
 public class UnsupportedRpcMethodException(
     public val method: String,
     message: String,
