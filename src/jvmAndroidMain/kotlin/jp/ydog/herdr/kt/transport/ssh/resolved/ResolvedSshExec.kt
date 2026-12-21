@@ -44,8 +44,7 @@ public fun interface SshCredentialProvider {
  * Credentials and their cleanup for one open. Use [release] to remove temporary key files or release other
  * provider-owned resources. The setup worker calls it once, after the SSH library finishes loading [credentials],
  * even if the load fails or the caller has stopped waiting. If release throws, the SDK does not retry it and
- * does not connect; an active caller receives a redacted authentication failure. The SSH library may retain
- * in-memory credentials for use by the session. Do not reuse a lease across opens.
+ * does not connect; an active caller receives a redacted authentication failure. Do not reuse a lease across opens.
  */
 public class SshCredentialLease(
     public val credentials: SshCredentials,
@@ -65,6 +64,10 @@ public class SshCredentialLease(
  * [credentialProvider] supplies the only credentials for this open. The SDK does not load or fall back to
  * the configured credentials when a provider is present, even if acquisition, loading, or release fails.
  * Without a provider, the SDK uses the configured credentials directly.
+ *
+ * The setup worker clears the SSH library's loaded private key identities before starting the exec channel or
+ * when credential loading or authentication fails. After cancellation or expiry, cleanup waits for the setup
+ * worker to leave credential loading or authentication. This does not guarantee erasure of every in-memory copy.
  *
  * The SDK admits at most four resolved opens at a time. If all slots are busy, the call throws
  * [SshTransportException.LimitExceeded] without starting SSH setup or calling the provider. A slot remains

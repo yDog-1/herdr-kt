@@ -36,6 +36,14 @@ The resolved address and open budget policies are SDK behavior, not Core RPC met
     the migrated debug app compiled and seven targeted host-side tests passed against the same AAR without the SDK patch.
     This does not establish Kelpi device behavior, Android support beyond the tested emulator, or a Maven Central release.
 
+- [x] **SSH-208-01** Clear loaded key identities on the resolved setup worker before exec or on setup failure.
+  - `ResolvedSshIdentityTest` covers successful authentication, rekey and exec output, rejected authentication,
+    partial key load, lease release failure, timeout, and cancellation. All six tests observed one retained identity before
+    the fix and none after it. The timeout and cancellation tests wait for the setup worker to release its slot.
+  - The public `0.1.0` Android AAR retained one identity after authentication in a JVM loopback probe. A locally built
+    Android AAR passed the same probe with no identities before or after closing the transport. Both AARs released the
+    credential lease and received the expected exec output. This check does not establish runtime behavior on Android.
+
 Run the loopback fixtures and the #188 diagnostic regression from the repository root:
 
 ```sh
