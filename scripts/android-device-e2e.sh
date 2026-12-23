@@ -4,17 +4,18 @@ umask 077
 unset ADB_SERVER_SOCKET ANDROID_SERIAL ANDROID_ADB_SERVER_PORT
 adb_bin=$(type -P adb)
 root=$(mktemp -d /tmp/herdr-android-02.XXXXXX)
-emulator_pid= sshd_pid= core=
+emulator_pid= sshd_pid= socket_pid= core=
+streamlocal_smoke=${HERDR_ANDROID_STREAMLOCAL_SMOKE:-false}
 core_env=()
 stop_children() {
   local sig pid alive
   for sig in TERM KILL; do
-    for pid in "$emulator_pid" "$sshd_pid"; do
+    for pid in "$emulator_pid" "$sshd_pid" "$socket_pid"; do
       [[ -n "$pid" ]] && kill -"$sig" "$pid" 2>/dev/null || :
     done
     for _ in {1..50}; do
       alive=0
-      for pid in "$emulator_pid" "$sshd_pid"; do
+      for pid in "$emulator_pid" "$sshd_pid" "$socket_pid"; do
         if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then alive=1; fi
       done
       (( alive )) || return 0
@@ -71,32 +72,68 @@ p=os.path.abspath(os.path.join(os.path.dirname(p),files[0]));
 if not os.path.isfile(p): sys.exit("assembled APK is missing")
 print(p)' "$metadata")
 
-curl --max-time 45 -fsSL https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz -o "$root/core.tar.gz"
-printf '%s  %s\n' c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d "$root/core.tar.gz" | sha256sum -c -
-tar -xzf "$root/core.tar.gz" -C "$root"
-core="$root/herdr-core"
-"$core" --version
 ssh-keygen -q -t rsa -b 3072 -N '' -f "$root/host"
 ssh-keygen -q -t rsa -b 3072 -N '' -f "$root/client"
-printf '#!/bin/sh\nexport HOME="%s" XDG_RUNTIME_DIR="%s" XDG_STATE_HOME="%s" XDG_CONFIG_HOME="%s" XDG_CACHE_HOME="%s" XDG_DATA_HOME="%s" HC_SESSION="%s"\nexec "%s" connect\n' "$HOME_FOR_CORE" "$XDG_RUNTIME_FOR_CORE" "$XDG_STATE_FOR_CORE" "$XDG_CONFIG_FOR_CORE" "$XDG_CACHE_FOR_CORE" "$XDG_DATA_FOR_CORE" "$SESSION_FOR_CORE" "$core" > "$root/connect"
-chmod 700 "$root/connect"
-printf 'restrict,command="%s/connect" %s\n' "$root" "$(<"$root/client.pub")" > "$root/authorized_keys"
+if [[ "$streamlocal_smoke" == true ]]; then
+  [[ $# == 0 ]] || { echo 'streamlocal smoke does not support consumer APKs' >&2; exit 1; }
+  printf 'restrict,port-forwarding %s\n' "$(<"$root/client.pub")" > "$root/authorized_keys"
+  python3 -u - "$root/peer.sock" <<'PY' 9>&- >"$root/socket.log" 2>&1 &
+import socket, sys
+s = socket.socket(socket.AF_UNIX)
+s.bind(sys.argv[1])
+s.listen(1)
+s.settimeout(300)
+with s:
+    conn, _ = s.accept()
+    with conn:
+        conn.settimeout(30)
+        data = b''
+        while len(data) < 4096:
+            chunk = conn.recv(4096 - len(data))
+            if not chunk:
+                raise RuntimeError('premature EOF')
+            data += chunk
+        conn.sendall(data[::-1])
+PY
+  socket_pid=$!
+  for i in $(seq 1 50); do
+    [[ -S "$root/peer.sock" ]] && break
+    kill -0 "$socket_pid" 2>/dev/null || { echo 'socket fixture exited'; exit 1; }
+    sleep .1
+  done
+  [[ -S "$root/peer.sock" ]] || { echo 'socket fixture not ready'; exit 1; }
+else
+  curl --max-time 45 -fsSL https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz -o "$root/core.tar.gz"
+  printf '%s  %s\n' c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d "$root/core.tar.gz" | sha256sum -c -
+  tar -xzf "$root/core.tar.gz" -C "$root"
+  core="$root/herdr-core"
+  "$core" --version
+  printf '#!/bin/sh\nexport HOME="%s" XDG_RUNTIME_DIR="%s" XDG_STATE_HOME="%s" XDG_CONFIG_HOME="%s" XDG_CACHE_HOME="%s" XDG_DATA_HOME="%s" HC_SESSION="%s"\nexec "%s" connect\n' "$HOME_FOR_CORE" "$XDG_RUNTIME_FOR_CORE" "$XDG_STATE_FOR_CORE" "$XDG_CONFIG_FOR_CORE" "$XDG_CACHE_FOR_CORE" "$XDG_DATA_FOR_CORE" "$SESSION_FOR_CORE" "$core" > "$root/connect"
+  chmod 700 "$root/connect"
+  printf 'restrict,command="%s/connect" %s\n' "$root" "$(<"$root/client.pub")" > "$root/authorized_keys"
+fi
 sshport=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 printf 'Port %s\nListenAddress 127.0.0.1\nHostKey %s/host\nPidFile %s/sshd.pid\nAuthorizedKeysFile %s/authorized_keys\nStrictModes no\nUsePAM no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nAuthenticationMethods publickey\nHostKeyAlgorithms rsa-sha2-512,rsa-sha2-256\nPubkeyAcceptedAlgorithms rsa-sha2-512,rsa-sha2-256\nPrintMotd no\nLogLevel ERROR\n' "$sshport" "$root" "$root" "$root" > "$root/sshd_config"
+if [[ "$streamlocal_smoke" == true ]]; then
+  # Test-only trusted loopback fixture: OpenSSH shares local TCP and streamlocal permissions.
+  printf 'AllowTcpForwarding local\nAllowStreamLocalForwarding local\nMaxSessions 0\n' >> "$root/sshd_config"
+fi
 timeout -k 2 10 sshd -t -f "$root/sshd_config"
 "$(command -v sshd)" -D -e -f "$root/sshd_config" 9>&- >"$root/sshd.log" 2>&1 &
 sshd_pid=$!
 for i in $(seq 1 50); do if python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(.1); sys.exit(s.connect_ex(("127.0.0.1",int(sys.argv[1]))))' "$sshport"; then break; fi; if ! kill -0 "$sshd_pid" 2>/dev/null; then echo 'sshd exited'; tail -20 "$root/sshd.log"; exit 1; fi; sleep .1; done
-printf '[127.0.0.1]:%s %s\n' "$sshport" "$(<"$root/host.pub")" > "$root/known_hosts"
-ssh_options=(-F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$root/known_hosts" -i "$root/client" -p "$sshport")
-if timeout -k 2 10 ssh "${ssh_options[@]}" -o ExitOnForwardFailure=yes -N -R 127.0.0.1:0:127.0.0.1:22 "$(id -un)@127.0.0.1" >"$root/forward-test" 2>&1; then
-  echo 'test key unexpectedly allowed remote forwarding' >&2; exit 1
+if [[ "$streamlocal_smoke" != true ]]; then
+  printf '[127.0.0.1]:%s %s\n' "$sshport" "$(<"$root/host.pub")" > "$root/known_hosts"
+  ssh_options=(-F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$root/known_hosts" -i "$root/client" -p "$sshport")
+  if timeout -k 2 10 ssh "${ssh_options[@]}" -o ExitOnForwardFailure=yes -N -R 127.0.0.1:0:127.0.0.1:22 "$(id -un)@127.0.0.1" >"$root/forward-test" 2>&1; then
+    echo 'test key unexpectedly allowed remote forwarding' >&2; exit 1
+  fi
+  grep -qi 'remote port forwarding failed' "$root/forward-test" || { echo 'could not verify forwarding restriction' >&2; exit 1; }
+  if timeout -k 2 10 ssh "${ssh_options[@]}" -tt "$(id -un)@127.0.0.1" not-the-fixture </dev/null >"$root/pty-test" 2>&1; then
+    echo 'test key unexpectedly allowed a PTY' >&2; exit 1
+  fi
+  grep -qi 'PTY allocation request failed' "$root/pty-test" || { echo 'could not verify PTY restriction' >&2; exit 1; }
 fi
-grep -qi 'remote port forwarding failed' "$root/forward-test" || { echo 'could not verify forwarding restriction' >&2; exit 1; }
-if timeout -k 2 10 ssh "${ssh_options[@]}" -tt "$(id -un)@127.0.0.1" not-the-fixture </dev/null >"$root/pty-test" 2>&1; then
-  echo 'test key unexpectedly allowed a PTY' >&2; exit 1
-fi
-grep -qi 'PTY allocation request failed' "$root/pty-test" || { echo 'could not verify PTY restriction' >&2; exit 1; }
 
 port=$(python3 -c 'import socket,sys
 for p in range(15620, 16000, 2):
@@ -142,6 +179,19 @@ if [[ "$marker" == MAVEN_ANDROID_SSH_CORE_PASS ]]; then
   grep -Fx 'INSTRUMENTATION_CODE: -1' "$root/wrong-host-result" >/dev/null
   timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
 fi
-timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" | tee "$root/result"
+if [[ "$streamlocal_smoke" == true ]]; then
+  marker=ANDROID_SSH_STREAMLOCAL_SDK_PASS
+  timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e streamlocalSmoke true -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e socketPath "$root/peer.sock" "$package/$runner" | tee "$root/result"
+  if ! grep -Fx "INSTRUMENTATION_RESULT: result=$marker" "$root/result" >/dev/null; then
+    echo 'streamlocal fixture diagnostics:' >&2
+    tail -n 30 "$root/socket.log" >&2
+    tail -n 100 "$root/sshd.log" >&2
+    exit 1
+  fi
+  wait "$socket_pid"
+  socket_pid=
+else
+  timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" | tee "$root/result"
+fi
 grep -Fx "INSTRUMENTATION_RESULT: result=$marker" "$root/result" >/dev/null
 grep -Fx 'INSTRUMENTATION_CODE: -1' "$root/result" >/dev/null

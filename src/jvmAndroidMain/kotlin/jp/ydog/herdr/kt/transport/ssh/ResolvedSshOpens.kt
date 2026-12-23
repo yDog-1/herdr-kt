@@ -1,5 +1,6 @@
 package jp.ydog.herdr.kt.transport.ssh
 
+import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -49,7 +50,7 @@ internal class ResolvedSshOpens(
         data object Opening : Outcome
 
         class Ready(
-            val transport: SshExecTransport,
+            val transport: ByteStreamTransport,
         ) : Outcome
 
         class Failed(
@@ -61,7 +62,7 @@ internal class ResolvedSshOpens(
 
     private class Abort(
         private val socket: Socket?,
-        private val transport: SshExecTransport?,
+        private val transport: ByteStreamTransport?,
         private val readers: List<Thread>,
         private val awaitSetup: () -> Unit,
     ) {
@@ -89,7 +90,12 @@ internal class ResolvedSshOpens(
     suspend fun open(
         route: ResolvedSshRoute,
         start: (SshOpenAttempt) -> SshExecTransport,
-    ): SshExecTransport {
+    ): SshExecTransport = openStream(route, start) as SshExecTransport
+
+    suspend fun openStream(
+        route: ResolvedSshRoute,
+        start: (SshOpenAttempt) -> ByteStreamTransport,
+    ): ByteStreamTransport {
         val context = currentCoroutineContext()
         context.ensureActive()
         route.budget.checkRemaining()
@@ -113,7 +119,7 @@ internal class ResolvedSshOpens(
         route: ResolvedSshRoute,
         watcher: Job,
         continuation: CancellableContinuation<Unit>,
-        start: (SshOpenAttempt) -> SshExecTransport,
+        start: (SshOpenAttempt) -> ByteStreamTransport,
     ): Ticket =
         lock.withLock {
             val slot =
@@ -169,7 +175,7 @@ internal class ResolvedSshOpens(
         private val route: ResolvedSshRoute,
         private val watcher: Job,
         private val waiter: CancellableContinuation<Unit>,
-        private val start: (SshOpenAttempt) -> SshExecTransport,
+        private val start: (SshOpenAttempt) -> ByteStreamTransport,
     ) : ResolvedOpenControl {
         private var outcome: Outcome = Outcome.Opening
         private var socket: Socket? = null
@@ -226,7 +232,7 @@ internal class ResolvedSshOpens(
                 retire()
             }
 
-        fun claim(): SshExecTransport =
+        fun claim(): ByteStreamTransport =
             lock.withLock {
                 watcher.ensureActive()
                 expireOrMeasure()

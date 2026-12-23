@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an SSH byte-stream transport for existing remote Unix domain sockets on JVM and Android. It uses OpenSSH StreamLocal forwarding without running a remote command. See [#212](https://github.com/yDog-1/herdr-kt/issues/212).
 - Resolved SSH exec opens now clear loaded private-key identities when authentication ends or setup fails, without delaying credential lease release. See [#208](https://github.com/yDog-1/herdr-kt/issues/208).
 - Added 11 opt-in typed management RPCs in `jp.ydog.herdr.kt.rpc.preview`. They use an unreleased Core schema and are not supported by Core v0.1.23. The official pin is unchanged. The `stream.check` and `stream.open` RPCs are not included.
 

@@ -78,5 +78,29 @@ jobs:
           test -x /usr/sbin/sshd
           command -v ssh-keygen
           echo /usr/sbin >> "$GITHUB_PATH"
+      - name: SSH StreamLocal E2E
+        env:
+          HERDR_SSH_STREAMLOCAL_E2E: 'true'
+        run: |
+          ./gradlew jvmTest --no-daemon --tests '*SshStreamLocalInteropTest'
+          python3 - <<'PY'
+          from xml.etree import ElementTree
+
+          report = 'build/test-results/jvmTest/TEST-jp.ydog.herdr.kt.transport.ssh.SshStreamLocalInteropTest.xml'
+          cases = ElementTree.parse(report).getroot().findall('testcase')
+          required = {
+              'binaryTrafficAndRemoteEofWithoutExec',
+              'cancelledReadClosesConnectionAndReleasesSession',
+              'hostKeyAndAuthenticationAreStillEnforced',
+              'missingPathAndDeniedForwardingFailWithoutExec',
+              'receivesBytesAndEofWithoutWriting',
+              'timedOutOpenReleasesLateCredentials',
+          }
+          missing = required - {case.attrib['name'].removesuffix('[jvm]') for case in cases}
+          if missing:
+              raise SystemExit(f'SSH StreamLocal E2E is missing: {sorted(missing)}')
+          if any(case.find(tag) is not None for case in cases for tag in ('skipped', 'failure', 'error')):
+              raise SystemExit('SSH StreamLocal E2E has skipped or failed tests')
+          PY
       - name: SSH E2E against pinned Core
         run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py

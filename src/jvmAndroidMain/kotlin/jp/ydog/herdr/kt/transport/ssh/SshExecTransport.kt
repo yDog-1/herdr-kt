@@ -11,18 +11,11 @@ import com.jcraft.jsch.JSchException
 import com.jcraft.jsch.JSchUnknownHostKeyException
 import com.jcraft.jsch.Session
 import com.jcraft.jsch.UserInfo
-import jp.ydog.herdr.kt.transport.BlockingIoFailure
 import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import jp.ydog.herdr.kt.transport.DiagnosticTail
-import jp.ydog.herdr.kt.transport.OperationGate
-import jp.ydog.herdr.kt.transport.awaitBlockingIo
-import jp.ydog.herdr.kt.transport.checkByteRange
-import jp.ydog.herdr.kt.transport.newTransportExecutor
 import jp.ydog.herdr.kt.transport.ssh.resolved.SshCredentialProvider
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
@@ -51,14 +44,11 @@ public class SshExecTransport private constructor(
     private val stderrStream: InputStream,
     private val stderrThread: Thread,
 ) : ByteStreamTransport {
-    private val lifecycleLock = Any()
-    private val readCopyLock = Any()
-    private val readExecutor = newTransportExecutor("ssh-read")
-    private val writeExecutor = newTransportExecutor("ssh-write")
-    private val readGate = OperationGate(config.maxPendingReads)
-    private val writeGate = OperationGate(config.maxPendingWrites)
-
-    @Volatile private var closed = false
+    private val stream =
+        SshByteStream(config, session, channel, input, output) {
+            runCatching { stderrStream.close() }
+            runCatching { stderrThread.interrupt() }
+        }
 
     /** Returns a copy of the most recent standard error bytes, up to `stderrTailBytes`. */
     public fun stderrTail(): ByteArray = stderrTail.snapshot()
@@ -89,91 +79,15 @@ public class SshExecTransport private constructor(
         destination: ByteArray,
         offset: Int,
         length: Int,
-    ): Int {
-        checkByteRange(destination.size, offset, length)
-        if (length == 0) return 0
-        if (!readGate.tryAcquire()) throw SshTransportException.LimitExceeded("Too many pending read operations")
-        try {
-            checkOpen()
-            val (count, bytes) =
-                awaitBlockingIo(
-                    readExecutor,
-                    onFailure = ::streamFailure,
-                    onCancellation = ::closeQuietly,
-                    cancellationBarrier = readCopyLock,
-                ) {
-                    val buffer = ByteArray(minOf(length, config.maxReadBytes))
-                    input.read(buffer) to buffer
-                }
-            if (count > 0) {
-                val context = currentCoroutineContext()
-                synchronized(readCopyLock) {
-                    context.ensureActive()
-                    bytes.copyInto(destination, offset, 0, count)
-                }
-            }
-            return count
-        } finally {
-            readGate.release()
-        }
-    }
+    ): Int = stream.read(destination, offset, length)
 
     override suspend fun write(
         source: ByteArray,
         offset: Int,
         length: Int,
-    ): Int {
-        checkByteRange(source.size, offset, length)
-        if (length == 0) return 0
-        if (!writeGate.tryAcquire()) throw SshTransportException.LimitExceeded("Too many pending write operations")
-        try {
-            checkWritable()
-            val accepted = minOf(length, config.maxWriteBytes)
-            val copy = source.copyOfRange(offset, offset + accepted)
-            return awaitBlockingIo(
-                writeExecutor,
-                onFailure = ::streamFailure,
-                onCancellation = ::closeQuietly,
-            ) {
-                output.write(copy)
-                output.flush()
-                accepted
-            }
-        } finally {
-            writeGate.release()
-        }
-    }
+    ): Int = stream.write(source, offset, length)
 
-    override fun close() {
-        synchronized(lifecycleLock) {
-            closed = true
-            runCatching { channel.disconnect() }
-            runCatching { session.disconnect() }
-            runCatching { input.close() }
-            runCatching { output.close() }
-            runCatching { stderrStream.close() }
-            runCatching { stderrThread.interrupt() }
-            readExecutor.shutdown()
-            writeExecutor.shutdown()
-        }
-    }
-
-    private fun checkOpen() {
-        if (closed) throw SshTransportException.SessionClosed("SSH transport is closed")
-    }
-
-    private fun checkWritable() {
-        if (closed || channel.isClosed) throw SshTransportException.SessionClosed("SSH session is closed")
-    }
-
-    private fun streamFailure(kind: BlockingIoFailure): SshTransportException =
-        SshTransportException.SessionClosed(
-            when (kind) {
-                BlockingIoFailure.IO, BlockingIoFailure.FAILED -> "SSH stream I/O failed"
-                BlockingIoFailure.INTERRUPTED -> "SSH stream operation interrupted"
-                BlockingIoFailure.UNAVAILABLE -> "SSH transport is closed"
-            },
-        )
+    override fun close(): Unit = stream.close()
 
     private fun closeQuietly() {
         runCatching { close() }
@@ -189,7 +103,9 @@ public class SshExecTransport private constructor(
          * Credential loading exceptions omit their details. Supplier cancellation and JVM errors propagate unchanged.
          */
         public suspend fun open(config: SshExecConfig): SshExecTransport =
-            awaitLegacySshOpen { attempt -> start(config, resolved = false, null, attempt) }
+            awaitLegacySshOpen { attempt ->
+                startExec(config, connectSession(config, resolved = false, null, attempt), attempt)
+            }
 
         internal suspend fun openResolved(
             config: SshExecConfig,
@@ -197,15 +113,19 @@ public class SshExecTransport private constructor(
             credentialProvider: SshCredentialProvider?,
             opens: ResolvedSshOpens = resolvedSshOpens,
             newJsch: () -> JSch = ::JSch,
-        ): SshExecTransport = opens.open(route) { start(config, resolved = true, credentialProvider, it, newJsch) }
+        ): SshExecTransport =
+            opens.open(route) { attempt ->
+                val session = connectSession(config, resolved = true, credentialProvider, attempt, newJsch)
+                startExec(config, session, attempt)
+            }
 
-        private fun start(
+        internal fun connectSession(
             config: SshExecConfig,
             resolved: Boolean,
             credentialProvider: SshCredentialProvider?,
             attempt: SshOpenAttempt,
             newJsch: () -> JSch = ::JSch,
-        ): SshExecTransport {
+        ): Session {
             attempt.checkOpening()
             val endpoint = if (resolved) config.host to config.port else null
             val repository = JschHostKeyRepository(config.hostKeys, endpoint)
@@ -225,7 +145,7 @@ public class SshExecTransport private constructor(
                 if (resolved) credentialCallback(resolved) { jsch.identityRepository.removeAll() }
             }
             attempt.checkOpening()
-            return startExec(config, session, attempt)
+            return session
         }
 
         private fun connect(

@@ -57,6 +57,9 @@ internal class SshOpenAttempt(
     private val legacyActive: () -> Boolean = { true },
 ) {
     private val session = AtomicReference<Session?>()
+    private val connectedSocket = AtomicReference<Socket?>()
+
+    fun connectedSocket(): Socket = checkNotNull(connectedSocket.get())
 
     fun checkOpening() {
         if (control == null) {
@@ -132,6 +135,7 @@ internal class SshOpenAttempt(
                     lastFailure = failure
                     continue
                 }
+                connectedSocket.set(candidate)
                 connected = true
                 return candidate
             } finally {
