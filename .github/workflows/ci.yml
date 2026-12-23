@@ -78,5 +78,38 @@ jobs:
           test -x /usr/sbin/sshd
           command -v ssh-keygen
           echo /usr/sbin >> "$GITHUB_PATH"
+      - name: SSH StreamLocal E2E
+        env:
+          HERDR_SSH_STREAMLOCAL_E2E: 'true'
+        run: |
+          ./gradlew jvmTest --no-daemon --tests '*SshStreamLocalInteropTest' --tests '*SshStreamLocalBlockedWriteTest'
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          required = {
+              'SshStreamLocalInteropTest': {
+                  'binaryTrafficAndRemoteEofWithoutExec',
+                  'cancelledReadClosesConnectionAndReleasesSession',
+                  'hostKeyAndAuthenticationAreStillEnforced',
+                  'missingPathAndDeniedForwardingFailWithoutExec',
+                  'receivesBytesAndEofWithoutWriting',
+                  'timedOutOpenReleasesLateCredentials',
+              },
+              'SshStreamLocalBlockedWriteTest': {
+                  'cancellationReleasesBlockedWriter',
+                  'repeatedCloseReleasesBlockedWriter',
+              },
+          }
+          reports = Path('build/test-results/jvmTest')
+          for name, expected in required.items():
+              report = reports / f'TEST-jp.ydog.herdr.kt.transport.ssh.{name}.xml'
+              cases = ElementTree.parse(report).getroot().findall('testcase')
+              missing = expected - {case.attrib['name'].removesuffix('[jvm]') for case in cases}
+              if missing:
+                  raise SystemExit(f'{name} is missing: {sorted(missing)}')
+              if any(case.find(tag) is not None for case in cases for tag in ('skipped', 'failure', 'error')):
+                  raise SystemExit(f'{name} has skipped or failed tests')
+          PY
       - name: SSH E2E against pinned Core
         run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py

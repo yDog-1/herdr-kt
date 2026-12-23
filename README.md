@@ -280,6 +280,50 @@ callback can hold a slot even after its caller receives a timeout. A transport y
 not count toward this limit. See the [bounded-open checklist](docs/progress/05-ssh-bounded-open.md) for the
 test command and coverage.
 
+### Connect to a remote Unix domain socket
+
+Use `openResolvedSshStreamLocal` on JVM or Android when a service already listens on a remote Unix domain socket.
+The path is absolute on the SSH server. The SDK opens a `direct-streamlocal@openssh.com` channel and returns
+a `ByteStreamTransport`. It does not run a command, request a PTY, or create a TCP listener.
+
+```kotlin
+import jp.ydog.herdr.kt.transport.ssh.SshStreamLocalConfig
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeout
+import jp.ydog.herdr.kt.transport.ssh.resolved.openResolvedSshStreamLocal
+
+val config = SshStreamLocalConfig(
+    host = "ssh.example.net",
+    user = "app",
+    credentials = credentials,
+    hostKeys = hostKeys,
+    socketPath = "/run/user/1000/example.sock",
+)
+val transport = openResolvedSshStreamLocal(config, resolvedAddresses, SshOpenTimeout(10_000))
+try {
+    // Use the socket's application protocol over transport.read and transport.write.
+} finally {
+    transport.close()
+}
+```
+
+Use an OpenSSH server that permits local StreamLocal forwarding for the SSH account.
+`AllowStreamLocalForwarding` must permit `local` forwarding, and `DisableForwarding` must not be enabled.
+An `authorized_keys` entry with `no-port-forwarding` or bare `restrict` blocks this channel.
+A key configured with `restrict,port-forwarding` still follows the server's forwarding rules.
+OpenSSH 10.6p2 also applies its local forwarding permission table to StreamLocal channels. A policy such as
+`AllowTcpForwarding no` or `PermitOpen none` can block them even when `AllowStreamLocalForwarding` allows them.
+The SSH account must be able to connect to the socket.
+
+The open uses the same host-key verification, credentials, optional credential lease, and total open timeout as
+`openResolvedSshExec`. If the server lacks the channel, denies it, or cannot connect to the socket, the SDK
+reports `SshTransportException.ConnectionFailed`. It does not fall back to a remote helper.
+JSch 2.28.9 can also reject long paths with multibyte UTF-8 characters, even if the server accepts the path length.
+`close()` shuts down both directions. The transport has no half-close operation.
+SSH does not expose the remote socket's `SO_PEERCRED` to the client. Process discovery and application-level
+session checks belong to the caller.
+
+See the [StreamLocal checklist](docs/progress/05-ssh-streamlocal.md) for test commands and verified environments.
+
 ### Verify SSH
 
 SSH transport support is verified on the JVM on Linux x86-64 in two layers. Generated ephemeral keys with an
