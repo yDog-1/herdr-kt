@@ -16,7 +16,7 @@ If credentials or publishing permissions are missing, prepare the distributable 
 
 The owner approved an unofficial, unstable JVM and Android early-access tier for the proposed `0.1.0-alpha.1` release. It lets integrators evaluate the SDK against pinned Core before full conformance is established. The API can change, and the preview does not promise full conformance or support for unverified features and environments.
 
-Claims for this preview are limited to the tested Linux x86-64 JVM local-process path and Android API 36 x86-64 emulator SSH path against Core `0.1.23`. Document the exact candidate, checks, and gaps in the [candidate review](../preview-candidate-review.md). The owner selected Maven Central and retained the group `jp.ydog.herdr-kt`. The owner reports that `jp.ydog` is Verified in Central Portal.
+Claims for this preview are limited to the tested Linux x86-64 JVM local-process path and Android API 36 x86-64 emulator SSH path against Core `0.1.23`. Record the exact candidate, checks, and gaps using the [release runbook](../release-preview-runbook.md#review-the-candidate-and-verify-publication). The [earlier candidate review](../preview-candidate-review.md) applies only to the held unsigned alpha.1 bundle. The owner selected Maven Central and retained the group `jp.ydog.herdr-kt`. The owner reports that `jp.ydog` is Verified in Central Portal.
 
 The published alpha versions retain their original versions and claims. The same early-access limits apply to suffix-free 0.x SDK releases. A normal GitHub Release for a 0.x tag does not establish API stability, broaden the tested environments, or change the final acceptance criteria for 1.0.
 

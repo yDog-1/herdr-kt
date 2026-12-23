@@ -2,13 +2,13 @@
 
 ## Local preview bundle
 
-To install the public preview, use the [Maven Central instructions](../../../README.md#install-from-maven-central). The procedures below use a local test repository and do not upload artifacts.
+To install the published SDK, use the [Maven Central instructions](../../../README.md#install-from-maven-central). The procedures below use a local test repository and do not upload artifacts.
 
-Build once into a new directory, then consume the retained repository in a separate invocation. Use a non-SNAPSHOT version.
+Build once into a new directory, then consume the retained repository in a separate invocation. Use an unpublished non-SNAPSHOT version, such as `0.0.0-alpha.0`.
 
 ```sh
 bundle=/tmp/herdr-preview-candidate
-nix develop --offline -c bash scripts/release/verify-maven.sh build "$bundle" 0.1.0-alpha.1 --offline
+nix develop --offline -c bash scripts/release/verify-maven.sh build "$bundle" 0.0.0-alpha.0 --offline
 nix develop --offline -c bash scripts/release/verify-maven.sh consume "$bundle" --offline
 scripts/release/tests/bundle.sh
 ```
@@ -18,7 +18,7 @@ The destination must not exist. Remove or choose a different destination after a
 For Android artifact resolution and compilation without starting a device, build a separate Android-enabled candidate and consume that same bundle:
 
 ```sh
-ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_SMOKE=true nix develop --offline -c bash scripts/release/verify-maven.sh build /tmp/herdr-android-candidate 0.1.0-alpha.1 --offline
+ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_SMOKE=true nix develop --offline -c bash scripts/release/verify-maven.sh build /tmp/herdr-android-candidate 0.0.0-alpha.0 --offline
 ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_DEVICE=false nix develop --offline -c bash scripts/release/verify-maven.sh consume /tmp/herdr-android-candidate --offline
 ```
 
@@ -34,11 +34,11 @@ project_cache=$(mktemp -d)
 trap 'rm -rf "$repo" "$project_cache"' EXIT
 ./gradlew -PreleaseRepository="$repo" publishAllPublicationsToReleaseTestRepository
 ./gradlew -p scripts/release/consumer --project-cache-dir "$project_cache" -PreleaseRepository="$repo" usageSampleDistribution
-python3 scripts/build-03/lifecycle.py --workload-command \
+TMPDIR=/tmp python3 scripts/build-03/lifecycle.py --workload-command \
   "$JAVA_HOME/bin/java" -cp "$(pwd)/scripts/release/consumer/build/usage-sample/classes:$(pwd)/scripts/release/consumer/build/usage-sample/lib/*" \
   example.usage.UsageSampleKt
 ```
 
-Set `JAVA_HOME` to your JDK 17 installation. The SDK group resolves exclusively from the specified local Maven repository. Gradle resolves other dependencies from its configured repositories or cache. The sample runs only when invoked explicitly; the JVM Maven smoke does not start Core. Successful output includes `Terminal input and output received`, `RPC rejected as expected`, and `Disconnected`.
+Set `JAVA_HOME` to your JDK 17 installation. `TMPDIR=/tmp` keeps the Core fixture's Unix socket path short. The SDK group resolves exclusively from the specified local Maven repository. Gradle resolves other dependencies from its configured repositories or cache. The sample runs only when invoked explicitly; the JVM Maven smoke does not start Core. Successful output includes `Terminal input and output received`, `RPC rejected as expected`, and `Disconnected`.
 
 `RpcException` means Core returned an error. A connection failure or `RpcOutcomeUnknownException` is different: the request may have run without a reply, so do not retry it blindly. On disconnect, create a new session and event subscription and apply its new snapshot. This sample does not implement a reconnect loop or terminal rendering.

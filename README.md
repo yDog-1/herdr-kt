@@ -5,7 +5,7 @@ See the [project roadmap](docs/progress/README.md) for implementation status and
 
 ## Install from Maven Central
 
-[`0.1.0-alpha.2`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.1.0-alpha.2/) is an unofficial early-access preview. The API can change. Full conformance has not been established.
+[`0.2.0`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.2.0/) is an unofficial early-access release. The 0.x API can change. Full conformance has not been established.
 
 Add `mavenCentral()` to your project's dependency repositories. No credentials are required.
 
@@ -13,7 +13,7 @@ With Gradle module metadata enabled, declare the root coordinate in your JVM or 
 
 ```kotlin
 dependencies {
-	implementation("jp.ydog.herdr-kt:herdr-kt:0.1.0-alpha.2")
+	implementation("jp.ydog.herdr-kt:herdr-kt:0.2.0")
 }
 ```
 
@@ -23,18 +23,18 @@ If your build reads only Maven POMs, use the platform coordinate instead. The ro
 
 | Target | Dependency |
 | --- | --- |
-| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.1.0-alpha.2` |
-| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.1.0-alpha.2` |
+| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.2.0` |
+| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.2.0` |
 
 For Android, use a build that can consume AARs and set `compileSdk` to at least 36. The library declares `minSdk` 26. Runtime verification covered only an API 36 x86-64 emulator.
 
-The preview was tested against Core `0.1.23` on two paths: local process on JVM on Linux x86-64, and strict SSH on the Android emulator. See the [compatibility table](docs/compatibility.md) for the tested operations and limits.
+The release candidate was tested against Core `0.1.23` through a local process on JVM on Linux x86-64 and through strict SSH on the Android emulator. See the [compatibility table](docs/compatibility.md#020) for the verified operations and limits.
 
 See the [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md). To build a preview from source for local testing, follow the [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle).
 
 ## Experimental management RPCs
 
-The unreleased SDK source includes 11 experimental management RPCs in
+Since `0.1.0`, the SDK includes 11 experimental management RPCs in
 `jp.ydog.herdr.kt.rpc.preview`. They are separate from the 36 bindings for
 official Core v0.1.23. Import the preview annotation and opt in at the call site:
 
@@ -100,10 +100,10 @@ python3 scripts/rpc_codegen.py \
 If your Python 3 executable is named `python`, use `python` for this command.
 Pass `-PrpcPython=python` to Gradle checks that run the generator.
 
-`./gradlew check` runs generator tests and verifies that
-`codegen/rpc-contracts.json`, `TemplatesRpc.kt` (wire models and codecs), and its
-sibling `RpcCalls.kt` (typed RPC calls) match the pinned schema. The manifest
-preserves method, parameter, and result schema definitions.
+`--kotlin-output` writes the wire models and codecs to the specified path and the
+RPC calls to `RpcCalls.kt` in the same directory. The command also updates
+`codegen/rpc-contracts.json`, which preserves method, parameter, and result schema
+definitions. `./gradlew check` runs generator tests and verifies all three outputs.
 
 The generator derives models, decoders, method objects, and parameter encoders
 from schema descriptors: each model property and method parameter carries its
@@ -242,13 +242,13 @@ still trusts it for that endpoint. `InMemorySshHostKeyStore` keeps trust for one
 OpenSSH `[host]:port`, wildcard, negated, and `|1|` hashed entries, and ignores `@cert-authority` and `@revoked` markers.
 
 Credentials are `SshCredentials.KeyFiles` (OpenSSH or PKCS#8 PEM, optional passphrase supplier) or
-`SshCredentials.Password`. Supplied functions run during connection setup and must not block on user input. The
-SDK never prompts or logs them, and zeroes its own copies; JSch keeps the decrypted key and, for password auth,
-the password bytes inside the live session until `close()`. Keyboard-interactive, SSH agent, proxy, and
-jump-host authentication are not implemented. Limits and timeouts (`connectTimeoutMillis`,
-`remoteExitTimeoutMillis`, `stderrTailBytes`, pending-operation counts, and per-call read and write byte caps)
-are validated in `SshExecConfig`; byte and pending-operation limits are checked before a call starts or
-allocates.
+`SshCredentials.Password`. Supplied functions run during connection setup and must not block on user input.
+The SDK does not prompt or log credentials and clears its own temporary byte arrays. Caller-resolved opens
+remove loaded private-key identities from JSch after authentication or setup failure. With `SshExecTransport.open`,
+JSch can retain those identities until `close()`. JSch can also retain the password until `close()`.
+The SDK does not support keyboard-interactive authentication, SSH agents, proxies, or jump hosts.
+`SshExecConfig` validates the timeouts, `stderrTailBytes`, pending-operation counts, and per-call read and
+write byte limits. The transport checks byte and pending-operation limits before starting a call or allocating a buffer.
 
 ### Open with caller-resolved addresses
 
@@ -262,11 +262,11 @@ import jp.ydog.herdr.kt.transport.ssh.resolved.openResolvedSshExec
 val transport = openResolvedSshExec(config, resolvedAddresses, SshOpenTimeout(10_000))
 ```
 
-Pass a nonempty list of `InetAddress` values. The SDK copies the list and uses it only for TCP routing. It
-verifies the SSH host key for `config.host` and `config.port`, not the address it dials. It can try the next
-address after a failed TCP connection, but does not retry the SSH exchange or exec request. This is a transport
-API, not a Herdr Core RPC. It runs the same command and returns the same `SshExecTransport` as `open(config)`;
-close the transport when finished.
+Pass a nonempty list of `InetAddress` values. Do not include unspecified or multicast addresses. The SDK copies
+the list and uses it only for TCP routing. It verifies the SSH host key for `config.host` and `config.port`, not the
+address it dials. It can try the next address after a failed TCP connection. It does not retry the SSH exchange or
+exec request. This API runs the same command and returns the same `SshExecTransport` as `open(config)`. Close the
+transport when finished.
 
 `SshOpenTimeout` sets one elapsed-time budget for opening, including loading credentials and delivering the
 transport. Expiry throws `SshOpenTimeoutException`; coroutine cancellation still cancels the open. Neither
@@ -347,21 +347,28 @@ when the executable or OpenSSH is unavailable, so it is not a substitute for the
 
 ## Run the development checks
 
-To reproduce the baseline CI job without Nix, install JDK 17 and Python 3
+To run the local checks from the CI `build` job without Nix, install JDK 17 and Python 3
 with `venv`. From the repository root, run:
 
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r .github/python-requirements.txt
 ./gradlew check -PrpcPython=.venv/bin/python
+bash scripts/release/tests/tag.sh
+.venv/bin/python -m unittest discover -s scripts/release/tests -p test_auto_trigger.py -v
+.venv/bin/python -m unittest discover -s scripts/release/tests -p test_central_publisher.py -v
+.venv/bin/python -m unittest discover -s scripts/release/tests -p test_publication_confirmation.py -v
 .venv/bin/python -m unittest discover -s docs/inventory -p 'test_*.py'
 python3 scripts/build-03/test_lifecycle.py
 python3 scripts/build-03/test_ssh_gate.py
+python3 scripts/build-03/test_jvm_core_gate.py
 ```
 
-CI also verifies the schema checksum in [`upstream.lock`](upstream.lock) and
-the Actions lockfile. The lifecycle tests use a fake Core; the pinned-Core and
-SSH end-to-end tests below are separate checks.
+[CI](.github/workflows/ci.yml) also verifies the Actions lockfile and checks support for user and PID
+namespaces. The lifecycle unit tests use a fake Core. The `jvm-core` and `ssh-e2e` jobs use the pinned
+Core separately. The [release candidate checks](docs/release-preview-runbook.md#review-the-candidate-and-verify-publication)
+add JVM and Android package and runtime checks. Passing these jobs does not establish
+[full conformance](docs/progress/06-conformance.md).
 
 Inside the Nix shell, run `./gradlew check` and `pre-commit run --all-files`.
 Gradle runs the JVM tests, ktlint, and Detekt. Pre-commit runs the Gradle
@@ -452,7 +459,7 @@ repository root:
 
 ```sh
 python3 scripts/build-03/test_lifecycle.py
-python3 scripts/build-03/lifecycle.py --ready-timeout 15 --command-timeout 60 -- --version
+TMPDIR=/tmp python3 scripts/build-03/lifecycle.py --ready-timeout 15 --command-timeout 60 -- --version
 ```
 
 The second command downloads Core v0.1.23, checks its archive SHA-256 against
@@ -465,10 +472,9 @@ real-Core run reports `server.status PID exited after server stop` and
 
 ## Run the pinned-Core conformance tests
 
-`./gradlew check` runs the unit, codec, transport, and scripted-protocol tests
-only. The pinned-Core conformance tests in `jp.ydog.herdr.kt.conformance` are
-excluded from `jvmTest` because they need a real Core process, and they run
-through a separate task:
+`./gradlew check` does not require a live Core. Some tests in `jvmTest` exercise a real Core when configured.
+The required pinned-Core conformance tests in `jp.ydog.herdr.kt.conformance` are excluded from `jvmTest`.
+Run them through the separate `jvmCoreTest` task:
 
 ```sh
 HERDR_CORE_BIN=/absolute/path/to/hc ./gradlew jvmCoreTest

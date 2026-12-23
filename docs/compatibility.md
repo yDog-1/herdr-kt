@@ -13,7 +13,7 @@ The App does not pin an exact Core release. See [upstream.lock](../upstream.lock
 
 ## Experimental management RPCs
 
-The unreleased SDK source includes opt-in types for
+Since `0.1.0`, the SDK includes opt-in types for
 `machine.access`, `machine.block`, `network.status`, `network.leave`,
 `network.relays`, `network.invite.create`, `network.invite.list`,
 `network.invite.cancel`, `network.login.start`, `network.login.wait`, and
@@ -23,8 +23,7 @@ The [candidate schema record](../schema/preview/source.lock) pins the official
 schema at unreleased Core commit `87897769d249586853732804463d7932d8b5fcde`.
 These bindings are not a support claim for that commit or for a new Core
 release. Core v0.1.23 does not advertise these methods. Candidate verification
-covers SDK-side generation and scripted calls, not live interoperability. The
-published compatibility results below are unchanged.
+covers SDK-side generation and scripted calls, not live interoperability.
 
 A preview call uses the session's normal request timeout. A caller timeout while
 waiting for login does not guarantee Core cancelled the login attempt. To
@@ -36,6 +35,18 @@ tokens, or relay claim tokens.
 The preview excludes `stream.check`, `stream.open`, and candidate terminal
 framing changes. See the [upstream alignment checklist](progress/00-upstream-rpc-alignment.md)
 for the remaining tests.
+
+## Published suffix-free releases
+
+### 0.2.0
+
+A separate consumer resolved the `0.2.0` JVM JAR and Android AAR from Maven Central using the root coordinate. The public JVM artifact passed the codec sample and the live terminal lifecycle sample against pinned Core `0.1.23` on Linux x86-64. The public Android AAR compiled with `compileSdk` 36 and declares `minSdk` 26. To reproduce resolution and compilation, run the [consumer project](../scripts/release/consumer/README.md) with `-PreleaseRepository=https://repo.maven.apache.org/maven2 -PreleaseVersion=0.2.0 -Pandroid=true runSample verifyAndroidArtifact compileAndroidMain`.
+
+The [hosted candidate](https://github.com/yDog-1/herdr-kt/actions/runs/51325511751) also passed the packaged Android codec and strict SSH checks against pinned Core on an API 36 x86-64 emulator. The [publication record](progress/07-central-validation-status.md#v020-incident) verifies that the public payloads match the signed candidate. It also records the manual promotion after the automated run stopped.
+
+The release adds [SSH StreamLocal](../README.md#connect-to-a-remote-unix-domain-socket). The [StreamLocal tests](progress/05-ssh-streamlocal.md) cover JVM on Linux x86-64 and the API 36 x86-64 Android emulator against OpenSSH 10.6p2. The Android StreamLocal test used a source test APK, not the published AAR. StreamLocal does not establish additional Core compatibility.
+
+Earlier suffix-free releases are recorded in the [0.1.0](https://github.com/yDog-1/herdr-kt/releases/tag/v0.1.0) and [0.1.1](https://github.com/yDog-1/herdr-kt/releases/tag/v0.1.1) release notes.
 
 ## Published preview
 
@@ -79,6 +90,7 @@ See the [local transport](progress/01-local-transport.md), [SSH](progress/05-ssh
 
 - The SDK does not reconnect or resynchronize event subscriptions. After a disconnect, establish a new session, subscribe again, and reread watched documents. Core does not replay changes made while disconnected.
 - A plain-mode event subscription owns its connection. Use a separate session for other calls. Chunked terminal uploads require framed mode.
+- `SessionLimits.maxBufferedStreamBytes` applies per stream, not across the session. An empty buffer can accept one frame larger than that limit. The session retains stream state until it closes. Drain normally closed streams if you need their remaining output.
 - SSH host keys are checked. The default policy rejects unknown keys. If the store has keys for the endpoint and algorithm but none matches the presented key, every policy rejects it. A key trusted by another matching entry is still accepted. The `known_hosts` certificate authority and revocation markers are ignored.
 - SSH agent, keyboard-interactive, proxy, and jump-host authentication are not implemented.
 - Typed bindings exist for the pinned schema, but full RPC and wire conformance verification remains open. See [full verification](progress/06-conformance.md).

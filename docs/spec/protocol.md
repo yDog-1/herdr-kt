@@ -1,6 +1,6 @@
 # Protocol
 
-The requirements below refer to the official protocol specification available during investigation ([S05](upstream.md#source-catalog)). If the pinned revision specifies different behavior, record the difference and follow that revision's contract. See [`upstream.md`](upstream.md) for the pinned sources.
+The requirements below follow the [wire specification at the Core v0.1.23 pin](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md). See the [upstream source policy](upstream.md) for how to handle differences when updating the pin.
 
 ## Plain mode and JSON-RPC
 
@@ -12,7 +12,7 @@ Do not treat a plain-mode connection dedicated to event subscriptions as a norma
 
 ## Framed mode
 
-The initial survey found a 9-byte header: a 32-bit little-endian channel number, an 8-bit kind, and a 32-bit little-endian payload length. The payload follows the header. The maximum payload is 16 MiB. Validate the length before allocating memory. Handle integer overflow, incomplete headers, and malformed payloads.
+A frame has a 9-byte header: a 32-bit little-endian channel number, an 8-bit kind, and a 32-bit little-endian payload length. The payload follows the header. The maximum payload is 16 MiB. Validate the length before allocating memory. Handle integer overflow, incomplete headers, and malformed payloads.
 
 The table lists client-side validation targets. Exact kind values, payload formats, directions, lengths, and capability negotiation rules must come from the pinned specification ([S05](upstream.md#source-catalog)).
 
@@ -25,9 +25,8 @@ The table lists client-side validation targets. Exact kind values, payload forma
 | 4 | FOCUS | Handle focus-change notifications. |
 | 5 | FACTS | Serialize display information. |
 | 6 | AUTOMATIC_INPUT | Handle terminal-generated responses after capability negotiation and preserve compatibility with older versions. |
-| 7 | SIZE_CONTROL | Negotiate and receive size-control ownership, and update its state. |
 
-Handle undefined kinds according to the official compatibility rules and safety requirements. Do not claim support by sending a frame in a direction the client does not need.
+The pin does not define a `SIZE_CONTROL` frame or capability. See the [size-control decision](../decisions/size-control-vocabulary.md) for the newer App vocabulary. Handle undefined kinds according to the official compatibility rules and safety requirements. Do not claim support by sending a frame in a direction the client does not need.
 
 ## RPC, channels, and flow control
 
@@ -37,7 +36,7 @@ Serialize writes so outgoing byte sequences cannot interleave. Use a receive dis
 
 ## Capability negotiation
 
-Use `hello` to learn the protocol generation, supported methods, and capabilities. For features that require capability flags, verify both connection-level capability and the response for the target channel. For example, follow the specification's fallback behavior or return an unsupported-feature error when terminal-generated responses or size control are unavailable.
+Use `hello` to learn the protocol generation, supported methods, and capabilities. Use `AUTOMATIC_INPUT` only when `hello.features` includes `automatic_input` and the attach result confirms `automatic_input: true`. Otherwise, send terminal-generated responses as DATA. In the pinned Core, the last active viewer sets the size. Attaching, typing, resizing, and gaining focus count as activity for an active viewer. For an observer without confirmed `resize_notifications`, track the grid through size events instead of expecting RESIZE frames.
 
 Treat every reconnect as a new session. Do not reuse prior channel numbers, capabilities, or credits. Follow the [retry and outcome rules](security.md) when an RPC times out or the connection closes.
 

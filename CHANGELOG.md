@@ -1,10 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+Published on [Maven Central](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.2.0/). See the [compatibility results](docs/compatibility.md#020) for tested environments and limits.
 
 - Added an SSH byte-stream transport for existing remote Unix domain sockets on JVM and Android. It uses OpenSSH StreamLocal forwarding without running a remote command. See [#212](https://github.com/yDog-1/herdr-kt/issues/212).
-- Resolved SSH exec opens now clear loaded private-key identities when authentication ends or setup fails, without delaying credential lease release. See [#208](https://github.com/yDog-1/herdr-kt/issues/208).
-- Added 11 opt-in typed management RPCs in `jp.ydog.herdr.kt.rpc.preview`. They use an unreleased Core schema and are not supported by Core v0.1.23. The official pin is unchanged. The `stream.check` and `stream.open` RPCs are not included.
+
+## 0.1.1
+
+- Resolved SSH exec opens now clear loaded private-key identities when authentication ends or setup fails, without delaying credential lease release. See [#208](https://github.com/yDog-1/herdr-kt/issues/208) and the [release notes](https://github.com/yDog-1/herdr-kt/releases/tag/v0.1.1).
+
+## 0.1.0
+
+- Added 11 opt-in typed management RPCs in `jp.ydog.herdr.kt.rpc.preview`. They use a candidate Core schema and are not supported by Core v0.1.23. The official pin is unchanged. The `stream.check` and `stream.open` RPCs are not included. See the [release notes](https://github.com/yDog-1/herdr-kt/releases/tag/v0.1.0).
 
 ## 0.1.0-alpha.2
 
