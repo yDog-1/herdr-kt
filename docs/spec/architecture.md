@@ -38,8 +38,11 @@ generator keeps the two groups in separate files in the same Kotlin package to
 preserve the published class names. `FileTransfer.kt` is a high-level helper
 that uses RPC call objects even though it lives in the session package.
 
-`./gradlew checkLayerDependencies` checks explicit SDK-qualified references in the
-common source files. Kotlin does not enforce the file boundary at compile time.
+`./gradlew checkLayerDependencies` scans `protocol`, `transport`, `session`, and
+`rpc/generated/TemplatesRpc.kt` under `commonMain` for forbidden SDK-qualified
+references. It also checks for unqualified call object names in the generated
+wire file. This is a source check. The Kotlin compiler does not enforce the
+file boundary.
 
 ## Technology choices
 

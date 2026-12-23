@@ -40,7 +40,7 @@ for the remaining tests.
 
 ### 0.2.0
 
-The `0.2.0` root coordinate resolves the JVM JAR and Android AAR from Maven Central. The public JVM artifact passed the codec sample and the live terminal lifecycle sample against pinned Core `0.1.23` on Linux x86-64. The public Android AAR resolved and compiled with `compileSdk` 36. It declares `minSdk` 26.
+A separate consumer resolved the `0.2.0` JVM JAR and Android AAR from Maven Central using the root coordinate. The public JVM artifact passed the codec sample and the live terminal lifecycle sample against pinned Core `0.1.23` on Linux x86-64. The public Android AAR compiled with `compileSdk` 36 and declares `minSdk` 26. To reproduce resolution and compilation, run the [consumer project](../scripts/release/consumer/README.md) with `-PreleaseRepository=https://repo.maven.apache.org/maven2 -PreleaseVersion=0.2.0 -Pandroid=true runSample verifyAndroidArtifact compileAndroidMain`.
 
 The [hosted candidate](https://github.com/yDog-1/herdr-kt/actions/runs/51325511751) also passed the packaged Android codec and strict SSH checks against pinned Core on an API 36 x86-64 emulator. The [publication record](progress/07-central-validation-status.md#v020-incident) verifies that the public payloads match the signed candidate. It also records the manual promotion after the automated run stopped.
 

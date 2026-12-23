@@ -4,11 +4,11 @@
 
 To install the published SDK, use the [Maven Central instructions](../../../README.md#install-from-maven-central). The procedures below use a local test repository and do not upload artifacts.
 
-Build once into a new directory, then consume the retained repository in a separate invocation. Use a non-SNAPSHOT version.
+Build once into a new directory, then consume the retained repository in a separate invocation. Use an unpublished non-SNAPSHOT version, such as `0.0.0-alpha.0`.
 
 ```sh
 bundle=/tmp/herdr-preview-candidate
-nix develop --offline -c bash scripts/release/verify-maven.sh build "$bundle" 0.1.0-alpha.1 --offline
+nix develop --offline -c bash scripts/release/verify-maven.sh build "$bundle" 0.0.0-alpha.0 --offline
 nix develop --offline -c bash scripts/release/verify-maven.sh consume "$bundle" --offline
 scripts/release/tests/bundle.sh
 ```
@@ -18,7 +18,7 @@ The destination must not exist. Remove or choose a different destination after a
 For Android artifact resolution and compilation without starting a device, build a separate Android-enabled candidate and consume that same bundle:
 
 ```sh
-ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_SMOKE=true nix develop --offline -c bash scripts/release/verify-maven.sh build /tmp/herdr-android-candidate 0.1.0-alpha.1 --offline
+ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_SMOKE=true nix develop --offline -c bash scripts/release/verify-maven.sh build /tmp/herdr-android-candidate 0.0.0-alpha.0 --offline
 ANDROID_HOME="$HOME/Android/Sdk" ANDROID_RELEASE_DEVICE=false nix develop --offline -c bash scripts/release/verify-maven.sh consume /tmp/herdr-android-candidate --offline
 ```
 

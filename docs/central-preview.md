@@ -49,7 +49,7 @@ The job needs network access for build dependencies and the checksum-pinned Core
 
 Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) to review a new candidate.
 
-Run from the repository root. Use Linux x86-64 with JDK 17, Python 3.10 or later, OpenSSH tools, Android SDK 36 with an API 36 x86-64 emulator image, and KVM. Set `JAVA_HOME` and `ANDROID_HOME`. Set `candidate` to an absolute path that does not exist yet, and set `version` to the unpublished rehearsal version.
+Run from the repository root on Linux x86-64 with user and PID namespaces and KVM. Use the [Android Nix shell](../README.md#use-the-android-tools) or provide JDK 17, Python 3.10 or later, OpenSSH tools, and Android SDK 36 with an API 36 x86-64 emulator image. Set `JAVA_HOME` and `ANDROID_HOME`. Make `adb`, `avdmanager`, and `emulator` available on `PATH`. Set `candidate` to an absolute path that does not exist yet, and set `version` to the unpublished rehearsal version.
 
 ```sh
 ANDROID_RELEASE_SMOKE=true bash scripts/release/verify-maven.sh build \
