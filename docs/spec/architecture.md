@@ -30,6 +30,17 @@ flowchart TD
 | High-level API | Provide thin helpers for operations such as terminal use. Do not change the meaning of raw RPC. |
 | Code generation | Run as a separate Gradle task or tool. Do not include the generator in the runtime library. |
 
+## Dependencies within the communication core
+
+The RPC call objects depend on the session to send requests. The session depends
+on the generated wire models and codecs, not on the RPC call objects. The
+generator keeps the two groups in separate files in the same Kotlin package to
+preserve the published class names. `FileTransfer.kt` is a high-level helper
+that uses RPC call objects even though it lives in the session package.
+
+`./gradlew checkLayerDependencies` checks explicit SDK-qualified references in the
+common source files. Kotlin does not enforce the file boundary at compile time.
+
 ## Technology choices
 
 Use Kotlin, Gradle Kotlin DSL, `kotlinx.serialization`, `kotlinx.coroutines`, `kotlin.test`, and `kotlinx.coroutines.test` as the preferred stack ([S17](upstream.md#source-catalog), [S19](upstream.md#source-catalog)). Consider `kotlinx-io` for binary I/O and `com.github.mwiede:jsch` for SSH ([S18](upstream.md#source-catalog)).

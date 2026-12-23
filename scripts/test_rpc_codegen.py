@@ -53,6 +53,11 @@ def descriptor_document(schemas, methods):
     }
 
 
+def render_fixture(generator, document, *bound_methods):
+    wire, calls = generator.generate_kotlin_bindings(document, *bound_methods)
+    return wire + calls
+
+
 class RpcCodegenTest(unittest.TestCase):
     def test_preview_renders_only_the_eleven_management_methods(self):
         generator = load_generator_module()
@@ -111,7 +116,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         }
         expected = {
-            "generator_version": "0.6.0",
+            "generator_version": "0.7.0",
             "schema_sha256": hashlib.sha256(json.dumps(schema).encode()).hexdigest(),
             "openrpc": "1.3.2",
             "info": {"version": "0.1.23", "title": "Independent fixture"},
@@ -464,30 +469,65 @@ class RpcCodegenTest(unittest.TestCase):
             args = (ROOT / "schema" / "hc.openrpc.json", ROOT / "upstream.lock", output_path)
             first = self.run_generator(*args, kotlin_output=kotlin_path)
             self.assertEqual(first.returncode, 0, first.stderr)
-            generated = kotlin_path.read_bytes()
-            self.assertIn(b"public object TemplatesRpc", generated)
-            self.assertIn(b"public object ServerStatusRpc", generated)
-            self.assertIn(b"public object DocGetRpc", generated)
-            self.assertIn(b"public object FileReadRpc", generated)
-            self.assertIn(b"public object FileWriteRpc", generated)
-            self.assertIn(b"public data class StatusResult", generated)
-            self.assertIn(b"public data class DocGetResult", generated)
-            self.assertIn(b"public data class FileReadResult", generated)
-            self.assertIn(b"public data class FileResult", generated)
-            self.assertIn(b"public sealed interface OptionalNullable", generated)
-            self.assertIn(b'public suspend fun status', generated)
-            self.assertIn(b"public suspend fun list", generated)
-            self.assertIn(b"session.call(\"templates.list\")", generated)
-            self.assertIn(b"session.call(\"file.read\", params)", generated)
-            self.assertIn(b'limit.writeTo("limit", this)', generated)
+            calls_path = kotlin_path.with_name("RpcCalls.kt")
+            self.assertTrue(calls_path.is_file(), "--kotlin-output must write sibling RpcCalls.kt")
+            wire = kotlin_path.read_bytes()
+            calls = calls_path.read_bytes()
+            for source in (wire, calls):
+                self.assertIn(b"package jp.ydog.herdr.kt.rpc.generated\n", source)
+            self.assertNotRegex(wire, rb"(?m)^import jp\.ydog\.herdr\.kt\.(session|transport)\.")
+            self.assertNotRegex(wire, rb"\b(HerdrSession|SessionLimits|ByteStreamTransport)\b|session\.call\(")
+            self.assertEqual(re.findall(rb"(?m)^public object (\w+)", wire), [b"UnsupportedRpcMethods"])
+            self.assertIn(b"internal fun decodeHelloResult(", wire)
+            self.assertIn(b"private fun decodeTemplateInfo(", wire)
+            for name in (b"StatusResult", b"DocGetResult", b"FileReadResult", b"FileResult"):
+                self.assertIn(b"public data class " + name, wire)
+            self.assertIn(b"public sealed interface OptionalNullable", wire)
+            self.assertNotIn(b"public data class ", calls)
+            for owner in (b"TemplatesRpc", b"ServerStatusRpc", b"DocGetRpc", b"FileReadRpc", b"FileWriteRpc", b"HelloRpc"):
+                self.assertIn(b"public object " + owner, calls)
+            self.assertIn(b"public suspend fun status", calls)
+            self.assertIn(b"public suspend fun list", calls)
+            self.assertIn(b'session.call("templates.list")', calls)
+            self.assertIn(b'session.call("file.read", params)', calls)
+            self.assertIn(b'limit.writeTo("limit", this)', calls)
+
+            clean = self.run_generator(*args, kotlin_output=kotlin_path, check=True)
+            self.assertEqual(clean.returncode, 0, clean.stderr)
             second = self.run_generator(*args, kotlin_output=kotlin_path)
             self.assertEqual(second.returncode, 0, second.stderr)
-            self.assertEqual(kotlin_path.read_bytes(), generated)
+            self.assertEqual(kotlin_path.read_bytes(), wire)
+            self.assertEqual(calls_path.read_bytes(), calls)
 
-            kotlin_path.write_text("stale\n", encoding="utf-8")
-            stale = self.run_generator(*args, kotlin_output=kotlin_path, check=True)
-            self.assertNotEqual(stale.returncode, 0)
-            self.assertIn("generated Kotlin bindings are stale", stale.stderr)
+            for path, expected in ((kotlin_path, wire), (calls_path, calls)):
+                with self.subTest(path=path.name):
+                    path.write_text("stale\n", encoding="utf-8")
+                    stale = self.run_generator(*args, kotlin_output=kotlin_path, check=True)
+                    self.assertNotEqual(stale.returncode, 0)
+                    self.assertIn(f"generated Kotlin bindings are stale: {path}", stale.stderr)
+                    path.unlink()
+                    missing = self.run_generator(*args, kotlin_output=kotlin_path, check=True)
+                    self.assertNotEqual(missing.returncode, 0)
+                    self.assertIn(f"generated Kotlin bindings are missing: {path}", missing.stderr)
+                    path.write_bytes(expected)
+
+    def test_rejects_colliding_output_paths_without_creating_files(self):
+        for manifest_name, wire_name in (
+            ("RpcCalls.kt", "TemplatesRpc.kt"),
+            ("TemplatesRpc.kt", "TemplatesRpc.kt"),
+            ("contracts.json", "RpcCalls.kt"),
+            ("alias/RpcCalls.kt", "TemplatesRpc.kt"),
+        ):
+            with self.subTest(manifest=manifest_name, wire=wire_name), tempfile.TemporaryDirectory() as directory:
+                parent = Path(directory)
+                (parent / "alias").symlink_to(parent, target_is_directory=True)
+                result = self.run_generator(
+                    ROOT / "schema/hc.openrpc.json", ROOT / "upstream.lock",
+                    parent / manifest_name, kotlin_output=parent / wire_name,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("generated output paths must be distinct", result.stderr)
+                self.assertCountEqual([path.name for path in parent.iterdir()], ["alias"])
 
     def test_renders_models_and_methods_from_schema_descriptors(self):
         module = load_generator_module()
@@ -546,8 +586,8 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
-        self.assertEqual(source, module.generate_kotlin_bindings(document, ("sample.get",)))
+        source = render_fixture(module, document, ("sample.get",))
+        self.assertEqual(source, render_fixture(module, document, ("sample.get",)))
 
         self.assertIn(
             "@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)",
@@ -580,7 +620,7 @@ class RpcCodegenTest(unittest.TestCase):
         )
         self.assertIn('        return decodeSampleResult(session.call("sample.get", params))', source)
         self.assertIn('value.requiredValue("items").requiredArray("items").map { decodeInner(it) }', source)
-        self.assertIn("private fun decodeSampleResult(element: JsonElement): SampleResult", source)
+        self.assertIn("internal fun decodeSampleResult(element: JsonElement): SampleResult", source)
         self.assertIn('value.optionalNullable("inner") { decodeInner(it) }', source)
         self.assertIn(
             'value.requiredValue("note").let { if (it is JsonNull) null else it.requiredString("note") }',
@@ -617,8 +657,12 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.send",))
-        method = source.split("public object SampleSendRpc", 1)[1].split("\n}", 1)[0]
+        wire, calls = module.generate_kotlin_bindings(document, ("sample.send",))
+        helper = "fun <T> List<T>.checkedArraySize("
+        self.assertIn(f"internal {helper}", wire)
+        self.assertNotIn(helper, calls)
+        self.assertNotIn("public object SampleSendRpc", wire)
+        method = calls.split("public object SampleSendRpc", 1)[1].split("\n}", 1)[0]
 
         for name, bounds in (
             ("bounded", "1, 3"),
@@ -666,7 +710,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
 
         self.assertIn("    public val ratio: Double,", source)
         self.assertIn("    public val code: Int?,", source)
@@ -715,7 +759,7 @@ class RpcCodegenTest(unittest.TestCase):
                 }
             ],
         )
-        source = module.generate_kotlin_bindings(nullable, ("sample.get",))
+        source = render_fixture(module, nullable, ("sample.get",))
         self.assertIn("    public val value: Inner?,", source)
 
         composite = descriptor_document(
@@ -758,7 +802,7 @@ class RpcCodegenTest(unittest.TestCase):
                 },
                 methods=[SAMPLE_METHOD],
             )
-            return module.generate_kotlin_bindings(document, ("sample.get",))
+            return render_fixture(module, document, ("sample.get",))
 
         cases = {
             "uint16 above range": ({"type": "integer", "format": "uint16", "maximum": 65536}, "unsupported maximum"),
@@ -822,7 +866,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
 
         self.assertIn("public sealed interface Optional<out T>", source)
         self.assertIn("    public val temporary: Optional<Boolean> = Optional.Omitted,", source)
@@ -872,7 +916,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
 
         self.assertIn("    public val display: Optional<Display> = Optional.Omitted,", source)
         self.assertNotIn('= Display(', source)
@@ -881,7 +925,7 @@ class RpcCodegenTest(unittest.TestCase):
         module = load_generator_module()
         document = json.loads((ROOT / "codegen/rpc-contracts.json").read_text(encoding="utf-8"))
 
-        source = module.generate_kotlin_bindings(document)
+        source = render_fixture(module, document)
 
         self.assertEqual(source.count("public data class WaitResult("), 1)
         self.assertIn("    public val children: List<WaitResult>,", source)
@@ -927,7 +971,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
 
         self.assertIn("public sealed interface Children {", source)
         self.assertIn("    public data object Any : Children", source)
@@ -940,7 +984,7 @@ class RpcCodegenTest(unittest.TestCase):
         self.assertIn("private fun decodeChildren(element: JsonElement): Children {", source)
         self.assertIn('"any" -> Children.Any', source)
         self.assertIn("else -> Children.Unknown(word)", source)
-        self.assertIn("private fun encodeChildren(value: Children): JsonElement {", source)
+        self.assertIn("internal fun encodeChildren(value: Children): JsonElement {", source)
         self.assertIn('-> "any"', source)
         self.assertIn('put("children", encodeChildren(children))', source)
 
@@ -992,7 +1036,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
 
         self.assertIn("    public val labels: Map<String, String>,", source)
         self.assertIn(
@@ -1077,7 +1121,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.edit",))
+        source = render_fixture(module, document, ("sample.edit",))
 
         self.assertIn("        edits: List<Edit>,", source)
         self.assertIn("        argv: Optional<List<String>> = Optional.Omitted,", source)
@@ -1096,9 +1140,9 @@ class RpcCodegenTest(unittest.TestCase):
         )
         self.assertIn('put("payload", payload)', source)
         self.assertIn('put("fallback", fallback?.let { encodeDisplay(it) } ?: JsonNull)', source)
-        self.assertNotIn("private fun encodeResultOnly(", source)
+        self.assertNotIn("encodeResultOnly(", source)
         self.assertIn("private fun decodeResultOnly(", source)
-        self.assertIn("private fun decodeSampleResult(", source)
+        self.assertIn("internal fun decodeSampleResult(", source)
 
     def test_renders_inline_objects_with_derived_names(self):
         module = load_generator_module()
@@ -1139,7 +1183,7 @@ class RpcCodegenTest(unittest.TestCase):
             ],
         )
 
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
 
         self.assertIn("public data class SampleResultSize(", source)
         self.assertIn("public data class SampleGetOptions(", source)
@@ -1175,7 +1219,7 @@ class RpcCodegenTest(unittest.TestCase):
             "params": [],
             "result": {"schema": {"$ref": "https://meta.open-rpc.org/"}},
         }
-        source = module.generate_kotlin_bindings(descriptor_document({}, [discover]), ("rpc.discover",))
+        source = render_fixture(module, descriptor_document({}, [discover]), ("rpc.discover",))
         self.assertIn("public object RpcDiscoverRpc", source)
         self.assertIn("public suspend fun discover(session: HerdrSession): JsonElement", source)
 
@@ -1193,7 +1237,7 @@ class RpcCodegenTest(unittest.TestCase):
         module = load_generator_module()
 
         def sample(schemas, methods=None, bound=("sample.get",)):
-            return module.generate_kotlin_bindings(
+            return render_fixture(module,
                 descriptor_document(schemas, methods or [SAMPLE_METHOD]),
                 bound,
             )
@@ -1288,7 +1332,7 @@ class RpcCodegenTest(unittest.TestCase):
         }
 
         def render(method, bound=("sample.get",)):
-            return module.generate_kotlin_bindings(
+            return render_fixture(module,
                 descriptor_document(schemas, [method]), bound
             )
 
@@ -1548,7 +1592,7 @@ class RpcCodegenTest(unittest.TestCase):
                 }
             ],
         )
-        source = module.generate_kotlin_bindings(document, ("hello",))
+        source = render_fixture(module, document, ("hello",))
         self.assertIn("public object HelloRpc", source)
         self.assertIn("public fun decode(element: JsonElement): HelloResult", source)
         self.assertIn("public fun result(session: HerdrSession): HelloResult = decode(session.hello)", source)
@@ -1578,7 +1622,7 @@ class RpcCodegenTest(unittest.TestCase):
                 kotlin_output=kotlin_path,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            generated = kotlin_path.read_text(encoding="utf-8")
+            generated = kotlin_path.with_name("RpcCalls.kt").read_text(encoding="utf-8")
         self.assertIn('sessionName.writeTo("session", this)', generated)
 
     def test_stream_open_keeps_checked_session_separate_from_call_session(self):
@@ -1598,7 +1642,7 @@ class RpcCodegenTest(unittest.TestCase):
             },
         }
 
-        source = module.generate_kotlin_bindings(
+        source = render_fixture(module,
             descriptor_document(schemas, [method]), ("stream.open",)
         )
 
@@ -1625,7 +1669,7 @@ class RpcCodegenTest(unittest.TestCase):
                 }
             ],
         )
-        source = module.generate_kotlin_bindings(document, ("sample.get",))
+        source = render_fixture(module, document, ("sample.get",))
         self.assertIn("/** Changes the machine before it answers. */", source)
 
     def test_pinned_descriptions_reach_every_binding_that_has_one(self):
@@ -1644,7 +1688,7 @@ class RpcCodegenTest(unittest.TestCase):
                 kotlin_output=kotlin_path,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            generated = kotlin_path.read_text(encoding="utf-8")
+            generated = kotlin_path.with_name("RpcCalls.kt").read_text(encoding="utf-8")
         documented = 0
         for name in module.BOUND_METHODS:
             description = " ".join(methods[name].get("description", "").split())
