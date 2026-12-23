@@ -15,6 +15,15 @@ class PublicationConfirmationTest(unittest.TestCase):
         self.jobs = yaml.load((ROOT / '.github/workflows/release.yml').read_text(), Loader=yaml.BaseLoader)['jobs']
         self.steps = self.jobs['publish']['steps']
 
+    def test_promotion_requires_validation_of_the_staged_deployment(self):
+        validate = next(step for step in self.steps if 'central-publisher.py wait-validated ' in step.get('run', ''))
+        promote = next(step for step in self.steps if 'central-publisher.py promote ' in step.get('run', ''))
+        self.assertLess(self.steps.index(validate), self.steps.index(promote))
+        for step in (validate, promote):
+            self.assertNotIn('if', step)
+            self.assertNotIn('continue-on-error', step)
+            self.assertEqual(step['env']['DEPLOYMENT'], '${{ steps.stage.outputs.deployment_id }}')
+
     def test_promotion_and_observation_outcomes(self):
         promote = next(step for step in self.steps if 'central-publisher.py promote ' in step.get('run', ''))
         poll = next(step for step in self.steps if 'central-publisher.py wait-published ' in step.get('run', ''))

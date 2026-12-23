@@ -37,6 +37,7 @@ POLL_SECONDS = 10
 POLL_TIMEOUT = 15 * 60
 POLL_ATTEMPTS = 1 + POLL_TIMEOUT // POLL_SECONDS
 REQUEST_TIMEOUT = 30
+VALIDATION_IN_PROGRESS = ('PENDING', 'VALIDATING')
 
 
 class PublisherError(Exception):
@@ -198,7 +199,7 @@ def reject_non_json_number(_value):
     raise ValueError('non-JSON number')
 
 
-def read_status(version, identifier, headers, deadline=None, *, waiting_for_publication=False):
+def read_status(version, identifier, headers, deadline=None, *, wait_target=None):
     raw = request(PORTAL, 'POST', f'{API}/status?id={identifier}', headers=headers, success=200,
                   deadline=deadline)
     try:
@@ -209,20 +210,28 @@ def read_status(version, identifier, headers, deadline=None, *, waiting_for_publ
             or data.get('deploymentName') != deployment_name(version)):
         raise PublisherError('Portal status does not match the expected deployment ID and name')
     state = data.get('deploymentState')
-    # After promotion, Portal can report diagnostics and omit coordinates while still publishing.
-    publishing_in_progress = waiting_for_publication and state == 'PUBLISHING'
-    errors = data.get('errors', {})
-    if state == 'FAILED' or not isinstance(errors, dict) or (errors and not publishing_in_progress):
-        raise PublisherError('Portal reported deployment errors; inspect Portal for details')
-    if state not in ('PENDING', 'VALIDATING', 'VALIDATED', 'PUBLISHING', 'PUBLISHED'):
+    if state not in (*VALIDATION_IN_PROGRESS, 'VALIDATED', 'PUBLISHING', 'PUBLISHED', 'FAILED'):
         raise PublisherError('unrecognized Portal deployment state')
+    # After promotion, Portal can report diagnostics and omit coordinates while still publishing.
+    publishing_in_progress = wait_target == 'PUBLISHED' and state == 'PUBLISHING'
+    validation_in_progress = wait_target == 'VALIDATED' and state in VALIDATION_IN_PROGRESS
+    errors = data.get('errors', {})
+    diagnostic = None
+    if not isinstance(errors, dict):
+        diagnostic = 'errors payload is not an object'
+    elif errors and not publishing_in_progress:
+        diagnostic = 'Portal reported deployment errors'
+    if state == 'FAILED' or (diagnostic and not validation_in_progress):
+        raise PublisherError(f'{state}: {diagnostic or "deployment failed"}; inspect Portal for details')
     expected = sorted(f'pkg:maven/{GROUP}/{artifact}@{version}' for artifact in BINARIES)
     android_aar = f'pkg:maven/{GROUP}/herdr-kt-android@{version}?type=aar'
     purls = data.get('purls', [])
-    empty_allowed = purls == [] and (state in ('PENDING', 'VALIDATING') or publishing_in_progress)
+    empty_allowed = purls == [] and (state in VALIDATION_IN_PROGRESS or publishing_in_progress)
     if not empty_allowed and (not isinstance(purls, list) or not all(isinstance(p, str) for p in purls)
                               or sorted(purls) not in (expected, sorted([*expected, android_aar]))):
-        raise PublisherError('Portal coordinates do not match the three expected release components')
+        raise PublisherError(f'{state}: Portal coordinates do not match the three expected release components')
+    if diagnostic:
+        print(f'central-publisher: {state}: {diagnostic}; continuing validation polling', file=sys.stderr)
     return state
 
 
@@ -241,22 +250,23 @@ def poll(check, label):
 
 
 def wait_status(version, identifier, headers, target):
-    earlier = ('PENDING', 'VALIDATING') if target == 'VALIDATED' else ('VALIDATED', 'PUBLISHING')
+    earlier = VALIDATION_IN_PROGRESS if target == 'VALIDATED' else ('VALIDATED', 'PUBLISHING')
 
     def check(deadline):
-        state = read_status(version, identifier, headers, deadline, waiting_for_publication=target == 'PUBLISHED')
+        state = read_status(version, identifier, headers, deadline, wait_target=target)
         if state == target:
             return True
         if state not in earlier:
-            raise PublisherError(f'Portal deployment is not on the expected path to {target}')
+            raise PublisherError(f'{state}: Portal deployment is not on the expected path to {target}')
         return False
 
     poll(check, target)
 
 
 def promote(version, identifier, headers):
-    if read_status(version, identifier, headers) != 'VALIDATED':
-        raise PublisherError('promotion requires the deployment to be VALIDATED')
+    state = read_status(version, identifier, headers)
+    if state != 'VALIDATED':
+        raise PublisherError(f'{state}: promotion requires the deployment to be VALIDATED')
     try:
         request(PORTAL, 'POST', f'{API}/deployment/{identifier}', headers=headers, success=204, limit=0)
     except PublisherError:

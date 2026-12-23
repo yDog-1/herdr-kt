@@ -34,6 +34,7 @@ jobs:
       - name: Release workflow tests
         run: |
           python3 -m unittest discover -s scripts/release/tests -p test_auto_trigger.py -v
+          python3 -m unittest discover -s scripts/release/tests -p test_central_publisher.py -v
           python3 -m unittest discover -s scripts/release/tests -p test_publication_confirmation.py -v
       - name: Inventory generator tests
         run: python3 -m unittest discover -s docs/inventory -p 'test_*.py'
