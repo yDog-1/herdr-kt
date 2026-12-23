@@ -42,7 +42,7 @@ internal object SshStreamLocalTransport {
                 output,
                 beforeDisconnect = { socket.close() },
                 closeOutput = false,
-                checkWriteCompletion = true,
+                checkWorkerBeforeWrite = true,
             ).also { started = true }
         } catch (failure: JSchException) {
             failOpen(failure)

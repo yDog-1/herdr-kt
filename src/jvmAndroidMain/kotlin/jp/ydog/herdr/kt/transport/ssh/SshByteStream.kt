@@ -21,7 +21,7 @@ internal class SshByteStream(
     private val output: OutputStream,
     private val beforeDisconnect: () -> Unit = {},
     private val closeOutput: Boolean = true,
-    private val checkWriteCompletion: Boolean = false,
+    private val checkWorkerBeforeWrite: Boolean = false,
     private val closeExtra: () -> Unit = {},
 ) : ByteStreamTransport {
     private val lifecycleLock = Any()
@@ -82,7 +82,7 @@ internal class SshByteStream(
                 checkWorkerWritable()
                 output.write(copy)
                 output.flush()
-                checkWorkerWritable()
+                // The peer may already have replied and closed. Do not turn a completed flush into an error.
                 accepted
             }
         } finally {
@@ -109,7 +109,7 @@ internal class SshByteStream(
     }
 
     private fun checkWorkerWritable() {
-        if (checkWriteCompletion && (closed || channel.isClosed)) throw java.io.IOException("SSH session is closed")
+        if (checkWorkerBeforeWrite && (closed || channel.isClosed)) throw java.io.IOException("SSH session is closed")
     }
 
     private fun closeQuietly() {

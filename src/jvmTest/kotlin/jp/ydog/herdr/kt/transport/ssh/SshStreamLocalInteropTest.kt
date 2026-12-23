@@ -53,7 +53,6 @@ class SshStreamLocalInteropTest {
                                 assertContentEquals(request, received.array())
                                 val output = ByteBuffer.wrap(response)
                                 while (output.hasRemaining()) connection.write(output)
-                                connection.shutdownOutput()
                             }
                         }
                     try {
