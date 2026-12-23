@@ -273,12 +273,34 @@ class PublisherTest(unittest.TestCase):
         self.invoke('wait-validated', VERSION, DEPLOYMENT)
         self.assert_portal(STATUS, STATUS, STATUS)
 
-    def test_wait_times_out_with_only_status_requests(self):
-        self.responses[:] = [status('VALIDATING')] * 1000
-        self.invoke('wait-validated', VERSION, DEPLOYMENT, ok=False)
-        self.assertGreater(len(self.requests), 1)
-        self.assertLess(len(self.requests), 1000)
-        self.assert_portal(*([STATUS] * len(self.requests)))
+    def test_wait_validated_polls_through_in_progress_diagnostics(self):
+        errors = {'synthetic-component': ['synthetic validation diagnostic']}
+        for pending_errors in (errors, None, ['synthetic validation diagnostic']):
+            with self.subTest(errors=pending_errors):
+                self.requests.clear()
+                self.responses[:] = [status('PENDING', include_purls=False, errors=pending_errors),
+                                     status('VALIDATING', purls=[], errors=errors), status()]
+                _, err = self.invoke('wait-validated', VERSION, DEPLOYMENT)
+                self.assertIn('PENDING', err)
+                self.assertIn('VALIDATING', err)
+                self.assertNotIn('synthetic validation diagnostic', err)
+                self.assert_portal(STATUS, STATUS, STATUS)
+
+    def test_validation_diagnostics_do_not_extend_the_poll_deadline(self):
+        now = 0
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
+
+        errors = {'synthetic-component': ['synthetic validation diagnostic']}
+        self.responses[:] = [status('VALIDATING', errors=errors), status()]
+        with patch.object(self.cli, 'POLL_TIMEOUT', 1), \
+                patch.object(self.cli.time, 'monotonic', lambda: now), \
+                patch.object(self.cli.time, 'sleep', advance):
+            _, err = self.invoke('wait-validated', VERSION, DEPLOYMENT, ok=False)
+        self.assertIn('timed out waiting for VALIDATED', err)
+        self.assert_portal(STATUS)
 
     def test_authenticated_connection_does_not_honor_inherited_ssl_keylog_file(self):
         keylog = self.root / 'tls-keylog'
@@ -316,7 +338,8 @@ class PublisherTest(unittest.TestCase):
     def test_promote_refuses_unsafe_status_without_posting_publish(self):
         bad = [status(state) for state in ('PENDING', 'VALIDATING', 'PUBLISHING', 'PUBLISHED', 'FAILED', 'UNKNOWN')]
         bad += [status(deploymentId=OTHER_ID), status(deploymentName='central.zip'),
-                status(errors={'mock-user': ['mock-pass']}), status(errors=[]),
+                status(errors={'mock-user': ['mock-pass']}), status(errors=[]), status(errors=None),
+                status('VALIDATING', errors={'mock-user': ['mock-pass']}, purls=[]),
                 status(purls=PURLS[:2]), status(purls=PURLS + PURLS[1:]),
                 status(purls=PURLS + [ANDROID_AAR_PURL] * 2),
                 status(purls=PURLS + [ANDROID_AAR_PURL.replace('type=aar', 'type=jar')]),
@@ -363,15 +386,27 @@ class PublisherTest(unittest.TestCase):
                 self.invoke('wait-published', VERSION, DEPLOYMENT)
                 self.assert_portal(STATUS, STATUS, STATUS, PROMOTE, STATUS, STATUS)
 
-    def test_validation_and_promotion_reject_status_errors_without_publishing(self):
-        errors = {'synthetic-component': ['synthetic publishing diagnostic']}
-        for command in ('wait-validated', 'promote'):
-            for state in ('PENDING', 'VALIDATING', 'VALIDATED', 'PUBLISHING'):
-                with self.subTest(command=command, state=state):
-                    self.requests.clear()
-                    self.responses[:] = [status(state, errors=errors, include_purls=state == 'VALIDATED')]
-                    self.invoke(command, VERSION, DEPLOYMENT, ok=False)
-                    self.assert_portal(STATUS)
+    def test_wait_validated_rejects_unsafe_status_without_polling_again(self):
+        errors = {'synthetic-component': ['synthetic validation diagnostic']}
+        bad = {
+            'failed': (status('FAILED', errors={}, include_purls=False), 'FAILED'),
+            'validated with errors': (status(errors=errors), 'VALIDATED'),
+            'validated with invalid errors': (status(errors=None), 'not an object'),
+            'publishing with errors': (status('PUBLISHING', errors=errors), 'PUBLISHING'),
+            'wrong ID': (status('PENDING', errors=errors, deploymentId=OTHER_ID), 'expected deployment ID'),
+            'wrong name': (status('PENDING', errors=errors, deploymentName='central.zip'), 'expected deployment ID'),
+            'wrong coordinates': (status('VALIDATING', errors=errors, purls=PURLS[:2]), 'expected release components'),
+            'unknown state': (status('synthetic validation diagnostic', errors=errors), 'unrecognized'),
+            'invalid JSON': (status('VALIDATING', errors=float('nan')), 'invalid Portal status JSON'),
+        }
+        for reason, (reply, diagnostic) in bad.items():
+            with self.subTest(reason=reason):
+                self.requests.clear()
+                self.responses[:] = [reply, status()]
+                _, err = self.invoke('wait-validated', VERSION, DEPLOYMENT, ok=False)
+                self.assertIn(diagnostic, err)
+                self.assertNotIn('synthetic validation diagnostic', err)
+                self.assert_portal(STATUS)
 
     def test_wait_published_rejects_unsafe_status_without_polling_again(self):
         errors = {'synthetic-component': ['synthetic publishing diagnostic']}
