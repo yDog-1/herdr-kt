@@ -25,11 +25,11 @@ The workflow no longer uses `release-signing` or `central-staging`. Do not set r
 
 1. Review the release commit, release notes, and supported environments. Confirm that the tag and GitHub Release, including a draft, do not exist. Confirm that the Maven version is unpublished and has no active or unresolved Central deployment.
 2. Confirm that repository rules prevent updates and deletions of the release tag. The workflow checks the tag before each write, but cannot lock it across GitHub and Central requests. Configure tag rules separately with owner approval if they are missing.
-3. Obtain explicit owner approval for the tag name and exact commit. Create an annotated, suffix-free `v0.MINOR.PATCH` tag at that commit. Push only that tag to the canonical repository. For example, with `release_sha` set to the reviewed SHA on `main` and `origin` pointing to `yDog-1/herdr-kt`:
+3. Obtain explicit owner approval for the unused, suffix-free `v0.MINOR.PATCH` tag and the exact commit at the current `main` tip. Set `release_tag` to that tag and `release_sha` to that commit. With `origin` pointing to `yDog-1/herdr-kt`, create and push only the approved tag:
 
    ```sh
-   git tag -a v0.1.0 "$release_sha" -m 'herdr-kt 0.1.0'
-   git push origin refs/tags/v0.1.0
+   git tag -a "${release_tag:?Set the approved tag}" "${release_sha:?Set the approved commit}" -m "herdr-kt ${release_tag#v}" &&
+     git push origin "refs/tags/$release_tag"
    ```
 
 4. In **Actions**, check that **Start SDK release** dispatched **Publish SDK release** on `main` for the tag. The dispatcher runs only for a newly created tag on the canonical repository and its first attempt. It requires an annotated, suffix-free tag at the current main tip. The release workflow also requires the tag to peel to the dispatch SHA. If `main` advances before dispatch, the release stops before publication. Stop and return to the owner for a new release plan. Do not move the tag or dispatch from the tag ref.

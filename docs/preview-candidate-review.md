@@ -26,7 +26,7 @@ The unsigned manifest detects changes against its recorded hashes. It does not p
 
 The build warning search found no previous `Couldn't resolve link` or `KnownHostsFile` warning. It did not prove that every documentation link resolves. Gradle reported deprecated features; their individual causes were not measured.
 
-To reproduce the local build and consumer checks at the recorded commit, use the [local preview bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle). The Core fixture downloads the checksum-pinned archive even when Nix and Gradle run offline.
+For a new rehearsal, use the [local candidate procedure](central-preview.md#rehearse-with-a-local-candidate). That procedure uses the current scripts and does not reproduce this historical bundle. The Core fixture downloads the checksum-pinned archive even when Nix and Gradle run offline.
 
 ## Policy and limits of this review
 

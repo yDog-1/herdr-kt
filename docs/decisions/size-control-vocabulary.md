@@ -26,8 +26,8 @@ pinned to v0.1.21, commit `4e6c8b3b3a146925aeae9069d4c06d328c2c44a1`.
   frame. The App therefore speaks a vocabulary newer than the pinned Core and has a fallback for
   Cores without it.
 
-`docs/spec/protocol.md` lists kind 7 `SIZE_CONTROL` among the client validation targets, which
-matches that survey but not the pinned S05 table.
+The initial survey listed kind 7 `SIZE_CONTROL` among the client validation targets. The
+[protocol specification](../spec/protocol.md#framed-mode) follows the pinned S05 table.
 
 ## Interpretation
 
@@ -36,8 +36,7 @@ sends and expects no kind 7, no attach `size_control` parameter, and no hello `s
 Size control at this pin means RESIZE and FOCUS ownership plus the observer rules S05 states, and
 automatic input means kind 6 under the two-confirmation rule with DATA as the fallback.
 
-Sending kind 7 at this pin would be silently dropped by Core, so claiming it would be a false
-support claim. The `docs/spec/protocol.md` line stays a survey note until the pin changes.
+The pinned Core silently drops kind 7. The SDK does not claim support for that frame.
 
 ## Impact
 

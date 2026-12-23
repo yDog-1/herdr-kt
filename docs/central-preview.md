@@ -47,13 +47,22 @@ The job needs network access for build dependencies and the checksum-pinned Core
 
 ## Rehearse with a local candidate
 
-Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). For a local rehearsal, follow the [local bundle instructions](../scripts/release/consumer/README.md#local-preview-bundle), replace the recipe's example `0.1.0-alpha.1` with the unpublished version you selected, and build once with Android enabled and `-PreleaseDocs=true`. Use that same version for the checks below. Run the independent JVM and Android consumer checks on that bundle; preflight does not test whether Gradle can resolve either variant. Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) for review. Complete the pre-upload checks before staging upload. Portal validation follows the upload. Record its source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
+Do not sign or upload the [earlier held bundle](preview-candidate-review.md#candidate-identity). Use the [preview gates](progress/07-release-roadmap.md#preview-3-review-the-preview-and-approve-public-promotion-separately) to review a new candidate.
 
-Run from the repository root with Python 3.10 or later. Set `candidate` to the retained bundle directory, not its `repository` subdirectory. Set `version` independently to the version used to build that candidate:
+Run from the repository root. Use Linux x86-64 with JDK 17, Python 3.10 or later, OpenSSH tools, Android SDK 36 with an API 36 x86-64 emulator image, and KVM. Set `JAVA_HOME` and `ANDROID_HOME`. Set `candidate` to an absolute path that does not exist yet, and set `version` to the unpublished rehearsal version.
 
 ```sh
-candidate=/absolute/path/to/retained-candidate
-python3 scripts/release/central-bundle.py preflight "$candidate" --version "${version:?Set the expected version}"
+ANDROID_RELEASE_SMOKE=true bash scripts/release/verify-maven.sh build \
+  "${candidate:?Set the candidate directory}" "${version:?Set the expected version}" -PreleaseDocs=true &&
+  ANDROID_RELEASE_DEVICE=true bash scripts/release/verify-maven.sh consume-live "$candidate"
+```
+
+`consume-live` uses the same retained bundle for the JVM lifecycle sample and the Android emulator checks. It does not build another publication. Preflight checks the bundle but does not test Gradle variant resolution. Record the source commit, Core pin, manifest SHA-256, and verification results. The unsigned manifest detects changes against its recorded hashes. It does not prove who built or reviewed the candidate.
+
+Run preflight with the same directory and expected version:
+
+```sh
+python3 scripts/release/central-bundle.py preflight "$candidate" --version "$version"
 ```
 
 Preflight verifies the manifest and its hashes, the required Central payload, and the version and variant references. It does not use GnuPG or write a ZIP. Stop if preflight fails. Then check the publication metadata and rehearse signing with `gpg` and `gpgconf` on `PATH`:
