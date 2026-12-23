@@ -23,6 +23,20 @@ class PublicationConfirmationTest(unittest.TestCase):
             self.assertNotIn('if', step)
             self.assertNotIn('continue-on-error', step)
             self.assertEqual(step['env']['DEPLOYMENT'], '${{ steps.stage.outputs.deployment_id }}')
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            fake = path / 'python3'
+            fake.write_text(f'#!{shutil.which("bash")}\nprintf "%s\\n" "$@"\nexit 42\n')
+            fake.chmod(0o755)
+            env = os.environ | {'PATH': str(path) + ':' + os.environ['PATH'],
+                                'VERSION': '0.2.0', 'DEPLOYMENT': 'staged-id',
+                                'GITHUB_STEP_SUMMARY': str(path / 'summary')}
+            failure = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', validate['run']],
+                                     env=env, capture_output=True, text=True)
+            self.assertEqual(failure.returncode, 42, failure.stderr)
+            self.assertEqual(failure.stdout.splitlines(),
+                             ['scripts/release/central-publisher.py', 'wait-validated', '0.2.0', 'staged-id'])
+            self.assertFalse((path / 'summary').exists())
 
     def test_promotion_and_observation_outcomes(self):
         promote = next(step for step in self.steps if 'central-publisher.py promote ' in step.get('run', ''))

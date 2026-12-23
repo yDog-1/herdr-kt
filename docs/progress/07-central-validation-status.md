@@ -8,6 +8,13 @@ This is a release reliability change for [POST-1](07-release-roadmap.md#post-1-b
 
 The owner later saw `VALIDATED` with no errors for `bd1fb3c7-8e32-47a2-87b8-5c981eb076a4` and promoted that deployment in Portal without uploading again. A read-only `verify-public` run matched all 16 public payloads and their detached signatures against the signed ZIP in [artifact 17661236824](https://github.com/yDog-1/herdr-kt/actions/runs/51325511751/artifacts/17661236824). The ZIP SHA-256 `90c9bb8d5d118853c5e6f6640c9ce5399748b57c9fe027ca97c69eb4bb5c5e35` also matched the [deployment record](https://github.com/yDog-1/herdr-kt/actions/runs/51325511751/artifacts/17661037398).
 
+To repeat the read-only check, extract `central.zip` from the signed artifact and run this command from the repository root:
+
+```sh
+python3 scripts/release/central-publisher.py verify-public 0.2.0 central.zip \
+  90c9bb8d5d118853c5e6f6640c9ce5399748b57c9fe027ca97c69eb4bb5c5e35
+```
+
 ## Regression coverage
 
 [Sonatype's status API](https://central.sonatype.org/publish/publish-portal-api/#verify-status-of-the-deployment) defines `PENDING` and `VALIDATING` as in-progress states. Its [OpenAPI response schema](https://central.sonatype.com/api-doc#/publishing/getDeploymentStatus) does not specify the shape of `errors`. During `wait-validated`, a matching in-progress deployment with allowed coordinates can keep polling despite unexpected diagnostics. It cannot pass the validation gate until Central returns `VALIDATED` with the expected coordinates and no errors. The fresh promotion check stays strict. The poll deadline and the single upload and promotion requests are unchanged.
