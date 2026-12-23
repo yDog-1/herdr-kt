@@ -5,8 +5,8 @@ import jp.ydog.herdr.kt.protocol.BinaryFrameCodec
 import jp.ydog.herdr.kt.protocol.BinaryFrameLimits
 import jp.ydog.herdr.kt.protocol.JsonLineCodec
 import jp.ydog.herdr.kt.protocol.JsonLineLimits
-import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.UnsupportedRpcMethods
+import jp.ydog.herdr.kt.rpc.generated.decodeHelloResult
 import jp.ydog.herdr.kt.transport.ByteStreamTransport
 import jp.ydog.herdr.kt.transport.writeFully
 import kotlinx.coroutines.CancellationException
@@ -211,8 +211,7 @@ public class HerdrSession private constructor(
 
     /**
      * Pinned hello result, including advertised methods and capabilities. Every handshake validates
-     * it against the typed contract; read it typed through [HelloRpc.result]. Volatile because the
-     * reader loop writes it and callers on other threads read it after the handshake completes.
+     * it against the typed contract. Use `HelloRpc.result(session)` to read the typed result.
      */
     @Volatile
     public lateinit var hello: JsonObject
@@ -882,7 +881,7 @@ public class HerdrSession private constructor(
     ) {
         val parsed = parseHello(result, framed)
         try {
-            HelloRpc.decode(parsed)
+            decodeHelloResult(parsed)
         } catch (failure: IllegalArgumentException) {
             failHandshake("hello result does not match the pinned contract: ${failure.message}")
         }

@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 
-GENERATOR_VERSION = "0.6.0"
+GENERATOR_VERSION = "0.7.0"
 ROOT = Path(__file__).resolve().parents[1]
 KOTLIN_OUTPUT = ROOT / "src/commonMain/kotlin/jp/ydog/herdr/kt/rpc/generated/TemplatesRpc.kt"
 PINNED_SCHEMA = ROOT / "schema/hc.openrpc.json"
@@ -891,37 +891,30 @@ def collect_descriptors(document, bound_methods):
     )
 
 
-def encoder_names(descriptors, models, enums):
+def encoder_names(parameter_refs, models, enums):
     """Names reachable from a method parameter, which need an encoder."""
-    found = []
-    for descriptor in descriptors:
-        for param in descriptor.params:
-            collect_references(param.type, found)
-    pending = list(found)
-    names = set(found)
+    pending = sorted(parameter_refs)
+    names = set(parameter_refs)
     while pending:
         name = pending.pop(0)
         model = models.get(name)
         if model is None:
             continue
         for field in model.fields:
-            field_refs = []
-            collect_references(field.type, field_refs)
-            for reference_name in field_refs:
-                if reference_name not in names:
-                    names.add(reference_name)
-                    pending.append(reference_name)
+            for type_ in nested_types(field.type):
+                if isinstance(type_, Ref) and type_.name not in names:
+                    names.add(type_.name)
+                    pending.append(type_.name)
     known = set(models) | set(enums)
     return sorted(names & known)
 
 
-def collect_references(type_, found):
-    if isinstance(type_, Ref):
-        found.append(type_.name)
-    elif isinstance(type_, ArrayOf):
-        collect_references(type_.item, found)
+def nested_types(type_):
+    yield type_
+    if isinstance(type_, ArrayOf):
+        yield from nested_types(type_.item)
     elif isinstance(type_, MapOf):
-        collect_references(type_.value, found)
+        yield from nested_types(type_.value)
 
 
 def kotlin_type_text(type_):
@@ -960,8 +953,12 @@ def optional_default(member):
     return "OptionalNullable.Omitted" if member.nullable else "Optional.Omitted"
 
 
+def has_array_bounds(type_):
+    return type_.minimum_size is not None or type_.maximum_size is not None
+
+
 def array_size_arguments(type_, json_name):
-    if type_.minimum_size is None and type_.maximum_size is None:
+    if not has_array_bounds(type_):
         return None
     minimum = type_.minimum_size or 0
     maximum = type_.maximum_size if type_.maximum_size is not None else 2**31 - 1
@@ -1098,9 +1095,9 @@ def render_enum(enum):
     return "\n".join(lines)
 
 
-def render_enum_decoder(enum):
+def render_enum_decoder(enum, visibility):
     lines = [
-        f"private fun {decoder_name(enum.kotlin_name)}(element: JsonElement): {enum.kotlin_name} {{",
+        f"{visibility} fun {decoder_name(enum.kotlin_name)}(element: JsonElement): {enum.kotlin_name} {{",
         f"    val word = element.requiredString({quoted(enum.kotlin_name)})",
         "    return when (word) {",
     ]
@@ -1112,9 +1109,9 @@ def render_enum_decoder(enum):
     return "\n".join(lines)
 
 
-def render_enum_encoder(enum):
+def render_enum_encoder(enum, visibility):
     lines = [
-        f"private fun {encoder_name(enum.kotlin_name)}(value: {enum.kotlin_name}): JsonElement {{",
+        f"{visibility} fun {encoder_name(enum.kotlin_name)}(value: {enum.kotlin_name}): JsonElement {{",
         "    val word =",
         "        when (value) {",
     ]
@@ -1155,8 +1152,8 @@ def member_assignment(model_name, field):
     return f"        {field.kotlin_name} =\n            {expression},"
 
 
-def render_decoder(model_name, model):
-    fields = [member_assignment(model_name, field) for field in model.fields]
+def render_decoder(model, visibility):
+    fields = [member_assignment(model.kotlin_name, field) for field in model.fields]
     names = ", ".join(quoted(field.json_name) for field in model.fields)
     additional = f"        additionalProperties = value - setOf({names}),"
     if len(additional) > 100:
@@ -1170,7 +1167,6 @@ def render_decoder(model_name, model):
             + entries
             + "\n                ),"
         )
-    visibility = "internal" if model.kotlin_name in INTERNAL_DECODERS else "private"
     return (
         f"{visibility} fun {decoder_name(model.kotlin_name)}(element: JsonElement): {model.kotlin_name} {{\n"
         f"    val value = element.requiredObject({quoted(model.kotlin_name)})\n"
@@ -1181,11 +1177,9 @@ def render_decoder(model_name, model):
     )
 
 
-def render_encoder(model):
-    # Encoders stay inside the module so the session can reuse the schema-derived form. A terminal
-    # FACTS frame carries the same `Display` object that `terminal.attach` takes as a parameter.
+def render_encoder(model, visibility):
     lines = [
-        f"internal fun {encoder_name(model.kotlin_name)}"
+        f"{visibility} fun {encoder_name(model.kotlin_name)}"
         f"(value: {model.kotlin_name}): JsonObject =",
         "    buildJsonObject {",
         "        value.additionalProperties.forEach { (key, item) -> put(key, item) }",
@@ -1391,7 +1385,7 @@ public sealed interface Optional<out T> {
 }
 
 '''
-RUNTIME_HELPERS = '''private inline fun <T> OptionalNullable<T>.writeTo(
+RUNTIME_HELPERS = '''__WRITE_NULLABLE__ inline fun <T> OptionalNullable<T>.writeTo(
     name: String,
     builder: JsonObjectBuilder,
     encode: (T) -> JsonElement,
@@ -1403,7 +1397,7 @@ RUNTIME_HELPERS = '''private inline fun <T> OptionalNullable<T>.writeTo(
     }
 }
 
-private inline fun <T> Optional<T>.writeTo(
+__WRITE_OPTIONAL__ inline fun <T> Optional<T>.writeTo(
     name: String,
     builder: JsonObjectBuilder,
     encode: (T) -> JsonElement,
@@ -1429,7 +1423,7 @@ private fun JsonElement.requiredArray(
     return array.checkedArraySize(name, minimumSize, maximumSize)
 }
 
-private fun <T> List<T>.checkedArraySize(
+__CHECK_ARRAY_SIZE__ fun <T> List<T>.checkedArraySize(
     name: String,
     minimumSize: Int,
     maximumSize: Int,
@@ -1501,7 +1495,7 @@ private fun JsonElement.requiredBoolean(name: String): Boolean {
     }
 }
 
-private fun encodedDouble(value: Double): JsonPrimitive {
+__ENCODE_DOUBLE__ fun encodedDouble(value: Double): JsonPrimitive {
     require(value.isFinite()) { "Expected a finite number, got $value" }
     return JsonPrimitive(value)
 }
@@ -1617,12 +1611,13 @@ __BOUND__
 @file:Suppress("LongMethod", "LongParameterList", "TooManyFunctions")
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
-package jp.ydog.herdr.kt.rpc.generated
+package jp.ydog.herdr.kt.rpc.generated"""
 
-import jp.ydog.herdr.kt.session.HerdrSession
+SESSION_IMPORTS = """import jp.ydog.herdr.kt.session.HerdrSession
 import jp.ydog.herdr.kt.session.SessionLimits
-import jp.ydog.herdr.kt.transport.ByteStreamTransport
-import kotlinx.serialization.json.JsonArray
+import jp.ydog.herdr.kt.transport.ByteStreamTransport"""
+
+WIRE_IMPORTS = """import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -1705,28 +1700,40 @@ def render_unsupported_methods():
 PREVIEW_REDACTED_MODELS = frozenset({"NetworkInviteResult", "NetworkLoginStartResult"})
 
 
-def render_bindings(header, helpers, methods, models, enums, extra, preview=False):
+def render_wire_parts(methods, models, enums, parameter_types, preview=False):
+    parameter_refs = {type_.name for type_ in parameter_types if isinstance(type_, Ref)}
     models_by_name = {model.kotlin_name: model for model in models}
     enums_by_name = {enum.kotlin_name: enum for enum in enums}
-    encoders = encoder_names(methods, models_by_name, enums_by_name)
-    parts = [header, helpers.strip("\n")]
-    parts.extend(render_enum(enum) for enum in enums)
-    parts.extend(
+    shared_decoders = INTERNAL_DECODERS | {
+        method.result_type.name
+        for method in methods
+        if not preview and isinstance(method.result_type, Ref)
+    }
+    # FACTS frames encode the same Display object as terminal.attach.
+    shared_encoders = parameter_refs | {"Display"}
+    declarations = [render_enum(enum) for enum in enums]
+    declarations.extend(
         render_model(model.kotlin_name, model, preview and model.kotlin_name in PREVIEW_REDACTED_MODELS)
         for model in models
     )
-    parts.extend(
-        ("@PreviewManagementRpc\n" if preview else "") + render_method(method, preview=preview)
-        for method in methods
+    codecs = [
+        render_decoder(model, "internal" if model.kotlin_name in shared_decoders else "private")
+        for model in models
+    ]
+    codecs.extend(
+        render_enum_decoder(enum, "internal" if enum.kotlin_name in shared_decoders else "private")
+        for enum in enums
     )
-    parts.extend(extra)
-    parts.extend(render_decoder(model.kotlin_name, model) for model in models)
-    parts.extend(render_enum_decoder(enum) for enum in enums)
-    for name in encoders:
+    for name in encoder_names(parameter_refs, models_by_name, enums_by_name):
+        visibility = "internal" if name in shared_encoders else "private"
         if name in models_by_name:
-            parts.append(render_encoder(models_by_name[name]))
+            codecs.append(render_encoder(models_by_name[name], "internal" if preview else visibility))
         elif name in enums_by_name:
-            parts.append(render_enum_encoder(enums_by_name[name]))
+            codecs.append(render_enum_encoder(enums_by_name[name], "private" if preview else visibility))
+    return declarations, codecs
+
+
+def render_source(*parts):
     source = "\n\n".join(part.strip("\n") for part in parts) + "\n"
     for number, line in enumerate(source.splitlines(), start=1):
         if len(line) > MAX_LINE_LENGTH:
@@ -1736,8 +1743,34 @@ def render_bindings(header, helpers, methods, models, enums, extra, preview=Fals
     return source
 
 
+def call_parameters(methods):
+    params = [param for method in methods for param in method.params]
+    types = [type_ for param in params for type_ in nested_types(param.type)]
+    return params, types
+
+
+def render_runtime_helpers(params=(), types=()):
+    optional_nullability = {param.nullable for param in params if not param.required}
+    source = RUNTIME_HELPERS
+    for marker, shared in (
+        ("__WRITE_NULLABLE__", True in optional_nullability),
+        ("__WRITE_OPTIONAL__", False in optional_nullability),
+        ("__CHECK_ARRAY_SIZE__", any(isinstance(type_, ArrayOf) and has_array_bounds(type_) for type_ in types)),
+        ("__ENCODE_DOUBLE__", Scalar("Double") in types),
+    ):
+        source = source.replace(marker, "internal" if shared else "private")
+    return source
+
+
+def render_pinned_source(header, imports, *parts):
+    identifiers = set(re.findall(r"\b\w+\b", "\n".join(parts)))
+    used_imports = "\n".join(line for line in imports.splitlines() if line.rsplit(".", 1)[-1] in identifiers)
+    return render_source(f"{header}\n\n{used_imports}", *parts)
+
+
 def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
     methods, models, enums = collect_descriptors(document, bound_methods)
+    params, types = call_parameters(methods)
     header = (
         HEADER.replace("__VERSION__", GENERATOR_VERSION)
         .replace("__SHA256__", document["schema_sha256"])
@@ -1748,15 +1781,22 @@ def generate_kotlin_bindings(document, bound_methods=BOUND_METHODS):
             ),
         )
     )
-    return render_bindings(
-        header, OPTIONAL_DECLARATIONS + RUNTIME_HELPERS, methods, models, enums,
-        [render_unsupported_methods()],
+    declarations, codecs = render_wire_parts(methods, models, enums, types)
+    helpers = render_runtime_helpers(params, types)
+    wire = render_pinned_source(
+        header, WIRE_IMPORTS, OPTIONAL_DECLARATIONS + helpers,
+        *declarations, render_unsupported_methods(), *codecs,
     )
+    calls = render_pinned_source(
+        header, f"{SESSION_IMPORTS}\n{WIRE_IMPORTS}",
+        *(render_method(method) for method in methods),
+    )
+    return wire, calls
 
 
 def generate_preview_bindings(document):
     methods, models, enums = collect_descriptors(document, PREVIEW_METHODS)
-    header = (HEADER.replace("__VERSION__", GENERATOR_VERSION)
+    header = (f"{HEADER}\n\n{SESSION_IMPORTS}\n{WIRE_IMPORTS}".replace("__VERSION__", GENERATOR_VERSION)
               .replace("__SHA256__", document["schema_sha256"])
               .replace("__BOUND__", wrap_comment("// Preview methods: ", PREVIEW_METHODS))
               .replace("jp.ydog.herdr.kt.rpc.generated", "jp.ydog.herdr.kt.rpc.preview"))
@@ -1789,8 +1829,12 @@ private fun requirePreviewMethod(
     }
 }
 '''
-    return render_bindings(
-        header, RUNTIME_HELPERS.rstrip() + "\n" + preview_api, methods, models, enums, [], preview=True,
+    _, types = call_parameters(methods)
+    declarations, codecs = render_wire_parts(methods, models, enums, types, preview=True)
+    return render_source(
+        header, render_runtime_helpers().rstrip() + "\n" + preview_api, *declarations,
+        *("@PreviewManagementRpc\n" + render_method(method, preview=True) for method in methods),
+        *codecs,
     )
 
 
@@ -1806,7 +1850,7 @@ def main(argv=None):
     parser.add_argument("--schema", type=Path, default=ROOT / "schema/hc.openrpc.json")
     parser.add_argument("--lock", type=Path, default=ROOT / "upstream.lock")
     parser.add_argument("--output", type=Path, default=ROOT / "codegen/rpc-contracts.json")
-    parser.add_argument("--kotlin-output", type=Path)
+    parser.add_argument("--kotlin-output", type=Path, help="wire declarations path; also emits sibling RpcCalls.kt")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--preview", action="store_true")
     args = parser.parse_args(argv)
@@ -1828,7 +1872,14 @@ def main(argv=None):
         if args.schema.resolve() == PINNED_SCHEMA.resolve():
             assert_complete_coverage(manifest)
         expected = render_manifest(manifest)
-        expected_kotlin = generate_kotlin_bindings(manifest) if args.kotlin_output else None
+        kotlin_outputs = ()
+        if args.kotlin_output:
+            calls_path = args.kotlin_output.with_name("RpcCalls.kt")
+            paths = (args.output, args.kotlin_output, calls_path)
+            if len({path.resolve() for path in paths}) != len(paths):
+                raise CodegenError(f"generated output paths must be distinct: {', '.join(map(str, paths))}")
+            wire, calls = generate_kotlin_bindings(manifest)
+            kotlin_outputs = ((args.kotlin_output, wire), (calls_path, calls))
         if args.check:
             try:
                 actual = args.output.read_bytes()
@@ -1836,19 +1887,19 @@ def main(argv=None):
                 raise CodegenError(f"generated contract manifest is missing: {args.output}") from error
             if actual != expected:
                 raise CodegenError(f"generated contract manifest is stale: {args.output}")
-            if args.kotlin_output:
+            for path, source in kotlin_outputs:
                 try:
-                    actual_kotlin = args.kotlin_output.read_text(encoding="utf-8")
+                    actual_kotlin = path.read_text(encoding="utf-8")
                 except FileNotFoundError as error:
-                    raise CodegenError(f"generated Kotlin bindings are missing: {args.kotlin_output}") from error
-                if actual_kotlin != expected_kotlin:
-                    raise CodegenError(f"generated Kotlin bindings are stale: {args.kotlin_output}")
+                    raise CodegenError(f"generated Kotlin bindings are missing: {path}") from error
+                if actual_kotlin != source:
+                    raise CodegenError(f"generated Kotlin bindings are stale: {path}")
         else:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_bytes(expected)
-            if args.kotlin_output:
-                args.kotlin_output.parent.mkdir(parents=True, exist_ok=True)
-                args.kotlin_output.write_text(expected_kotlin, encoding="utf-8", newline="\n")
+            for path, source in kotlin_outputs:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8", newline="\n")
     except (CodegenError, OSError) as error:
         print(error, file=sys.stderr)
         return 1

@@ -100,9 +100,10 @@ python3 scripts/rpc_codegen.py \
 If your Python 3 executable is named `python`, use `python` for this command.
 Pass `-PrpcPython=python` to Gradle checks that run the generator.
 
-`./gradlew check` runs generator tests and verifies that both
-`codegen/rpc-contracts.json` and the generated `TemplatesRpc.kt` match the pinned
-schema. The manifest preserves method, parameter, and result schema definitions.
+`./gradlew check` runs generator tests and verifies that
+`codegen/rpc-contracts.json`, `TemplatesRpc.kt` (wire models and codecs), and its
+sibling `RpcCalls.kt` (typed RPC calls) match the pinned schema. The manifest
+preserves method, parameter, and result schema definitions.
 
 The generator derives models, decoders, method objects, and parameter encoders
 from schema descriptors: each model property and method parameter carries its

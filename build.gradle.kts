@@ -206,8 +206,13 @@ val verifyPreviewRpcContracts =
         commandLine(rpcPython.get(), "scripts/rpc_codegen.py", "--preview", "--check")
     }
 
+val checkLayerDependencies =
+    tasks.register<Exec>("checkLayerDependencies") {
+        commandLine(rpcPython.get(), "-m", "unittest", "scripts.test_layer_dependencies")
+    }
+
 tasks.named("check") {
-    dependsOn(rpcCodegenTest, verifyRpcContracts, verifyPreviewRpcContracts)
+    dependsOn(checkLayerDependencies, rpcCodegenTest, verifyRpcContracts, verifyPreviewRpcContracts)
 }
 
 abstract class AarNotices : DefaultTask() {
