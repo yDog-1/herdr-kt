@@ -1,4 +1,5 @@
 name: Release candidate rehearsal
+run-name: Rehearse ${{ inputs.version }} from ${{ github.sha }}
 
 on:
   workflow_dispatch:
@@ -7,13 +8,31 @@ on:
         description: Version for an unsigned, unpublished candidate (for example, 0.1.0)
         required: true
         type: string
+      expected_sha:
+        description: Full SHA of the intended release commit at the protected main tip
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  gate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify the intended release commit
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [[ $GITHUB_REF != refs/heads/main || $GITHUB_REF_PROTECTED != true ||
+                ! $EXPECTED_SHA =~ ^[0-9a-f]{40}$ || $EXPECTED_SHA != "$GITHUB_SHA" ]]; then
+            echo 'Dispatch on protected main with the full SHA of the intended release commit.' >&2
+            exit 1
+          fi
+
   ci:
-    if: github.ref == 'refs/heads/main' && github.ref_protected
+    needs: gate
     uses: ./.github/workflows/ci.yml
 
   candidate:

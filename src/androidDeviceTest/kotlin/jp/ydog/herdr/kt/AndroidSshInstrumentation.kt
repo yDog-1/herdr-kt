@@ -77,7 +77,14 @@ class AndroidSshInstrumentation : Instrumentation() {
             if (key.exists() && !key.delete()) {
                 result.putString("cleanupFailure", "Could not delete private test key")
             }
-            result.putString("failure", failure.stackTraceToString())
+            result.putString(
+                "failure",
+                when (failure) {
+                    is SshTransportException.HostKeyRejected -> "SSH_HOST_KEY_REJECTED"
+                    is SshTransportException.AuthenticationFailed -> "SSH_AUTHENTICATION_FAILED"
+                    else -> "SSH_OTHER_FAILURE"
+                },
+            )
             finish(Activity.RESULT_CANCELED, result)
         }
     }

@@ -121,7 +121,12 @@ fi
 timeout -k 2 10 sshd -t -f "$root/sshd_config"
 "$(command -v sshd)" -D -e -f "$root/sshd_config" 9>&- >"$root/sshd.log" 2>&1 &
 sshd_pid=$!
-for i in $(seq 1 50); do if python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(.1); sys.exit(s.connect_ex(("127.0.0.1",int(sys.argv[1]))))' "$sshport"; then break; fi; if ! kill -0 "$sshd_pid" 2>/dev/null; then echo 'sshd exited'; tail -20 "$root/sshd.log"; exit 1; fi; sleep .1; done
+if ! python3 "$(dirname -- "${BASH_SOURCE[0]}")/android-ssh-readiness.py" host "$sshport" 5; then
+  if ! kill -0 "$sshd_pid" 2>/dev/null; then
+    echo 'OpenSSH fixture exited before accepting connections' >&2
+  fi
+  exit 1
+fi
 if [[ "$streamlocal_smoke" != true ]]; then
   printf '[127.0.0.1]:%s %s\n' "$sshport" "$(<"$root/host.pub")" > "$root/known_hosts"
   ssh_options=(-F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$root/known_hosts" -i "$root/client" -p "$sshport")
@@ -168,10 +173,39 @@ verify_avd() {
   [[ "$name" == "$avd" ]] || { echo 'unexpected emulator AVD' >&2; exit 1; }
 }
 verify_avd
+python3 "$(dirname -- "${BASH_SOURCE[0]}")/android-ssh-readiness.py" guest "$sshport" 15 "$adb_bin" "$ANDROID_ADB_SERVER_PORT" "$serial"
 timeout -k 5 60 adb "${adb_endpoint[@]}" -s "$serial" install -r "$apk"
 verify_avd
-timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
 hostkey=$(awk '{print $2}' "$root/host.pub")
+if [[ ${HERDR_ANDROID_SSH_FAILURE_CONTROLS:-false} == true && "$streamlocal_smoke" != true ]]; then
+  ssh-keygen -q -t rsa -b 3072 -N '' -f "$root/unauthorized"
+  wrong_control_key=$(awk '{print $2}' "$root/unauthorized.pub")
+  for category in SSH_HOST_KEY_REJECTED SSH_AUTHENTICATION_FAILED SSH_OTHER_FAILURE; do
+    control_key="$root/client" control_hostkey="$hostkey" control_port="$sshport"
+    case "$category" in
+      SSH_HOST_KEY_REJECTED) control_hostkey="$wrong_control_key" ;;
+      SSH_AUTHENTICATION_FAILED) control_key="$root/unauthorized" ;;
+      SSH_OTHER_FAILURE) control_port=invalid ;;
+    esac
+    if ! timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$control_key" > "$root/control-copy" 2>&1; then
+      echo "$category: failed to install control key" >&2; exit 1
+    fi
+    if ! timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$control_port" -e hostKey "$control_hostkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" > "$root/control-result" 2>&1; then
+      echo "$category: instrumentation command failed" >&2; exit 1
+    fi
+    if ! python3 - "$root/control-result" "$category" <<'PY_CHECK'
+import pathlib, sys
+lines = pathlib.Path(sys.argv[1]).read_text(errors='replace').replace('\r', '').splitlines()
+expected = ['INSTRUMENTATION_RESULT: failure=' + sys.argv[2], 'INSTRUMENTATION_CODE: 0']
+sys.exit(0 if len(lines) == 2 and set(lines) == set(expected) else 1)
+PY_CHECK
+    then
+      echo "$category: sanitized failure or canceled code mismatch" >&2; exit 1
+    fi
+    echo "$category: sanitized failure confirmed"
+  done
+fi
+timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"
 if [[ "$marker" == MAVEN_ANDROID_SSH_CORE_PASS ]]; then
   wrongkey=$(awk '{print $2}' "$root/client.pub")
   timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e wrongHostKey true -e port "$sshport" -e hostKey "$wrongkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" | tee "$root/wrong-host-result"

@@ -63,7 +63,18 @@ class ReleaseInstrumentation : Instrumentation() {
             result.putString("result", "MAVEN_ANDROID_PASS")
             finish(Activity.RESULT_OK, result)
         } catch (failure: Throwable) {
-            result.putString("failure", failure.stackTraceToString())
+            result.putString(
+                "failure",
+                if (arguments.getString("ssh") != "true") {
+                    failure.stackTraceToString()
+                } else {
+                    when (failure) {
+                        is SshTransportException.HostKeyRejected -> "SSH_HOST_KEY_REJECTED"
+                        is SshTransportException.AuthenticationFailed -> "SSH_AUTHENTICATION_FAILED"
+                        else -> "SSH_OTHER_FAILURE"
+                    }
+                },
+            )
             finish(Activity.RESULT_CANCELED, result)
         }
     }
