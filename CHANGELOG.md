@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Added a read-only [Herdr App layout reader](docs/herdr-app-layout.md) for JVM and Android. It lists terminals by space and tab without changing the Core API. See [#218](https://github.com/yDog-1/herdr-kt/issues/218).
+
 ## 0.2.0
 
 Published on [Maven Central](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.2.0/). See the [compatibility results](docs/compatibility.md#020) for tested environments and limits.

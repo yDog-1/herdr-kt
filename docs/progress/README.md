@@ -19,6 +19,8 @@ Before closing phase 4, verify every entry in the [wire contract inventory](../s
 | 6. Conformance | [Full verification](06-conformance.md) |
 | 7. Distribution | [Release](07-release.md), [proposed 0.x and 1.0 release roadmap](07-release-roadmap.md) |
 
+The [Herdr App layout reader](herdr-app-layout.md) has a separate checklist because it extends the SDK without changing Core conformance.
+
 To list checklist items in the current checkout, run these commands from the repository root:
 
 ```sh
