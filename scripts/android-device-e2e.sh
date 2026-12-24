@@ -180,29 +180,35 @@ hostkey=$(awk '{print $2}' "$root/host.pub")
 if [[ ${HERDR_ANDROID_SSH_FAILURE_CONTROLS:-false} == true && "$streamlocal_smoke" != true ]]; then
   ssh-keygen -q -t rsa -b 3072 -N '' -f "$root/unauthorized"
   wrong_control_key=$(awk '{print $2}' "$root/unauthorized.pub")
-  for category in SSH_HOST_KEY_REJECTED SSH_AUTHENTICATION_FAILED SSH_OTHER_FAILURE; do
+  for control in host-key authentication invalid-port core-rpc; do
     control_key="$root/client" control_hostkey="$hostkey" control_port="$sshport"
-    case "$category" in
-      SSH_HOST_KEY_REJECTED) control_hostkey="$wrong_control_key" ;;
-      SSH_AUTHENTICATION_FAILED) control_key="$root/unauthorized" ;;
-      SSH_OTHER_FAILURE) control_port=invalid ;;
+    category=SSH_OTHER_FAILURE
+    control_args=() expected_extra=()
+    case "$control" in
+      host-key) control_hostkey="$wrong_control_key"; category=SSH_HOST_KEY_REJECTED ;;
+      authentication) control_key="$root/unauthorized"; category=SSH_AUTHENTICATION_FAILED ;;
+      invalid-port) control_port=invalid ;;
+      core-rpc)
+        control_args=(-e coreRpcError true)
+        expected_extra=('INSTRUMENTATION_RESULT: rpcErrorCode=-32000')
+        ;;
     esac
     if ! timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$control_key" > "$root/control-copy" 2>&1; then
-      echo "$category: failed to install control key" >&2; exit 1
+      echo "$control: failed to install control key" >&2; exit 1
     fi
-    if ! timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$control_port" -e hostKey "$control_hostkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" > "$root/control-result" 2>&1; then
-      echo "$category: instrumentation command failed" >&2; exit 1
+    if ! timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$control_port" -e hostKey "$control_hostkey" -e user "$(id -un)" -e command not-the-fixture "${control_args[@]}" "$package/$runner" > "$root/control-result" 2>&1; then
+      echo "$control: instrumentation command failed" >&2; exit 1
     fi
-    if ! python3 - "$root/control-result" "$category" <<'PY_CHECK'
+    if ! python3 - "$root/control-result" "$category" "${expected_extra[@]}" <<'PY_CHECK'
 import pathlib, sys
 lines = pathlib.Path(sys.argv[1]).read_text(errors='replace').replace('\r', '').splitlines()
-expected = ['INSTRUMENTATION_RESULT: failure=' + sys.argv[2], 'INSTRUMENTATION_CODE: 0']
-sys.exit(0 if len(lines) == 2 and set(lines) == set(expected) else 1)
+expected = ['INSTRUMENTATION_RESULT: failure=' + sys.argv[2], 'INSTRUMENTATION_CODE: 0', *sys.argv[3:]]
+sys.exit(0 if sorted(lines) == sorted(expected) else 1)
 PY_CHECK
     then
-      echo "$category: sanitized failure or canceled code mismatch" >&2; exit 1
+      echo "$control: sanitized failure or canceled code mismatch" >&2; exit 1
     fi
-    echo "$category: sanitized failure confirmed"
+    echo "$control: $category confirmed"
   done
 fi
 timeout -k 5 30 adb "${adb_endpoint[@]}" -s "$serial" exec-in run-as "$package" sh -c 'mkdir -p files; umask 077; cat > files/client_key' < "$root/client"

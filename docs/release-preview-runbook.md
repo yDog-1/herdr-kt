@@ -30,7 +30,7 @@ The following checks cover different paths. A host test or a source SDK emulator
 | `testAndroidHostTest` | Host JVM tests for Android-targeted code. No emulator or guest-to-host SSH path. |
 | CI `ssh-e2e` | JVM on the Linux host against a dedicated OpenSSH server and pinned Core. It does not test emulator networking. |
 | Local emulator | `nix develop .#android -c bash scripts/android-device-e2e.sh` runs the same source SDK SSH check on a local emulator. It does not establish hosted runner behavior. |
-| CI `android-ssh` | Hosted emulator instrumentation checks SSH failure labels, then exercises the source SDK against real OpenSSH and Core `server.status`. It does not test the published package. |
+| CI `android-ssh` | Hosted emulator instrumentation exercises the source SDK against real OpenSSH and Core. The failure controls include a successful `server.status` followed by a rejected `terminal.get` on the same authenticated session. It does not test the published package. |
 | **Release candidate rehearsal** | Explicit dispatch on protected `main` builds an unsigned candidate and tests its packaged Android consumer on a hosted emulator. It does not sign or publish. |
 
 Before approving a tag, run the packaged rehearsal for the intended release version and exact current `main` SHA. It does not run automatically on every `main` push.

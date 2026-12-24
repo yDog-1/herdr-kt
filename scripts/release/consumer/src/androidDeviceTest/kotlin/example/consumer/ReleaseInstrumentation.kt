@@ -6,7 +6,9 @@ import android.os.Bundle
 import jp.ydog.herdr.kt.protocol.JsonLineCodec
 import jp.ydog.herdr.kt.rpc.generated.HelloRpc
 import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.ssh.InMemorySshHostKeyStore
 import jp.ydog.herdr.kt.transport.ssh.SshCredentials
 import jp.ydog.herdr.kt.transport.ssh.SshExecConfig
@@ -41,7 +43,7 @@ class ReleaseInstrumentation : Instrumentation() {
                 val port = requireNotNull(arguments.getString("port")).toInt()
                 if (arguments.getString("wrongHostKey") == "true") {
                     val failure = try {
-                        verifySsh(port)
+                        verifySsh(port, result)
                         error("Wrong host key was accepted")
                     } catch (rejected: SshTransportException.HostKeyRejected) {
                         rejected
@@ -50,7 +52,7 @@ class ReleaseInstrumentation : Instrumentation() {
                     check(failure.host == SSH_TRUST_HOST && failure.port == port)
                     result.putString("result", "MAVEN_ANDROID_SSH_HOST_KEY_REJECTED")
                 } else {
-                    verifySsh(port)
+                    verifySsh(port, result)
                     result.putString("result", "MAVEN_ANDROID_SSH_CORE_PASS")
                 }
                 finish(Activity.RESULT_OK, result)
@@ -79,7 +81,7 @@ class ReleaseInstrumentation : Instrumentation() {
         }
     }
 
-    private fun verifySsh(port: Int) {
+    private fun verifySsh(port: Int, result: Bundle) {
         val key = File(context.filesDir, "client_key")
         val unclaimedKey = AtomicReference<File?>(key)
         try {
@@ -114,6 +116,14 @@ class ReleaseInstrumentation : Instrumentation() {
                             check(hello.framed) { "hello did not negotiate framed mode" }
                             check(hello.version == "0.1.23") { "unexpected hello version: ${hello.version}" }
                             check(ServerStatusRpc.status(session).version == "0.1.23")
+                            if (arguments.getString("coreRpcError") == "true") {
+                                try {
+                                    TerminalGetRpc.get(session, terminal = "nonexistent-sample-terminal")
+                                } catch (failure: RpcException) {
+                                    result.putInt("rpcErrorCode", failure.code)
+                                    throw failure
+                                }
+                            }
                         } finally {
                             session.close()
                         }
