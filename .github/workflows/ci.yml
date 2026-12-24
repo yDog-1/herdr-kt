@@ -33,6 +33,7 @@ jobs:
         run: bash scripts/release/tests/tag.sh
       - name: Release workflow tests
         run: |
+          python3 -m unittest discover -s scripts/release/tests -p test_android_workflows.py -v
           python3 -m unittest discover -s scripts/release/tests -p test_auto_trigger.py -v
           python3 -m unittest discover -s scripts/release/tests -p test_central_publisher.py -v
           python3 -m unittest discover -s scripts/release/tests -p test_publication_confirmation.py -v
@@ -43,7 +44,10 @@ jobs:
           unshare --user --map-root-user --pid --fork --mount-proc --kill-child=KILL -- true
           python3 scripts/build-03/test_lifecycle.py
       - name: SSH gate tests
-        run: python3 scripts/build-03/test_ssh_gate.py
+        run: |
+          python3 scripts/build-03/test_ssh_gate.py
+          python3 scripts/test_android_ssh_readiness.py
+          bash scripts/release/tests/android-ssh-routing.sh
       - name: JVM Core report gate tests
         run: python3 scripts/build-03/test_jvm_core_gate.py
 
@@ -114,3 +118,37 @@ jobs:
           PY
       - name: SSH E2E against pinned Core
         run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
+
+  android-ssh:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: cachix/install-nix-action@19effe9fe722874e6d46dd7182e4b8b7a43c4a99 # v31.10.0
+        with:
+          set_as_trusted_user: false
+      - name: Prepare the runner for the private Android SSH fixture
+        run: |
+          # The Nix action writes the default GitHub token into nix.conf.
+          sudo sed -i '/^[[:space:]]*access-tokens[[:space:]]*=/d' /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon.service
+          test -x /usr/sbin/sshd
+          sudo install -d -m 0755 /run/sshd
+          printf 'Runner image: %s %s\n' "$ImageOS" "$ImageVersion"
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - name: Run the Android SDK against pinned Core over SSH
+        env:
+          ADB_USB: '0'
+          ADB_MDNS: '0'
+          ADB_MDNS_AUTO_CONNECT: '0'
+          HERDR_ANDROID_SSH_FAILURE_CONTROLS: 'true'
+        run: |
+          nix develop --no-update-lock-file .#android -c bash -euc '
+            test -c /dev/kvm && test -r /dev/kvm && test -w /dev/kvm || {
+              echo "The Android SSH check requires read/write access to /dev/kvm." >&2
+              exit 1
+            }
+            emulator -accel-check
+            bash scripts/android-device-e2e.sh
+          '

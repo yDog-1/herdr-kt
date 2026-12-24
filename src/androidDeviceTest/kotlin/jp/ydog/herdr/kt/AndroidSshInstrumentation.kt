@@ -4,7 +4,9 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
 import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
+import jp.ydog.herdr.kt.rpc.generated.TerminalGetRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.ssh.InMemorySshHostKeyStore
 import jp.ydog.herdr.kt.transport.ssh.SshCredentials
 import jp.ydog.herdr.kt.transport.ssh.SshExecConfig
@@ -37,33 +39,43 @@ class AndroidSshInstrumentation : Instrumentation() {
         try {
             if (arguments.getString("streamlocalSmoke") == "true") {
                 runStreamlocalSdk(key)
-            } else runBlocking {
-                withTimeout(30_000) {
-                    val host = "10.0.2.2"
-                    val port = requireNotNull(arguments.getString("port")).toInt()
-                    val hostKey = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
-                    check(key.isFile) { "Missing private test key in instrumentation files directory" }
-                    val store = InMemorySshHostKeyStore().apply { record(host, port, hostKey) }
-                    val transport =
-                        SshExecTransport.open(
-                            SshExecConfig(
-                                host = host,
-                                port = port,
-                                user = requireNotNull(arguments.getString("user")),
-                                credentials = SshCredentials.KeyFiles(listOf(key.toPath())),
-                                hostKeys = SshHostKeyVerification(store),
-                                remoteCommand = listOf(requireNotNull(arguments.getString("command"))),
-                            ),
-                        )
-                    try {
-                        val session = HerdrSession.connect(transport, framed = true)
+            } else {
+                runBlocking {
+                    withTimeout(30_000) {
+                        val host = "10.0.2.2"
+                        val port = requireNotNull(arguments.getString("port")).toInt()
+                        val hostKey = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
+                        check(key.isFile) { "Missing private test key in instrumentation files directory" }
+                        val store = InMemorySshHostKeyStore().apply { record(host, port, hostKey) }
+                        val transport =
+                            SshExecTransport.open(
+                                SshExecConfig(
+                                    host = host,
+                                    port = port,
+                                    user = requireNotNull(arguments.getString("user")),
+                                    credentials = SshCredentials.KeyFiles(listOf(key.toPath())),
+                                    hostKeys = SshHostKeyVerification(store),
+                                    remoteCommand = listOf(requireNotNull(arguments.getString("command"))),
+                                ),
+                            )
                         try {
-                            check(ServerStatusRpc.status(session).version == "0.1.23")
+                            val session = HerdrSession.connect(transport, framed = true)
+                            try {
+                                check(ServerStatusRpc.status(session).version == "0.1.23")
+                                if (arguments.getString("coreRpcError") == "true") {
+                                    try {
+                                        TerminalGetRpc.get(session, terminal = "nonexistent-sample-terminal")
+                                    } catch (failure: RpcException) {
+                                        result.putInt("rpcErrorCode", failure.code)
+                                        throw failure
+                                    }
+                                }
+                            } finally {
+                                session.close()
+                            }
                         } finally {
-                            session.close()
+                            transport.close()
                         }
-                    } finally {
-                        transport.close()
                     }
                 }
             }
@@ -77,51 +89,62 @@ class AndroidSshInstrumentation : Instrumentation() {
             if (key.exists() && !key.delete()) {
                 result.putString("cleanupFailure", "Could not delete private test key")
             }
-            result.putString("failure", failure.stackTraceToString())
+            result.putString(
+                "failure",
+                when (failure) {
+                    is SshTransportException.HostKeyRejected -> "SSH_HOST_KEY_REJECTED"
+                    is SshTransportException.AuthenticationFailed -> "SSH_AUTHENTICATION_FAILED"
+                    else -> "SSH_OTHER_FAILURE"
+                },
+            )
             finish(Activity.RESULT_CANCELED, result)
         }
     }
 
-    private fun runStreamlocalSdk(key: File) = runBlocking {
-        withTimeout(30_000) {
-            val host = "10.0.2.2"
-            val port = requireNotNull(arguments.getString("port")).toInt()
-            val hostKey = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
-            val store = InMemorySshHostKeyStore().apply { record(host, port, hostKey) }
-            val socketPath = requireNotNull(arguments.getString("socketPath"))
-            fun config(path: String) = SshStreamLocalConfig(
-                host = host,
-                port = port,
-                user = requireNotNull(arguments.getString("user")),
-                credentials = SshCredentials.KeyFiles(listOf(key.toPath())),
-                hostKeys = SshHostKeyVerification(store),
-                socketPath = path,
-            )
-            val addresses = listOf(InetAddress.getByName(host))
-            val failure = try {
-                openResolvedSshStreamLocal(config("$socketPath.missing"), addresses, SshOpenTimeout(10_000)).close()
-                null
-            } catch (error: SshTransportException.ConnectionFailed) {
-                error
-            }
-            check(failure != null) { "Missing socket unexpectedly opened" }
-            val transport = openResolvedSshStreamLocal(config(socketPath), addresses, SshOpenTimeout(10_000))
-            try {
-                val payload = ByteArray(4096) { (it * 73).toByte() }
-                transport.writeFully(payload)
-                val reply = ByteArray(payload.size)
-                var read = 0
-                while (read < reply.size) {
-                    val count = transport.read(reply, read, reply.size - read)
-                    check(count > 0) { "Premature EOF after $read bytes" }
-                    read += count
+    private fun runStreamlocalSdk(key: File) =
+        runBlocking {
+            withTimeout(30_000) {
+                val host = "10.0.2.2"
+                val port = requireNotNull(arguments.getString("port")).toInt()
+                val hostKey = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
+                val store = InMemorySshHostKeyStore().apply { record(host, port, hostKey) }
+                val socketPath = requireNotNull(arguments.getString("socketPath"))
+
+                fun config(path: String) =
+                    SshStreamLocalConfig(
+                        host = host,
+                        port = port,
+                        user = requireNotNull(arguments.getString("user")),
+                        credentials = SshCredentials.KeyFiles(listOf(key.toPath())),
+                        hostKeys = SshHostKeyVerification(store),
+                        socketPath = path,
+                    )
+                val addresses = listOf(InetAddress.getByName(host))
+                val failure =
+                    try {
+                        openResolvedSshStreamLocal(config("$socketPath.missing"), addresses, SshOpenTimeout(10_000)).close()
+                        null
+                    } catch (error: SshTransportException.ConnectionFailed) {
+                        error
+                    }
+                check(failure != null) { "Missing socket unexpectedly opened" }
+                val transport = openResolvedSshStreamLocal(config(socketPath), addresses, SshOpenTimeout(10_000))
+                try {
+                    val payload = ByteArray(4096) { (it * 73).toByte() }
+                    transport.writeFully(payload)
+                    val reply = ByteArray(payload.size)
+                    var read = 0
+                    while (read < reply.size) {
+                        val count = transport.read(reply, read, reply.size - read)
+                        check(count > 0) { "Premature EOF after $read bytes" }
+                        read += count
+                    }
+                    check(reply.contentEquals(payload.reversedArray())) { "Streamlocal binary response differs" }
+                    check(transport.read(ByteArray(1)) == -1) { "Expected EOF from streamlocal peer" }
+                } finally {
+                    transport.close()
+                    transport.close()
                 }
-                check(reply.contentEquals(payload.reversedArray())) { "Streamlocal binary response differs" }
-                check(transport.read(ByteArray(1)) == -1) { "Expected EOF from streamlocal peer" }
-            } finally {
-                transport.close()
-                transport.close()
             }
         }
-    }
 }

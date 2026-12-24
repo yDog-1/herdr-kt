@@ -11,6 +11,7 @@ workflows:
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-java@v4.9.1'
         - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
+        - 'cachix/install-nix-action@19effe9fe722874e6d46dd7182e4b8b7a43c4a99'
         - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/release-auto-trigger.yml': []
     '.github/workflows/release-candidate.yml': []
@@ -47,6 +48,11 @@ dependencies:
         commit: 'sha1-b7c566a772e6b6bfb58ed0dc250532a479d7789f'
         owner_id: 44036562
         repo_id: 192625955
+    'cachix/install-nix-action@19effe9fe722874e6d46dd7182e4b8b7a43c4a99':
+        ref: 'v31.10.0'
+        commit: 'sha1-19effe9fe722874e6d46dd7182e4b8b7a43c4a99'
+        owner_id: 36824654
+        repo_id: 212301524
     'cachix/install-nix-action@v31.10.0':
         ref: 'v31.10.0'
         commit: 'sha1-19effe9fe722874e6d46dd7182e4b8b7a43c4a99'

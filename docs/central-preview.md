@@ -24,14 +24,22 @@ Keep account access, tokens, private keys, and passphrases with the authorized o
 
 Use this rehearsal only after the workflow merges and `main` has an active branch protection rule or ruleset. If GitHub reports the dispatch ref as unprotected, both CI and the candidate job are blocked. Do not remove the protection check to run the rehearsal.
 
-1. In **Actions → Release candidate rehearsal**, select `main` and enter `0.0.0-alpha.0` for the first exercise. Reserve that version for rehearsal. The rehearsal accepts a suffix-free `0.MINOR.PATCH` version or a SemVer prerelease without build metadata or `SNAPSHOT`. To test a release version, build and verify it here without uploading the rehearsal artifact to Central.
-2. Record the dispatch SHA, ref, run ID, and attempt. Confirm that all three called CI jobs passed on that SHA. Confirm that the candidate job passed preflight, archive notices, POM and static API docs, the live JVM lifecycle, and both packaged Android probes. Look for the KVM check, the codec controls, `MAVEN_ANDROID_SSH_HOST_KEY_REJECTED`, and `MAVEN_ANDROID_SSH_CORE_PASS`.
+1. Obtain the full current `main` SHA from the canonical remote. Set `dispatch_sha` to that SHA and `version` to `0.0.0-alpha.0` for an initial exercise, or to the intended release version for a pre-tag rehearsal. The workflow accepts a suffix-free `0.MINOR.PATCH` version or a SemVer prerelease without build metadata or `SNAPSHOT`. Dispatch from protected `main` with both inputs:
+
+   ```sh
+   gh workflow run release-candidate.yml -R github.com/yDog-1/herdr-kt --ref main \
+     -f version="${version:?Set the candidate version}" \
+     -f expected_sha="${dispatch_sha:?Set the full main SHA}"
+   ```
+
+   The SHA input must match the dispatch SHA and checkout HEAD. The workflow fails closed on a mismatch. Do not upload a rehearsal artifact to Central.
+2. Record the dispatch SHA, ref, version, run ID, and attempt. Confirm that the `gate`, called `ci`, and `candidate` jobs passed. Confirm that all called CI jobs (`build`, `jvm-core`, `ssh-e2e`, and `android-ssh`) passed on that SHA. A skipped job is not a pass. Confirm that the candidate job passed preflight, archive notices, POM and static API docs, the live JVM lifecycle, and both packaged Android probes. Look for the KVM check, the codec controls, `MAVEN_ANDROID_SSH_HOST_KEY_REJECTED`, and `MAVEN_ANDROID_SSH_CORE_PASS`.
 3. Record the GitHub artifact ID and digest for `unsigned-candidate-<run-id>-<attempt>`. Download that artifact from that attempt. If a required check failed or skipped, stop. The job does not upload an unverified candidate. Use the job log to diagnose the failure. Do not disable KVM or either Android probe to obtain an artifact.
-4. Check the download from a checkout at the dispatch SHA. Set the expected values from the dispatch and the job log, not from the download. Replace the placeholders below with those values. The candidate job prints the record checksum before the consumer checks.
+4. Check the download from a checkout at the dispatch SHA. Set the expected values from the dispatch and the job log, not from the download. Replace the placeholders below with those values. The candidate job prints the record checksum after the candidate checks.
 
    ```sh
    artifact_dir=/absolute/path/to/extracted-artifact
-   version=0.0.0-alpha.0
+   # Set version, dispatch_sha, run_id, run_attempt, and reviewed_record_sha256 from the run.
    printf '%s  %s\n' "$reviewed_record_sha256" "$artifact_dir/rehearsal.json" | sha256sum --check --strict &&
      GITHUB_REPOSITORY=yDog-1/herdr-kt GITHUB_REF=refs/heads/main GITHUB_SHA="$dispatch_sha" \
      GITHUB_RUN_ID="$run_id" GITHUB_RUN_ATTEMPT="$run_attempt" GITHUB_JOB=candidate \
@@ -39,7 +47,7 @@ Use this rehearsal only after the workflow merges and `main` has an active branc
        "$artifact_dir/candidate" "$artifact_dir/rehearsal.json"
    ```
 
-The record binds the run identity and Core pin to the bundle manifest hash. That manifest lists the hashes of every retained file. Neither manifest is a signature. Keep the original job log as independent evidence.
+The record binds the run identity and Core pin to the bundle manifest hash. That manifest lists the hashes of every retained file. Neither manifest is a signature. Keep the original job log as independent evidence. Before tagging, check the canonical remote `main` tip again. If it differs from the rehearsed SHA, stop and rehearse the new intended commit. See the [release runbook](release-preview-runbook.md#verify-android-ssh-before-tagging) for the full pre-tag procedure.
 
 The candidate job uses Ubuntu 22.04 x86-64 and requires working KVM. The hosted image provides OpenSSH and Linux utilities. The exact Nix installer action uses Nix 2.34.0; `flake.lock` pins JDK 17 and the tools and system image for Android API 36 x86-64. This uses the same Android shell as the local fixtures. Exact Action tags and `actions.lock` pin checkout, Nix setup, and workflow artifact retention. The called CI workflow verifies the lock. The runner image itself receives updates within the `ubuntu-22.04` label. Record the actual image revision from the job log.
 
