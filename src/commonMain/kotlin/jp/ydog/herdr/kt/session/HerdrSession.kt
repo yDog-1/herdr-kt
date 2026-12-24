@@ -177,6 +177,7 @@ public class HerdrSession private constructor(
         val result: JsonElement?,
         val error: RpcError?,
         val routedBeforeDeadline: Boolean,
+        val eventChannel: ChannelStream?,
     ) {
         fun resultOrThrow(): JsonElement {
             val rpcError = error
@@ -332,6 +333,7 @@ public class HerdrSession private constructor(
         try {
             callerJob?.ensureActive()
         } catch (cancelled: CancellationException) {
+            routedResponse?.eventChannel?.let(::detachUnclaimedSubscription)
             outcome.exceptionOrNull()?.let { cancelled.suppressDistinct(it) }
             throw cancelled
         }
@@ -760,17 +762,13 @@ public class HerdrSession private constructor(
         settleModeSwitch(response)
         val pendingCall = pending[response.id]
         val inTime = pendingCall?.deadline?.hasPassedNow() == false
-        streamOpenRequests.remove(response.id)?.let { method ->
-            if (response.error == null) {
+        val eventChannel =
+            streamOpenRequests.remove(response.id)?.takeIf { response.error == null }?.let { method ->
                 val stream = openChannel(method, response.result, STREAM_METHODS.getValue(method))
-                if (stream == null) {
-                    failCallsDiscardedByPlainSubscription(response.id)
-                } else if (method == EVENTS_SUBSCRIBE_METHOD && !inTime) {
-                    // Route possible read-ahead first, but do not leave a timed-out subscription running.
-                    scope.launch { runCatching { stream.close() } }
-                }
+                if (stream == null) failCallsDiscardedByPlainSubscription(response.id)
+                stream?.takeIf { method == EVENTS_SUBSCRIBE_METHOD && phase == Phase.FRAMED }
             }
-        }
+        if (!inTime && eventChannel != null) detachUnclaimedSubscription(eventChannel)
         return pendingCall?.let { request ->
             val routed =
                 request.routedResponse
@@ -778,10 +776,16 @@ public class HerdrSession private constructor(
                         response.result,
                         response.error,
                         inTime,
+                        eventChannel.takeIf { inTime },
                     )
             request.routedResponse = routed
             request to routed
         }
+    }
+
+    private fun detachUnclaimedSubscription(stream: ChannelStream) {
+        // Cleanup must run outside both the cancelled caller and the reader that routes the CLOSE reply.
+        scope.launch { runCatching { stream.close() } }
     }
 
     private fun settleModeSwitch(response: IncomingMessage.Response) {

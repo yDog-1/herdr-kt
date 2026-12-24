@@ -8,14 +8,15 @@ This checklist covers the optional [App compatibility layer](../herdr-app-layout
   - `HerdrAppLayoutWatchTest` covers source-specific failures, retention, retry, an empty inventory, and label fallback.
 - [x] **APP-222-03** End on disconnect with the last known state. Start fresh on a new session. On cancellation, release the subscription and preserve the caller's session.
   - `HerdrAppLayoutWatchTest` checks disconnect, a new collection, and cancellation. `HerdrSessionLifecycleTest.cancellingDuringARequestWriteLeavesTheSharedSessionUsable` fails on the old request-write path because it closes the session, and passes when a started write can finish under its original deadline.
-  - `EventSubscriptionTerminationTest.aFramedSubscribeReplyAfterTimeoutDetachesItsChannel` checks that a late subscription is closed while normal RPCs still work. `ChannelRoutingTest.detachDeadlineAlsoBoundsTheCloseFrameWrite` checks that the detach deadline covers the frame write as well as the acknowledgment.
+  - `EventSubscriptionTerminationTest` checks both late subscribe replies and cancellation after routing but before `Events.subscribe` can return its handle. The new cancellation regression reproduced a missing `CLOSE` before the fix. It now verifies `CLOSE` and a successful RPC on the same connection. `ChannelRoutingTest.detachDeadlineAlsoBoundsTheCloseFrameWrite` covers the detach deadline.
 - [x] **APP-222-04** Verify terminal and document changes against the official pinned Core binary without mutating the document from the watcher.
   - `HerdrAppLayoutWatchCoreInteropTest` checks terminal creation, finish, and removal, plus a document rename and move. A separate session checks the stored revision and value. The watcher sent no mutation RPCs. With a 100 ms Core heartbeat interval, the watcher sent zero subscription, list, and document RPCs over 500 ms of idle time.
 
 Run on JVM with JDK 17:
 
 ```sh
-./gradlew jvmTest --tests '*HerdrAppLayoutWatchTest' --tests '*HerdrSessionLifecycleTest'
+./gradlew jvmTest --tests '*HerdrAppLayoutWatchTest' --tests '*HerdrSessionLifecycleTest' \
+  --tests '*EventSubscriptionTerminationTest'
 python3 scripts/build-03/with_pinned_core.py -- \
   ./gradlew jvmCoreTest --tests '*HerdrAppLayoutWatchCoreInteropTest'
 ```

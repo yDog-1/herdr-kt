@@ -49,9 +49,8 @@ internal fun watchLayout(session: HerdrSession): Flow<LayoutWatchState> =
         send(state)
         var subscription: EventSubscription? = null
         try {
-            // Keep the handle if cancellation races Core opening the channel.
-            withContext(NonCancellable) { subscription = Events.subscribe(session) }
-            val events = checkNotNull(subscription)
+            val events = Events.subscribe(session)
+            subscription = events
             coroutineScope {
                 launch {
                     try {
