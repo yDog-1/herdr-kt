@@ -17,6 +17,14 @@ Represent restrictions specific to a connection mode, OS, server capability, or 
 
 SDK conformance means that the SDK exposes the supported contract for the pinned Core version correctly. It does not certify Core's internal behavior or freedom from defects. Test an observable Core behavior when it is needed to prove an SDK operation or interoperability, not merely because an RPC or stream exposes it. Record version-specific limitations and unresolved upstream differences without inventing SDK guarantees or changing Core behavior.
 
+## Optional application compatibility
+
+The SDK includes a UI-independent, read-only Herdr App layout reader for JVM
+and Android. This extension interprets an App document and terminal labels on
+request. It does not change the generated Core APIs or count toward Core
+conformance. Rendering, focus, navigation, and layout mutations remain in the
+client. Separate packaging is not decided. See [issue #218](https://github.com/yDog-1/herdr-kt/issues/218).
+
 ## Out of scope
 
 The SDK does not contain a GUI, Jetpack Compose, ViewModels, application-specific repositories, terminal rendering, a complete VT emulator, a custom server, or a custom authentication scheme. Raw terminal I/O, display facts, and the ability to send terminal-generated responses are in scope for integration with external emulators.

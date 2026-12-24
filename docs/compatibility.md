@@ -11,6 +11,19 @@ herdr-kt is an unofficial SDK. The project has not completed its full conformanc
 
 The App does not pin an exact Core release. See [upstream.lock](../upstream.lock) for source paths, checksums, binary provenance, and the limits of the pin evidence. Other Core versions and protocol generations have not been established as supported by this matrix.
 
+## Herdr App layout snapshots
+
+The opt-in layout reader supports the shared `herdr-app` document shape from
+Herdr App `v0.1.21` (`4e6c8b3b3a146925aeae9069d4c06d328c2c44a1`). The
+fixtures model the layouts defined in [`src/mirror.rs`][app-mirror] and
+[`src/layout.rs`][app-layout]. The fallback uses `herdr.space` and `herdr.tab`
+as described in [`src/SKILL.md`][app-labels]. This reader does not establish
+compatibility with other App versions or add requirements to Core conformance.
+
+[app-mirror]: https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/src/mirror.rs
+[app-layout]: https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/src/layout.rs
+[app-labels]: https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/src/SKILL.md
+
 ## Experimental management RPCs
 
 Since `0.1.0`, the SDK includes opt-in types for
