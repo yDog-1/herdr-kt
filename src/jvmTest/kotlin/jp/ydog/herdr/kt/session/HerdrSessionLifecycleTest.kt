@@ -14,9 +14,10 @@ import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
@@ -109,12 +110,36 @@ class HerdrSessionLifecycleTest {
         }
 
     @Test
+    fun cancellingDuringARequestWriteLeavesTheSharedSessionUsable(): Unit =
+        runBlocking {
+            val peer = respondingPeer()
+            val session = HerdrSession.connect(peer)
+            try {
+                peer.holdNextWrite()
+                val call = async { session.call("server.status") }
+                withTimeout(5_000) {
+                    peer.awaitWriteHeld()
+                    call.cancel()
+                    yield()
+                    peer.releaseHeldWrite()
+                    call.join()
+                    session.call("server.status")
+                }
+                assertEquals(listOf("hello", "server.status", "server.status"), peer.sentMethods)
+                assertFalse(session.isClosed)
+            } finally {
+                peer.releaseHeldWrite()
+                session.close()
+            }
+        }
+
+    @Test
     fun callerCancellationWinsWhenTheInFlightWriteFails(): Unit =
         runBlocking {
             val peer = respondingPeer()
             val session = HerdrSession.connect(peer)
             try {
-                peer.failHeldWriteWhenCancelled()
+                peer.holdNextWrite()
                 val outcome = CompletableDeferred<Throwable?>()
                 val call =
                     async {
@@ -122,7 +147,9 @@ class HerdrSessionLifecycleTest {
                     }
                 withTimeout(5_000) {
                     peer.awaitWriteHeld()
-                    call.cancelAndJoin()
+                    call.cancel()
+                    peer.failHeldWrite(IOException("scripted transport failure"))
+                    call.join()
                     assertIs<CancellationException>(outcome.await())
                     peer.awaitClosed()
                 }
@@ -252,9 +279,9 @@ class HerdrSessionLifecycleTest {
 internal class ManualRpcDeadline :
     CoroutineDispatcher(),
     Delay {
-    private val timeout = CompletableDeferred<Runnable>()
+    private val timeouts = Channel<Runnable>(Channel.UNLIMITED)
 
-    suspend fun expire() = timeout.await().run()
+    suspend fun expire() = timeouts.receive().run()
 
     override fun dispatch(
         context: CoroutineContext,
@@ -266,7 +293,7 @@ internal class ManualRpcDeadline :
         block: Runnable,
         context: CoroutineContext,
     ): DisposableHandle {
-        check(timeout.complete(block))
+        check(timeouts.trySend(block).isSuccess)
         return DisposableHandle { }
     }
 

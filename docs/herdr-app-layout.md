@@ -71,5 +71,44 @@ treated as a missing document. The reads are not atomic, so an unresolved
 terminal reference does not prove that a terminal was deleted. Keep rendering,
 focus, navigation, and mutations in the client.
 
+## Watch the local inventory and layout
+
+Use `HerdrAppLayout.watch(session)` with an already-connected framed session.
+Each collection opens its own unfiltered event subscription, then reads the
+local terminal list and shared document. The watcher uses events to decide
+what to read again, not to patch the last result. A `missed` notification
+triggers both reads. Heartbeats do not trigger any reads.
+
+```kotlin
+HerdrAppLayout.watch(session).collect { state ->
+    when (state.connection) {
+        LayoutWatchConnection.CONNECTED -> render(state)
+        LayoutWatchConnection.DISCONNECTED -> showDisconnected(state.layout)
+    }
+}
+```
+
+Check `state.terminals` and `state.document` separately. `Loading` means the
+first read has not completed. `Fresh` contains the last successful read,
+including an empty terminal list or an absent document. `Failed` contains the
+read error and the previous successful read, if any. Each source retries
+failed reads with a delay that starts at 250 ms and caps at five seconds. It uses the previous document with the new terminal
+list when only the terminal read succeeds. `state.layout` is null until both
+sources have succeeded at least once. A successful absent document uses the
+same label fallback as `load`.
+
+The inventory includes retained finished terminals, like `load`. Filter for
+`state == "live"` if you only need live terminals. The watcher refreshes
+inventory after local terminal lifecycle, label, and title events. It is not a live feed of status, turn, size, or foreground
+changes. The reads are not atomic. The document and the terminal list can
+represent different points in time.
+
+On session loss, the flow emits a disconnected state with any prior values,
+then ends. Open a new session and start a new collection to reconnect. The
+watcher does not replay events. Cancel the collection to close its event
+subscription without closing the caller-owned session. If Core closes only
+the event channel, the flow throws `SubscriptionEndedException` instead of
+reporting that the session disconnected.
+
 See [the App format pin](compatibility.md#herdr-app-layout-snapshots) for the
 fixture sources and compatibility limits.

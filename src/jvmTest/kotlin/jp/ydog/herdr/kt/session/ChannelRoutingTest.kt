@@ -193,6 +193,35 @@ class ChannelRoutingTest {
         }
 
     @Test
+    fun detachDeadlineAlsoBoundsTheCloseFrameWrite(): Unit =
+        runBlocking {
+            val transport =
+                ScriptedTransport { request, _ ->
+                    when (val method = request.methodName()) {
+                        "hello" -> plainResult(request.requestId(), helloResult(framed = true))
+                        "terminal.attach" -> channelZeroResult(request.requestId(), ATTACH_RESULT)
+                        else -> error("unexpected RPC $method")
+                    }
+                }
+            val limits = SessionLimits(requestTimeoutMillis = 500)
+            val session = HerdrSession.connect(transport, framed = true, limits = limits)
+            try {
+                session.call("terminal.attach", attachParams())
+                val stream = assertNotNull(session.stream(1u))
+                transport.holdNextWrite()
+                val detach = async { runCatching { stream.close() } }
+                withTimeout(2_000) {
+                    transport.awaitWriteHeld()
+                    assertIs<SessionException>(detach.await().exceptionOrNull())
+                    assertTrue(session.isClosed, "an interrupted wire write cannot preserve framing")
+                }
+            } finally {
+                transport.releaseHeldWrite()
+                session.close()
+            }
+        }
+
+    @Test
     fun writesInputBytesAsDataOnTheChannel(): Unit =
         runBlocking {
             val transport =

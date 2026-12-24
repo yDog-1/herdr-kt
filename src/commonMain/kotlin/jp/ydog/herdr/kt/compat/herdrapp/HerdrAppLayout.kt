@@ -7,6 +7,7 @@ import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.Terminal
 import jp.ydog.herdr.kt.rpc.generated.TerminalListRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -84,6 +85,17 @@ public sealed interface LayoutNode {
 
 /** Read-only interpretation of the Herdr App v0.1.21 shared document. */
 public object HerdrAppLayout {
+    /**
+     * Watches local terminal inventory and the shared layout on an already-connected framed [session].
+     * Each collection opens its own subscription, which it closes on cancellation without closing [session].
+     * Read failures keep prior successful values and are retried. Session loss emits a final
+     * [LayoutWatchConnection.DISCONNECTED] state. To reconnect, open a new session and collect again.
+     *
+     * @throws IllegalArgumentException on collection of a plain-mode session.
+     * @throws jp.ydog.herdr.kt.events.SubscriptionEndedException if Core closes only the event channel.
+     */
+    public fun watch(session: HerdrSession): Flow<LayoutWatchState> = watchLayout(session)
+
     /** [machine] is the configured remote address prefix, or null for local terminals. */
     public fun resolve(
         terminals: List<Terminal>,

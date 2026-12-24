@@ -6,11 +6,20 @@ import jp.ydog.herdr.kt.events.SubscriptionEnd
 import jp.ydog.herdr.kt.events.SubscriptionEndedException
 import jp.ydog.herdr.kt.protocol.BinaryFrame
 import jp.ydog.herdr.kt.protocol.BinaryFrameCodec
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -86,6 +95,60 @@ class EventSubscriptionTerminationTest {
                     }
                 assertIs<SubscriptionEnd.ClosedByCore>(ended.end)
             } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun aFramedSubscribeReplyAfterTimeoutDetachesItsChannel(): Unit =
+        runBlocking {
+            val transport = eventsTransport(reply = null)
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                val deadline = ManualRpcDeadline()
+                val subscribe = async(deadline) { runCatching { Events.subscribe(session) } }
+                withTimeout(READ_DEADLINE_MILLIS) {
+                    val requestId = transport.awaitSubscribeRequestId()
+                    deadline.expire()
+                    assertIs<RpcOutcomeUnknownException>(subscribe.await().exceptionOrNull())
+                    transport.respond(channelZeroResult(requestId, """{"channel":1,"seq":0,"terminals":[]}"""))
+                    transport.awaitSentFrame { it.channel == EVENT_CHANNEL && it.kind == CLOSE_KIND.toUByte() }
+                    transport.respond(frameBytes(EVENT_CHANNEL, CLOSE_KIND, ByteArray(0)))
+                    assertEquals(JsonObject(emptyMap()), session.call("server.status"))
+                }
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
+    fun cancellationAfterSubscribeReplyRoutingDetachesTheUnclaimedChannel(): Unit =
+        runBlocking {
+            val transport = eventsTransport(reply = null)
+            val session = HerdrSession.connect(transport, framed = true)
+            val dispatcher = PauseFirstDispatch()
+            val subscribe = async(dispatcher, start = CoroutineStart.UNDISPATCHED) { Events.subscribe(session) }
+            try {
+                val requestId = withTimeout(READ_DEADLINE_MILLIS) { transport.awaitSubscribeRequestId() }
+                transport.respond(channelZeroResult(requestId, """{"channel":1,"seq":0,"terminals":[]}"""))
+                withTimeout(READ_DEADLINE_MILLIS) { dispatcher.queued.await() }
+                assertNotNull(session.stream(EVENT_CHANNEL), "the reply must already have registered its channel")
+                assertFalse(subscribe.isCompleted, "the caller must not have received the subscription yet")
+                subscribe.cancel()
+                dispatcher.resume()
+
+                val close =
+                    withTimeoutOrNull(READ_DEADLINE_MILLIS) {
+                        transport.awaitSentFrame { it.channel == EVENT_CHANNEL && it.kind == CLOSE_KIND.toUByte() }
+                    }
+                assertNotNull(close, "the unclaimed event channel must receive CLOSE")
+                assertTrue(close.payload.isEmpty())
+                transport.respond(frameBytes(EVENT_CHANNEL, CLOSE_KIND, ByteArray(0)))
+                assertFailsWith<CancellationException> { subscribe.await() }
+                assertEquals(JsonObject(emptyMap()), session.call("server.status"))
+            } finally {
+                subscribe.cancel()
+                dispatcher.resume()
                 session.close()
             }
         }
@@ -423,7 +486,32 @@ class EventSubscriptionTerminationTest {
         }
 }
 
-private fun eventsTransport(reply: String = """{"seq":0,"terminals":[],"channel":1}"""): ScriptedTransport =
+private suspend fun ScriptedTransport.awaitSubscribeRequestId(): Long {
+    val request = awaitSentFrame { it.channel == 0u }
+    return Json.parseToJsonElement(request.payload.decodeToString()).jsonObject.requestId()
+}
+
+private class PauseFirstDispatch : CoroutineDispatcher() {
+    val queued = CompletableDeferred<Unit>()
+    private val released = CompletableDeferred<Unit>()
+
+    fun resume() {
+        released.complete(Unit)
+    }
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        if (queued.complete(Unit)) {
+            released.invokeOnCompletion { Dispatchers.Default.dispatch(context, block) }
+        } else {
+            Dispatchers.Default.dispatch(context, block)
+        }
+    }
+}
+
+private fun eventsTransport(reply: String? = """{"seq":0,"terminals":[],"channel":1}"""): ScriptedTransport =
     ScriptedTransport { request, _ ->
         when (val method = request.methodName()) {
             "hello" -> {
@@ -431,7 +519,11 @@ private fun eventsTransport(reply: String = """{"seq":0,"terminals":[],"channel"
             }
 
             "events.subscribe" -> {
-                channelZeroResult(request.requestId(), reply)
+                reply?.let { channelZeroResult(request.requestId(), it) }
+            }
+
+            "server.status" -> {
+                channelZeroResult(request.requestId(), "{}")
             }
 
             else -> {
