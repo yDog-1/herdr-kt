@@ -613,7 +613,6 @@ internal class ScriptedTransport(
     private var failAfterFirstByte = false
     private var firstByteWritten = false
     private var holdWrite = false
-    private var failHeldWriteOnCancellation = false
     private var failAfterReply: (suspend () -> Nothing)? = null
     private var closeFailures = 0
     private var closeFailure: Throwable? = null
@@ -675,9 +674,8 @@ internal class ScriptedTransport(
         holdWrite = true
     }
 
-    fun failHeldWriteWhenCancelled() {
-        holdWrite = true
-        failHeldWriteOnCancellation = true
+    fun failHeldWrite(failure: Throwable) {
+        releaseWrite.completeExceptionally(failure)
     }
 
     suspend fun awaitWriteHeld() {
@@ -739,12 +737,7 @@ internal class ScriptedTransport(
         if (!holdWrite) return
         holdWrite = false
         writeHeld.complete(Unit)
-        try {
-            releaseWrite.await()
-        } catch (error: CancellationException) {
-            if (failHeldWriteOnCancellation) throw java.io.IOException("scripted I/O failure")
-            throw error
-        }
+        releaseWrite.await()
     }
 
     private fun writeWithPartialFailure(

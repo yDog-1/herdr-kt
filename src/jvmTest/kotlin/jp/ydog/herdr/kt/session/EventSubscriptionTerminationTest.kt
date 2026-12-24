@@ -91,6 +91,37 @@ class EventSubscriptionTerminationTest {
         }
 
     @Test
+    fun aFramedSubscribeReplyAfterTimeoutDetachesItsChannel(): Unit =
+        runBlocking {
+            val transport =
+                ScriptedTransport { request, _ ->
+                    when (val method = request.methodName()) {
+                        "hello" -> plainResult(request.requestId(), helloResult(framed = true))
+                        "events.subscribe" -> null
+                        "server.status" -> channelZeroResult(request.requestId(), "{}")
+                        else -> error("unexpected RPC $method")
+                    }
+                }
+            val session = HerdrSession.connect(transport, framed = true)
+            try {
+                val deadline = ManualRpcDeadline()
+                val subscribe = async(deadline) { runCatching { Events.subscribe(session) } }
+                withTimeout(READ_DEADLINE_MILLIS) {
+                    transport.awaitSentFrame { it.channel == 0u }
+                    val requestId = transport.sentIds.last()
+                    deadline.expire()
+                    assertIs<RpcOutcomeUnknownException>(subscribe.await().exceptionOrNull())
+                    transport.respond(channelZeroResult(requestId, """{"channel":1,"seq":0,"terminals":[]}"""))
+                    transport.awaitSentFrame { it.channel == EVENT_CHANNEL && it.kind == CLOSE_KIND.toUByte() }
+                    transport.respond(frameBytes(EVENT_CHANNEL, CLOSE_KIND, ByteArray(0)))
+                    assertEquals(JsonObject(emptyMap()), session.call("server.status"))
+                }
+            } finally {
+                session.close()
+            }
+        }
+
+    @Test
     fun aClosedSessionEndsTheSubscriptionWithItsCause(): Unit =
         runBlocking {
             val transport = eventsTransport()

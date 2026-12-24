@@ -146,6 +146,8 @@ public class HerdrSession private constructor(
         var started = false
             private set
 
+        fun remaining() = -deadline.elapsedNow()
+
         suspend fun start() {
             currentCoroutineContext().ensureActive()
             if (deadline.hasPassedNow()) withTimeout(0) { Unit }
@@ -400,13 +402,19 @@ public class HerdrSession private constructor(
                 ensureOpen()
                 if (phase != writePhase) sessionFailure("Session mode changed while preparing a request")
             }
-            requestWrite.start()
-            try {
-                transport.writeFully(bytes)
-            } catch (error: Exception) {
-                val failure = error as? SessionException ?: SessionException("Request write failed", error)
-                withContext(NonCancellable) { terminate(failure) }
-                throw failure
+            currentCoroutineContext().ensureActive()
+            // A caller can stop waiting for the reply, but must not truncate a write on the shared wire.
+            withContext(NonCancellable) {
+                withTimeout(requestWrite.remaining()) {
+                    requestWrite.start()
+                    try {
+                        transport.writeFully(bytes)
+                    } catch (error: Exception) {
+                        val failure = error as? SessionException ?: SessionException("Request write failed", error)
+                        withContext(NonCancellable) { terminate(failure) }
+                        throw failure
+                    }
+                }
             }
         }
     }
@@ -563,18 +571,18 @@ public class HerdrSession private constructor(
                 (payload[offset + 1].toUByte().toUInt() shl BITS_PER_BYTE)
         ).toUShort()
 
-    /** Registers the channel [method] opened, and returns whether it made a plain connection notification-only. */
+    /** Registers the channel [method] opened, or returns null for a plain event subscription. */
     private fun openChannel(
         method: String,
         result: JsonElement?,
         policy: ChannelPolicy,
-    ): Boolean {
+    ): ChannelStream? {
         val reply = result as? JsonObject ?: sessionFailure("$method returned no object")
         val field = reply["channel"]
         if (field == null || field is JsonNull) {
             if (policy == ChannelPolicy.WHEN_PRESENT && phase != Phase.FRAMED) {
                 plainSubscriptionOwnsConnection = true
-                return true
+                return null
             }
             sessionFailure("$method returned no channel")
         }
@@ -582,19 +590,16 @@ public class HerdrSession private constructor(
         val channel = primitive.integerValue("$method returned an unusable channel") { it.toUIntOrNull() }
         if (channel == RPC_CHANNEL) sessionFailure("$method returned channel 0, which carries JSON-RPC")
         if (channel in channels) sessionFailure("Core reused channel $channel for $method")
-        channels =
-            channels +
-            (
-                channel to
-                    ChannelStream(
-                        channel,
-                        this,
-                        limits.requestTimeoutMillis,
-                        limits.maxBufferedStreamBytes,
-                        automaticInput = method == ATTACH_METHOD && confirmsAutomaticInput(reply),
-                    )
+        val stream =
+            ChannelStream(
+                channel,
+                this,
+                limits.requestTimeoutMillis,
+                limits.maxBufferedStreamBytes,
+                automaticInput = method == ATTACH_METHOD && confirmsAutomaticInput(reply),
             )
-        return false
+        channels = channels + (channel to stream)
+        return stream
     }
 
     /**
@@ -753,21 +758,26 @@ public class HerdrSession private constructor(
     private fun routeResponseLocked(response: IncomingMessage.Response): Pair<PendingRequest, RoutedResponse>? {
         if (phase == Phase.CLOSED) return null
         settleModeSwitch(response)
+        val pendingCall = pending[response.id]
+        val inTime = pendingCall?.deadline?.hasPassedNow() == false
         streamOpenRequests.remove(response.id)?.let { method ->
-            if (
-                response.error == null &&
-                openChannel(method, response.result, STREAM_METHODS.getValue(method))
-            ) {
-                failCallsDiscardedByPlainSubscription(response.id)
+            if (response.error == null) {
+                val stream = openChannel(method, response.result, STREAM_METHODS.getValue(method))
+                if (stream == null) {
+                    failCallsDiscardedByPlainSubscription(response.id)
+                } else if (method == EVENTS_SUBSCRIBE_METHOD && !inTime) {
+                    // Route possible read-ahead first, but do not leave a timed-out subscription running.
+                    scope.launch { runCatching { stream.close() } }
+                }
             }
         }
-        return pending[response.id]?.let { request ->
+        return pendingCall?.let { request ->
             val routed =
                 request.routedResponse
                     ?: RoutedResponse(
                         response.result,
                         response.error,
-                        !request.deadline.hasPassedNow(),
+                        inTime,
                     )
             request.routedResponse = routed
             request to routed

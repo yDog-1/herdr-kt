@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added [`HerdrAppLayout.watch`](docs/herdr-app-layout.md#watch-the-local-inventory-and-layout) to follow local terminal inventory and the shared layout without periodic polling. See [#222](https://github.com/yDog-1/herdr-kt/issues/222).
+
 ## 0.3.0
 
 - Added a read-only [Herdr App layout reader](docs/herdr-app-layout.md) for JVM and Android. It lists terminals by space and tab without changing the Core API. See [#218](https://github.com/yDog-1/herdr-kt/issues/218).

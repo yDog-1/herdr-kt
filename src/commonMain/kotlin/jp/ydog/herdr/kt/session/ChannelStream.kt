@@ -6,6 +6,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -254,8 +256,17 @@ public class ChannelStream internal constructor(
                     true
                 }
             }
-        if (startDetach) sendDetachFrame()
-        awaitConfirmedClose()
+        try {
+            withTimeout(closeTimeoutMillis) {
+                if (startDetach) sendDetachFrame()
+                confirmedClose.await()
+            }
+        } catch (error: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            val failure = SessionException("Core did not confirm the close of channel $channel", error)
+            failWith(failure)
+            confirmedClose.await()
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -265,16 +276,6 @@ public class ChannelStream internal constructor(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            failWith(failure)
-            confirmedClose.await()
-        }
-    }
-
-    private suspend fun awaitConfirmedClose() {
-        try {
-            withTimeout(closeTimeoutMillis) { confirmedClose.await() }
-        } catch (error: TimeoutCancellationException) {
-            val failure = SessionException("Core did not confirm the close of channel $channel", error)
             failWith(failure)
             confirmedClose.await()
         }
