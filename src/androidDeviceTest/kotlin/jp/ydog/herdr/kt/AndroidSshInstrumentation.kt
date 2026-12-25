@@ -15,6 +15,7 @@ import jp.ydog.herdr.kt.transport.ssh.SshHostKey
 import jp.ydog.herdr.kt.transport.ssh.SshHostKeyVerification
 import jp.ydog.herdr.kt.transport.ssh.SshStreamLocalConfig
 import jp.ydog.herdr.kt.transport.ssh.SshTransportException
+import jp.ydog.herdr.kt.transport.ssh.probeSshHostKey
 import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeout
 import jp.ydog.herdr.kt.transport.ssh.resolved.openResolvedSshStreamLocal
 import jp.ydog.herdr.kt.transport.writeFully
@@ -44,7 +45,7 @@ class AndroidSshInstrumentation : Instrumentation() {
                     withTimeout(30_000) {
                         val host = "10.0.2.2"
                         val port = requireNotNull(arguments.getString("port")).toInt()
-                        val hostKey = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
+                        val hostKey = fixtureHostKey(host, port, result)
                         check(key.isFile) { "Missing private test key in instrumentation files directory" }
                         val store = InMemorySshHostKeyStore().apply { record(host, port, hostKey) }
                         val transport =
@@ -99,6 +100,19 @@ class AndroidSshInstrumentation : Instrumentation() {
             )
             finish(Activity.RESULT_CANCELED, result)
         }
+    }
+
+    private suspend fun fixtureHostKey(
+        host: String,
+        port: Int,
+        result: Bundle,
+    ): SshHostKey {
+        val expected = SshHostKey.fromBlob(Base64.getDecoder().decode(requireNotNull(arguments.getString("hostKey"))))
+        if (arguments.getString("probeHostKey") != "true") return expected
+        val observed = probeSshHostKey(host, port, SshOpenTimeout(10_000))
+        check(observed == expected) { "Probed host key differs from the fixture key" }
+        result.putString("hostKeyProbe", "ANDROID_SSH_HOST_KEY_PROBE_PASS")
+        return observed
     }
 
     private fun runStreamlocalSdk(key: File) =
