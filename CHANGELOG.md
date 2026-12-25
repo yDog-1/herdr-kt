@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [`probeSshHostKey`](README.md#show-a-servers-host-key-before-trusting-it) on Android and JVM. It returns the untrusted server key before user authentication so an application can request approval before pinning it. See [#224](https://github.com/yDog-1/herdr-kt/issues/224).
+
 - Added [`HerdrAppLayout.watch`](docs/herdr-app-layout.md#watch-the-local-inventory-and-layout) to follow local terminal inventory and the shared layout without periodic polling. See [#222](https://github.com/yDog-1/herdr-kt/issues/222).
 
 ## 0.3.0

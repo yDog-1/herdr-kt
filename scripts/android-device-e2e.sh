@@ -231,7 +231,14 @@ if [[ "$streamlocal_smoke" == true ]]; then
   wait "$socket_pid"
   socket_pid=
 else
-  timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture "$package/$runner" | tee "$root/result"
+  probe_args=()
+  if [[ "$marker" == ANDROID_SSH_CORE_PASS ]]; then
+    probe_args=(-e probeHostKey true)
+  fi
+  timeout -k 5 45 adb "${adb_endpoint[@]}" -s "$serial" shell am instrument -w -e ssh true -e port "$sshport" -e hostKey "$hostkey" -e user "$(id -un)" -e command not-the-fixture "${probe_args[@]}" "$package/$runner" | tee "$root/result"
+  if [[ "$marker" == ANDROID_SSH_CORE_PASS ]]; then
+    grep -Fx 'INSTRUMENTATION_RESULT: hostKeyProbe=ANDROID_SSH_HOST_KEY_PROBE_PASS' "$root/result" >/dev/null
+  fi
 fi
 grep -Fx "INSTRUMENTATION_RESULT: result=$marker" "$root/result" >/dev/null
 grep -Fx 'INSTRUMENTATION_CODE: -1' "$root/result" >/dev/null

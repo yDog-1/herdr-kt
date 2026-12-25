@@ -250,6 +250,27 @@ The SDK does not support keyboard-interactive authentication, SSH agents, proxie
 `SshExecConfig` validates the timeouts, `stderrTailBytes`, pending-operation counts, and per-call read and
 write byte limits. The transport checks byte and pending-operation limits before starting a call or allocating a buffer.
 
+### Show a server's host key before trusting it
+
+Use `probeSshHostKey` on Android or JVM when the user needs to approve a key before connecting:
+
+```kotlin
+import jp.ydog.herdr.kt.transport.ssh.probeSshHostKey
+import jp.ydog.herdr.kt.transport.ssh.resolved.SshOpenTimeout
+
+val observed = probeSshHostKey(configuredHost, configuredPort, SshOpenTimeout(10_000))
+// Show observed.algorithm and observed.fingerprint for out-of-band verification.
+```
+
+The returned key is **untrusted**. The probe returns a raw host key, not an OpenSSH host certificate.
+It does not authenticate, open a channel, or access a trust store.
+Have the user compare the fingerprint against a trusted source. After approval, persist `observed.blob()` for
+that host and port. Parse the saved bytes with `SshHostKey.fromBlob` and supply that key through a
+`SshHostKeyStore` with the default `SshHostKeyVerification` policy. If a later strict connection rejects a
+changed key, do not replace the pin without a new verification and approval.
+
+See the [SSH host-key probe checklist](docs/progress/05-ssh-host-key-probe.md) for test coverage.
+
 ### Open with caller-resolved addresses
 
 If your application already resolves hosts, use the existing JVM or Android SDK artifact and import the

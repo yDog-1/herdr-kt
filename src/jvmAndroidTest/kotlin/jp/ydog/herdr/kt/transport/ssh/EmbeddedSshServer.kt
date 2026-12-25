@@ -1,6 +1,10 @@
 package jp.ydog.herdr.kt.transport.ssh
 
+import org.apache.sshd.common.SshConstants
 import org.apache.sshd.common.config.keys.PublicKeyEntry
+import org.apache.sshd.common.io.IoSession
+import org.apache.sshd.common.session.Session
+import org.apache.sshd.common.util.buffer.Buffer
 import org.apache.sshd.server.Environment
 import org.apache.sshd.server.ExitCallback
 import org.apache.sshd.server.SshServer
@@ -10,6 +14,10 @@ import org.apache.sshd.server.channel.ChannelSession
 import org.apache.sshd.server.command.Command
 import org.apache.sshd.server.command.CommandFactory
 import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider
+import org.apache.sshd.server.session.ServerSessionImpl
+import org.apache.sshd.server.session.ServerUserAuthService
+import org.apache.sshd.server.session.ServerUserAuthServiceFactory
+import org.apache.sshd.server.session.SessionFactory
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
@@ -69,6 +77,7 @@ internal fun sshHostKeyOf(publicKey: PublicKey): SshHostKey {
 internal class EmbeddedSshServer private constructor(
     val port: Int,
     val hostKey: SshHostKey,
+    val hostPublicKey: PublicKey,
     private val state: State,
     private val server: SshServer,
 ) : AutoCloseable {
@@ -80,6 +89,9 @@ internal class EmbeddedSshServer private constructor(
 
     /** How many authentication attempts the server evaluated. */
     val authenticationAttempts: Int get() = state.authenticationAttempts.get()
+
+    val userAuthServiceRequests: Int get() = state.userAuthServiceRequests.get()
+    val authMethods: List<String> get() = state.authMethods.toList()
 
     /** How many exec requests started. */
     val commandStarts: Int get() = state.commandStarts.get()
@@ -114,6 +126,8 @@ internal class EmbeddedSshServer private constructor(
         val commands = ConcurrentLinkedQueue<String>()
         val processes = ConcurrentLinkedQueue<Process>()
         val authenticationAttempts = AtomicInteger()
+        val userAuthServiceRequests = AtomicInteger()
+        val authMethods = ConcurrentLinkedQueue<String>()
         val commandStarts = AtomicInteger()
         val ptyRequested = AtomicBoolean()
     }
@@ -126,12 +140,57 @@ internal class EmbeddedSshServer private constructor(
             password: String? = null,
             user: String = "tester",
             immediateOutput: ByteArray? = null,
+            port: Int = 0,
+            observeAuthentication: Boolean = false,
         ): EmbeddedSshServer {
             Files.createDirectories(root)
             val state = State()
             val sshd = SshServer.setUpDefaultServer()
             sshd.host = "127.0.0.1"
-            sshd.port = 0
+            sshd.port = port
+            if (observeAuthentication) {
+                sshd.sessionFactory =
+                    object : SessionFactory(sshd) {
+                        override fun doCreateSession(ioSession: IoSession): ServerSessionImpl =
+                            object : ServerSessionImpl(sshd, ioSession) {
+                                override fun handleServiceRequest(
+                                    service: String,
+                                    buffer: Buffer,
+                                ): Boolean {
+                                    if (service == "ssh-userauth") state.userAuthServiceRequests.incrementAndGet()
+                                    return super.handleServiceRequest(service, buffer)
+                                }
+                            }
+                    }
+                sshd.serviceFactories =
+                    SshServer.DEFAULT_SERVICE_FACTORIES.map { factory ->
+                        if (factory.name != "ssh-userauth") {
+                            factory
+                        } else {
+                            object : ServerUserAuthServiceFactory() {
+                                override fun create(session: Session): ServerUserAuthService =
+                                    object : ServerUserAuthService(session) {
+                                        override fun process(
+                                            cmd: Int,
+                                            buffer: Buffer,
+                                        ) {
+                                            if (cmd == SshConstants.SSH_MSG_USERAUTH_REQUEST.toInt()) {
+                                                val position = buffer.rpos()
+                                                try {
+                                                    buffer.string
+                                                    buffer.string
+                                                    state.authMethods.add(buffer.string)
+                                                } finally {
+                                                    buffer.rpos(position)
+                                                }
+                                            }
+                                            super.process(cmd, buffer)
+                                        }
+                                    }
+                            }
+                        }
+                    }
+            }
             val hostKeyProvider =
                 SimpleGeneratorHostKeyProvider(root.resolve("hostkey")).apply {
                     algorithm = "RSA"
@@ -169,14 +228,14 @@ internal class EmbeddedSshServer private constructor(
                     }
                 }
             sshd.start()
-            val hostKey =
+            val publicKey =
                 try {
-                    sshHostKeyOf(hostKeyProvider.loadKeys(null).first().public)
+                    hostKeyProvider.loadKeys(null).first().public
                 } catch (failure: GeneralSecurityException) {
                     sshd.stop(true)
                     throw failure
                 }
-            return EmbeddedSshServer(sshd.port, hostKey, state, sshd)
+            return EmbeddedSshServer(sshd.port, sshHostKeyOf(publicKey), publicKey, state, sshd)
         }
 
         private const val HOST_KEY_BITS = 2048
