@@ -112,3 +112,10 @@ reporting that the session disconnected.
 
 See [the App format pin](compatibility.md#herdr-app-layout-snapshots) for the
 fixture sources and compatibility limits.
+
+## Launching into an existing Space is not supported
+
+Neither the snapshot nor the watcher can guard a later launch. A
+`herdr.space` label does not require the Space to exist, and a `doc.set`
+revision check cannot guard `terminal.run`. See the [upstream placement audit
+and acceptance checklist](decisions/herdr-app-existing-space-launch.md).
