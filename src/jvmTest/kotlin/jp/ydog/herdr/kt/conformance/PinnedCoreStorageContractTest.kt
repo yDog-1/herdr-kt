@@ -21,6 +21,10 @@ import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.session.SessionLimits
 import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -105,6 +109,40 @@ class PinnedCoreStorageContractTest {
                 assertRpcError(-32000, "conflict") { DocSetRpc.set(reader, name, stale, beforeDelete.version) }
                 assertRpcError(-32000, "conflict") { DocSetRpc.set(reader, name, stale, 0u) }
                 assertEquals(DocGetResult(JsonNull, 3u), DocGetRpc.get(reader, name))
+            }
+        }
+
+    @Test
+    fun competingClientsCanWriteOneDocumentVersionOnlyOnce() =
+        withCore(framed = true) { core, first ->
+            core.withSession(framed = true) { second ->
+                coroutineScope {
+                    val start = CompletableDeferred<Unit>()
+                    val ready = Channel<Unit>(2)
+                    val values = listOf(JsonPrimitive(0), JsonPrimitive(1))
+                    val attempts =
+                        listOf(first, second).zip(values).map { (session, value) ->
+                            async {
+                                ready.send(Unit)
+                                start.await()
+                                try {
+                                    Result.success(DocSetRpc.set(session, "app", value, 0u))
+                                } catch (error: RpcException) {
+                                    if (error.code != -32000 ||
+                                        error.data?.jsonObject?.get("kind") != JsonPrimitive("conflict")
+                                    ) {
+                                        throw error
+                                    }
+                                    Result.failure(error)
+                                }
+                            }
+                        }
+                    repeat(2) { ready.receive() }
+                    start.complete(Unit)
+                    val results = attempts.map { it.await() }
+                    assertEquals(1, results.count { it.getOrNull() == DocSetResult(1u) })
+                    assertEquals(1, results.count { it.isFailure })
+                }
             }
         }
 
