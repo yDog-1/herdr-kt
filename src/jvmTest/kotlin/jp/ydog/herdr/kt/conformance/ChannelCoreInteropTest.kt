@@ -135,6 +135,40 @@ class ChannelCoreInteropTest {
         }
 
     @Test
+    fun exposesServerStopCloseOnThePinnedCore() {
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                val viewer = HerdrSession.connect(core.connectTransport(), framed = true)
+                try {
+                    val run =
+                        TerminalRunRpc.run(
+                            viewer,
+                            argv = Optional.Value(listOf("/bin/sh", "-c", "printf 'stop-marker'; read -r line")),
+                            wait = Optional.Value(false),
+                        )
+                    val attached = TerminalAttachRpc.attach(viewer, 80u, 24u, run.address)
+                    val stream = assertNotNull(viewer.stream(attached.channel))
+                    readChannelUntil(stream, "stop-marker")
+
+                    // The fixture's CLI sends server.stop on a separate control connection.
+                    core.stopServer()
+
+                    val reason = assertNotNull(readChannelToEnd(stream).reason)
+                    assertEquals("server_stop", reason.reason)
+                    assertNull(reason.exitCode)
+                    assertEquals(1, reason.signal) // The fixture restores the program's default SIGHUP.
+                    assertTrue(assertNotNull(reason.finishedMs) > 0uL)
+
+                    val next = withTimeout(CHANNEL_READ_DEADLINE_MILLIS) { stream.receive() }
+                    assertEquals("server_stop", assertIs<ChannelEvent.Closed>(next).reason?.reason)
+                } finally {
+                    viewer.close()
+                }
+            }
+        }
+    }
+
+    @Test
     fun keptProgramExitFinishesItsRecordAndClosesItsChannel(): Unit =
         withCoreSession { session ->
             val run =
