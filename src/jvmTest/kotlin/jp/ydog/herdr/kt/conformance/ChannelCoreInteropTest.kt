@@ -169,6 +169,33 @@ class ChannelCoreInteropTest {
     }
 
     @Test
+    fun exposesSignaledCloseOnThePinnedCore(): Unit =
+        withCoreSession { session ->
+            // Pinned Core treats signal death as a loss only for kept programs (schema/README.md).
+            val program = "printf 'signal-ready'; read -r line && kill -TERM \"\$\$\""
+            val run =
+                TerminalRunRpc.run(
+                    session,
+                    argv = Optional.Value(listOf("env", "--default-signal=TERM", "/bin/sh", "-c", program)),
+                    keep = Optional.Value(true),
+                    wait = Optional.Value(false),
+                )
+            val attached = TerminalAttachRpc.attach(session, 80u, 24u, run.address)
+            val stream = assertNotNull(session.stream(attached.channel))
+            readChannelUntil(stream, "signal-ready")
+
+            // Release only the disposable shell, which signals itself without a Core RPC.
+            stream.write("\r".encodeToByteArray())
+            val reason = assertNotNull(readChannelToEnd(stream).reason)
+            assertEquals("signaled", reason.reason)
+            assertEquals(15, reason.signal)
+            assertNull(reason.exitCode)
+            assertNull(reason.finishedMs)
+            assertEquals(JsonNull, reason.payload["exit_code"])
+            assertEquals(JsonNull, reason.payload["finished_ms"])
+        }
+
+    @Test
     fun keptProgramExitFinishesItsRecordAndClosesItsChannel(): Unit =
         withCoreSession { session ->
             val run =

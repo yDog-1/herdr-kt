@@ -208,6 +208,12 @@
           "test": "exposesServerStopCloseOnThePinnedCore",
           "scope": "partial",
           "assertion": "After delivering program output, the same typed stream returns Closed with reason server_stop, null exit code, SIGHUP (signal 1), and a positive finish time when a separate fixture control connection stops Core. A later receive still returns the typed close."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "exposesSignaledCloseOnThePinnedCore",
+          "scope": "partial",
+          "assertion": "After the typed stream delivers a ready marker, the kept fixture shell sends SIGTERM to itself. The stream returns Closed with reason signaled, signal 15, and null exit_code and finished_ms in both the typed metadata and the payload."
         }
       ]
     },
