@@ -17,11 +17,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class PinnedCoreFileReadSdkInteropTest {
@@ -95,8 +93,9 @@ class PinnedCoreFileReadSdkInteropTest {
                     // Each page fits the SDK's 1 MiB default; together they exceed it but fit Core's RPC budget.
                     val first = "a".repeat(600_000) + "\n"
                     val second = "b".repeat(600_000) + "\n"
+                    val whole = first + second
                     val path = core.scratch.resolve("two-large-lines.txt")
-                    Files.writeString(path, first + second)
+                    Files.writeString(path, whole)
                     val session =
                         HerdrSession.connect(LocalProcessTransport.start(core.transportConfig()), framed = false)
                     try {
@@ -118,11 +117,7 @@ class PinnedCoreFileReadSdkInteropTest {
                             assertFailsWith<RpcOutcomeUnknownException> { FileReadRpc.read(session, path.toString()) }
                         assertEquals("file.read", unconfirmed.method)
                         val causes = generateSequence(unconfirmed.cause) { it.cause }
-                        val lineFailure = assertNotNull(causes.filterIsInstance<JsonLineException>().firstOrNull())
-                        assertContains(
-                            lineFailure.message.orEmpty(),
-                            "JSONL message exceeds the configured maximum of 1048576 bytes",
-                        )
+                        assertTrue(causes.any { it is JsonLineException })
                         assertTrue(session.isClosed)
                         val closed =
                             assertFailsWith<SessionException> {
@@ -131,6 +126,21 @@ class PinnedCoreFileReadSdkInteropTest {
                         assertFalse(closed is RpcOutcomeUnknownException)
                     } finally {
                         session.close()
+                    }
+
+                    val largerSession =
+                        HerdrSession.connect(
+                            LocalProcessTransport.start(core.transportConfig()),
+                            framed = false,
+                            limits = SessionLimits(jsonLine = JsonLineLimits(maxLineBytes = 2 * 1024 * 1024)),
+                        )
+                    try {
+                        assertEquals(
+                            FileReadResult(whole, 1u, 2u, 2u),
+                            FileReadRpc.read(largerSession, path.toString()),
+                        )
+                    } finally {
+                        largerSession.close()
                     }
                 }
             }

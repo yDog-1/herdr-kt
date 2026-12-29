@@ -235,7 +235,7 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
     "test": "plainReadPagesFitButWholeReplyExceedsDefaultLineLimit",
     "scope": "partial",
-    "assertion": "Two typed one-line pages fit the default plain-session limit and preserve their text and line counts. Reading both in one reply exceeds the SDK limit and reports an unknown RPC outcome with a JsonLineException in the cause chain. The next call is rejected because the session is closed."
+    "assertion": "Two typed one-line pages fit the default plain-session limit and preserve their text and line counts. Reading both in one reply exceeds the SDK limit and reports an unknown RPC outcome with a JsonLineException in the cause chain. The next call is rejected because the session is closed. The identical whole-file call on a separate plain session with a 2 MiB line limit returns exact text and line counts."
   },
   {
     "method": "file.read",
