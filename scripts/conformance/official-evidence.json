@@ -272,6 +272,20 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/docs.rs::exactly_one_client_can_write_a_version",
+      "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Two typed clients submit distinct values for the same document at version 0; exactly one receives version 1 and the other receives conflict.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest", "test": "competingClientsCanWriteOneDocumentVersionOnlyOnce"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "All possible simultaneous write schedules.", "reason": "One concurrent execution is an interoperability witness, not a proof of Core's atomicity across every schedule."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/docs.rs::documents_reject_invalid_names_and_oversized_values",
       "file_sha256": "af322df3c490e0294340bdc0fa19124d6709cf9a79f8f5ae61c34ee0497a6db0",
       "scope": "partial",
