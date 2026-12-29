@@ -1,5 +1,13 @@
 package jp.ydog.herdr.kt.conformance
 
+import jp.ydog.herdr.kt.events.EventNotification
+import jp.ydog.herdr.kt.events.EventSubscription
+import jp.ydog.herdr.kt.events.Events
+import jp.ydog.herdr.kt.events.FinishedEvent
+import jp.ydog.herdr.kt.events.LostEvent
+import jp.ydog.herdr.kt.events.MissedNotification
+import jp.ydog.herdr.kt.events.RemovedEvent
+import jp.ydog.herdr.kt.events.RestartedEvent
 import jp.ydog.herdr.kt.rpc.generated.InitialSize
 import jp.ydog.herdr.kt.rpc.generated.Optional
 import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
@@ -21,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -196,6 +205,60 @@ class ChannelCoreInteropTest {
         }
 
     @Test
+    fun reattachesToFreshShellAfterTypedLostAndRestarted(): Unit =
+        withCoreSession(
+            extraEnvironment = mapOf("SHELL" to "/bin/sh", "ENV" to ""),
+            baseEnvironment = mapOf("PATH" to checkNotNull(System.getenv("PATH"))),
+        ) { session ->
+            withTimeout(20_000) {
+                val program = "printf 'restart-ready'; read -r line && kill -TERM \"\$\$\""
+                val run =
+                    TerminalRunRpc.run(
+                        session,
+                        argv = Optional.Value(listOf("env", "--default-signal=TERM", "/bin/sh", "-c", program)),
+                        keep = Optional.Value(true),
+                        wait = Optional.Value(false),
+                    )
+                val subscription = Events.subscribe(session, terminal = run.address)
+                val original = subscription.snapshot.terminals.single()
+                assertEquals(run.address, original.address)
+                val originalPid = assertIs<OptionalNullable.Value<UInt>>(original.pid).value
+                val attached = TerminalAttachRpc.attach(session, 80u, 24u, run.address)
+                val stream = assertNotNull(session.stream(attached.channel))
+                readChannelUntil(stream, "restart-ready")
+
+                // Only the disposable shell signals itself. The subscription is already active;
+                // do not assume the old stream's CLOSE arrives before either notification.
+                stream.write("\r".encodeToByteArray())
+                val lost = assertIs<LostEvent>(subscription.nextLossOrReplacement())
+                assertEquals(run.address, lost.terminal)
+                assertEquals("signaled", lost.reason)
+                assertNull(lost.exitCode)
+                assertEquals(15, lost.signal)
+                assertNull(lost.finishedMs)
+
+                val restarted = assertIs<RestartedEvent>(subscription.nextLossOrReplacement())
+                assertEquals(run.address, restarted.terminal)
+                assertTrue(lost.seq < restarted.seq)
+                val replacement = restarted.record
+                assertEquals(run.address, replacement.address)
+                assertEquals("live", replacement.state)
+                assertEquals(Optional.Value(true), replacement.keep)
+                assertEquals(listOf("/bin/sh"), replacement.argv)
+                val newPid = assertIs<OptionalNullable.Value<UInt>>(replacement.pid).value
+                assertNotEquals(originalPid, newPid)
+
+                val reattached = TerminalAttachRpc.attach(session, 80u, 24u, run.address)
+                assertEquals(run.address, reattached.terminal.address)
+                assertEquals(replacement.pid, reattached.terminal.pid)
+                val fresh = assertNotNull(session.stream(reattached.channel))
+                // The expected marker is absent from the input itself, so echo cannot satisfy this.
+                fresh.write("printf 'fresh-shell-%s\\n' reply\r".encodeToByteArray())
+                readChannelUntil(fresh, "fresh-shell-reply")
+            }
+        }
+
+    @Test
     fun keptProgramExitFinishesItsRecordAndClosesItsChannel(): Unit =
         withCoreSession { session ->
             val run =
@@ -269,9 +332,10 @@ class ChannelCoreInteropTest {
 
 private fun withCoreSession(
     extraEnvironment: Map<String, String> = emptyMap(),
+    baseEnvironment: Map<String, String> = System.getenv(),
     test: suspend (HerdrSession) -> Unit,
 ) {
-    PinnedCoreFixture.start(extraEnvironment).use { core ->
+    PinnedCoreFixture.start(extraEnvironment, baseEnvironment).use { core ->
         runBlocking {
             val session = HerdrSession.connect(core.connectTransport(), framed = true)
             try {
@@ -282,6 +346,22 @@ private fun withCoreSession(
         }
     }
 }
+
+private suspend fun EventSubscription.nextLossOrReplacement(): EventNotification =
+    withTimeout(10_000) {
+        var event = receive()
+        while (!event.isReplacementRelevant()) {
+            event = receive()
+        }
+        event
+    }
+
+// Ignore unrelated fact changes, but surface a gap or a final end instead of waiting past it.
+private fun EventNotification.isReplacementRelevant(): Boolean =
+    when (this) {
+        is LostEvent, is RestartedEvent, is FinishedEvent, is RemovedEvent, is MissedNotification -> true
+        else -> false
+    }
 
 private const val CHANNEL_READ_DEADLINE_MILLIS = 10_000L
 
