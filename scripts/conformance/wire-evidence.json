@@ -202,6 +202,12 @@
           "test": "keepTogglesLeaveTheChannelUsableUntilExplicitKill",
           "scope": "partial",
           "assertion": "The attached channel still carries program output after keep is toggled. Explicit kill with keep enabled produces a typed CLOSE with reason killed and signal 1."
+        },
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "exposesServerStopCloseOnThePinnedCore",
+          "scope": "partial",
+          "assertion": "After delivering program output, the same typed stream returns Closed with reason server_stop, null exit code, SIGHUP (signal 1), and a positive finish time when a separate fixture control connection stops Core. A later receive still returns the typed close."
         }
       ]
     },
