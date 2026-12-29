@@ -28,8 +28,12 @@ python3 scripts/build-03/jvm_core_gate.py build/test-results/jvmCoreTest
 cp -R build/test-results/jvmCoreTest "$out/junit"
 
 wire_rev=07f6910a82fdcc70339d5f147a33f33d94d52cb3
-git show "$wire_rev:scripts/conformance/wire_report.py" > "$out/wire_report.py"
-git show "$wire_rev:scripts/conformance/junit.py" > "$out/junit.py"
+# Fetch only the pinned reporter commit, without changing the SDK checkout.
+git init -q "$out/wire-source"
+git -C "$out/wire-source" fetch --no-tags --depth=1 https://github.com/yDog-1/herdr-kt.git "$wire_rev"
+test "$(git -C "$out/wire-source" rev-parse 'FETCH_HEAD^{commit}')" = "$wire_rev"
+git -C "$out/wire-source" show "$wire_rev:scripts/conformance/wire_report.py" > "$out/wire_report.py"
+git -C "$out/wire-source" show "$wire_rev:scripts/conformance/junit.py" > "$out/junit.py"
 python3 scripts/conformance/report.py --results "$out/junit" > "$out/rpc.json" || test "$?" -eq 1
 python3 "$out/wire_report.py" --manifest scripts/conformance/wire-evidence.json \
   --results "$out/junit" > "$out/wire.json" || test "$?" -eq 1
@@ -42,7 +46,7 @@ See the [RPC ledger](report-blocker.md#run), [wire inventory](../inventory/wire-
 
 ## This slice: typed `file.read` in plain mode
 
-Pinned [`files.rs`](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/files.rs#L8-L17) lets Core return up to 8 MiB of line content. The SDK's default [`JsonLineLimits`](../../src/commonMain/kotlin/jp/ydog/herdr/kt/protocol/JsonLineCodec.kt) allows a 1 MiB JSON line. The test `PinnedCoreFileReadSdkInteropTest.plainReadPagesFitButWholeReplyExceedsDefaultLineLimit` uses two distinct 600,000-character ASCII lines. Two one-line requests return the exact text and line counts. An uncapped read of the same file reports `RpcOutcomeUnknownException` for `file.read`, with `JsonLineException` in the cause chain, not a Core RPC error. The next call is rejected on the closed session before it can be sent. This test covers the default plain-mode boundary, not the exact byte edge of the codec or the framed limit. `file.read` stays partial; neither the wire nor official mapping is promoted.
+Pinned [`files.rs`](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/files.rs#L8-L17) lets Core return up to 8 MiB of line content. The SDK's default [`JsonLineLimits`](../../src/commonMain/kotlin/jp/ydog/herdr/kt/protocol/JsonLineCodec.kt) allows a 1 MiB JSON line. The test `PinnedCoreFileReadSdkInteropTest.plainReadPagesFitButWholeReplyExceedsDefaultLineLimit` uses two distinct 600,000-character ASCII lines. Two one-line requests return the exact text and line counts. An uncapped read of the same file reports `RpcOutcomeUnknownException` for `file.read`, with a `JsonLineException` that identifies the 1 MiB line-size limit, not a Core RPC error. The next call is rejected on the closed session before it can be sent. This test covers the default plain-mode boundary, not the exact byte edge of the codec or the framed limit. `file.read` stays partial; neither the wire nor official mapping is promoted.
 
 As a negative control, run the updated strict gate against the retained, passing baseline XML: it exits `1` naming only the new test identity. The same gate must pass on fresh XML from the updated revision.
 

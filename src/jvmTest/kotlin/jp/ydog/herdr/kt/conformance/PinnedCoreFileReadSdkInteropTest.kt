@@ -17,9 +17,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class PinnedCoreFileReadSdkInteropTest {
@@ -116,7 +118,11 @@ class PinnedCoreFileReadSdkInteropTest {
                             assertFailsWith<RpcOutcomeUnknownException> { FileReadRpc.read(session, path.toString()) }
                         assertEquals("file.read", unconfirmed.method)
                         val causes = generateSequence(unconfirmed.cause) { it.cause }
-                        assertTrue(causes.any { it is JsonLineException })
+                        val lineFailure = assertNotNull(causes.filterIsInstance<JsonLineException>().firstOrNull())
+                        assertContains(
+                            lineFailure.message.orEmpty(),
+                            "JSONL message exceeds the configured maximum of 1048576 bytes",
+                        )
                         assertTrue(session.isClosed)
                         val closed =
                             assertFailsWith<SessionException> {
