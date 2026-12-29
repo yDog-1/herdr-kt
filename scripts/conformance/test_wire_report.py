@@ -57,6 +57,17 @@ class WireReportTest(unittest.TestCase):
         case = '<testcase classname="C" name="works"/>'
         self.assertEqual(2, self.run_report(manifest, self.xml(case + case, tests=2))[0])
 
+    def test_rejects_arrays_with_the_expected_object_keys(self):
+        xml = self.xml('<testcase classname="C" name="works"/>')
+        for field in ('source', 'categories'):
+            with self.subTest(field=field):
+                manifest = self.manifest()
+                manifest[field] = list(manifest[field])
+                code, out = self.run_report(manifest, xml)
+                self.assertEqual(2, code)
+                self.assertEqual({'error'}, set(out))
+                self.assertIsInstance(out['error'], str)
+
     def test_rejects_whitespace_test_identity(self):
         code, _ = self.run_report(self.manifest(), self.xml('<testcase classname=" " name="works"/>'))
         self.assertEqual(2, code)

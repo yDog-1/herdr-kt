@@ -12,25 +12,29 @@ ROOT = Path(__file__).resolve().parents[2]
 CATEGORIES = {'frames', 'events', 'capabilities', 'streams'}
 
 
+def has_fields(value, fields):
+    return isinstance(value, dict) and value.keys() == fields
+
+
 def report(manifest, results):
-    if set(manifest) != {'source', 'inventory_complete', 'categories', 'obligations'}:
+    if not has_fields(manifest, {'source', 'inventory_complete', 'categories', 'obligations'}):
         raise ValueError('invalid manifest fields')
     source = manifest['source']
-    if set(source) != {'commit', 'path', 'sha256'} or not all(isinstance(v, str) and v for v in source.values()) or not re.fullmatch('[0-9a-f]{64}', source['sha256']):
+    if not has_fields(source, {'commit', 'path', 'sha256'}) or not all(isinstance(v, str) and v for v in source.values()) or not re.fullmatch('[0-9a-f]{64}', source['sha256']):
         raise ValueError('invalid source')
     categories = manifest['categories']
-    if set(categories) != CATEGORIES or any(type(v) is not bool for v in categories.values()) or type(manifest['inventory_complete']) is not bool:
+    if not has_fields(categories, CATEGORIES) or any(type(v) is not bool for v in categories.values()) or type(manifest['inventory_complete']) is not bool:
         raise ValueError('invalid inventory completeness')
     if not isinstance(manifest['obligations'], list) or not manifest['obligations']:
         raise ValueError('empty obligations')
     rows = {}
     for row in manifest['obligations']:
-        if set(row) != {'id', 'category', 'description', 'evidence'} or not isinstance(row['id'], str) or not re.fullmatch(r'[a-z0-9]+(?:[.-][a-z0-9]+)+', row['id']) or row['id'] in rows or row['category'] not in categories or not isinstance(row['description'], str) or not row['description'].strip() or not isinstance(row['evidence'], list):
+        if not has_fields(row, {'id', 'category', 'description', 'evidence'}) or not isinstance(row['id'], str) or not re.fullmatch(r'[a-z0-9]+(?:[.-][a-z0-9]+)+', row['id']) or row['id'] in rows or row['category'] not in categories or not isinstance(row['description'], str) or not row['description'].strip() or not isinstance(row['evidence'], list):
             raise ValueError('invalid or duplicate obligation')
         evidence = []
         seen = set()
         for entry in row['evidence']:
-            if set(entry) != {'class', 'test', 'scope', 'assertion'} or any(not isinstance(v, str) or not v.strip() for v in entry.values()) or entry['scope'] not in ('full', 'partial'):
+            if not has_fields(entry, {'class', 'test', 'scope', 'assertion'}) or any(not isinstance(v, str) or not v.strip() for v in entry.values()) or entry['scope'] not in ('full', 'partial'):
                 raise ValueError('invalid evidence')
             key = (entry['class'], entry['test'])
             if key in seen:
