@@ -97,6 +97,32 @@
       ]
     },
     {
+      "id": "event.lost",
+      "category": "events",
+      "description": "A kept terminal's lost event carries loss metadata and tells clients to clear PID and foreground without finishing the record.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "reattachesToFreshShellAfterTypedLostAndRestarted",
+          "scope": "partial",
+          "assertion": "A disposable kept shell sends SIGTERM to itself. The framed subscription delivers LostEvent at the subscribed address with signaled, signal 15, no exit code, and no finish time. This does not sample the intermediate Terminal record or check a client-side reducer."
+        }
+      ]
+    },
+    {
+      "id": "event.restarted.local-replacement-and-reattach",
+      "category": "events",
+      "description": "After a kept local shell dies by signal, a typed restart supplies the same-address replacement record and a fresh attach is usable.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.ChannelCoreInteropTest",
+          "test": "reattachesToFreshShellAfterTypedLostAndRestarted",
+          "scope": "full",
+          "assertion": "RestartedEvent follows LostEvent with a greater sequence and a live kept /bin/sh record at the original address with a different PID. A typed attach on the same session returns that address and replacement PID, and its stream delivers the result of a new shell command, not just input echo."
+        }
+      ]
+    },
+    {
       "id": "event.gap.plain-label-filtered-snapshot",
       "category": "events",
       "description": "After a local plain subscription falls behind, its typed missed snapshot still honors the subscription label filter.",

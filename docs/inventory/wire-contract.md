@@ -25,8 +25,8 @@ Verified against pinned Core: the subscription snapshot shape, notification-with
 | Type | Data | Client state transition | Verification mapping |
 |---|---|---|---|
 | `created` | full Terminal | Add record | Core wire verified: delivery shape and order; record `address` and `state` checked, remaining Terminal fields pending (`eventsArriveInOrderAfterTheSnapshot`). |
-| `lost` | reason, exit_code, signal, finished_ms | Keep live record, clear pid and foreground | Pending |
-| `restarted` | full Terminal | Replace record; reattach | Pending |
+| `lost` | reason, exit_code, signal, finished_ms | Keep live record, clear pid and foreground | Partial: [local kept-shell loss](#local-kept-shell-loss-and-reattach) checks typed delivery and all four fields for SIGTERM, not the intermediate record or a client-side reducer. |
+| `restarted` | full Terminal | Replace record; reattach | [Local kept-shell restart](#local-kept-shell-loss-and-reattach) decodes the replacement record at the same address and verifies a fresh attach with live I/O. |
 | `keep` | keep | Replace keep flag | Pending |
 | `finished` | reason, exit_code, signal, finished_ms | Mark finished; clear foreground | Core wire verified: delivery with reason `killed`; `exit_code`, `signal`, and `finished_ms` still pending (`eventsArriveInOrderAfterTheSnapshot`). |
 | `removed` | `{}` | Remove record | Core wire verified: delivery and order; SDK record removal pending (`eventsArriveInOrderAfterTheSnapshot`). |
@@ -82,6 +82,24 @@ For the slow-consumer boundary, pinned Core [`Outbox::data`][pending-limit] drop
 
 [pending-limit]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/wire.rs#L268-L283
 [overflow-paint]: https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/crates/herdr-core/src/viewers.rs#L195-L223
+
+### Local kept-shell loss and reattach
+
+Pinned Core v0.1.23 [S05 Events](https://github.com/herdrdev/herdr-core/blob/d21484342a1431b018f41e753b328ad049983649/schema/README.md#L129-L165)
+defines `lost` and `restarted` and tells callers to wait for `restarted` before attaching again.
+The existing raw `PinnedCoreLifecycleEventsContractTest.keptProgramLossIsLostThenRestartedInPlace`
+witnesses the wire transition, while `ChannelCoreInteropTest.exposesSignaledCloseOnThePinnedCore`
+witnesses the old typed stream closing. Neither demonstrates a typed subscription followed by a usable new attach.
+
+`ChannelCoreInteropTest.reattachesToFreshShellAfterTypedLostAndRestarted` subscribes on a local framed
+connection before releasing a ready, disposable kept shell to send SIGTERM to itself. It receives
+`LostEvent` for that address (`signaled`, signal 15, null exit code and finish time), then a higher-sequence
+`RestartedEvent` with a live, kept `/bin/sh` record at the same address and a different PID. On that
+same connection, a new attach returns the replacement PID, and the new stream delivers the output of
+an input command. The output marker is not present verbatim in the input. The test does not assume
+an order between the old stream's close and either event, inspect the intermediate lost record, or
+check relay or reconnect behavior. The witness is for a fresh shell, not for rerunning the original
+command or Pi.
 
 ### Local reconnect
 
