@@ -11,11 +11,13 @@ This is the starting point and follow-up backlog for [#32](https://github.com/yD
 
 The RPC ledger has 180 passing mapped assertions; the wire ledger has 19. Failed, missing, and skipped columns cover mapped evidence, not unlisted wire obligations. The wire reporter flags the overall inventory and each category (frames, events, capabilities, streams) as incomplete, so 15 is not the wire contract denominator. All three reporters returned `1` for gaps, not `2` for invalid input. Passing XML and reviewed exclusions do not turn partial or unmapped evidence into a pass.
 
-[Hosted CI for the baseline SHA](https://github.com/yDog-1/herdr-kt/actions/runs/52426220911) passed `build`, `jvm-core`, `ssh-e2e`, and `android-ssh`. Locally, the first attempt selected JDK 21 and Gradle could not locate its required JDK 17 toolchain; selecting the installed JDK 17 fixed the run. An initial local `check` also lacked PyYAML; the repository's Nix shell supplies it. The wire reporter is not on `main`; as in the [wire inventory notes](../inventory/wire-contract.md#local-reconnect), this run used only the two unchanged reporter files from [`07f6910a82fdcc70339d5f147a33f33d94d52cb3`](https://github.com/yDog-1/herdr-kt/commit/07f6910a82fdcc70339d5f147a33f33d94d52cb3), with the baseline's wire manifest. No PR #28 reports, test results, or manifests were used.
+[Hosted CI for the baseline SHA](https://github.com/yDog-1/herdr-kt/actions/runs/52426220911) passed `build`, `jvm-core`, `ssh-e2e`, and `android-ssh`. Locally, the first attempt selected JDK 21 and Gradle could not locate its required JDK 17 toolchain; selecting the installed JDK 17 fixed the run. An initial local `check` also lacked PyYAML; the repository's Nix shell supplies it. The wire reporter was not on `main` at the baseline revision; as in the [wire inventory notes](../inventory/wire-contract.md#local-reconnect), this run used only the two unchanged reporter files from [`07f6910a82fdcc70339d5f147a33f33d94d52cb3`](https://github.com/yDog-1/herdr-kt/commit/07f6910a82fdcc70339d5f147a33f33d94d52cb3), with the baseline's wire manifest. No PR #28 reports, test results, or manifests were used.
 
-## Reproduce
+## Reproduce the historical baseline
 
-Run from the repository root at the clean revision being measured, with JDK 17 and Python 3 (the repository's `nix develop` shell supplies the build dependencies). Keep the revision, run log, XML, and reports together. In Bash:
+For current revisions that include the reporter, use the [in-tree wire report](wire-report.md). The instructions below reproduce the original #233 baseline.
+
+Run from the repository root at the clean baseline revision, with JDK 17 and Python 3 (the repository's `nix develop` shell supplies the build dependencies). Keep the revision, run log, XML, and reports together. In Bash:
 
 ```sh
 set -eo pipefail
