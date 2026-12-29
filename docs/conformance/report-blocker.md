@@ -15,9 +15,9 @@ python3 -m unittest discover -s scripts/conformance -v
 
 The report is JSON. Exit 0 means every schema method has full reviewed evidence and every mapped test passed. Exit 1 means at least one method is unmapped, partial, missing, failed, or skipped. Exit 2 means an input is invalid, including duplicate schema methods, mapping entries or JUnit identities. The report lists every method and each mapped assertion's test result. `--schema`, `--schema-sha256`, and `--mapping` support isolated fixture tests. Use the defaults for the pinned report. The tool does not establish XML freshness or binary provenance; run the pinned-Core command first and retain its log with the report.
 
-## Current result
+## Baseline result
 
-The pinned-Core suite and its strict JUnit gate passed. The ledger links all 36 schema methods to passing assertions. `doc.get`, `doc.set`, `machine.list`, `rpc.discover`, `server.stop`, `templates.list`, and `terminal.rm` have full evidence. The other 29 methods have partial evidence. The ledger exits 1 because partial evidence is not full coverage. Use the commands above to get the current test and assertion counts.
+See the [same-revision evidence baseline](baseline-233.md) for the generated RPC result, exact SDK revision, and outstanding work. Use the commands above to measure another revision.
 
 ## Audit and limits
 

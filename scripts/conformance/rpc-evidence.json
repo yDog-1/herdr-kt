@@ -228,7 +228,14 @@
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreStorageContractTest",
     "test": "fileReadDefaultsPathsAndErrors",
     "scope": "partial",
-    "assertion": "Typed reads cover explicit null defaults, zero limit, relative and absolute paths with a supplied cwd, and errors for a missing file, invalid UTF-8, and a directory. Near-cap responses with default session limits remain unverified."
+    "assertion": "Typed reads cover explicit null defaults, zero limit, relative and absolute paths with a supplied cwd, and errors for a missing file, invalid UTF-8, and a directory."
+  },
+  {
+    "method": "file.read",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFileReadSdkInteropTest",
+    "test": "plainReadPagesFitButWholeReplyExceedsDefaultLineLimit",
+    "scope": "partial",
+    "assertion": "Two typed one-line pages fit the default plain-session limit and preserve their text and line counts. Reading both in one reply exceeds the SDK limit and reports an unknown RPC outcome with a JsonLineException in the cause chain. The next call is rejected because the session is closed."
   },
   {
     "method": "file.read",
