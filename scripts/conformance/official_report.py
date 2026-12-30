@@ -88,10 +88,13 @@ def evidence_rows(path, rows):
 
 
 def report(inventory, mapping, results):
+    return evaluate(inventory, mapping, junit_results(results))
+
+
+def evaluate(inventory, mapping, junit):
     digest = INVENTORY_SHA256
     rows = inventory_rows(inventory, digest)
     entries = evidence_rows(mapping, rows)
-    junit = junit_results(results)
     cases = {}
     for key, row in rows.items():
         classification = row["class"]

@@ -10,6 +10,10 @@ def junit_results(path):
     files = sorted(path.glob("*.xml"))
     if not path.is_dir() or not files:
         raise ValueError("no JUnit XML files")
+    return read_suites(files)
+
+
+def read_suites(files, *, require_cases=False):
     results = {}
     for file in files:
         suite = ET.parse(file).getroot()
@@ -36,4 +40,6 @@ def junit_results(path):
             value = suite.get(name, "")
             if not value.isascii() or not value.isdecimal() or int(value) != counts[name]:
                 raise ValueError("invalid testsuite count: " + str(file) + " " + name)
+        if require_cases and not counts['tests']:
+            raise ValueError('empty testsuite: ' + str(file))
     return results
