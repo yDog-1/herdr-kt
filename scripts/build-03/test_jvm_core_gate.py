@@ -24,10 +24,13 @@ class JvmCoreGateTest(unittest.TestCase):
             for classname, suite in suites.items():
                 ET.ElementTree(suite).write(reports / f'TEST-{classname}.xml')
 
-            path = next(p for p in reports.glob('TEST-*.xml') if len(ET.parse(p).getroot()) > 1)
+            classname = 'jp.ydog.herdr.kt.conformance.PinnedCoreRestartSdkInteropTest'
+            witness = 'restartRejectsReplacementEnvironmentWithoutPath'
+            path = reports / f'TEST-{classname}.xml'
             tree = ET.parse(path)
             suite = tree.getroot()
-            case = suite[0]
+            case = suite.find(f"testcase[@name='{witness}']")
+            self.assertIsNotNone(case, 'missing PATH refusal must be a required witness')
             result = self.run_gate(reports)
             self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -35,7 +38,7 @@ class JvmCoreGateTest(unittest.TestCase):
             tree.write(path)
             result = self.run_gate(reports)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn('missing required test identities', result.stderr)
+            self.assertIn(f'missing required test identities: {[(classname, witness)]}', result.stderr)
 
             suite.append(case)
             suite.append(ET.fromstring(ET.tostring(case)))

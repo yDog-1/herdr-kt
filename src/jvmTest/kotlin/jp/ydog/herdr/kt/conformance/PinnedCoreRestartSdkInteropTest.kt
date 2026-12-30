@@ -6,13 +6,17 @@ import jp.ydog.herdr.kt.rpc.generated.OptionalNullable
 import jp.ydog.herdr.kt.rpc.generated.ServerRestartRpc
 import jp.ydog.herdr.kt.rpc.generated.ServerStatusRpc
 import jp.ydog.herdr.kt.session.HerdrSession
+import jp.ydog.herdr.kt.session.RpcException
 import jp.ydog.herdr.kt.transport.LocalProcessConfig
 import jp.ydog.herdr.kt.transport.LocalProcessTransport
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -51,6 +55,38 @@ class PinnedCoreRestartSdkInteropTest {
                     assertEquals("replacement", childValue(replacement))
                 } finally {
                     replacement.close()
+                }
+            }
+        }
+
+    @Test
+    fun restartRejectsReplacementEnvironmentWithoutPath() =
+        PinnedCoreFixture.start().use { core ->
+            runBlocking {
+                withTimeout(10_000) {
+                    val session = HerdrSession.connect(core.connectTransport())
+                    try {
+                        val originalPid = ServerStatusRpc.status(session).pid
+                        assertTrue(originalPid > 0u)
+
+                        val error =
+                            assertFailsWith<RpcException> {
+                                ServerRestartRpc.restart(
+                                    session,
+                                    environment = OptionalNullable.Value(mapOf("HERDR_RPC03_VALUE" to "replacement")),
+                                )
+                            }
+                        assertEquals(-32602, error.code)
+                        assertEquals("replacement environment must include PATH", error.message)
+                        val data = error.data?.jsonObject
+                        assertEquals("invalid_params", data?.get("kind")?.jsonPrimitive?.content)
+                        assertEquals("see `hc schema`", data?.get("hint")?.jsonPrimitive?.content)
+
+                        // No reconnect: the same SDK session must still reach the original Core.
+                        assertEquals(originalPid, ServerStatusRpc.status(session).pid)
+                    } finally {
+                        session.close()
+                    }
                 }
             }
         }

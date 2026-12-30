@@ -421,6 +421,13 @@
   },
   {
     "method": "server.restart",
+    "class": "jp.ydog.herdr.kt.conformance.PinnedCoreRestartSdkInteropTest",
+    "test": "restartRejectsReplacementEnvironmentWithoutPath",
+    "scope": "partial",
+    "assertion": "Typed restart with a replacement environment lacking PATH throws RpcException with code -32602, kind invalid_params, message 'replacement environment must include PATH', and hint 'see `hc schema`'. Typed status still succeeds on the same session without reconnecting and returns the original positive Core PID."
+  },
+  {
+    "method": "server.restart",
     "class": "jp.ydog.herdr.kt.conformance.PinnedCoreOfficialM1PlannedRestartTest",
     "test": "typedRestartAttachAndReadPreserveLiveTerminal",
     "scope": "partial",
