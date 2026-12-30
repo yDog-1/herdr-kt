@@ -96,7 +96,7 @@ class AutomaticInputCoreInteropTest {
         }
 }
 
-private class RecordingWrites(
+internal class RecordingWrites(
     private val delegate: ByteStreamTransport,
 ) : ByteStreamTransport by delegate {
     private val written = ByteArrayOutputStream()

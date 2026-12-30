@@ -78,6 +78,32 @@
       ]
     },
     {
+      "id": "frame.focus.typed-viewer-encoding",
+      "category": "frames",
+      "description": "On a framed active attach, ChannelStream.focus sends a kind-4 frame on that viewer's channel with a single byte: 1 for gain, 0 for loss.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFocusInteropTest",
+          "test": "twoViewersReportFocusLossAndReacquireSizeIndependently",
+          "scope": "full",
+          "assertion": "Captures the exact channel, kind, length, and payload written by both typed viewers over separate framed connections to pinned local Core, for both true and false."
+        }
+      ]
+    },
+    {
+      "id": "stream.focus.active-viewer-transitions",
+      "category": "streams",
+      "description": "Pinned local Core handles focus reports from independently attached viewers and uses focus gains, not losses, as size activity.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.PinnedCoreFocusInteropTest",
+          "test": "twoViewersReportFocusLossAndReacquireSizeIndependently",
+          "scope": "partial",
+          "assertion": "A raw child that enabled focus reporting receives six numbered CSI I/O reports, including consecutive gains and losses from different viewers. Typed terminal.get confirms B keeps its grid through losses by B and A, then each gain restores the gaining viewer's grid. Observer paths and programs without focus reporting are not exercised."
+        }
+      ]
+    },
+    {
       "id": "stream.events.framed-lifecycle-and-status",
       "category": "streams",
       "description": "On pinned Core, a framed subscription delivers typed created and finished events around a status call. On the wire, the events use a dedicated DATA channel and the status reply matches its request on channel 0.",
