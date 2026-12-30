@@ -6,12 +6,19 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from evidence_json import read_evidence
+from junit import junit_results
+
 ROOT = Path(__file__).resolve().parents[2]
 PIN = 'bdcb6e496e43c7bd0be8d481b9b4cb6dfc0ffaf5e76b9a7ccdfd521cc56f4bc8'
 CORE = 'd21484342a1431b018f41e753b328ad049983649'
 
 
 def report(schema_path, digest, mapping_path, results_path):
+    return evaluate(schema_path, digest, mapping_path, junit_results(results_path))
+
+
+def evaluate(schema_path, digest, mapping_path, results):
     raw = schema_path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError('schema SHA-256 mismatch')
@@ -19,13 +26,13 @@ def report(schema_path, digest, mapping_path, results_path):
     methods = [item['name'] for item in schema['methods']]
     if not methods or any(not isinstance(x, str) or not x for x in methods) or len(set(methods)) != len(methods):
         raise ValueError('empty, invalid or duplicate schema methods')
-    mapping = json.loads(mapping_path.read_text())
+    mapping = read_evidence(mapping_path)
     if not isinstance(mapping, list):
         raise ValueError('mapping must be a list')
     rows = {name: [] for name in methods}
     seen = set()
     for entry in mapping:
-        if set(entry) != {'method', 'class', 'test', 'scope', 'assertion'} or any(not isinstance(v, str) or not v.strip() for v in entry.values()):
+        if not isinstance(entry, dict) or set(entry) != {'method', 'class', 'test', 'scope', 'assertion'} or any(not isinstance(v, str) or not v.strip() for v in entry.values()):
             raise ValueError('invalid mapping entry')
         if entry['method'] not in rows or entry['scope'] not in ('partial', 'full'):
             raise ValueError('unknown method or invalid scope: ' + entry['method'])
@@ -34,40 +41,6 @@ def report(schema_path, digest, mapping_path, results_path):
             raise ValueError('duplicate mapping: ' + repr(key))
         seen.add(key)
         rows[entry['method']].append(entry)
-    files = sorted(results_path.glob('*.xml'))
-    if not files:
-        raise ValueError('no JUnit XML files')
-    results = {}
-    for path in files:
-        root = ET.parse(path).getroot()
-        if root.tag != 'testsuite':
-            raise ValueError('invalid Gradle testsuite root: ' + str(path))
-        counts = {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}
-        for child in root:
-            if child.tag != 'testcase':
-                if child.tag == 'properties' and all(item.tag == 'property' and not list(item) for item in child):
-                    continue
-                if child.tag in ('system-out', 'system-err') and not list(child):
-                    continue
-                raise ValueError('invalid Gradle testsuite child in ' + str(path) + ': ' + child.tag)
-            case = child
-            key = (case.attrib.get('classname'), case.attrib.get('name'))
-            if not all(key) or key in results:
-                raise ValueError('invalid or duplicate JUnit identity: ' + repr(key))
-            if 'status' in case.attrib:
-                raise ValueError('unexpected testcase status: ' + repr(key))
-            outcomes = [item.tag for item in case]
-            if len(outcomes) > 1 or any(tag not in ('failure', 'error', 'skipped') for tag in outcomes) or any(list(item) for item in case):
-                raise ValueError('invalid testcase outcome: ' + repr(key))
-            outcome = outcomes[0] if outcomes else 'passed'
-            counts['tests'] += 1
-            if outcome != 'passed':
-                counts[{'failure': 'failures', 'error': 'errors', 'skipped': 'skipped'}[outcome]] += 1
-            results[key] = 'failed' if outcome in ('failure', 'error') else outcome
-        for name, actual in counts.items():
-            declared = root.get(name, '')
-            if not declared.isascii() or not declared.isdecimal() or int(declared) != actual:
-                raise ValueError(f'invalid testsuite {name} count in {path}: {declared!r}, observed {actual}')
     output = {'core_commit': CORE, 'schema_sha256': digest, 'methods': {}, 'passed': [], 'partial': [], 'unmapped': []}
     for method in sorted(rows):
         evidence = [dict(entry, result=results.get((entry['class'], entry['test']), 'missing')) for entry in rows[method]]

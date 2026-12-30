@@ -10,9 +10,17 @@ def junit_results(path):
     files = sorted(path.glob("*.xml"))
     if not path.is_dir() or not files:
         raise ValueError("no JUnit XML files")
+    return read_suites(files)
+
+
+def read_suites(files, *, require_cases=False):
     results = {}
     for file in files:
-        suite = ET.parse(file).getroot()
+        try:
+            suite = ET.parse(file).getroot()
+        except LookupError as error:
+            # ElementTree can raise this instead of ParseError for an unknown encoding.
+            raise ValueError(f'invalid JUnit XML in {file}: {error}') from error
         if suite.tag != "testsuite":
             raise ValueError("invalid testsuite: " + str(file))
         counts = Counter(tests=0, failures=0, errors=0, skipped=0)
@@ -36,4 +44,6 @@ def junit_results(path):
             value = suite.get(name, "")
             if not value.isascii() or not value.isdecimal() or int(value) != counts[name]:
                 raise ValueError("invalid testsuite count: " + str(file) + " " + name)
+        if require_cases and not counts['tests']:
+            raise ValueError('empty testsuite: ' + str(file))
     return results
