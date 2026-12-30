@@ -39,6 +39,19 @@
       ]
     },
     {
+      "id": "capability.automatic-input.fallback",
+      "category": "capabilities",
+      "description": "If automatic_input is not negotiated, a typed SDK attach sends the reply once as legacy DATA, and the raw program receives it unchanged.",
+      "evidence": [
+        {
+          "class": "jp.ydog.herdr.kt.conformance.AutomaticInputCoreInteropTest",
+          "test": "fallbackDataReachesRawTerminalOnceWithHelloFeatureMasked",
+          "scope": "partial",
+          "assertion": "A test shim removes the feature from Core's hello only; the real attach still confirms it. The captured SDK writes are exactly one DATA reply and one DATA delimiter, with no kind 6, duplicate, or empty frame. The pinned Core raw PTY reports the exact reply through the delimiter, then a clean second input turn. This is real DATA delivery, not a Core-generated downgrade; false and missing attach flags are scripted separately and not counted here."
+        }
+      ]
+    },
+    {
       "id": "stream.attach.active-first-paint-without-size-control",
       "category": "streams",
       "description": "On the local pinned Core path without size_control, a typed active attach sizes the grid before the first paint.",
