@@ -158,6 +158,22 @@ class ConformanceReportsTest(unittest.TestCase):
         reports, _ = self.aggregate(2)
         self.assertEqual('invalid', reports['jvm_core']['status'])
 
+    def test_unknown_xml_encoding_replaces_existing_reports_with_invalid_input(self):
+        self.aggregate(1)
+        path = self.results / 'TEST-C.xml'
+        path.write_bytes(b'<?xml version="1.0" encoding="not-a-codec"?>\n' + path.read_bytes())
+
+        reports, official = self.aggregate(2)
+        self.assertEqual({name: 'invalid' for name in ('jvm_core', 'rpc', 'wire', 'official')},
+                         {name: report['status'] for name, report in reports.items()})
+        error = reports['jvm_core']['error']
+        self.assertIn('TEST-C.xml', error)
+        self.assertIn('not-a-codec', error)
+        self.assertEqual({'error': error}, official)
+        out = self.root / 'build/release-conformance'
+        for name in ('rpc', 'wire'):
+            self.assertEqual({'error': error}, json.loads((out / (name + '.json')).read_text()))
+
     def test_wire_pin_mismatch_is_invalid_even_with_coverage_gaps(self):
         manifest = self.root / 'scripts/conformance/wire-evidence.json'
         wire = json.loads(manifest.read_text())
