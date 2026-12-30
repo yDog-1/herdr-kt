@@ -5,7 +5,7 @@ See the [project roadmap](docs/progress/README.md) for implementation status and
 
 ## Install from Maven Central
 
-[`0.2.0`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.2.0/) is an unofficial early-access release. The 0.x API can change. Full conformance has not been established.
+[`0.4.0`](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.4.0/) is an unofficial early-access release. The 0.x API can change. Full conformance has not been established.
 
 Add `mavenCentral()` to your project's dependency repositories. No credentials are required.
 
@@ -13,7 +13,7 @@ With Gradle module metadata enabled, declare the root coordinate in your JVM or 
 
 ```kotlin
 dependencies {
-	implementation("jp.ydog.herdr-kt:herdr-kt:0.2.0")
+	implementation("jp.ydog.herdr-kt:herdr-kt:0.4.0")
 }
 ```
 
@@ -23,12 +23,12 @@ If your build reads only Maven POMs, use the platform coordinate instead. The ro
 
 | Target | Dependency |
 | --- | --- |
-| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.2.0` |
-| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.2.0` |
+| JVM | `jp.ydog.herdr-kt:herdr-kt-jvm:0.4.0` |
+| Android | `jp.ydog.herdr-kt:herdr-kt-android:0.4.0` |
 
-For Android, use a build that can consume AARs and set `compileSdk` to at least 36. The library declares `minSdk` 26. Runtime verification covered only an API 36 x86-64 emulator.
+The Kotlin examples were compiled with Kotlin `2.4.21`. Use a compiler that can read Kotlin 2.4 metadata. For Android, use a build that can consume AARs and set `compileSdk` to at least 36. The library declares `minSdk` 26; that is not a runtime test result.
 
-The release candidate was tested against Core `0.1.23` through a local process on JVM on Linux x86-64 and through strict SSH on the Android emulator. See the [compatibility table](docs/compatibility.md#020) for the verified operations and limits.
+The public JVM artifact ran against pinned Core `0.1.23` through a local process on Linux x86-64. The public Android AAR compiled against SDK 36; separate hosted runtime checks used the release candidate on an API 36 x86-64 emulator over strict SSH. See the [compatibility table](docs/compatibility.md#040) for the verified operations and limits.
 
 See the [API entry points](docs/api.md), [SDK usage sample](scripts/release/consumer/README.md), and [changelog](CHANGELOG.md). To build a preview from source for local testing, follow the [local bundle instructions](scripts/release/consumer/README.md#local-preview-bundle).
 

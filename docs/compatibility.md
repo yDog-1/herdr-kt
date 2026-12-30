@@ -51,6 +51,17 @@ for the remaining tests.
 
 ## Published suffix-free releases
 
+### 0.4.0
+
+Independent consumers resolved the root coordinate from Maven Central with Gradle module metadata and compiled against the selected JVM JAR and Android AAR. Separate POM-only Gradle builds used the explicit platform coordinates: the JVM codec sample ran and the Android sample compiled and assembled. The published AAR requires `compileSdk` 36 or later and declares `minSdk` 26. See the [publication record](progress/07-v040-publication.md) for the exact artifacts, commands, and hosted jobs.
+
+| Environment and transport | Verified behavior |
+| --- | --- |
+| JVM on Linux x86-64, local process | The public JVM JAR ran the terminal lifecycle sample against checksum-verified Core `0.1.23`. It exchanged terminal input and output, handled an expected RPC rejection, and disconnected. The disposable fixture verified Core shutdown. |
+| Android API 36 x86-64 emulator, strict SSH | The hosted release candidate passed codec checks, deliberately rejected a wrong host key, and used framed `hello` and typed `server.status` against pinned Core `0.1.23`. The release workflow later matched the public bytes to the signed bundle. The fresh public consumer did not run on an emulator or device. |
+
+These checks do not verify the Kelpi app on a device, other Android API levels or architectures, or other Core versions. They do not establish full conformance or 1.0 acceptance.
+
 ### 0.2.0
 
 A separate consumer resolved the `0.2.0` JVM JAR and Android AAR from Maven Central using the root coordinate. The public JVM artifact passed the codec sample and the live terminal lifecycle sample against pinned Core `0.1.23` on Linux x86-64. The public Android AAR compiled with `compileSdk` 36 and declares `minSdk` 26. To reproduce resolution and compilation, run the [consumer project](../scripts/release/consumer/README.md) with `-PreleaseRepository=https://repo.maven.apache.org/maven2 -PreleaseVersion=0.2.0 -Pandroid=true runSample verifyAndroidArtifact compileAndroidMain`.

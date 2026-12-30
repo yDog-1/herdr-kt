@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+Published on [Maven Central](https://repo.maven.apache.org/maven2/jp/ydog/herdr-kt/herdr-kt/0.4.0/). See the [compatibility results](docs/compatibility.md#040) for tested environments and limits.
 
 - Added [`probeSshHostKey`](README.md#show-a-servers-host-key-before-trusting-it) on Android and JVM. It returns the untrusted server key before user authentication so an application can request approval before pinning it. See [#224](https://github.com/yDog-1/herdr-kt/issues/224).
 
