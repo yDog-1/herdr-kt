@@ -43,6 +43,14 @@ The required `stopAcknowledgesCallerAndClosesBothConnections` test checks the fr
 
 This closes the SDK-visible `server.stop` RPC outcomes only. The tests do not force a registry flush timeout or verify signal escalation, restart-note deletion, a caller inside the terminal being stopped, agent-specific resume, or attach and event stream termination. `server.restart` remains partial; the handoff is setup for the stop refusal, not a restart audit.
 
+### Server restart
+
+At pinned Core `d21484342a1431b018f41e753b328ad049983649`, `schema/hc.openrpc.json` declares an optional nullable `environment` map, requires `PATH` for a replacement environment in its description, and lists `-32602 invalid_params`. The map schema itself does not require the key structurally. In `crates/herdr-core/src/restart.rs`, `replacement_environment` rejects a missing `PATH` before `prepare` sets the restart flag. `api.rs::server_restart` maps that `InvalidInput` to `RpcError::invalid_params`; `rpc.rs` supplies `data.kind` and `data.hint`.
+
+`PinnedCoreRestartSdkInteropTest.restartRejectsReplacementEnvironmentWithoutPath` sends a synthetic replacement map without `PATH` to disposable, checksum-pinned Core. The typed call throws `RpcException` with code `-32602`, kind `invalid_params`, message `replacement environment must include PATH`, and hint ``see `hc schema` ``. Typed `server.status` succeeds on the original session after rejection and reports the same positive Core PID. The required JUnit manifest names this exact witness; its negative control removes only that testcase and checks that the gate rejects the report even with the successful replacement witness still present. Run the strict gate and RPC report above against fresh XML from the same clean SDK revision.
+
+The existing successful restart witnesses are unchanged. `server.restart` remains partial: this slice does not verify other invalid environment entries or the implementation's `internal` outcome when Core is already stopping or restarting.
+
 ### Terminal keep
 
 The [terminal keep audit](../decisions/terminal-keep-outcomes.md) maps the live and holderless replies, auto-removal, and local and routed errors to required typed tests. A failed save can return `unavailable` after changing the flag. `terminal.keep` remains partial because a routed reply can rewrite free-form label values, as in label and get replies.
