@@ -625,6 +625,20 @@
       ]
     },
     {
+      "test_id": "Core:crates/herdr-core/tests/m2.rs::in_band_resize_reports_belong_to_the_viewer_not_the_core",
+      "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
+      "scope": "partial",
+      "assertions": [
+        {
+          "assertion": "Typed viewer DATA contains the child's DECSET 2048 followed by READY. Typed terminal.get reports 100x30 on attach and 90x20 after ChannelStream.resize. With no viewer input sent, three timed raw PTY reads released after the confirmed resize produce an empty byte capture, delimited in viewer DATA.",
+          "tests": [{"class": "jp.ydog.herdr.kt.conformance.PinnedCoreInBandResizeTest", "test": "resizeChangesTheGridWithoutInjectingAnInBandReport"}]
+        }
+      ],
+      "exclusions": [
+        {"assertion": "DECSET and READY before attach, and the upstream Ghostty viewer renders the probe output through END.", "reason": "The SDK witness attaches first to assert live DECSET bytes, then checks the probe output as DATA, not rendered text. It does not verify emulator mode state or viewer report generation."}
+      ]
+    },
+    {
       "test_id": "Core:crates/herdr-core/tests/m2.rs::display_facts_do_not_take_size_leadership_from_an_active_viewer",
       "file_sha256": "8679b0032f18222e91b94768c606292fc410f12356483a2fef3823f885d0cfe4",
       "scope": "partial",
