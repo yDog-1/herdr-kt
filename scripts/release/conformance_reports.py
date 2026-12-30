@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT / 'scripts' / name) for name in ('conformance', 'build-
 import official_report
 import report as rpc_report
 import wire_report
+from evidence_json import read_evidence
 from junit import read_suites
 from jvm_core_gate import required_identities
 
@@ -73,7 +74,7 @@ def run_rpc(root, mapping, results):
 
 def run_wire(root, mapping, results):
     _, _, wire = pins(root)
-    manifest = json.loads((mapping / 'wire-evidence.json').read_text(), object_pairs_hook=official_report.unique_object)
+    manifest = read_evidence(mapping / 'wire-evidence.json')
     data = wire_report.report(manifest, results)
     if data['source'] != wire:
         raise ValueError('wire provenance mismatch')

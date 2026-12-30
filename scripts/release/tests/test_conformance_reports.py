@@ -34,8 +34,16 @@ class ConformanceReportsTest(unittest.TestCase):
             f'skipped="{int(outcome == "skipped")}"><testcase classname="C" name="{name}">'
             + (f'<{outcome}/>' if outcome else '') + '</testcase></testsuite>')
 
-    def aggregate(self, expected):
-        run = subprocess.run([sys.executable, str(SCRIPT), '--root', str(self.root), '--results', str(self.results)],
+    def aggregate(self, expected, *, fixture_inventory_digest=None):
+        command = [sys.executable, str(SCRIPT)]
+        if fixture_inventory_digest is not None:
+            # Pin the synthetic inventory in the test process only; the CLI has no digest override.
+            command = [sys.executable, '-c',
+                       'import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); '
+                       'import official_report; official_report.INVENTORY_SHA256 = sys.argv.pop(1); '
+                       'runpy.run_path(sys.argv.pop(1), run_name="__main__")',
+                       str(ROOT / 'scripts/conformance'), fixture_inventory_digest, str(SCRIPT)]
+        run = subprocess.run([*command, '--root', str(self.root), '--results', str(self.results)],
                              capture_output=True, text=True)
         self.assertEqual(expected, run.returncode, run.stdout + run.stderr)
         out = self.root / 'build/release-conformance'
@@ -70,10 +78,60 @@ class ConformanceReportsTest(unittest.TestCase):
         reports, _ = self.aggregate(1)
         self.assertEqual('missing', reports['jvm_core']['nonpassing'][0]['result'])
 
-    def test_missing_required_assertion_is_incomplete_even_when_mandatory_xml_passes(self):
+    def full_rpc_evidence(self):
         schema = json.loads((self.root / 'schema/hc.openrpc.json').read_text())
-        evidence = [dict(method=method['name'], scope='full', assertion='synthetic full coverage',
-                         **{'class': 'C', 'test': 'mandatory'}) for method in schema['methods']]
+        return [{'method': method['name'], 'scope': 'full', 'assertion': 'synthetic full coverage',
+                 'class': 'C', 'test': 'mandatory'} for method in schema['methods']]
+
+    def test_complete_synthetic_evidence_passes_all_reports(self):
+        mapping = self.root / 'scripts/conformance'
+        (mapping / 'rpc-evidence.json').write_text(json.dumps(self.full_rpc_evidence()))
+
+        wire_path = mapping / 'wire-evidence.json'
+        wire = json.loads(wire_path.read_text())
+        wire['inventory_complete'] = True
+        wire['categories'] = dict.fromkeys(wire['categories'], True)
+        wire['obligations'] = [
+            {'id': category + '.fixture', 'category': category, 'description': 'synthetic obligation',
+             'evidence': [{'class': 'C', 'test': 'mandatory', 'scope': 'full', 'assertion': 'synthetic assertion'}]}
+            for category in wire['categories']
+        ]
+        wire_path.write_text(json.dumps(wire))
+
+        inventory = self.root / 'docs/inventory/official-tests.tsv'
+        header = inventory.read_text().splitlines()[0]
+        case = 'Core:fixture.rs::witness'
+        source_digest = 'a' * 64
+        row = ('Core', case, 'fixture.rs', 'witness', source_digest, 'A', 'synthetic case', '-', 'false', '-', '-')
+        inventory.write_text(header + '\n' + '\t'.join(row) + '\n')
+        official = {'version': 1, 'entries': [
+            {'test_id': case, 'file_sha256': source_digest, 'scope': 'full', 'exclusions': [],
+             'assertions': [{'assertion': 'synthetic assertion', 'tests': [{'class': 'C', 'test': 'mandatory'}]}]}
+        ]}
+        (mapping / 'official-evidence.json').write_text(json.dumps(official))
+        reports, official_report = self.aggregate(0, fixture_inventory_digest=hashlib.sha256(inventory.read_bytes()).hexdigest())
+        self.assertEqual({'jvm_core': 'passed', 'rpc': 'passed', 'wire': 'passed', 'official': 'passed'},
+                         {name: report['status'] for name, report in reports.items()})
+        self.assertEqual({'passed': 1}, official_report['counts'])
+
+    def test_duplicate_rpc_keys_are_invalid_without_losing_other_reports(self):
+        mapping = self.root / 'scripts/conformance/rpc-evidence.json'
+        for key, earlier in (('scope', 'partial'), ('test', 'absent')):
+            with self.subTest(key=key):
+                encoded = json.dumps(self.full_rpc_evidence())
+                mapping.write_text(encoded.replace('[{', '[{' + json.dumps(key) + ': ' + json.dumps(earlier) + ', ', 1))
+                reports, official = self.aggregate(2)
+                self.assertEqual('invalid', reports['rpc']['status'])
+                self.assertIn(f'duplicate JSON key: {key}', reports['rpc']['error'])
+                self.assertEqual('passed', reports['jvm_core']['status'])
+                self.assertEqual('incomplete', reports['wire']['status'])
+                self.assertEqual('incomplete', reports['official']['status'])
+                self.assertIn('cases', official)
+                wire = json.loads((self.root / 'build/release-conformance/wire.json').read_text())
+                self.assertIn('obligations', wire)
+
+    def test_missing_required_assertion_is_incomplete_even_when_mandatory_xml_passes(self):
+        evidence = self.full_rpc_evidence()
         mapping = self.root / 'scripts/conformance/rpc-evidence.json'
         mapping.write_text(json.dumps(evidence))
         reports, _ = self.aggregate(1)

@@ -6,6 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from evidence_json import read_evidence
 from junit import junit_results
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,7 +26,7 @@ def evaluate(schema_path, digest, mapping_path, results):
     methods = [item['name'] for item in schema['methods']]
     if not methods or any(not isinstance(x, str) or not x for x in methods) or len(set(methods)) != len(methods):
         raise ValueError('empty, invalid or duplicate schema methods')
-    mapping = json.loads(mapping_path.read_text())
+    mapping = read_evidence(mapping_path)
     if not isinstance(mapping, list):
         raise ValueError('mapping must be a list')
     rows = {name: [] for name in methods}

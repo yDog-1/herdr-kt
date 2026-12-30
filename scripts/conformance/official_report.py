@@ -10,20 +10,12 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+from evidence_json import read_evidence
 from junit import junit_results
 
 ROOT = Path(__file__).resolve().parents[2]
 INVENTORY_SHA256 = "2e429506233dd46a41bdd8fd4e36ba6124cd96be9a2e2f4d8ee7387160e1c08e"
 FIELDS = ("source", "test_id", "file", "function", "file_sha256", "class", "exclusion_or_action_reason", "cfg", "ignored", "upstream_result", "kotlin_test_id")
-
-
-def unique_object(pairs):
-    obj = {}
-    for key, value in pairs:
-        if key in obj:
-            raise ValueError("duplicate JSON key: " + key)
-        obj[key] = value
-    return obj
 
 
 def text(value):
@@ -56,7 +48,7 @@ def inventory_rows(path, digest):
 
 
 def evidence_rows(path, rows):
-    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    data = read_evidence(path)
     if not exact(data, ("version", "entries")) or type(data["version"]) is not int or data["version"] != 1 or not isinstance(data["entries"], list):
         raise ValueError("invalid mapping format")
     entries = {}

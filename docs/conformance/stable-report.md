@@ -1,6 +1,6 @@
 # Stable candidate reporting
 
-The aggregates carry forward the reporting logic from [PR #28](https://github.com/yDog-1/herdr-kt/pull/28) using the current inventory, evidence ledgers, and mandatory JVM Core test list. They do not start a release, change the ordinary CI gates, or establish 1.0 acceptance. [Issue #32](https://github.com/yDog-1/herdr-kt/issues/32) tracks the remaining evidence.
+The aggregates carry forward the reporting logic from [PR #28](https://github.com/yDog-1/herdr-kt/pull/28) using the current inventory, evidence ledgers, and mandatory JVM Core test list. They do not start a release, change the ordinary CI gates, or establish 1.0 acceptance. [Issue #32](https://github.com/yDog-1/herdr-kt/issues/32) tracks the remaining evidence. PR #28's separate release-verification workflow and candidate-SHA guard were not ported; they remain unreviewed scope for a follow-up, not a workflow readiness claim.
 
 ## Pinned Core evidence
 
@@ -16,7 +16,7 @@ The aggregate writes `rpc.json`, `wire.json`, `official.json`, and `summary.json
 
 - **0 / `passed`:** all mandatory JVM cases passed, RPC and wire coverage is full, and every official case passed or has an individually reviewed exclusion.
 - **1 / `incomplete`:** evidence is absent, partial, unmapped, skipped, or failed, or the wire inventory is incomplete. A passing mandatory JVM gate alone is not full coverage.
-- **2 / `invalid`:** malformed input or a provenance mismatch, including an official inventory digest mismatch. A valid report can still be emitted for an unaffected evidence ledger.
+- **2 / `invalid`:** malformed input (including duplicate JSON keys in evidence mappings) or a provenance mismatch (including an official inventory digest mismatch). A valid report can still be emitted for an unaffected evidence ledger.
 
 ## Candidate job summary
 
