@@ -47,7 +47,8 @@ class AutomaticInputCoreInteropTest {
                             os.write(1, f'|{turn}:{data.hex()}|'.encode())
                         sys.stdin.buffer.read(1)
                         """.trimIndent()
-                    address = TerminalRunRpc.run(session, argv = Optional.Value(listOf("python3", "-c", script))).address
+                    address =
+                        TerminalRunRpc.run(session, argv = Optional.Value(listOf("python3", "-c", script))).address
                     val attached = TerminalAttachRpc.attach(session, 80u, 24u, address)
                     assertTrue(attached.automaticInput, "the typed attach reply is untouched")
                     val stream = assertNotNull(session.stream(attached.channel))
@@ -165,11 +166,14 @@ private class MaskAutomaticInputInHello(
     ): Int {
         if (length == 0) return 0
         val reply = hello ?: readMaskedHello().also { hello = it }
-        if (served == reply.size) return delegate.read(destination, offset, length)
-        val count = minOf(length, reply.size - served)
-        reply.copyInto(destination, offset, served, served + count)
-        served += count
-        return count
+        return if (served == reply.size) {
+            delegate.read(destination, offset, length)
+        } else {
+            val count = minOf(length, reply.size - served)
+            reply.copyInto(destination, offset, served, served + count)
+            served += count
+            count
+        }
     }
 
     private suspend fun readMaskedHello(): ByteArray {
