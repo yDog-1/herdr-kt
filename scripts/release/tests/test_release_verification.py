@@ -26,6 +26,15 @@ class ReleaseVerificationTest(unittest.TestCase):
         self.workflow = read_yaml(WORKFLOW)
         self.jobs = self.workflow['jobs']
 
+    def test_manual_job_names_are_distinct_from_ci_and_rehearsal(self):
+        workflows = ROOT / '.github/workflows'
+        others = (read_yaml(workflows / name)['jobs'] for name in ('ci.yml', 'hosted-release-rehearsal.yml'))
+        names = [job.get('name', job_id) for job_id, job in self.jobs.items()]
+        other_names = {job.get('name', job_id) for jobs in others for job_id, job in jobs.items()}
+        self.assertTrue(all('name' in job for job in self.jobs.values()))
+        self.assertEqual(len(names), len(set(names)))
+        self.assertFalse(set(names) & other_names)
+
     def test_manual_read_only_workflow_gates_all_proof_jobs_on_candidate(self):
         self.assertEqual(set(self.workflow['on']), {'workflow_dispatch'})
         inputs = self.workflow['on']['workflow_dispatch']['inputs']
@@ -46,6 +55,7 @@ class ReleaseVerificationTest(unittest.TestCase):
                 self.assertNotIn('environment', job)
                 if name != 'report':
                     self.assertEqual(job['outputs']['sha'], '${{ steps.revision.outputs.sha }}')
+                    self.assertEqual(job['outputs']['attempt'], '${{ steps.revision.outputs.attempt }}')
                     self.assertEqual(job['steps'][1]['id'], 'revision')
                     self.assertNotIn('if', job['steps'][1])
                 if name in PROOF:
@@ -68,21 +78,25 @@ class ReleaseVerificationTest(unittest.TestCase):
                         output.write_text('')
                         result = subprocess.run(['bash', '-e', '-c', revision], cwd=ROOT, capture_output=True,
                                                 env={**os.environ, 'EXPECTED_SHA': expected, 'GITHUB_SHA': event,
-                                                     'GITHUB_OUTPUT': str(output)})
+                                                     'GITHUB_RUN_ATTEMPT': '2', 'GITHUB_OUTPUT': str(output)})
                         self.assertEqual(result.returncode == 0, allowed, result.stderr.decode())
-                        self.assertEqual(output.read_text(), f'sha={head}\n' if allowed else '')
+                        self.assertEqual(output.read_text(), f'sha={head}\nattempt=2\n' if allowed else '')
 
     def test_report_step_keeps_invalid_and_incomplete_distinct(self):
         report = step(self.jobs['report'], 'Summarize candidate evidence')
         self.assertEqual(report['env']['RELEASE_NEEDS'], '${{ toJSON(needs) }}')
+        self.assertEqual(report['env']['RELEASE_BIND_ATTEMPT'], 'true')
         head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-        needs = {name: {'result': 'success', 'outputs': {'sha': head}} for name in PROOF | {'candidate'}}
+        needs = {name: {'result': 'success', 'outputs': {'sha': head, 'attempt': '2'}} for name in PROOF | {'candidate'}}
         cases = [(head, head, needs, 1), (head, head, {}, 1), ('', head, needs, 2),
                  ('f' * 40, head, needs, 2), ('f' * 40, 'f' * 40, needs, 2),
                  (head, head, {**needs, 'jvm_core': {'result': 'skipped'}}, 1),
-                 (head, head, {**needs, 'jvm_core': {'result': 'failure', 'outputs': {'sha': head}}}, 1),
+                 (head, head, {**needs, 'jvm_core': {**needs['jvm_core'], 'result': 'failure'}}, 1),
                  (head, head, {**needs, 'jvm_core': {'result': 'success'}}, 1),
-                 (head, head, {**needs, 'jvm_core': {'result': 'success', 'outputs': {'sha': 'f' * 40}}}, 1),
+                 (head, head, {**needs, 'jvm_core': {'result': 'success',
+                                                   'outputs': {'sha': 'f' * 40, 'attempt': '2'}}}, 1),
+                 (head, head, {**needs, 'jvm_core': {'result': 'success', 'outputs': {'sha': head, 'attempt': '1'}}}, 1),
+                 (head, head, {**needs, 'jvm_core': {'result': 'success', 'outputs': {'sha': head}}}, 1),
                  (head, head, {'build': None}, 2)]
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)
@@ -90,7 +104,8 @@ class ReleaseVerificationTest(unittest.TestCase):
                 with self.subTest(expected=expected, event=event, data=data):
                     result = subprocess.run(['bash', '-e', '-c', report['run']], cwd=ROOT, text=True,
                                             capture_output=True, env={**os.environ, 'EXPECTED_SHA': expected,
-                                                'GITHUB_SHA': event, 'RELEASE_NEEDS': json.dumps(data),
+                                                'GITHUB_SHA': event, 'GITHUB_RUN_ATTEMPT': '2',
+                                                'RELEASE_BIND_ATTEMPT': 'true', 'RELEASE_NEEDS': json.dumps(data),
                                                 'RUNNER_TEMP': directory, 'GITHUB_STEP_SUMMARY': str(temp / 'summary')})
                     self.assertEqual(code, result.returncode, result.stdout + result.stderr)
                     evidence = json.loads((temp / 'release-report.json').read_text())

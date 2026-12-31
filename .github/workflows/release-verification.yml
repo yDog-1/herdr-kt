@@ -16,32 +16,40 @@ env:
 
 jobs:
   candidate:
+    name: Manual verification candidate
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      attempt: ${{ steps.revision.outputs.attempt }}
     steps:
       - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
       - id: revision
-        run: python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   build:
+    name: Manual verification build
     needs: candidate
     if: needs.candidate.outputs.sha != '' && needs.candidate.outputs.sha == inputs.expected_sha
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      attempt: ${{ steps.revision.outputs.attempt }}
     steps:
       - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.sha }}
           persist-credentials: false
       - id: revision
-        run: python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: github/gh-actions-lock@verify/v0.5.1
       - uses: actions/setup-java@v4.9.1
         with:
@@ -68,19 +76,23 @@ jobs:
           python3 -m unittest discover -s scripts/release/tests -p test_release_verification.py
 
   jvm_core:
+    name: Manual verification JVM Core
     needs: candidate
     if: needs.candidate.outputs.sha != '' && needs.candidate.outputs.sha == inputs.expected_sha
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      attempt: ${{ steps.revision.outputs.attempt }}
     steps:
       - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.sha }}
           persist-credentials: false
       - id: revision
-        run: python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4.9.1
         with:
           distribution: temurin
@@ -108,19 +120,23 @@ jobs:
           if-no-files-found: error
 
   ssh_e2e:
+    name: Manual verification SSH E2E
     needs: candidate
     if: needs.candidate.outputs.sha != '' && needs.candidate.outputs.sha == inputs.expected_sha
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      attempt: ${{ steps.revision.outputs.attempt }}
     steps:
       - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.sha }}
           persist-credentials: false
       - id: revision
-        run: python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4.9.1
         with:
           distribution: temurin
@@ -133,19 +149,23 @@ jobs:
       - run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
 
   distribution:
+    name: Manual verification distribution
     needs: candidate
     if: needs.candidate.outputs.sha != '' && needs.candidate.outputs.sha == inputs.expected_sha
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      attempt: ${{ steps.revision.outputs.attempt }}
     steps:
       - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.sha }}
           persist-credentials: false
       - id: revision
-        run: python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4.9.1
         with:
           distribution: temurin
@@ -155,12 +175,14 @@ jobs:
       - run: bash scripts/release/verify-maven.sh --no-daemon --rerun-tasks
 
   android:
+    name: Manual verification Android
     needs: candidate
     if: needs.candidate.outputs.sha != '' && needs.candidate.outputs.sha == inputs.expected_sha
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     outputs:
       sha: ${{ steps.revision.outputs.sha }}
+      attempt: ${{ steps.revision.outputs.attempt }}
     env:
       ADB_USB: '0'
       ADB_MDNS: '0'
@@ -171,7 +193,9 @@ jobs:
           ref: ${{ needs.candidate.outputs.sha }}
           persist-credentials: false
       - id: revision
-        run: python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+        run: |
+          python3 scripts/release/verify_candidate.py >> "$GITHUB_OUTPUT"
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4.9.1
         with:
           distribution: temurin
@@ -196,6 +220,7 @@ jobs:
         run: bash scripts/android-device-e2e.sh
 
   report:
+    name: Manual verification report
     if: always() && !cancelled()
     needs: [candidate, build, jvm_core, ssh_e2e, distribution, android]
     runs-on: ubuntu-22.04
@@ -209,6 +234,7 @@ jobs:
         if: always() && !cancelled()
         env:
           RELEASE_NEEDS: ${{ toJSON(needs) }}
+          RELEASE_BIND_ATTEMPT: 'true'
         run: |
           report="$RUNNER_TEMP/release-report.json"
           result=0
