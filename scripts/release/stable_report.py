@@ -25,7 +25,9 @@ def unique_object(pairs):
     return result
 
 
-def evaluate(sha, needs):
+def evaluate(sha, needs, attempt=None):
+    if attempt is not None and (not isinstance(attempt, str) or not re.fullmatch(r'[1-9][0-9]*', attempt)):
+        raise ValueError('expected a positive workflow run attempt')
     if not SHA.fullmatch(sha) or not isinstance(needs, dict):
         raise ValueError('expected full candidate SHA and a workflow needs object')
     jobs = {}
@@ -40,15 +42,22 @@ def evaluate(sha, needs):
         actual = outputs.get('sha')
         if actual not in (None, '') and (not isinstance(actual, str) or not SHA.fullmatch(actual)):
             raise ValueError(f'invalid workflow SHA for {name}')
-        jobs[name] = {'result': result, 'sha': actual,
-                      'status': 'passed' if result == 'success' and actual == sha else 'incomplete'}
+        actual_attempt = outputs.get('attempt')
+        if attempt is not None and actual_attempt is not None and actual_attempt != '':
+            if not isinstance(actual_attempt, str) or not re.fullmatch(r'[1-9][0-9]*', actual_attempt):
+                raise ValueError(f'invalid workflow attempt for {name}')
+        matches = result == 'success' and actual == sha and (attempt is None or actual_attempt == attempt)
+        jobs[name] = {'result': result, 'sha': actual, 'status': 'passed' if matches else 'incomplete'}
+        if attempt is not None:
+            jobs[name]['attempt'] = actual_attempt
     status = 'passed' if all(job['status'] == 'passed' for job in jobs.values()) and not BLOCKERS else 'incomplete'
     return {'sha': sha, 'status': status, 'jobs': jobs, 'blockers': BLOCKERS}
 
 
 def main():
     try:
-        report = evaluate(os.environ['GITHUB_SHA'], json.loads(os.environ['RELEASE_NEEDS'], object_pairs_hook=unique_object))
+        attempt = os.environ['GITHUB_RUN_ATTEMPT'] if os.environ.get('RELEASE_BIND_ATTEMPT') == 'true' else None
+        report = evaluate(os.environ['GITHUB_SHA'], json.loads(os.environ['RELEASE_NEEDS'], object_pairs_hook=unique_object), attempt)
     except (KeyError, ValueError) as error:
         report = {'status': 'invalid', 'error': str(error)}
     print(json.dumps(report, indent=2, sort_keys=True))
