@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   candidate:
+    name: Rehearsal candidate
     if: github.repository == 'yDog-1/herdr-kt'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
@@ -24,6 +25,7 @@ jobs:
         run: python3 scripts/release/verify_rehearsal_candidate.py >> "$GITHUB_OUTPUT"
 
   build:
+    name: Rehearsal build
     needs: candidate
     if: needs.candidate.outputs.sha == github.sha
     runs-on: ubuntu-22.04
@@ -63,6 +65,7 @@ jobs:
           python3 -m unittest discover -s scripts/release/tests -p test_hosted_release_rehearsal.py
 
   jvm_core:
+    name: Rehearsal JVM Core
     needs: candidate
     if: needs.candidate.outputs.sha == github.sha
     runs-on: ubuntu-22.04
@@ -103,6 +106,7 @@ jobs:
           if-no-files-found: error
 
   ssh_e2e:
+    name: Rehearsal SSH E2E
     needs: candidate
     if: needs.candidate.outputs.sha == github.sha
     runs-on: ubuntu-22.04
@@ -128,6 +132,7 @@ jobs:
       - run: python3 scripts/build-03/with_pinned_core.py -- python3 scripts/build-03/ssh_gate.py
 
   distribution:
+    name: Rehearsal distribution
     needs: candidate
     if: needs.candidate.outputs.sha == github.sha
     runs-on: ubuntu-22.04
@@ -150,6 +155,7 @@ jobs:
       - run: bash scripts/release/verify-maven.sh --no-daemon --rerun-tasks
 
   android:
+    name: Rehearsal Android
     needs: candidate
     if: needs.candidate.outputs.sha == github.sha
     runs-on: ubuntu-22.04
@@ -191,6 +197,7 @@ jobs:
         run: bash scripts/android-device-e2e.sh
 
   report:
+    name: Rehearsal report
     if: always() && !cancelled() && github.repository == 'yDog-1/herdr-kt'
     needs: [candidate, build, jvm_core, ssh_e2e, distribution, android]
     runs-on: ubuntu-22.04

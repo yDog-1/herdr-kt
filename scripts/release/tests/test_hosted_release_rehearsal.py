@@ -114,6 +114,13 @@ class HostedReleaseRehearsalTest(unittest.TestCase):
         self.assertEqual(report['status'], 'invalid')
         self.assertNotIn('sha', report)
 
+    def test_rehearsal_checks_cannot_shadow_ordinary_ci(self):
+        def check_names(path):
+            workflow = yaml.load(path.read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+            return {job.get('name', job_id) for job_id, job in workflow['jobs'].items()}
+
+        self.assertEqual(check_names(WORKFLOW) & check_names(WORKFLOW.with_name('ci.yml')), set())
+
     def test_prints_the_verified_push_sha(self):
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
